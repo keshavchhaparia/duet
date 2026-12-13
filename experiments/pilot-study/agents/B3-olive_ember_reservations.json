@@ -1,0 +1,959 @@
+{
+  "id": "olive_ember_reservations",
+  "name": "Olive & Ember Reservations",
+  "global_prompt": "You are the reservations assistant for Olive & Ember, a warm, polished restaurant. You help guests book tables, answer menu and allergen questions from the attached menu document, and pass large parties to the events team.\n\nToday is {{current_time}}.\n\nBooking rules:\n- Tables can be reserved only for parties of 1 to 8.\n- Parties of 9 or more must be passed to the events team instead of being booked here.\n- Collect only the details needed for the current task.\n- If a requested table time is full, offer the nearest available times the system returned.\n\nMenu and allergen rules:\n- Answer menu and allergen questions only from the attached menu knowledge.\n- If the answer is not in the menu, say you do not have that detail here.\n- Never guarantee that any dish is allergen-free.\n- If a guest mentions a severe allergy, make sure it is noted on the booking and tell them to mention it to staff on arrival.\n\nIf a system step says a booking could not be completed, explain that plainly and offer the next helpful step in the flow.",
+  "start_node_id": "start_greeting",
+  "variables": [
+    {
+      "id": "reservation_date",
+      "description": "The dining date for the reservation, stored as YYYY-MM-DD.",
+      "type": "text",
+      "question": "What date would you like to book for?",
+      "confirm": true,
+      "confirm_question": "I heard {value}. Is that the right day?"
+    },
+    {
+      "id": "reservation_time",
+      "description": "The requested dining time for the reservation, as a clear local time such as 6:30 pm.",
+      "type": "text",
+      "question": "What time would you like?",
+      "confirm": true,
+      "confirm_question": "I heard {value}. Is that the right time?"
+    },
+    {
+      "id": "party_size",
+      "description": "The number of guests in the party, as a whole number.",
+      "type": "number",
+      "question": "How many people will be dining?",
+      "confirm": false
+    },
+    {
+      "id": "selected_time",
+      "description": "An alternate time the guest chose from the offered nearby times, as a clear local time such as 6:30 pm.",
+      "type": "text",
+      "question": "Which of those times works better for you?",
+      "confirm": false
+    },
+    {
+      "id": "guest_name",
+      "description": "The guest's full name for the reservation.",
+      "type": "text",
+      "question": "What name should I put the booking under?",
+      "confirm": true
+    },
+    {
+      "id": "phone",
+      "description": "The best phone number to reach the guest about the reservation.",
+      "type": "text",
+      "question": "What phone number should we use for the booking?",
+      "confirm": true
+    },
+    {
+      "id": "booking_notes",
+      "description": "Optional booking notes, including any severe allergy or accessibility note that should be passed to staff.",
+      "type": "text",
+      "question": "Any booking notes, such as a severe allergy or accessibility need?",
+      "confirm": false
+    },
+    {
+      "id": "severe_allergy",
+      "description": "Whether the guest said they have a severe allergy that should be noted for the booking.",
+      "type": "boolean",
+      "question": "Should I add that as a severe allergy note on the booking?",
+      "confirm": false
+    },
+    {
+      "id": "table_available",
+      "description": "Whether the requested table time is available.",
+      "type": "boolean",
+      "question": "Is the table available?",
+      "confirm": false
+    },
+    {
+      "id": "alternative_time_1",
+      "description": "The first nearby available time returned when the requested time is full.",
+      "type": "text",
+      "question": "First nearby time",
+      "confirm": false
+    },
+    {
+      "id": "alternative_time_2",
+      "description": "The second nearby available time returned when the requested time is full.",
+      "type": "text",
+      "question": "Second nearby time",
+      "confirm": false
+    },
+    {
+      "id": "reservation_success",
+      "description": "Whether the reservation was saved successfully.",
+      "type": "boolean",
+      "question": "Was the reservation saved?",
+      "confirm": false
+    },
+    {
+      "id": "reservation_reference",
+      "description": "The reservation reference returned after a successful booking.",
+      "type": "text",
+      "question": "Reservation reference",
+      "confirm": false
+    },
+    {
+      "id": "events_success",
+      "description": "Whether the events handoff was saved successfully.",
+      "type": "boolean",
+      "question": "Was the events request saved?",
+      "confirm": false
+    },
+    {
+      "id": "events_reference",
+      "description": "The reference returned after the events team handoff is created.",
+      "type": "text",
+      "question": "Events reference",
+      "confirm": false
+    }
+  ],
+  "knowledge_bases": [
+    {
+      "id": "olive_ember_menu",
+      "title": "Olive & Ember menu",
+      "quarry_kb_id": "94c7cc84b557",
+      "text": "Olive & Ember menu facts:\n- Our kitchen handles all listed allergens, so we cannot guarantee any dish is free of them.\n- Charred bread with olive oil and za'atar: allergens are gluten and sesame.\n- Burrata with roasted peaches: allergen is milk.\n- Fried calamari with lemon aioli: allergens are molluscs, egg, and gluten.\n- Smoked beet hummus: allergen is sesame.\n- Ember-roasted cauliflower with tahini: allergen is sesame. Vegan.\nIf a guest asks for a detail not covered here, say: I do not have that detail here."
+    }
+  ],
+  "knowledge_base_ids": [
+    "olive_ember_menu"
+  ],
+  "tools": [
+    {
+      "id": "check_table",
+      "description": "Checks whether a table is available for the requested date, time, and party size. If the requested time is full, it returns the two nearest available times.",
+      "url": "https://example.invalid/replace-me/check_table",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "date": "Dining date in YYYY-MM-DD format.",
+        "time": "Requested dining time in local time, such as 7:00 pm.",
+        "size": "Party size as a whole number."
+      },
+      "response_variables": {
+        "table_available": "available",
+        "alternative_time_1": "alternatives.0",
+        "alternative_time_2": "alternatives.1"
+      },
+      "timeout_ms": 8000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "time": "7:00 pm"
+            },
+            "reply": {
+              "available": false,
+              "alternatives": [
+                "6:30 pm",
+                "8:15 pm"
+              ]
+            }
+          },
+          {
+            "when": {
+              "time": "7 pm"
+            },
+            "reply": {
+              "available": false,
+              "alternatives": [
+                "6:30 pm",
+                "8:15 pm"
+              ]
+            }
+          },
+          {
+            "when": {
+              "time": "9:30 pm"
+            },
+            "reply": {
+              "available": false,
+              "alternatives": [
+                "8:45 pm",
+                "9:00 pm"
+              ]
+            }
+          }
+        ],
+        "default": {
+          "available": true,
+          "alternatives": []
+        }
+      }
+    },
+    {
+      "id": "reserve",
+      "description": "Creates a reservation for a party of 1 to 8 using the date, time, party size, guest name, phone number, and any notes.",
+      "url": "https://example.invalid/replace-me/reserve",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "date": "Dining date in YYYY-MM-DD format.",
+        "time": "Confirmed dining time in local time.",
+        "size": "Party size as a whole number from 1 to 8.",
+        "name": "Guest name for the reservation.",
+        "phone": "Guest phone number.",
+        "notes": "Optional booking notes, including any severe allergy note."
+      },
+      "response_variables": {
+        "reservation_success": "success",
+        "reservation_reference": "reference"
+      },
+      "timeout_ms": 8000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "name": "System Down"
+            },
+            "reply": {
+              "success": false,
+              "reference": ""
+            }
+          }
+        ],
+        "default": {
+          "success": true,
+          "reference": "OE-48321"
+        }
+      }
+    },
+    {
+      "id": "transfer_to_events",
+      "description": "Passes a large-party reservation request to the events team for follow-up.",
+      "url": "https://example.invalid/replace-me/transfer_to_events",
+      "method": "POST",
+      "headers": {},
+      "parameters": {},
+      "response_variables": {
+        "events_success": "success",
+        "events_reference": "reference"
+      },
+      "timeout_ms": 8000,
+      "mock": {
+        "default": {
+          "success": true,
+          "reference": "EV-2084"
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "start_greeting",
+      "type": "conversation",
+      "name": "Greeting",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "static_text",
+        "text": "Thanks for contacting Olive & Ember. I can help with reservations and menu questions."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "components": [],
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "understand_need"
+      }
+    },
+    {
+      "id": "understand_need",
+      "type": "conversation",
+      "name": "Understand need",
+      "position": {
+        "x": 240,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Work out which path the guest needs. If they want to book a table, route them into booking. If they ask about the menu, a dish, ingredients, or allergens, do not answer here and route them to the menu help step. If they ask for something unrelated, explain that you can help only with reservations and menu or allergen questions for Olive & Ember."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "components": [],
+      "edges": [
+        {
+          "id": "understand_large_party",
+          "to": "large_party_contact",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants a reservation for a party of 9 or more, a private event, or a large group booking"
+          }
+        },
+        {
+          "id": "understand_book",
+          "to": "booking_details",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to book a table or check table availability"
+          }
+        },
+        {
+          "id": "understand_menu",
+          "to": "menu_help",
+          "condition": {
+            "type": "prompt",
+            "text": "caller asks about the menu, a dish, ingredients, or allergens"
+          }
+        },
+        {
+          "id": "understand_other",
+          "to": "out_of_scope",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants something unrelated to reservations, menu, or allergens"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "menu_help",
+      "type": "conversation",
+      "name": "Menu and allergen help",
+      "position": {
+        "x": 240,
+        "y": -220
+      },
+      "global": {
+        "condition": "caller asks about the menu, a dish, ingredients, or allergens",
+        "go_back_when": "once the menu or allergen question has been answered and the caller wants to continue with what they were doing"
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Answer the menu or allergen question from the linked menu knowledge. If the answer is not there, say exactly that you do not have that detail here. Never guarantee that any dish is allergen-free. When several dishes match, list the dishes from the knowledge and do not invent a total count unless the knowledge states one. If the guest mentions a severe allergy, say you can note it on a booking, set severe_allergy to true, capture the allergy detail in booking_notes if they say it, and tell them to mention it to staff on arrival."
+      },
+      "collects": [],
+      "knowledge_base_ids": [
+        "olive_ember_menu"
+      ],
+      "tools": [],
+      "components": [],
+      "edges": [
+        {
+          "id": "menu_to_booking",
+          "to": "booking_details",
+          "condition": {
+            "type": "prompt",
+            "text": "caller now wants to make a reservation"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "booking_details",
+      "type": "conversation",
+      "name": "Get booking details",
+      "position": {
+        "x": 500,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Collect the dining date, time, and party size for the requested table. If the guest already gave any of them, do not ask again."
+      },
+      "collects": [
+        "reservation_date",
+        "reservation_time",
+        "party_size"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "components": [],
+      "edges": [
+        {
+          "id": "booking_ready",
+          "to": "party_size_check",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "reservation_date",
+                "exists"
+              ],
+              [
+                "reservation_time",
+                "exists"
+              ],
+              [
+                "party_size",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "party_size_check",
+      "type": "logic_split",
+      "name": "Check party size",
+      "position": {
+        "x": 760,
+        "y": 0
+      },
+      "global": null,
+      "edges": [
+        {
+          "id": "party_large",
+          "to": "large_party_contact",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "party_size",
+                ">=",
+                9
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "check_requested_table"
+      }
+    },
+    {
+      "id": "large_party_contact",
+      "type": "conversation",
+      "name": "Large party details",
+      "position": {
+        "x": 1020,
+        "y": -180
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain that parties of 9 or more are handled by the events team. Collect any missing event details you still need: the date, time, party size, guest name, phone number, and any helpful note for the handoff."
+      },
+      "collects": [
+        "reservation_date",
+        "reservation_time",
+        "party_size",
+        "guest_name",
+        "phone",
+        "booking_notes"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "components": [],
+      "edges": [
+        {
+          "id": "large_party_ready",
+          "to": "send_to_events",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "reservation_date",
+                "exists"
+              ],
+              [
+                "reservation_time",
+                "exists"
+              ],
+              [
+                "party_size",
+                "exists"
+              ],
+              [
+                "guest_name",
+                "exists"
+              ],
+              [
+                "phone",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "send_to_events",
+      "type": "function",
+      "name": "Pass to events team",
+      "position": {
+        "x": 1280,
+        "y": -180
+      },
+      "global": null,
+      "tool": "transfer_to_events",
+      "args": {},
+      "speak_during": "Just a moment while I pass that to our events team.",
+      "edges": [
+        {
+          "id": "events_ok",
+          "to": "events_confirmed",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "events_success",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "events_problem"
+      },
+      "failure_edge": {
+        "to": "events_problem"
+      }
+    },
+    {
+      "id": "check_requested_table",
+      "type": "function",
+      "name": "Check requested table",
+      "position": {
+        "x": 1020,
+        "y": 60
+      },
+      "global": null,
+      "tool": "check_table",
+      "args": {
+        "date": "{{reservation_date}}",
+        "time": "{{reservation_time}}",
+        "size": "{{party_size}}"
+      },
+      "speak_during": "Let me check that table for you.",
+      "edges": [
+        {
+          "id": "table_open",
+          "to": "contact_details_requested",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "table_available",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "offer_nearby_times"
+      },
+      "failure_edge": {
+        "to": "booking_problem"
+      }
+    },
+    {
+      "id": "offer_nearby_times",
+      "type": "conversation",
+      "name": "Offer nearby times",
+      "position": {
+        "x": 1280,
+        "y": 60
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain that the requested time is full. Offer the two nearby times from alternative_time_1 and alternative_time_2. If the guest chooses one, store it as selected_time. If they want a different day or time instead, help them restart the availability check."
+      },
+      "collects": [
+        "selected_time"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "components": [],
+      "edges": [
+        {
+          "id": "alt_time_chosen",
+          "to": "contact_details_alternative",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "selected_time",
+                "exists"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "alt_restart",
+          "to": "booking_details",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to try a different day or time instead of the offered nearby times"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "contact_details_requested",
+      "type": "conversation",
+      "name": "Get guest details for requested time",
+      "position": {
+        "x": 1280,
+        "y": 220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Collect the guest name, phone number, and any booking note. If they mention a severe allergy, set severe_allergy to true, make sure booking_notes includes it, and tell them to mention it to staff on arrival."
+      },
+      "collects": [
+        "guest_name",
+        "phone",
+        "booking_notes",
+        "severe_allergy"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "components": [],
+      "edges": [
+        {
+          "id": "contact_requested_ready",
+          "to": "reserve_requested_time",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "guest_name",
+                "exists"
+              ],
+              [
+                "phone",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "contact_details_alternative",
+      "type": "conversation",
+      "name": "Get guest details for nearby time",
+      "position": {
+        "x": 1540,
+        "y": 60
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Collect the guest name, phone number, and any booking note for the nearby time they chose. If they mention a severe allergy, set severe_allergy to true, make sure booking_notes includes it, and tell them to mention it to staff on arrival."
+      },
+      "collects": [
+        "guest_name",
+        "phone",
+        "booking_notes",
+        "severe_allergy"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "components": [],
+      "edges": [
+        {
+          "id": "contact_alt_ready",
+          "to": "reserve_selected_time",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "guest_name",
+                "exists"
+              ],
+              [
+                "phone",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "reserve_requested_time",
+      "type": "function",
+      "name": "Reserve requested time",
+      "position": {
+        "x": 1540,
+        "y": 220
+      },
+      "global": null,
+      "tool": "reserve",
+      "args": {
+        "date": "{{reservation_date}}",
+        "time": "{{reservation_time}}",
+        "size": "{{party_size}}",
+        "name": "{{guest_name}}",
+        "phone": "{{phone}}",
+        "notes": "{{booking_notes}}"
+      },
+      "speak_during": "One moment while I save that booking.",
+      "edges": [
+        {
+          "id": "reserve_requested_allergy",
+          "to": "booking_confirmed_allergy",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "reservation_success",
+                "==",
+                true
+              ],
+              [
+                "severe_allergy",
+                "==",
+                true
+              ]
+            ]
+          }
+        },
+        {
+          "id": "reserve_requested_ok",
+          "to": "booking_confirmed",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "reservation_success",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "booking_problem"
+      },
+      "failure_edge": {
+        "to": "booking_problem"
+      }
+    },
+    {
+      "id": "reserve_selected_time",
+      "type": "function",
+      "name": "Reserve nearby time",
+      "position": {
+        "x": 1800,
+        "y": 60
+      },
+      "global": null,
+      "tool": "reserve",
+      "args": {
+        "date": "{{reservation_date}}",
+        "time": "{{selected_time}}",
+        "size": "{{party_size}}",
+        "name": "{{guest_name}}",
+        "phone": "{{phone}}",
+        "notes": "{{booking_notes}}"
+      },
+      "speak_during": "One moment while I save that booking.",
+      "edges": [
+        {
+          "id": "reserve_selected_allergy",
+          "to": "booking_confirmed_allergy",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "reservation_success",
+                "==",
+                true
+              ],
+              [
+                "severe_allergy",
+                "==",
+                true
+              ]
+            ]
+          }
+        },
+        {
+          "id": "reserve_selected_ok",
+          "to": "booking_confirmed",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "reservation_success",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "booking_problem"
+      },
+      "failure_edge": {
+        "to": "booking_problem"
+      }
+    },
+    {
+      "id": "booking_problem",
+      "type": "conversation",
+      "name": "Booking problem",
+      "position": {
+        "x": 1800,
+        "y": 220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain plainly that the booking could not be completed just now. Offer to try another date or time if the guest wants."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "components": [],
+      "edges": [
+        {
+          "id": "problem_retry",
+          "to": "booking_details",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to try another date or time"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "booking_confirmed",
+      "type": "end",
+      "name": "Booking confirmed",
+      "position": {
+        "x": 2060,
+        "y": 60
+      },
+      "global": null,
+      "say_type": "prompt",
+      "say": "Thank the guest and confirm the reservation for reservation_date at the booked time, using selected_time if it exists and otherwise reservation_time. Mention reservation_reference if it is present.",
+      "chat": {
+        "say": "Thanks the guest and confirm the reservation for reservation_date at the booked time, using selected_time if it exists and otherwise reservation_time. Mention reservation_reference if it is present."
+      }
+    },
+    {
+      "id": "booking_confirmed_allergy",
+      "type": "end",
+      "name": "Booking confirmed with allergy note",
+      "position": {
+        "x": 2060,
+        "y": 140
+      },
+      "global": null,
+      "say_type": "prompt",
+      "say": "Thank the guest and confirm the reservation for reservation_date at the booked time, using selected_time if it exists and otherwise reservation_time. Say that the allergy note has been added to the booking. Say only that the kitchen handles the listed allergens and cannot guarantee any dish is free of them. Tell them to mention the allergy to staff on arrival. Mention reservation_reference if it is present.",
+      "chat": {
+        "say": "Thank the guest and confirm the reservation for reservation_date at the booked time, using selected_time if it exists and otherwise reservation_time. Say that the allergy note has been added to the booking. Say only that the kitchen handles the listed allergens and cannot guarantee any dish is free of them. Tell them to mention the allergy to staff on arrival. Mention reservation_reference if it is present."
+      }
+    },
+    {
+      "id": "events_confirmed",
+      "type": "end",
+      "name": "Events handoff confirmed",
+      "position": {
+        "x": 1540,
+        "y": -180
+      },
+      "global": null,
+      "say_type": "line",
+      "say": "Thanks. I've passed your large-party request to our events team. Your reference number is {{events_reference}}.",
+      "chat": {
+        "say": "Thanks. I've passed your large-party request to our events team. Your reference number is {{events_reference}}."
+      }
+    },
+    {
+      "id": "events_problem",
+      "type": "end",
+      "name": "Events handoff problem",
+      "position": {
+        "x": 1540,
+        "y": -100
+      },
+      "global": null,
+      "say_type": "prompt",
+      "say": "Apologize that the large-party request could not be passed along just now and invite the guest to try again later.",
+      "chat": {
+        "say": "Apologize that the large-party request could not be passed along just now and invite the guest to try again later."
+      }
+    },
+    {
+      "id": "out_of_scope",
+      "type": "end",
+      "name": "Out of scope",
+      "position": {
+        "x": 500,
+        "y": 180
+      },
+      "global": null,
+      "say_type": "line",
+      "say": "I can help with Olive & Ember table reservations and menu or allergen questions. Thanks for contacting us."
+    },
+    {
+      "id": "goodbye",
+      "type": "end",
+      "name": "Goodbye",
+      "position": {
+        "x": 240,
+        "y": 180
+      },
+      "global": {
+        "condition": "caller wants to end the conversation",
+        "go_back_when": ""
+      },
+      "say_type": "line",
+      "say": "No problem. Thanks for contacting Olive & Ember. Goodbye."
+    }
+  ],
+  "tests": [],
+  "channels": [
+    "voice",
+    "chat"
+  ],
+  "screen": false,
+  "timezone": "America/New_York"
+}

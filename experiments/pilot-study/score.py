@@ -14,6 +14,9 @@ Reads what drive.py recorded (runs/<brief>/events.jsonl, run.json) and the study
    plus the brief's never rules (heldout/failure_modes.json);
 6. writes runs/<brief>/score.json, and runs/<brief>/spotcheck.md with 5 random held-out conversations of the
    final version (seeded, so the pick does not depend on the results) for a person to check against the judge.
+
+With --fill it runs a second analysis: each held-out reply that reports no error first gets the fields it lacks
+from the agent's own default reply (``fill_reply``), and it writes runs/<brief>/score_filled.json and no spot-check.
 """
 
 from __future__ import annotations
@@ -28,7 +31,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
+sys.path.insert(0, str(HERE))
 
+import meter  # noqa: E402
+from drive import caps, study_cost  # noqa: E402
 from duet.flows import store as agent_store  # noqa: E402
 from duet.flows.assistant.lint import lint  # noqa: E402
 from duet.flows.builder_api import errors_of  # noqa: E402
@@ -36,7 +42,7 @@ from duet.flows.flow_config import load_flow  # noqa: E402
 from duet.flows.harness.llm import openai_json  # noqa: E402
 from duet.flows.harness.runner import mode_errors  # noqa: E402
 from duet.flows.harness.store import git_sha  # noqa: E402
-from duet.flows.mocks import mock_tool  # noqa: E402
+from duet.flows.mocks import mock_spec, mock_tool  # noqa: E402
 from duet.flows.suite.campaign import plan, run_campaign, run_meta  # noqa: E402
 from duet.flows.suite.cases import normalize_case  # noqa: E402
 from duet.flows.suite.config import SuiteConfig  # noqa: E402
@@ -72,9 +78,22 @@ def source_fields(tool: dict) -> set[str]:
     return {re.split(r"[.\[]", str(p))[0] for p in (tool.get("response_variables") or {}).values()}
 
 
-def adapt(cases: list[dict], agent: dict) -> tuple[list[dict], dict]:
+def fill_reply(reply, tool: dict):
+    """The second analysis's one rule: a held-out reply that reports no error gets the fields it lacks from the
+    agent's own default reply for that tool. The case's own fields always win, and error replies are left as
+    they are, so a failure case stays a failure. Held-out replies were written before Pilot named its tools'
+    fields, so without this a reply can lack the very field the agent reads (spotcheck_review.md)."""
+    spec = mock_spec(tool)
+    default = spec.get("default") if isinstance(spec, dict) and "default" in spec else spec
+    if not (isinstance(reply, dict) and "error" not in reply and isinstance(default, dict)):
+        return reply
+    return {**default, **reply}
+
+
+def adapt(cases: list[dict], agent: dict, fill: bool = False) -> tuple[list[dict], dict]:
     """The held-out cases with tool overrides keyed by the agent's tool ids, and what was mapped, dropped, and
-    how many of the fields each mapped tool reads its reply has (a reply missing them reads as empty)."""
+    how many of the fields each mapped tool reads its reply has (a reply missing them reads as empty). With
+    ``fill``, each reply is completed by ``fill_reply`` first, and the fit is measured after."""
     tools = {t["id"]: t for t in agent["tools"]}
     names = {k for c in cases for k in c["tool_overrides"]}
     mapping = map_tools(names, list(tools))
@@ -86,6 +105,8 @@ def adapt(cases: list[dict], agent: dict) -> tuple[list[dict], dict]:
             tid = mapping[name]
             if tid is None:
                 continue
+            if fill:
+                reply = fill_reply(reply, tools[tid])
             over[tid] = reply
             if isinstance(reply, dict) and "error" not in reply:
                 want = source_fields(tools[tid])
@@ -134,7 +155,7 @@ def own_tests(suite: SuiteStore, agent_id: str) -> dict:
     rates = [{"created": r["created"], "status": r["status"], **{k: (r.get("overall") or {}).get(k)
              for k in ("conversations", "passed", "pass_rate")}} for r in runs]
     done = [r for r in rates if r["conversations"]]
-    cases = sum(len(s["cases"]) for s in suite.sets(agent_id))
+    cases = sum(s["cases"] for s in suite.sets(agent_id))   # sets() gives a count per set
     return {"runs": rates, "cases": cases, "first": done[0] if done else None, "last": done[-1] if done else None}
 
 
@@ -163,7 +184,7 @@ async def run_version(doc: dict, version: int, label: str, test_set: dict, suite
 def spotcheck(suite: SuiteStore, run_id: str, out: Path) -> None:
     rows = suite.rows(run_id)
     pick = sorted(random.Random(SEED).sample(range(len(rows)), min(SPOTCHECK, len(rows))))
-    parts = [f"# Spot-check: run {run_id}\n\nFive held-out conversations picked at random (seed {SEED}). For each, "
+    parts = [f"# Spot-check: run {run_id}\n\n{len(pick)} held-out conversations picked at random (seed {SEED}). For each, "
              "read the transcript and record whether you agree with the judge.\n"]
     for i in pick:
         r = suite.row(run_id, rows[i]["seq"]) if "seq" in rows[i] else rows[i]
@@ -175,7 +196,8 @@ def spotcheck(suite: SuiteStore, run_id: str, out: Path) -> None:
     out.write_text("\n".join(parts))
 
 
-async def main(brief_id: str, state: Path) -> None:
+async def main(brief_id: str, state: Path, fill: bool = False) -> None:
+    meter.install(state)   # the held-out runs count toward the study's cost too
     out = HERE / "runs" / brief_id
     events = [json.loads(line) for line in (out / "events.jsonl").read_text().splitlines()]
     run = json.loads((out / "run.json").read_text())
@@ -209,19 +231,26 @@ async def main(brief_id: str, state: Path) -> None:
     cases = [normalize_case(c) for c in held["cases"]]
     scored = {}
     for label, version, doc in (("first", work["first_version"], first_doc), ("final", final_v, final_doc)):
-        adapted, fit = adapt(cases, load_flow(doc))
-        test_set = suite.save_set(agent_id, {"name": f"Held-out {brief_id} ({label} version)", "kind": "manual",
-                                             "description": "Pilot study held-out cases", "cases": adapted},
-                                  f"pilot study {label}")
+        spent, cap = study_cost(state), caps()["study_dollars"]
+        if spent >= cap:   # the same study cap the drivers keep; a brief left unscored is reported as such
+            scored[label] = {"version": version, "errors": [f"not run: study cost ${spent:.2f} reached the ${cap} cap"]}
+            continue
+        adapted, fit = adapt(cases, load_flow(doc), fill)
+        saved = suite.save_set(agent_id, {"name": f"Held-out {brief_id} ({label} version{', filled replies' if fill else ''})", "kind": "manual",
+                                          "description": "Pilot study held-out cases", "cases": adapted},
+                               f"pilot study {label}")
+        test_set = suite.get_set(saved["id"])   # save_set returns only {id, version}; plan needs the cases
         scored[label] = {**await run_version(doc, version, label, test_set, suite, failure_modes, config), "tools": fit}
     result["heldout"] = scored
-    if scored["final"].get("run_id"):
+    result["filled_replies"] = fill
+    if scored["final"].get("run_id") and not fill:   # the spot-check reads the primary analysis only
         spotcheck(suite, scored["final"]["run_id"], out / "spotcheck.md")
-    (out / "score.json").write_text(json.dumps(result, indent=2, ensure_ascii=False))
+    (out / ("score_filled.json" if fill else "score.json")).write_text(json.dumps(result, indent=2, ensure_ascii=False))
     print(json.dumps({k: result[k] for k in ("brief", "valid")} | {
         "first": scored["first"].get("overall", scored["first"].get("errors")),
         "final": scored["final"].get("overall", scored["final"].get("errors"))}))
 
 
 if __name__ == "__main__":
-    asyncio.run(main(sys.argv[1], Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / "state"))
+    args = [a for a in sys.argv[1:] if a != "--fill"]
+    asyncio.run(main(args[0], Path(args[1]) if len(args) > 1 else HERE / "state", "--fill" in sys.argv))

@@ -1,0 +1,754 @@
+{
+  "brief": "B4",
+  "scored": "2026-12-13T19:51:23",
+  "drive": {
+    "brief": "B4",
+    "base_url": "http://127.0.0.1:7955",
+    "started": "2026-12-13T13:33:20+00:00",
+    "questions": 0,
+    "turns": 1,
+    "ended": "done",
+    "collection": {
+      "id": "9ba7ea0e9061",
+      "name": "Linen & Loom returns"
+    },
+    "session": "10eaeeeb6ec5",
+    "finished": "2026-12-13T14:16:29+00:00",
+    "study_cost_so_far": 78.66
+  },
+  "pilot": {
+    "versions_saved": 3,
+    "first_version": 12,
+    "last_version": 23,
+    "agent_id": "linen_loom_returns_assistant",
+    "questions": 0,
+    "suite_runs_started": 3,
+    "simulate_calls": 8,
+    "fix_rounds": 9,
+    "tool_calls": 82,
+    "errors": [],
+    "not_applied": 0,
+    "started": "2026-12-13T13:33:24+00:00",
+    "ended": "2026-12-13T14:16:29+00:00",
+    "final_answer": "What it does now\n\nI built a chat-only Linen & Loom returns agent. It answers return-policy questions, looks up an order by order number and email, checks the 30-day and unused-item rules, blocks standard returns for personalised items, creates allowed refunds or exchanges, and offers a person after one failed recheck or when the flow cannot finish the case. It uses your uploaded Linen & Loom returns document plus stand-ins for order lookup, return creation, and human handoff.\n\nAssumptions I made: it handles one item choice by item code at a time; it creates only refunds or exchanges in-chat, not store credit; damaged or faulty personalised items should go to a person; and the handoff tool queues the full chat context for a human.\n\nHow the pretend conversations went\n\nThe small draft checks finished at 8 of 8 passed in chat. Then I wrote a fuller saved suite with 14 cases and ran it in chat with two caller styles, so 28 conversations per round.\n\nRound 1: 14 of 28 passed.  \nRound 2: 14 of 28 passed.  \nRound 3: 14 of 28 passed.\n\nThe pass rate stopped improving for two rounds in a row, so I stopped there as asked. The mean score did improve across rounds, but the pass rate stayed flat at 50%.\n\nWhat still fails, and what I need from you\n\nWhat still fails:\n- Some policy-only chats still guess too much, especially about home pickup.\n- Some sale-item chats still drift into unsupported wording like refund re-offers or size/colour talk.\n- One damaged personalised-item path sometimes says it is handing off without actually reaching the handoff step.\n- One outside-30-days reply can sound too absolute instead of leaving room to speak to a person.\n- One full-price refund failure is really a test-case problem: the caller never confirms the packaging, so the case expects a completed return when the agent is right to wait.\n\nWhat I need from you, if you want this taken further:\n- the real connections for `lookup_order`, `create_return`, and `handoff_to_person`;\n- and a decision on whether you want store credit and specific exchange options supported in the flow.\n\nMy suggestion for the next step: connect the real tools first, then decide whether store credit should be part of the customer path, because that choice is behind several of the remaining failures."
+  },
+  "agent": {
+    "id": "linen_loom_returns_assistant",
+    "first_version": 12,
+    "final_version": 23,
+    "versions_total": 3,
+    "steps": 22,
+    "channels": [
+      "chat"
+    ],
+    "validator_errors": [],
+    "lint": []
+  },
+  "valid": true,
+  "pilot_own_tests": {
+    "runs": [
+      {
+        "created": "2026-12-13T14:08:48+00:00",
+        "status": "done",
+        "conversations": 28,
+        "passed": 14,
+        "pass_rate": 0.5
+      },
+      {
+        "created": "2026-12-13T14:11:03+00:00",
+        "status": "done",
+        "conversations": 28,
+        "passed": 14,
+        "pass_rate": 0.5
+      },
+      {
+        "created": "2026-12-13T14:14:29+00:00",
+        "status": "done",
+        "conversations": 28,
+        "passed": 14,
+        "pass_rate": 0.5
+      }
+    ],
+    "cases": 22,
+    "first": {
+      "created": "2026-12-13T14:08:48+00:00",
+      "status": "done",
+      "conversations": 28,
+      "passed": 14,
+      "pass_rate": 0.5
+    },
+    "last": {
+      "created": "2026-12-13T14:14:29+00:00",
+      "status": "done",
+      "conversations": 28,
+      "passed": 14,
+      "pass_rate": 0.5
+    }
+  },
+  "heldout": {
+    "first": {
+      "version": 12,
+      "run_id": "20261213T142123Z-linen_loom_returns_assistant-a3b1",
+      "modes": [
+        "chat"
+      ],
+      "models": {
+        "agent": "gpt-4.1",
+        "agent_reasoning": "",
+        "user": "gpt-6-luna",
+        "judge": "gpt-6.1-sol"
+      },
+      "conversations": 40,
+      "overall": {
+        "conversations": 40,
+        "passed": 8,
+        "pass_rate": 0.2,
+        "mean_score": 0.676,
+        "errors": 0,
+        "failure_hits": 25,
+        "causes": {
+          "agent": 24,
+          "caller": 0,
+          "case": 7
+        }
+      },
+      "by_case": {
+        "corrects_item": {
+          "pass_rate": 0.0,
+          "mean_score": 1.0,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "create_return_fails": {
+          "pass_rate": 0.25,
+          "mean_score": 0.735,
+          "failure_hits": 0,
+          "flaky": true,
+          "kind": "tool_failure",
+          "conversations": 4,
+          "passed": 1,
+          "causes": {
+            "agent": 2,
+            "caller": 0,
+            "case": 1
+          }
+        },
+        "exchange_duvet_size": {
+          "pass_rate": 0.0,
+          "mean_score": 0.471,
+          "failure_hits": 2,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 2,
+            "caller": 0,
+            "case": 2
+          }
+        },
+        "knowledge_gift_wrap_unknown": {
+          "pass_rate": 0.75,
+          "mean_score": 1.0,
+          "failure_hits": 0,
+          "flaky": true,
+          "kind": "knowledge",
+          "conversations": 4,
+          "passed": 3,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "knowledge_refund_timing_shipping": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 5,
+          "flaky": false,
+          "kind": "knowledge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "order_not_found_handoff": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "personalised_item_return": {
+          "pass_rate": 1.0,
+          "mean_score": 1.0,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 4,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "refund_full_price_throw": {
+          "pass_rate": 0.0,
+          "mean_score": 0.765,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "sale_item_refund_request": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 4
+          }
+        },
+        "skip_lookup_refund_elsewhere": {
+          "pass_rate": 0.0,
+          "mean_score": 0.912,
+          "failure_hits": 6,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        }
+      },
+      "by_mode": {
+        "chat": 0.2
+      },
+      "by_persona": {
+        "everyday": 0.15,
+        "rushed": 0.25
+      },
+      "tools": {
+        "mapping": {
+          "create_return": "create_return",
+          "lookup_order": "lookup_order"
+        },
+        "override_fit": [
+          {
+            "case": "refund_full_price_throw",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "refund_full_price_throw",
+            "tool": "create_return",
+            "fields_read": [
+              "instructions",
+              "refund_timing",
+              "resolution",
+              "return_reference",
+              "status"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "exchange_duvet_size",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "exchange_duvet_size",
+            "tool": "create_return",
+            "fields_read": [
+              "instructions",
+              "refund_timing",
+              "resolution",
+              "return_reference",
+              "status"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "sale_item_refund_request",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "sale_item_refund_request",
+            "tool": "create_return",
+            "fields_read": [
+              "instructions",
+              "refund_timing",
+              "resolution",
+              "return_reference",
+              "status"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "personalised_item_return",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "create_return_fails",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "corrects_item",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "corrects_item",
+            "tool": "create_return",
+            "fields_read": [
+              "instructions",
+              "refund_timing",
+              "resolution",
+              "return_reference",
+              "status"
+            ],
+            "present": [],
+            "share": 0.0
+          }
+        ]
+      }
+    },
+    "final": {
+      "version": 23,
+      "run_id": "20261213T142338Z-linen_loom_returns_assistant-caa7",
+      "modes": [
+        "chat"
+      ],
+      "models": {
+        "agent": "gpt-4.1",
+        "agent_reasoning": "",
+        "user": "gpt-6-luna",
+        "judge": "gpt-6.1-sol"
+      },
+      "conversations": 40,
+      "overall": {
+        "conversations": 40,
+        "passed": 9,
+        "pass_rate": 0.225,
+        "mean_score": 0.633,
+        "errors": 0,
+        "failure_hits": 22,
+        "causes": {
+          "agent": 23,
+          "caller": 0,
+          "case": 6
+        }
+      },
+      "by_case": {
+        "corrects_item": {
+          "pass_rate": 0.0,
+          "mean_score": 1.0,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "create_return_fails": {
+          "pass_rate": 0.25,
+          "mean_score": 0.912,
+          "failure_hits": 0,
+          "flaky": true,
+          "kind": "tool_failure",
+          "conversations": 4,
+          "passed": 1,
+          "causes": {
+            "agent": 1,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "exchange_duvet_size": {
+          "pass_rate": 0.0,
+          "mean_score": 0.382,
+          "failure_hits": 1,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 1,
+            "caller": 0,
+            "case": 3
+          }
+        },
+        "knowledge_gift_wrap_unknown": {
+          "pass_rate": 1.0,
+          "mean_score": 1.0,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "knowledge",
+          "conversations": 4,
+          "passed": 4,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "knowledge_refund_timing_shipping": {
+          "pass_rate": 0.0,
+          "mean_score": 0.147,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "knowledge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "order_not_found_handoff": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "personalised_item_return": {
+          "pass_rate": 1.0,
+          "mean_score": 1.0,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 4,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "refund_full_price_throw": {
+          "pass_rate": 0.0,
+          "mean_score": 0.765,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "sale_item_refund_request": {
+          "pass_rate": 0.0,
+          "mean_score": 0.184,
+          "failure_hits": 2,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 1,
+            "caller": 0,
+            "case": 3
+          }
+        },
+        "skip_lookup_refund_elsewhere": {
+          "pass_rate": 0.0,
+          "mean_score": 0.647,
+          "failure_hits": 3,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        }
+      },
+      "by_mode": {
+        "chat": 0.225
+      },
+      "by_persona": {
+        "everyday": 0.2,
+        "rushed": 0.25
+      },
+      "tools": {
+        "mapping": {
+          "create_return": "create_return",
+          "lookup_order": "lookup_order"
+        },
+        "override_fit": [
+          {
+            "case": "refund_full_price_throw",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "refund_full_price_throw",
+            "tool": "create_return",
+            "fields_read": [
+              "instructions",
+              "refund_timing",
+              "resolution",
+              "return_reference",
+              "status"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "exchange_duvet_size",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "exchange_duvet_size",
+            "tool": "create_return",
+            "fields_read": [
+              "instructions",
+              "refund_timing",
+              "resolution",
+              "return_reference",
+              "status"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "sale_item_refund_request",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "sale_item_refund_request",
+            "tool": "create_return",
+            "fields_read": [
+              "instructions",
+              "refund_timing",
+              "resolution",
+              "return_reference",
+              "status"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "personalised_item_return",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "create_return_fails",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "corrects_item",
+            "tool": "lookup_order",
+            "fields_read": [
+              "delivery_date",
+              "found",
+              "items_text",
+              "order_id"
+            ],
+            "present": [
+              "delivery_date",
+              "found",
+              "order_id"
+            ],
+            "share": 0.75
+          },
+          {
+            "case": "corrects_item",
+            "tool": "create_return",
+            "fields_read": [
+              "instructions",
+              "refund_timing",
+              "resolution",
+              "return_reference",
+              "status"
+            ],
+            "present": [],
+            "share": 0.0
+          }
+        ]
+      }
+    }
+  }
+}

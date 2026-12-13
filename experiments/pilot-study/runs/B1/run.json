@@ -1,0 +1,15 @@
+{
+  "brief": "B1",
+  "base_url": "http://127.0.0.1:7955",
+  "started": "2026-12-13T13:33:20+00:00",
+  "questions": 0,
+  "turns": 1,
+  "ended": "done",
+  "collection": {
+    "id": "2b3938958e16",
+    "name": "Northside Plumbing prices"
+  },
+  "session": "7949047b9009",
+  "finished": "2026-12-13T14:19:48+00:00",
+  "study_cost_so_far": 96.86
+}

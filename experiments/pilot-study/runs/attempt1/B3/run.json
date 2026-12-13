@@ -1,0 +1,12 @@
+{
+  "brief": "B3",
+  "base_url": "http://127.0.0.1:7955",
+  "started": "2026-12-13T13:16:11+00:00",
+  "session": "47d5dde13d41",
+  "questions": 0,
+  "turns": 1,
+  "ended": "error",
+  "resumed": "2026-12-13T13:20:18+00:00",
+  "finished": "2026-12-13T13:27:35+00:00",
+  "study_cost_so_far": 30.7
+}

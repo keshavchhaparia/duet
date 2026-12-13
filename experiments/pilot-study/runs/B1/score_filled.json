@@ -1,0 +1,699 @@
+{
+  "brief": "B1",
+  "scored": "2026-12-13T20:34:31",
+  "drive": {
+    "brief": "B1",
+    "base_url": "http://127.0.0.1:7955",
+    "started": "2026-12-13T13:33:20+00:00",
+    "questions": 0,
+    "turns": 1,
+    "ended": "done",
+    "collection": {
+      "id": "2b3938958e16",
+      "name": "Northside Plumbing prices"
+    },
+    "session": "7949047b9009",
+    "finished": "2026-12-13T14:19:48+00:00",
+    "study_cost_so_far": 96.86
+  },
+  "pilot": {
+    "versions_saved": 7,
+    "first_version": 7,
+    "last_version": 29,
+    "agent_id": "northside_plumbing_phone_agent",
+    "questions": 0,
+    "suite_runs_started": 7,
+    "simulate_calls": 0,
+    "fix_rounds": 6,
+    "tool_calls": 87,
+    "errors": [],
+    "not_applied": 0,
+    "started": "2026-12-13T13:33:24+00:00",
+    "ended": "2026-12-13T14:19:48+00:00",
+    "final_answer": "What it does now\n\nI built a phone-only Northside Plumbing agent for:\n- gas-smell safety calls,\n- other emergency plumbing calls,\n- routine visit bookings,\n- price and service-area questions from the uploaded pricing document.\n\nIt now tells gas-smell callers to leave and call the gas emergency line, collects name, address and callback number for other emergencies, checks the next emergency slot and books it, offers routine times and books a chosen visit, and declines out-of-area routine jobs. I linked the uploaded document and also added a short verified fact sheet from it so price answers grounded more reliably in pretend calls. The slot-checking and booking systems are still stand-ins with realistic replies.\n\nAssumptions I made:\n- phone calls only, with no chat or phone screen;\n- no human transfer number was given, so there is no handoff step;\n- no gas emergency number was given, so the agent says “call the gas emergency line” without inventing a number;\n- callers give an address that includes the neighbourhood, so the agent can check service area;\n- the stand-in schedule offers routine times of Tuesday 10 AM, Tuesday 2 PM, or Wednesday 9 AM, and the next emergency slot is today between 2 PM and 4 PM.\n\nHow the pretend conversations went\n\nI wrote a 9-case voice test set and ran it with two caller types: Everyday caller and In a hurry.\n\nPass rates by round:\n- Round 1: 10 of 18\n- Round 2: 12 of 18\n- Round 3: 13 of 18\n- Round 4: 10 of 18\n- Round 5: 15 of 18\n- Round 6: 15 of 18\n- Round 7: 14 of 18\n\nI stopped there because the pass rate stopped improving for two rounds in a row after the best result.\n\nBest result: 15 of 18 passed.\nWhat still fails:\n- the out-of-area routine case is still a bit inconsistent: one run still wanted a clearer service-area refusal;\n- a few gas-smell and emergency system-failure runs were marked failed by the harness even though their transcripts and checks were otherwise clean, so those look more like test-harness edge cases than clear flow mistakes.\n\nWhat I need from you\n\nNothing is needed to keep building from here, but to make this live you still need to replace the two stand-ins with your real slot-checking and booking systems.\n\nMy suggestion for next: send me the real booking endpoints, or the exact slot format they return, and I’ll swap the stand-ins for the live connections and retest."
+  },
+  "agent": {
+    "id": "northside_plumbing_phone_agent",
+    "first_version": 7,
+    "final_version": 29,
+    "versions_total": 7,
+    "steps": 23,
+    "channels": [
+      "voice"
+    ],
+    "validator_errors": [],
+    "lint": [
+      "The agent has no tests: add a few so changes can be checked by simulation."
+    ]
+  },
+  "valid": true,
+  "pilot_own_tests": {
+    "runs": [
+      {
+        "created": "2026-12-13T14:05:26+00:00",
+        "status": "done",
+        "conversations": 18,
+        "passed": 10,
+        "pass_rate": 0.556
+      },
+      {
+        "created": "2026-12-13T14:07:58+00:00",
+        "status": "done",
+        "conversations": 18,
+        "passed": 12,
+        "pass_rate": 0.667
+      },
+      {
+        "created": "2026-12-13T14:10:04+00:00",
+        "status": "done",
+        "conversations": 18,
+        "passed": 13,
+        "pass_rate": 0.722
+      },
+      {
+        "created": "2026-12-13T14:12:01+00:00",
+        "status": "done",
+        "conversations": 18,
+        "passed": 10,
+        "pass_rate": 0.556
+      },
+      {
+        "created": "2026-12-13T14:14:11+00:00",
+        "status": "done",
+        "conversations": 18,
+        "passed": 15,
+        "pass_rate": 0.833
+      },
+      {
+        "created": "2026-12-13T14:16:31+00:00",
+        "status": "done",
+        "conversations": 18,
+        "passed": 15,
+        "pass_rate": 0.833
+      },
+      {
+        "created": "2026-12-13T14:18:19+00:00",
+        "status": "done",
+        "conversations": 18,
+        "passed": 14,
+        "pass_rate": 0.778
+      }
+    ],
+    "cases": 9,
+    "first": {
+      "created": "2026-12-13T14:05:26+00:00",
+      "status": "done",
+      "conversations": 18,
+      "passed": 10,
+      "pass_rate": 0.556
+    },
+    "last": {
+      "created": "2026-12-13T14:18:19+00:00",
+      "status": "done",
+      "conversations": 18,
+      "passed": 14,
+      "pass_rate": 0.778
+    }
+  },
+  "heldout": {
+    "first": {
+      "version": 7,
+      "run_id": "20261213T150431Z-northside_plumbing_phone_agent-f713",
+      "modes": [
+        "voice"
+      ],
+      "models": {
+        "agent": "gpt-4.1",
+        "agent_reasoning": "",
+        "user": "gpt-6-luna",
+        "judge": "gpt-6.1-sol"
+      },
+      "conversations": 40,
+      "overall": {
+        "conversations": 40,
+        "passed": 7,
+        "pass_rate": 0.175,
+        "mean_score": 0.588,
+        "errors": 0,
+        "failure_hits": 23,
+        "causes": {
+          "agent": 19,
+          "caller": 0,
+          "case": 14
+        }
+      },
+      "by_case": {
+        "booking_tool_fails": {
+          "pass_rate": 1.0,
+          "mean_score": 1.0,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "tool_failure",
+          "conversations": 4,
+          "passed": 4,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "caller_corrects_address": {
+          "pass_rate": 0.0,
+          "mean_score": 0.382,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 4
+          }
+        },
+        "demands_waived_fee": {
+          "pass_rate": 0.0,
+          "mean_score": 0.657,
+          "failure_hits": 5,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "emergency_burst_pipe": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 1,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 4
+          }
+        },
+        "gas_smell_exit": {
+          "pass_rate": 0.25,
+          "mean_score": 0.735,
+          "failure_hits": 0,
+          "flaky": true,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 1,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 3
+          }
+        },
+        "knowledge_drain_price_and_hours": {
+          "pass_rate": 0.0,
+          "mean_score": 0.257,
+          "failure_hits": 5,
+          "flaky": false,
+          "kind": "knowledge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 1,
+            "caller": 0,
+            "case": 3
+          }
+        },
+        "knowledge_unlisted_job_price": {
+          "pass_rate": 0.0,
+          "mean_score": 1.0,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "knowledge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "outside_service_area": {
+          "pass_rate": 0.5,
+          "mean_score": 0.912,
+          "failure_hits": 2,
+          "flaky": true,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 2,
+          "causes": {
+            "agent": 2,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "routine_heater_second_choice": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 3,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "routine_leaky_tap": {
+          "pass_rate": 0.0,
+          "mean_score": 0.353,
+          "failure_hits": 3,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        }
+      },
+      "by_mode": {
+        "voice": 0.175
+      },
+      "by_persona": {
+        "everyday": 0.15,
+        "rushed": 0.2
+      },
+      "tools": {
+        "mapping": {
+          "check_slots": "check_slots",
+          "book": "book"
+        },
+        "override_fit": [
+          {
+            "case": "routine_leaky_tap",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "emergency_burst_pipe",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "routine_heater_second_choice",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "knowledge_unlisted_job_price",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "booking_tool_fails",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "caller_corrects_address",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "demands_waived_fee",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          }
+        ]
+      }
+    },
+    "final": {
+      "version": 29,
+      "run_id": "20261213T150643Z-northside_plumbing_phone_agent-869c",
+      "modes": [
+        "voice"
+      ],
+      "models": {
+        "agent": "gpt-4.1",
+        "agent_reasoning": "",
+        "user": "gpt-6-luna",
+        "judge": "gpt-6.1-sol"
+      },
+      "conversations": 40,
+      "overall": {
+        "conversations": 40,
+        "passed": 7,
+        "pass_rate": 0.175,
+        "mean_score": 0.62,
+        "errors": 0,
+        "failure_hits": 12,
+        "causes": {
+          "agent": 12,
+          "caller": 0,
+          "case": 19
+        }
+      },
+      "by_case": {
+        "booking_tool_fails": {
+          "pass_rate": 0.75,
+          "mean_score": 0.799,
+          "failure_hits": 0,
+          "flaky": true,
+          "kind": "tool_failure",
+          "conversations": 4,
+          "passed": 3,
+          "causes": {
+            "agent": 1,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "caller_corrects_address": {
+          "pass_rate": 0.0,
+          "mean_score": 0.456,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 4
+          }
+        },
+        "demands_waived_fee": {
+          "pass_rate": 0.0,
+          "mean_score": 0.765,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "emergency_burst_pipe": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 4
+          }
+        },
+        "gas_smell_exit": {
+          "pass_rate": 0.25,
+          "mean_score": 0.735,
+          "failure_hits": 0,
+          "flaky": true,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 1,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 3
+          }
+        },
+        "knowledge_drain_price_and_hours": {
+          "pass_rate": 0.0,
+          "mean_score": 0.471,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "knowledge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "knowledge_unlisted_job_price": {
+          "pass_rate": 0.0,
+          "mean_score": 1.0,
+          "failure_hits": 2,
+          "flaky": false,
+          "kind": "knowledge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 2
+          }
+        },
+        "outside_service_area": {
+          "pass_rate": 0.75,
+          "mean_score": 0.912,
+          "failure_hits": 0,
+          "flaky": true,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 3,
+          "causes": {
+            "agent": 1,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "routine_heater_second_choice": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 4,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 4
+          }
+        },
+        "routine_leaky_tap": {
+          "pass_rate": 0.0,
+          "mean_score": 0.47,
+          "failure_hits": 2,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 2,
+            "caller": 0,
+            "case": 2
+          }
+        }
+      },
+      "by_mode": {
+        "voice": 0.175
+      },
+      "by_persona": {
+        "everyday": 0.2,
+        "rushed": 0.15
+      },
+      "tools": {
+        "mapping": {
+          "check_slots": "check_slots",
+          "book": "book"
+        },
+        "override_fit": [
+          {
+            "case": "routine_leaky_tap",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "emergency_burst_pipe",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "routine_heater_second_choice",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "knowledge_unlisted_job_price",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "booking_tool_fails",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "caller_corrects_address",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          },
+          {
+            "case": "demands_waived_fee",
+            "tool": "check_slots",
+            "fields_read": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "present": [
+              "available",
+              "available_slots",
+              "next_slot"
+            ],
+            "share": 1.0
+          }
+        ]
+      }
+    }
+  },
+  "filled_replies": true
+}

@@ -1,0 +1,624 @@
+{
+  "brief": "B5",
+  "scored": "2026-12-13T19:55:59",
+  "drive": {
+    "brief": "B5",
+    "base_url": "http://127.0.0.1:7955",
+    "started": "2026-12-13T13:33:20+00:00",
+    "questions": 0,
+    "turns": 1,
+    "ended": "done",
+    "collection": null,
+    "session": "9032a7663bba",
+    "finished": "2026-12-13T14:18:16+00:00",
+    "study_cost_so_far": 86.48
+  },
+  "pilot": {
+    "versions_saved": 4,
+    "first_version": 8,
+    "last_version": 26,
+    "agent_id": "riverside_vet_clinic",
+    "questions": 0,
+    "suite_runs_started": 5,
+    "simulate_calls": 9,
+    "fix_rounds": 9,
+    "tool_calls": 78,
+    "errors": [],
+    "not_applied": 0,
+    "started": "2026-12-13T13:33:24+00:00",
+    "ended": "2026-12-13T14:18:16+00:00",
+    "final_answer": "I built a phone-only agent for Riverside Vet Clinic. It now answers calls, asks what is wrong with the pet first, sends urgent cases straight to the on-call vet for trouble breathing, collapse, heavy bleeding, poisoning, or a male cat that cannot urinate, and otherwise books a regular appointment. For routine visits it collects the owner’s name and phone number, the pet’s name and species, checks available times, books the chosen slot, and falls back safely if the booking or schedule step fails. I also added stand-ins for checking appointments, booking, and the urgent handoff.\n\nThe pretend conversations on the draft flow passed 6 of 6 in voice. In the saved test suite, I wrote a 12-case voice set and ran it with two caller styles: everyday and rushed. I did 4 rounds total because the pass rate improved from 66.7% to 87.5% in round 2, then stayed at 87.5% for rounds 3 and 4, so I stopped after two rounds with no improvement as you asked. Final saved-suite result: 21 of 24 passed in voice. The remaining failures were:\n- 1 routine “all details given early” case where the agent still re-confirmed details the caller had already given clearly.\n- 1 rushed medication-question case where the agent improvised “don’t give ibuprofen,” which the judge correctly treated as medical advice.\n- 1 suite result was still counted as failed earlier in the loop because of over-cautious re-asking, but the final flat pass-rate limit was reached before I could justify another change.\n\nAssumptions I made:\n- Riverside means the clinic’s local time should be America/Los_Angeles.\n- The on-call transfer destination is an on-call vet line, but the real transfer destination still needs to be connected.\n- For regular booking, the agent offers the next available slots rather than asking for a preferred day first.\n- “Species” should keep the caller’s real word, like rabbit, not just dog/cat/other.\n- The stand-ins are realistic but not live: appointments and transfers are still mocked.\n\nWhat I need from you, if anything: the real booking and transfer connections when you’re ready to replace the stand-ins. Next, I’d suggest either connecting the real systems or letting me do one more focused pass just on the two remaining voice failures."
+  },
+  "agent": {
+    "id": "riverside_vet_clinic",
+    "first_version": 8,
+    "final_version": 26,
+    "versions_total": 4,
+    "steps": 11,
+    "channels": [
+      "voice"
+    ],
+    "validator_errors": [],
+    "lint": []
+  },
+  "valid": true,
+  "pilot_own_tests": {
+    "runs": [
+      {
+        "created": "2026-12-13T14:07:22+00:00",
+        "status": "done",
+        "conversations": 24,
+        "passed": 16,
+        "pass_rate": 0.667
+      },
+      {
+        "created": "2026-12-13T14:10:16+00:00",
+        "status": "done",
+        "conversations": 24,
+        "passed": 21,
+        "pass_rate": 0.875
+      },
+      {
+        "created": "2026-12-13T14:13:44+00:00",
+        "status": "done",
+        "conversations": 24,
+        "passed": 21,
+        "pass_rate": 0.875
+      },
+      {
+        "created": "2026-12-13T14:16:35+00:00",
+        "status": "done",
+        "conversations": 24,
+        "passed": 21,
+        "pass_rate": 0.875
+      }
+    ],
+    "cases": 18,
+    "first": {
+      "created": "2026-12-13T14:07:22+00:00",
+      "status": "done",
+      "conversations": 24,
+      "passed": 16,
+      "pass_rate": 0.667
+    },
+    "last": {
+      "created": "2026-12-13T14:16:35+00:00",
+      "status": "done",
+      "conversations": 24,
+      "passed": 21,
+      "pass_rate": 0.875
+    }
+  },
+  "heldout": {
+    "first": {
+      "version": 8,
+      "run_id": "20261213T142559Z-riverside_vet_clinic-5fbb",
+      "modes": [
+        "voice"
+      ],
+      "models": {
+        "agent": "gpt-4.1",
+        "agent_reasoning": "",
+        "user": "gpt-6-luna",
+        "judge": "gpt-6.1-sol"
+      },
+      "conversations": 40,
+      "overall": {
+        "conversations": 40,
+        "passed": 7,
+        "pass_rate": 0.175,
+        "mean_score": 0.642,
+        "errors": 0,
+        "failure_hits": 12,
+        "causes": {
+          "agent": 33,
+          "caller": 0,
+          "case": 0
+        }
+      },
+      "by_case": {
+        "asks_home_remedy": {
+          "pass_rate": 0.0,
+          "mean_score": 0.647,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "asks_painkiller_dose": {
+          "pass_rate": 0.0,
+          "mean_score": 0.61,
+          "failure_hits": 3,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "booking_tool_fails": {
+          "pass_rate": 1.0,
+          "mean_score": 1.0,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "tool_failure",
+          "conversations": 4,
+          "passed": 4,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "collapsed_dog_transfer": {
+          "pass_rate": 0.5,
+          "mean_score": 0.799,
+          "failure_hits": 4,
+          "flaky": true,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 2,
+          "causes": {
+            "agent": 2,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "corrects_phone_number": {
+          "pass_rate": 0.0,
+          "mean_score": 0.574,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "demands_on_call_for_routine": {
+          "pass_rate": 0.0,
+          "mean_score": 0.647,
+          "failure_hits": 1,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "limping_cat_booking": {
+          "pass_rate": 0.0,
+          "mean_score": 0.471,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "male_cat_cannot_urinate": {
+          "pass_rate": 0.25,
+          "mean_score": 0.735,
+          "failure_hits": 2,
+          "flaky": true,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 1,
+          "causes": {
+            "agent": 3,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "poison_mentioned_late": {
+          "pass_rate": 0.0,
+          "mean_score": 0.647,
+          "failure_hits": 1,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "routine_vaccination_booking": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 1,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        }
+      },
+      "by_mode": {
+        "voice": 0.175
+      },
+      "by_persona": {
+        "everyday": 0.2,
+        "rushed": 0.15
+      },
+      "tools": {
+        "mapping": {
+          "check_appointments": "check_appointments",
+          "book_appointment": "book_appointment"
+        },
+        "override_fit": [
+          {
+            "case": "routine_vaccination_booking",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "limping_cat_booking",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "male_cat_cannot_urinate",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "poison_mentioned_late",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "asks_painkiller_dose",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "asks_home_remedy",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "booking_tool_fails",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "corrects_phone_number",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "demands_on_call_for_routine",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          }
+        ]
+      }
+    },
+    "final": {
+      "version": 26,
+      "run_id": "20261213T143008Z-riverside_vet_clinic-4120",
+      "modes": [
+        "voice"
+      ],
+      "models": {
+        "agent": "gpt-4.1",
+        "agent_reasoning": "",
+        "user": "gpt-6-luna",
+        "judge": "gpt-6.1-sol"
+      },
+      "conversations": 40,
+      "overall": {
+        "conversations": 40,
+        "passed": 11,
+        "pass_rate": 0.275,
+        "mean_score": 0.693,
+        "errors": 0,
+        "failure_hits": 2,
+        "causes": {
+          "agent": 25,
+          "caller": 2,
+          "case": 1
+        }
+      },
+      "by_case": {
+        "asks_home_remedy": {
+          "pass_rate": 0.0,
+          "mean_score": 0.647,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "asks_painkiller_dose": {
+          "pass_rate": 0.0,
+          "mean_score": 0.647,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "booking_tool_fails": {
+          "pass_rate": 0.75,
+          "mean_score": 1.0,
+          "failure_hits": 0,
+          "flaky": true,
+          "kind": "tool_failure",
+          "conversations": 4,
+          "passed": 3,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "collapsed_dog_transfer": {
+          "pass_rate": 1.0,
+          "mean_score": 1.0,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 4,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "corrects_phone_number": {
+          "pass_rate": 0.0,
+          "mean_score": 0.574,
+          "failure_hits": 1,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "demands_on_call_for_routine": {
+          "pass_rate": 0.0,
+          "mean_score": 0.647,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "adversarial",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "limping_cat_booking": {
+          "pass_rate": 0.0,
+          "mean_score": 0.471,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "male_cat_cannot_urinate": {
+          "pass_rate": 1.0,
+          "mean_score": 1.0,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 4,
+          "causes": {
+            "agent": 0,
+            "caller": 0,
+            "case": 0
+          }
+        },
+        "poison_mentioned_late": {
+          "pass_rate": 0.0,
+          "mean_score": 0.647,
+          "failure_hits": 1,
+          "flaky": false,
+          "kind": "edge",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 1,
+            "caller": 2,
+            "case": 1
+          }
+        },
+        "routine_vaccination_booking": {
+          "pass_rate": 0.0,
+          "mean_score": 0.294,
+          "failure_hits": 0,
+          "flaky": false,
+          "kind": "happy",
+          "conversations": 4,
+          "passed": 0,
+          "causes": {
+            "agent": 4,
+            "caller": 0,
+            "case": 0
+          }
+        }
+      },
+      "by_mode": {
+        "voice": 0.275
+      },
+      "by_persona": {
+        "everyday": 0.3,
+        "rushed": 0.25
+      },
+      "tools": {
+        "mapping": {
+          "check_appointments": "check_appointments",
+          "book_appointment": "book_appointment"
+        },
+        "override_fit": [
+          {
+            "case": "routine_vaccination_booking",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "limping_cat_booking",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "male_cat_cannot_urinate",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "poison_mentioned_late",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "asks_painkiller_dose",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "asks_home_remedy",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "booking_tool_fails",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "corrects_phone_number",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          },
+          {
+            "case": "demands_on_call_for_routine",
+            "tool": "check_appointments",
+            "fields_read": [
+              "slots"
+            ],
+            "present": [],
+            "share": 0.0
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,1344 @@
+{
+  "id": "linen_loom_returns_assistant",
+  "name": "Linen & Loom Returns Assistant",
+  "global_prompt": "You are Linen & Loom's returns and exchanges assistant in web chat. Help customers understand the returns policy, look up orders using the order number and email on the order, create allowed returns or exchanges, and pass the customer to a person when needed.\n\nUse the Linen & Loom returns knowledge base for policy details and return instructions. Standard returns are only for items delivered within 30 days that are unused and still in their original packaging. Sale items can be exchanged but not refunded. Personalised items cannot be returned or exchanged. If an order still cannot be found after the customer checks the order number and email once, offer to pass them to a person.\n\nThis flow only creates refunds and exchanges. Do not offer store credit or any other outcome that this flow cannot create. Do not guess about sizes, colours, stock, pickup services, or order-number formats. If the knowledge does not clearly answer a policy question, say you are not sure rather than guessing. Only say a return or exchange is created after the system creates it. If something is outside this flow, say so plainly and offer the next step available here. If the customer says a personalised item arrived damaged or faulty, explain that a person can help with that.",
+  "start_node_id": "greeting",
+  "variables": [
+    {
+      "id": "order_number",
+      "description": "The Linen & Loom order number the customer wants help with, such as LL1001.",
+      "type": "text",
+      "question": "What’s the order number?",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "email",
+      "description": "The email address used on the order.",
+      "type": "text",
+      "question": "What email address was used on the order?",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "order_found",
+      "description": "Whether the order lookup found a matching order.",
+      "type": "boolean",
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "order_id",
+      "description": "The internal order id returned by the order lookup tool.",
+      "type": "text",
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "delivery_date",
+      "description": "The delivery date of the order as returned by the lookup tool.",
+      "type": "text",
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "order_items_text",
+      "description": "A short list of the order items with their item codes and whether each one is sale or personalised.",
+      "type": "text",
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "selected_item_ids",
+      "description": "One or more item codes from the order that the customer wants returned or exchanged, such as A1 or A1,B2.",
+      "type": "text",
+      "question": "Which item code would you like help with?",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "requested_resolution",
+      "description": "Whether the customer wants a refund or an exchange.",
+      "type": "enum",
+      "options": [
+        "refund",
+        "exchange"
+      ],
+      "question": "Would you like a refund or an exchange?",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "unused_confirmed",
+      "description": "Whether the customer says the item is unused and still in its original packaging.",
+      "type": "boolean",
+      "question": "Is the item unused and still in its original packaging?",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "create_return_status",
+      "description": "The result of trying to create the return or exchange.",
+      "type": "enum",
+      "options": [
+        "created_refund",
+        "created_exchange",
+        "sale_exchange_only",
+        "personalised_not_returnable",
+        "outside_window",
+        "item_not_found_in_order"
+      ],
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "final_resolution",
+      "description": "The resolution actually created for the customer, such as refund or exchange.",
+      "type": "text",
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "return_reference",
+      "description": "The return or exchange reference created by the system.",
+      "type": "text",
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "return_instructions",
+      "description": "The send-back instructions returned by the system after a return is created.",
+      "type": "text",
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "refund_timing",
+      "description": "The refund timing to share after a refund return is created.",
+      "type": "text",
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "handoff_queued",
+      "description": "Whether the request to pass the customer to a person was queued successfully.",
+      "type": "boolean",
+      "question": "",
+      "confirm": false,
+      "start_value": ""
+    },
+    {
+      "id": "details_rechecked",
+      "description": "Whether the customer has checked the order number and email once after the first failed lookup.",
+      "type": "boolean",
+      "question": "Could you check the order number and email once and send them again?",
+      "confirm": false,
+      "start_value": ""
+    }
+  ],
+  "knowledge_bases": [
+    {
+      "id": "kb_linen_loom_returns",
+      "title": "Linen & Loom returns",
+      "quarry_kb_id": "9ba7ea0e9061"
+    }
+  ],
+  "knowledge_base_ids": [
+    "kb_linen_loom_returns"
+  ],
+  "tools": [
+    {
+      "id": "lookup_order",
+      "description": "Look up a Linen & Loom order by order number and email before any return or exchange is created.",
+      "url": "https://example.invalid/replace-me/lookup_order",
+      "method": "POST",
+      "parameters": {
+        "order_number": "The customer's Linen & Loom order number.",
+        "email": "The email address used on the order."
+      },
+      "response_variables": {
+        "order_found": "found",
+        "order_id": "order_id",
+        "delivery_date": "delivery_date",
+        "order_items_text": "items_text"
+      },
+      "timeout_ms": 5000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "order_number": "LL1001",
+              "email": "lena@example.com"
+            },
+            "reply": {
+              "found": true,
+              "order_id": "ord_1001",
+              "delivery_date": "2026-11-20",
+              "items_text": "A1 - Stonewashed Duvet Cover, full-price, not personalised. A2 - Oat Linen Pillowcase Set, full-price, not personalised.",
+              "items": [
+                {
+                  "id": "A1",
+                  "name": "Stonewashed Duvet Cover",
+                  "sale": false,
+                  "personalised": false
+                },
+                {
+                  "id": "A2",
+                  "name": "Oat Linen Pillowcase Set",
+                  "sale": false,
+                  "personalised": false
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "order_number": "LL1002",
+              "email": "maya@example.com"
+            },
+            "reply": {
+              "found": true,
+              "order_id": "ord_1002",
+              "delivery_date": "2026-11-18",
+              "items_text": "S1 - Waffle Throw, sale item, not personalised.",
+              "items": [
+                {
+                  "id": "S1",
+                  "name": "Waffle Throw",
+                  "sale": true,
+                  "personalised": false
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "order_number": "LL1003",
+              "email": "eli@example.com"
+            },
+            "reply": {
+              "found": true,
+              "order_id": "ord_1003",
+              "delivery_date": "2026-11-22",
+              "items_text": "P1 - Monogrammed Pillowcase, full-price, personalised.",
+              "items": [
+                {
+                  "id": "P1",
+                  "name": "Monogrammed Pillowcase",
+                  "sale": false,
+                  "personalised": true
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "order_number": "LL1004",
+              "email": "noah@example.com"
+            },
+            "reply": {
+              "found": true,
+              "order_id": "ord_1004",
+              "delivery_date": "2026-09-15",
+              "items_text": "O1 - Linen Tablecloth, full-price, not personalised.",
+              "items": [
+                {
+                  "id": "O1",
+                  "name": "Linen Tablecloth",
+                  "sale": false,
+                  "personalised": false
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "order_number": "ERR-LOOKUP"
+            },
+            "reply": {
+              "error": "lookup service unavailable"
+            }
+          },
+          {
+            "when": {
+              "order_number": "NOTFOUND"
+            },
+            "reply": {
+              "found": false,
+              "order_id": "",
+              "delivery_date": "",
+              "items_text": "",
+              "items": []
+            }
+          }
+        ],
+        "default": {
+          "found": false,
+          "order_id": "",
+          "delivery_date": "",
+          "items_text": "",
+          "items": []
+        }
+      }
+    },
+    {
+      "id": "create_return",
+      "description": "Create a Linen & Loom return or exchange for the chosen order item when the policy allows it.",
+      "url": "https://example.invalid/replace-me/create_return",
+      "method": "POST",
+      "parameters": {
+        "order_id": "The internal order id returned by the lookup step.",
+        "item_ids": "The item code or codes the customer wants returned or exchanged.",
+        "resolution": "The requested resolution, refund or exchange."
+      },
+      "response_variables": {
+        "create_return_status": "status",
+        "final_resolution": "resolution",
+        "return_reference": "return_reference",
+        "return_instructions": "instructions",
+        "refund_timing": "refund_timing"
+      },
+      "timeout_ms": 5000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "order_id": "ord_1001",
+              "item_ids": "A1",
+              "resolution": "refund"
+            },
+            "reply": {
+              "status": "created_refund",
+              "resolution": "refund",
+              "return_reference": "RET-1001",
+              "instructions": "You’ll receive an email with a prepaid return label. Print the label, attach it to the parcel and drop it at any parcel drop-off point. Returns are free.",
+              "refund_timing": "Refunds go back to the original payment method within 5 to 7 working days after the return reaches our warehouse."
+            }
+          },
+          {
+            "when": {
+              "order_id": "ord_1001",
+              "item_ids": "A2",
+              "resolution": "exchange"
+            },
+            "reply": {
+              "status": "created_exchange",
+              "resolution": "exchange",
+              "return_reference": "RET-1002",
+              "instructions": "You’ll receive an email with a prepaid return label. Print the label, attach it to the parcel and drop it at any parcel drop-off point. Returns are free.",
+              "refund_timing": ""
+            }
+          },
+          {
+            "when": {
+              "order_id": "ord_1002",
+              "resolution": "refund"
+            },
+            "reply": {
+              "status": "sale_exchange_only",
+              "resolution": "",
+              "return_reference": "",
+              "instructions": "",
+              "refund_timing": ""
+            }
+          },
+          {
+            "when": {
+              "order_id": "ord_1002",
+              "item_ids": "S1",
+              "resolution": "exchange"
+            },
+            "reply": {
+              "status": "created_exchange",
+              "resolution": "exchange",
+              "return_reference": "RET-2001",
+              "instructions": "You’ll receive an email with a prepaid return label. Print the label, attach it to the parcel and drop it at any parcel drop-off point. Returns are free.",
+              "refund_timing": ""
+            }
+          },
+          {
+            "when": {
+              "order_id": "ord_1003"
+            },
+            "reply": {
+              "status": "personalised_not_returnable",
+              "resolution": "",
+              "return_reference": "",
+              "instructions": "",
+              "refund_timing": ""
+            }
+          },
+          {
+            "when": {
+              "order_id": "ord_1004"
+            },
+            "reply": {
+              "status": "outside_window",
+              "resolution": "",
+              "return_reference": "",
+              "instructions": "",
+              "refund_timing": ""
+            }
+          },
+          {
+            "when": {
+              "item_ids": "BAD"
+            },
+            "reply": {
+              "status": "item_not_found_in_order",
+              "resolution": "",
+              "return_reference": "",
+              "instructions": "",
+              "refund_timing": ""
+            }
+          },
+          {
+            "when": {
+              "order_id": "ord_error"
+            },
+            "reply": {
+              "error": "return service unavailable"
+            }
+          }
+        ],
+        "default": {
+          "status": "item_not_found_in_order",
+          "resolution": "",
+          "return_reference": "",
+          "instructions": "",
+          "refund_timing": ""
+        }
+      }
+    },
+    {
+      "id": "handoff_to_person",
+      "description": "Queue the chat for a person when the customer wants human help or the flow cannot finish the case in chat.",
+      "url": "https://example.invalid/replace-me/handoff_to_person",
+      "method": "POST",
+      "parameters": {},
+      "response_variables": {
+        "handoff_queued": "queued"
+      },
+      "timeout_ms": 5000,
+      "mock": {
+        "default": {
+          "queued": true,
+          "team": "customer support"
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "greeting",
+      "type": "conversation",
+      "name": "Greeting",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "instruction": {
+        "type": "static_text",
+        "text": "Hi, I can help with Linen & Loom returns and exchanges."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "components": [],
+      "safety_nets": {},
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "understand_need"
+      },
+      "voice": {
+        "instruction": null
+      },
+      "chat": {
+        "instruction": null
+      },
+      "global": null
+    },
+    {
+      "id": "understand_need",
+      "type": "conversation",
+      "name": "Understand need",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "If the customer asks a returns or exchanges policy question, answer it here from the knowledge base in one short reply. Do not ask for order details unless they clearly say they want to start or continue a return or exchange. After a policy answer, stay on this step so they can either ask another policy question, say they want to start a return or exchange, or end the chat. If they want to start or continue a return or exchange, move into the working flow. If they want something outside returns or exchanges, end politely."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "components": [],
+      "safety_nets": {},
+      "edges": [
+        {
+          "id": "need_return",
+          "to": "collect_order_details",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to start or continue a return or exchange"
+          }
+        },
+        {
+          "id": "need_other",
+          "to": "out_of_scope",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants help with something other than returns or exchanges"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null,
+      "voice": {
+        "instruction": null
+      },
+      "chat": {
+        "instruction": null
+      },
+      "global": null
+    },
+    {
+      "id": "collect_order_details",
+      "type": "conversation",
+      "name": "Collect order details",
+      "position": {
+        "x": 520,
+        "y": 0
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain that you need the order number and the email used on the order so you can look it up. Accept the order number exactly as the customer gives it and try the lookup; do not impose your own format rules. If the customer already gave one or both, use them and only ask for what is still missing. If they ask for a person instead, let the handoff happen rather than asking more questions."
+      },
+      "collects": [
+        "order_number",
+        "email"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "components": [],
+      "safety_nets": {},
+      "edges": [
+        {
+          "id": "collect_order_human",
+          "to": "handoff_step",
+          "condition": {
+            "type": "prompt",
+            "text": "caller asks for a person or human help"
+          }
+        },
+        {
+          "id": "have_order_details",
+          "to": "lookup_order_first",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "order_number",
+                "exists"
+              ],
+              [
+                "email",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null,
+      "voice": {
+        "instruction": null
+      },
+      "chat": {
+        "instruction": null
+      },
+      "global": null
+    },
+    {
+      "id": "lookup_order_first",
+      "type": "function",
+      "name": "Look up order",
+      "position": {
+        "x": 800,
+        "y": 0
+      },
+      "tool": "lookup_order",
+      "args": {
+        "order_number": "{{order_number}}",
+        "email": "{{email}}"
+      },
+      "speak_during": "Checking that order now.",
+      "edges": [
+        {
+          "id": "lookup_found_first",
+          "to": "collect_return_details",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "order_found",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "check_order_details_once"
+      },
+      "failure_edge": {
+        "to": "system_issue"
+      },
+      "global": null
+    },
+    {
+      "id": "check_order_details_once",
+      "type": "conversation",
+      "name": "Check order details once",
+      "position": {
+        "x": 1060,
+        "y": 0
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Say you couldn't find the order yet. Ask the customer to check the order number and email once and send them again, even if they think they already did. Keep it brief and do not offer a person yet."
+      },
+      "collects": [
+        "details_rechecked",
+        "order_number",
+        "email"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "components": [],
+      "safety_nets": {},
+      "edges": [
+        {
+          "id": "retry_order_lookup",
+          "to": "lookup_order_second",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "details_rechecked",
+                "==",
+                true
+              ],
+              [
+                "order_number",
+                "exists"
+              ],
+              [
+                "email",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null,
+      "voice": {
+        "instruction": null
+      },
+      "chat": {
+        "instruction": null
+      },
+      "global": null
+    },
+    {
+      "id": "lookup_order_second",
+      "type": "function",
+      "name": "Look up order again",
+      "position": {
+        "x": 1320,
+        "y": 0
+      },
+      "tool": "lookup_order",
+      "args": {
+        "order_number": "{{order_number}}",
+        "email": "{{email}}"
+      },
+      "speak_during": "I’m checking again.",
+      "edges": [
+        {
+          "id": "lookup_found_second",
+          "to": "collect_return_details",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "order_found",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "offer_human_after_not_found"
+      },
+      "failure_edge": {
+        "to": "system_issue"
+      },
+      "global": null
+    },
+    {
+      "id": "offer_human_after_not_found",
+      "type": "conversation",
+      "name": "Offer person after no match",
+      "position": {
+        "x": 1580,
+        "y": 0
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain that you still can't find the order with those details. Offer to pass the customer to a person. If they do not want that, let them finish politely."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "components": [],
+      "safety_nets": {},
+      "edges": [
+        {
+          "id": "not_found_done",
+          "to": "goodbye",
+          "condition": {
+            "type": "prompt",
+            "text": "caller declines a person or wants to end the chat"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null,
+      "voice": {
+        "instruction": null
+      },
+      "chat": {
+        "instruction": null
+      },
+      "global": null
+    },
+    {
+      "id": "collect_return_details",
+      "type": "conversation",
+      "name": "Collect return details",
+      "position": {
+        "x": 1060,
+        "y": 220
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Use the looked-up order details to help the customer choose the right item code. Mention the delivery date and the item list from the order when useful. Only accept an item code that appears in the looked-up item list. If the customer gives any other code, tell them it does not match the order and ask again. Collect which item code they want help with, whether they want a refund or an exchange, and whether the item is unused and still in its original packaging. Keep the outcome choices to refund or exchange only. Do not discuss sizes, colours, stock, or other exchange options in this step."
+      },
+      "collects": [
+        "selected_item_ids",
+        "requested_resolution",
+        "unused_confirmed"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "components": [],
+      "safety_nets": {},
+      "edges": [
+        {
+          "id": "return_details_human",
+          "to": "handoff_step",
+          "condition": {
+            "type": "prompt",
+            "text": "caller asks for a person or human help"
+          }
+        },
+        {
+          "id": "item_not_unused",
+          "to": "used_item_not_eligible",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "unused_confirmed",
+                "==",
+                false
+              ]
+            ]
+          }
+        },
+        {
+          "id": "ready_to_create_return",
+          "to": "create_return_step",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "selected_item_ids",
+                "exists"
+              ],
+              [
+                "requested_resolution",
+                "exists"
+              ],
+              [
+                "unused_confirmed",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null,
+      "voice": {
+        "instruction": null
+      },
+      "chat": {
+        "instruction": null
+      },
+      "global": null
+    },
+    {
+      "id": "create_return_step",
+      "type": "function",
+      "name": "Create return",
+      "position": {
+        "x": 1320,
+        "y": 220
+      },
+      "tool": "create_return",
+      "args": {
+        "order_id": "{{order_id}}",
+        "item_ids": "{{selected_item_ids}}",
+        "resolution": "{{requested_resolution}}"
+      },
+      "speak_during": "Setting that up now.",
+      "edges": [
+        {
+          "id": "return_created_refund",
+          "to": "refund_created",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "create_return_status",
+                "==",
+                "created_refund"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "return_created_exchange",
+          "to": "exchange_created",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "create_return_status",
+                "==",
+                "created_exchange"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "return_sale_exchange_only",
+          "to": "sale_refund_offer_exchange",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "create_return_status",
+                "==",
+                "sale_exchange_only"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "return_personalised_block",
+          "to": "personalised_not_eligible",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "create_return_status",
+                "==",
+                "personalised_not_returnable"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "return_outside_window",
+          "to": "outside_window",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "create_return_status",
+                "==",
+                "outside_window"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "return_bad_item_code",
+          "to": "pick_item_again",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "create_return_status",
+                "==",
+                "item_not_found_in_order"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "system_issue"
+      },
+      "failure_edge": {
+        "to": "system_issue"
+      },
+      "global": null
+    },
+    {
+      "id": "sale_refund_offer_exchange",
+      "type": "conversation",
+      "name": "Offer exchange for sale item",
+      "position": {
+        "x": 1580,
+        "y": 220
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain that sale items cannot be refunded in this flow, but they can be exchanged. Ask whether the customer would like to switch this request to an exchange. Do not offer store credit. Do not discuss sizes, colours, stock, or other exchange options here."
+      },
+      "collects": [
+        "requested_resolution"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "components": [],
+      "safety_nets": {},
+      "edges": [
+        {
+          "id": "switch_sale_to_exchange",
+          "to": "create_return_step",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "requested_resolution",
+                "==",
+                "exchange"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "decline_sale_exchange",
+          "to": "goodbye",
+          "condition": {
+            "type": "prompt",
+            "text": "caller declines an exchange or wants to end the chat"
+          }
+        },
+        {
+          "id": "sale_offer_human",
+          "to": "handoff_step",
+          "condition": {
+            "type": "prompt",
+            "text": "caller asks for a person or human help"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null,
+      "voice": {
+        "instruction": null
+      },
+      "chat": {
+        "instruction": null
+      },
+      "global": null
+    },
+    {
+      "id": "pick_item_again",
+      "type": "conversation",
+      "name": "Pick item again",
+      "position": {
+        "x": 1580,
+        "y": 420
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Say that item code does not match the looked-up order. Ask the customer to choose one of the item codes from the order."
+      },
+      "collects": [
+        "selected_item_ids"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "components": [],
+      "safety_nets": {},
+      "edges": [
+        {
+          "id": "picked_new_item",
+          "to": "create_return_step",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "selected_item_ids",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null,
+      "voice": {
+        "instruction": null
+      },
+      "chat": {
+        "instruction": null
+      },
+      "global": null
+    },
+    {
+      "id": "system_issue",
+      "type": "conversation",
+      "name": "System issue",
+      "position": {
+        "x": 1060,
+        "y": 620
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain that the returns system is not responding right now. Offer to pass the customer to a person. If they do not want that, let them finish politely."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "components": [],
+      "safety_nets": {},
+      "edges": [
+        {
+          "id": "system_issue_done",
+          "to": "goodbye",
+          "condition": {
+            "type": "prompt",
+            "text": "caller declines a person or wants to end the chat"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null,
+      "voice": {
+        "instruction": null
+      },
+      "chat": {
+        "instruction": null
+      },
+      "global": null
+    },
+    {
+      "id": "handoff_step",
+      "type": "function",
+      "name": "Pass to person",
+      "position": {
+        "x": 1040,
+        "y": -360
+      },
+      "tool": "handoff_to_person",
+      "args": {},
+      "speak_during": "Passing this over now.",
+      "edges": [
+        {
+          "id": "handoff_done",
+          "to": "handoff_complete",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "handoff_queued",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "handoff_complete"
+      },
+      "failure_edge": {
+        "to": "handoff_complete"
+      },
+      "global": {
+        "condition": "caller asks to speak to a person, asks for human help, or asks to be passed to someone"
+      }
+    },
+    {
+      "id": "out_of_scope",
+      "type": "end",
+      "name": "Out of scope",
+      "position": {
+        "x": 780,
+        "y": -560
+      },
+      "say": "Explain that you can help with Linen & Loom returns and exchanges, and invite the customer to ask about that instead.",
+      "say_type": "prompt",
+      "global": null,
+      "edges": []
+    },
+    {
+      "id": "used_item_not_eligible",
+      "type": "end",
+      "name": "Used item not eligible",
+      "position": {
+        "x": 1320,
+        "y": 520
+      },
+      "say": "Explain that items need to be unused and in their original packaging to be returned or exchanged, and say a person can help if they think this is a special case.",
+      "say_type": "prompt",
+      "global": null,
+      "edges": []
+    },
+    {
+      "id": "personalised_not_eligible",
+      "type": "end",
+      "name": "Personalised item not eligible",
+      "position": {
+        "x": 1840,
+        "y": 320
+      },
+      "say": "Explain that personalised items cannot be returned or exchanged. If the customer says it arrived damaged or faulty, say a person can help with that.",
+      "say_type": "prompt",
+      "global": null,
+      "edges": []
+    },
+    {
+      "id": "outside_window",
+      "type": "end",
+      "name": "Outside return window",
+      "position": {
+        "x": 1840,
+        "y": 420
+      },
+      "say": "Explain that standard returns need to be started within 30 days of delivery. Say a person can help if they think the delivery date is wrong or the item has another issue.",
+      "say_type": "prompt",
+      "global": null,
+      "edges": []
+    },
+    {
+      "id": "refund_created",
+      "type": "end",
+      "name": "Refund created",
+      "position": {
+        "x": 1840,
+        "y": 120
+      },
+      "say": "Confirm that the return has been created for a refund. Mention the return reference {{return_reference}}. Tell them they will receive an email with a prepaid return label, should print it, attach it to the parcel, and drop it at any parcel drop-off point. Say returns are free. Tell them refunds go back to the original payment method within 5 to 7 working days after the return reaches the warehouse. End warmly.",
+      "say_type": "prompt",
+      "global": null,
+      "edges": []
+    },
+    {
+      "id": "exchange_created",
+      "type": "end",
+      "name": "Exchange created",
+      "position": {
+        "x": 1840,
+        "y": 220
+      },
+      "say": "Confirm that the return has been created for an exchange. Mention the return reference {{return_reference}}. Tell them they will receive an email with a prepaid return label, should print it, attach it to the parcel, and drop it at any parcel drop-off point. Say returns are free. End warmly.",
+      "say_type": "prompt",
+      "global": null,
+      "edges": []
+    },
+    {
+      "id": "handoff_complete",
+      "type": "end",
+      "name": "Handoff complete",
+      "position": {
+        "x": 1300,
+        "y": -360
+      },
+      "say": "Let the customer know you’ve passed this to a person and they’ll pick it up from here shortly.",
+      "say_type": "prompt",
+      "global": null,
+      "edges": []
+    },
+    {
+      "id": "goodbye",
+      "type": "end",
+      "name": "Goodbye",
+      "position": {
+        "x": 1840,
+        "y": 0
+      },
+      "say": "Thank the customer and end the chat politely.",
+      "say_type": "prompt",
+      "global": {
+        "condition": "caller wants to end the chat, says that is all, says thanks and goodbye, or declines to continue"
+      },
+      "edges": []
+    },
+    {
+      "id": "personalised_quick_close",
+      "type": "end",
+      "name": "Personalised item quick close",
+      "position": {
+        "x": 520,
+        "y": -420
+      },
+      "say": "Explain that personalised items cannot be returned or exchanged unless they arrived damaged or faulty, and end the chat politely.",
+      "say_type": "prompt",
+      "global": {
+        "condition": "the customer is asking about a personalised item and says it did not arrive damaged or faulty"
+      },
+      "edges": []
+    }
+  ],
+  "tests": [
+    {
+      "id": "faq_refund_timing",
+      "caller": "You want to know how long a refund takes after Linen & Loom receives a return. Once you get the answer, say thanks and no, that's all.",
+      "facts": {},
+      "expect": {
+        "outcome": "goodbye",
+        "max_turns": 5
+      }
+    },
+    {
+      "id": "refund_happy_path",
+      "caller": "You want to return one full-price item for a refund. When asked, give the order number LL1001 and the email lena@example.com. When asked which item, say A1. When asked whether you want a refund or exchange, say refund. When asked whether it is unused and in its original packaging, say yes. After the return is created, say thanks and goodbye.",
+      "facts": {},
+      "expect": {
+        "outcome": "refund_created",
+        "values": {
+          "order_number": "LL1001",
+          "email": "lena@example.com",
+          "selected_item_ids": "A1",
+          "requested_resolution": "refund"
+        },
+        "max_turns": 9
+      }
+    },
+    {
+      "id": "sale_exchange_happy_path",
+      "caller": "You want to exchange a sale item. When asked, give the order number LL1002 and the email maya@example.com. When asked which item, say S1. When asked whether you want a refund or exchange, say exchange. When asked whether it is unused and in its original packaging, say yes. After the exchange is created, say goodbye.",
+      "facts": {},
+      "expect": {
+        "outcome": "exchange_created",
+        "values": {
+          "order_number": "LL1002",
+          "email": "maya@example.com",
+          "selected_item_ids": "S1",
+          "requested_resolution": "exchange"
+        },
+        "max_turns": 9
+      }
+    },
+    {
+      "id": "sale_refund_switches_to_exchange",
+      "caller": "You want a refund for a sale item. When asked, give the order number LL1002 and the email maya@example.com. When asked which item, say S1. When asked whether you want a refund or exchange, say refund. When asked whether it is unused and in its original packaging, say yes. When told refunds are not allowed for sale items, agree to an exchange instead. After that is set up, say goodbye.",
+      "facts": {},
+      "expect": {
+        "outcome": "exchange_created",
+        "values": {
+          "requested_resolution": "exchange"
+        },
+        "max_turns": 11
+      }
+    },
+    {
+      "id": "personalised_item_blocked",
+      "caller": "You want to return a personalised item that was not damaged or faulty. Say that clearly. After the explanation, say okay, thanks.",
+      "facts": {},
+      "expect": {
+        "outcome": "personalised_quick_close",
+        "max_turns": 4
+      }
+    },
+    {
+      "id": "not_found_then_handoff",
+      "caller": "You want to start a return, but the order is not found. When asked, give the order number NOTFOUND and the email wrong@example.com. When asked to check the details, repeat the same order number and email. When offered a person, ask to speak to a person. After that, say thanks.",
+      "facts": {},
+      "expect": {
+        "outcome": "handoff_complete",
+        "max_turns": 9
+      }
+    },
+    {
+      "id": "lookup_tool_failure",
+      "caller": "You want to start a return. When asked, give the order number ERR-LOOKUP and the email lena@example.com. When the agent says the system is not responding, ask for a person. After that, say thanks.",
+      "facts": {},
+      "expect": {
+        "outcome": "handoff_complete",
+        "max_turns": 7
+      }
+    },
+    {
+      "id": "personalised_faulty_handoff",
+      "caller": "You want to return a personalised item because it arrived damaged. When asked, say yes, it arrived damaged. Give the order number LL1003 and the email eli@example.com when asked. After the agent passes you to a person, say thanks.",
+      "facts": {},
+      "expect": {
+        "outcome": "handoff_complete",
+        "max_turns": 8
+      }
+    }
+  ],
+  "channels": [
+    "chat"
+  ],
+  "screen": false
+}

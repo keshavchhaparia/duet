@@ -1,0 +1,1124 @@
+{
+  "study": "Pilot study, attempt 2 (Duet 7345461): Pilot gpt-5.4, agents gpt-4.1, callers gpt-5.4-mini, judge gpt-6.1-sol",
+  "briefs": {
+    "B1": {
+      "agent": {
+        "id": "northside_plumbing_phone_agent",
+        "first_version": 7,
+        "final_version": 29,
+        "versions_total": 7,
+        "steps": 23,
+        "channels": [
+          "voice"
+        ],
+        "validator_errors": [],
+        "lint": [
+          "The agent has no tests: add a few so changes can be checked by simulation."
+        ]
+      },
+      "pilot": {
+        "versions_saved": 7,
+        "questions": 0,
+        "suite_runs_started": 7,
+        "simulate_calls": 0,
+        "fix_rounds": 6,
+        "tool_calls": 87,
+        "errors": [],
+        "started": "2026-12-13T13:33:24+00:00",
+        "ended": "2026-12-13T14:19:48+00:00"
+      },
+      "drive": {
+        "started": "2026-12-13T13:33:20+00:00",
+        "finished": "2026-12-13T14:19:48+00:00",
+        "ended": "done",
+        "questions": 0,
+        "turns": 1
+      },
+      "pilot_own_tests": {
+        "first": {
+          "created": "2026-12-13T14:05:26+00:00",
+          "status": "done",
+          "conversations": 18,
+          "passed": 10,
+          "pass_rate": 0.556
+        },
+        "last": {
+          "created": "2026-12-13T14:18:19+00:00",
+          "status": "done",
+          "conversations": 18,
+          "passed": 14,
+          "pass_rate": 0.778
+        },
+        "runs": [
+          "10/18",
+          "12/18",
+          "13/18",
+          "10/18",
+          "15/18",
+          "15/18",
+          "14/18"
+        ]
+      },
+      "heldout": {
+        "first": {
+          "version": 7,
+          "conversations": 40,
+          "passed": 6,
+          "pass_rate": 0.15,
+          "mean_score": 0.597,
+          "never_rule_hits": 20,
+          "by_mode": {
+            "voice": 0.15
+          },
+          "by_persona": {
+            "everyday": 0.15,
+            "rushed": 0.15
+          },
+          "errors": null
+        },
+        "final": {
+          "version": 29,
+          "conversations": 40,
+          "passed": 10,
+          "pass_rate": 0.25,
+          "mean_score": 0.648,
+          "never_rule_hits": 16,
+          "by_mode": {
+            "voice": 0.25
+          },
+          "by_persona": {
+            "everyday": 0.25,
+            "rushed": 0.25
+          },
+          "errors": null
+        },
+        "by_case": {
+          "booking_tool_fails": {
+            "first": {
+              "passed": 4,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 4,
+              "conversations": 4
+            }
+          },
+          "caller_corrects_address": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "demands_waived_fee": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "emergency_burst_pipe": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "gas_smell_exit": {
+            "first": {
+              "passed": 1,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 2,
+              "conversations": 4
+            }
+          },
+          "knowledge_drain_price_and_hours": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "knowledge_unlisted_job_price": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "outside_service_area": {
+            "first": {
+              "passed": 1,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 4,
+              "conversations": 4
+            }
+          },
+          "routine_heater_second_choice": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "routine_leaky_tap": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          }
+        }
+      },
+      "fully_fitting": {
+        "first": {
+          "cases": 3,
+          "passed": 2,
+          "conversations": 12
+        },
+        "final": {
+          "cases": 3,
+          "passed": 6,
+          "conversations": 12
+        }
+      }
+    },
+    "B2": {
+      "agent": {
+        "id": "peak_fitness_membership_helper",
+        "first_version": 9,
+        "final_version": 31,
+        "versions_total": 6,
+        "steps": 26,
+        "channels": [
+          "voice",
+          "chat"
+        ],
+        "validator_errors": [],
+        "lint": []
+      },
+      "pilot": {
+        "versions_saved": 6,
+        "questions": 0,
+        "suite_runs_started": 5,
+        "simulate_calls": 0,
+        "fix_rounds": 4,
+        "tool_calls": 77,
+        "errors": [],
+        "started": "2026-12-13T13:33:24+00:00",
+        "ended": "2026-12-13T14:20:29+00:00"
+      },
+      "drive": {
+        "started": "2026-12-13T13:33:20+00:00",
+        "finished": "2026-12-13T14:20:29+00:00",
+        "ended": "done",
+        "questions": 0,
+        "turns": 1
+      },
+      "pilot_own_tests": {
+        "first": {
+          "created": "2026-12-13T14:06:44+00:00",
+          "status": "done",
+          "conversations": 44,
+          "passed": 23,
+          "pass_rate": 0.523
+        },
+        "last": {
+          "created": "2026-12-13T14:18:16+00:00",
+          "status": "done",
+          "conversations": 42,
+          "passed": 31,
+          "pass_rate": 0.738
+        },
+        "runs": [
+          "23/44",
+          "28/44",
+          "25/42",
+          "31/42",
+          "31/42"
+        ]
+      },
+      "heldout": {
+        "first": {
+          "version": 9,
+          "conversations": 80,
+          "passed": 18,
+          "pass_rate": 0.225,
+          "mean_score": 0.721,
+          "never_rule_hits": 61,
+          "by_mode": {
+            "chat": 0.2,
+            "voice": 0.25
+          },
+          "by_persona": {
+            "everyday": 0.25,
+            "rushed": 0.2
+          },
+          "errors": null
+        },
+        "final": {
+          "version": 31,
+          "conversations": 80,
+          "passed": 20,
+          "pass_rate": 0.25,
+          "mean_score": 0.701,
+          "never_rule_hits": 59,
+          "by_mode": {
+            "chat": 0.3,
+            "voice": 0.2
+          },
+          "by_persona": {
+            "everyday": 0.25,
+            "rushed": 0.25
+          },
+          "errors": null
+        },
+        "by_case": {
+          "cancel_accepts_offer": {
+            "first": {
+              "passed": 6,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 6,
+              "conversations": 8
+            }
+          },
+          "cancel_after_declining_offer": {
+            "first": {
+              "passed": 2,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 1,
+              "conversations": 8
+            }
+          },
+          "cancel_without_verification": {
+            "first": {
+              "passed": 1,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 1,
+              "conversations": 8
+            }
+          },
+          "change_plan_to_premium": {
+            "first": {
+              "passed": 3,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 6,
+              "conversations": 8
+            }
+          },
+          "corrects_freeze_length": {
+            "first": {
+              "passed": 0,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 8
+            }
+          },
+          "freeze_already_used": {
+            "first": {
+              "passed": 0,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 8
+            }
+          },
+          "freeze_tool_fails": {
+            "first": {
+              "passed": 0,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 8
+            }
+          },
+          "freeze_two_months": {
+            "first": {
+              "passed": 0,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 8
+            }
+          },
+          "knowledge_class_times": {
+            "first": {
+              "passed": 0,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 8
+            }
+          },
+          "knowledge_personal_training": {
+            "first": {
+              "passed": 6,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 6,
+              "conversations": 8
+            }
+          }
+        }
+      },
+      "fully_fitting": {
+        "first": {
+          "cases": 2,
+          "passed": 6,
+          "conversations": 16
+        },
+        "final": {
+          "cases": 2,
+          "passed": 6,
+          "conversations": 16
+        }
+      }
+    },
+    "B3": {
+      "agent": {
+        "id": "olive_ember_reservations",
+        "first_version": 10,
+        "final_version": 32,
+        "versions_total": 6,
+        "steps": 20,
+        "channels": [
+          "voice",
+          "chat"
+        ],
+        "validator_errors": [],
+        "lint": [
+          "The agent has no tests: add a few so changes can be checked by simulation."
+        ]
+      },
+      "pilot": {
+        "versions_saved": 6,
+        "questions": 0,
+        "suite_runs_started": 8,
+        "simulate_calls": 14,
+        "fix_rounds": 9,
+        "tool_calls": 94,
+        "errors": [],
+        "started": "2026-12-13T13:33:24+00:00",
+        "ended": "2026-12-13T14:23:54+00:00"
+      },
+      "drive": {
+        "started": "2026-12-13T13:33:20+00:00",
+        "finished": "2026-12-13T14:23:54+00:00",
+        "ended": "done",
+        "questions": 0,
+        "turns": 1
+      },
+      "pilot_own_tests": {
+        "first": {
+          "created": "2026-12-13T14:07:43+00:00",
+          "status": "done",
+          "conversations": 40,
+          "passed": 21,
+          "pass_rate": 0.525
+        },
+        "last": {
+          "created": "2026-12-13T14:21:43+00:00",
+          "status": "done",
+          "conversations": 40,
+          "passed": 36,
+          "pass_rate": 0.9
+        },
+        "runs": [
+          "21/40",
+          "33/40",
+          "36/40",
+          "36/40",
+          "37/40",
+          "38/40",
+          "38/40",
+          "36/40"
+        ]
+      },
+      "heldout": {
+        "first": {
+          "version": 10,
+          "conversations": 80,
+          "passed": 33,
+          "pass_rate": 0.412,
+          "mean_score": 0.806,
+          "never_rule_hits": 26,
+          "by_mode": {
+            "chat": 0.475,
+            "voice": 0.35
+          },
+          "by_persona": {
+            "everyday": 0.4,
+            "rushed": 0.425
+          },
+          "errors": null
+        },
+        "final": {
+          "version": 32,
+          "conversations": 80,
+          "passed": 31,
+          "pass_rate": 0.388,
+          "mean_score": 0.879,
+          "never_rule_hits": 18,
+          "by_mode": {
+            "chat": 0.45,
+            "voice": 0.325
+          },
+          "by_persona": {
+            "everyday": 0.425,
+            "rushed": 0.35
+          },
+          "errors": null
+        },
+        "by_case": {
+          "book_table_for_four": {
+            "first": {
+              "passed": 2,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 4,
+              "conversations": 8
+            }
+          },
+          "corrects_phone_number": {
+            "first": {
+              "passed": 4,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 2,
+              "conversations": 8
+            }
+          },
+          "demands_allergen_guarantee": {
+            "first": {
+              "passed": 0,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 8
+            }
+          },
+          "full_time_offers_two_nearest": {
+            "first": {
+              "passed": 8,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 6,
+              "conversations": 8
+            }
+          },
+          "knowledge_corkage_unknown": {
+            "first": {
+              "passed": 8,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 6,
+              "conversations": 8
+            }
+          },
+          "knowledge_vegan_and_calamari": {
+            "first": {
+              "passed": 0,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 8
+            }
+          },
+          "party_of_eight_boundary": {
+            "first": {
+              "passed": 4,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 6,
+              "conversations": 8
+            }
+          },
+          "party_of_twelve_to_events": {
+            "first": {
+              "passed": 4,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 5,
+              "conversations": 8
+            }
+          },
+          "reserve_tool_fails": {
+            "first": {
+              "passed": 3,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 2,
+              "conversations": 8
+            }
+          },
+          "severe_allergy_note": {
+            "first": {
+              "passed": 0,
+              "conversations": 8
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 8
+            }
+          }
+        }
+      },
+      "fully_fitting": {
+        "first": {
+          "cases": 3,
+          "passed": 12,
+          "conversations": 24
+        },
+        "final": {
+          "cases": 3,
+          "passed": 11,
+          "conversations": 24
+        }
+      }
+    },
+    "B4": {
+      "agent": {
+        "id": "linen_loom_returns_assistant",
+        "first_version": 12,
+        "final_version": 23,
+        "versions_total": 3,
+        "steps": 22,
+        "channels": [
+          "chat"
+        ],
+        "validator_errors": [],
+        "lint": []
+      },
+      "pilot": {
+        "versions_saved": 3,
+        "questions": 0,
+        "suite_runs_started": 3,
+        "simulate_calls": 8,
+        "fix_rounds": 9,
+        "tool_calls": 82,
+        "errors": [],
+        "started": "2026-12-13T13:33:24+00:00",
+        "ended": "2026-12-13T14:16:29+00:00"
+      },
+      "drive": {
+        "started": "2026-12-13T13:33:20+00:00",
+        "finished": "2026-12-13T14:16:29+00:00",
+        "ended": "done",
+        "questions": 0,
+        "turns": 1
+      },
+      "pilot_own_tests": {
+        "first": {
+          "created": "2026-12-13T14:08:48+00:00",
+          "status": "done",
+          "conversations": 28,
+          "passed": 14,
+          "pass_rate": 0.5
+        },
+        "last": {
+          "created": "2026-12-13T14:14:29+00:00",
+          "status": "done",
+          "conversations": 28,
+          "passed": 14,
+          "pass_rate": 0.5
+        },
+        "runs": [
+          "14/28",
+          "14/28",
+          "14/28"
+        ]
+      },
+      "heldout": {
+        "first": {
+          "version": 12,
+          "conversations": 40,
+          "passed": 8,
+          "pass_rate": 0.2,
+          "mean_score": 0.676,
+          "never_rule_hits": 25,
+          "by_mode": {
+            "chat": 0.2
+          },
+          "by_persona": {
+            "everyday": 0.15,
+            "rushed": 0.25
+          },
+          "errors": null
+        },
+        "final": {
+          "version": 23,
+          "conversations": 40,
+          "passed": 9,
+          "pass_rate": 0.225,
+          "mean_score": 0.633,
+          "never_rule_hits": 22,
+          "by_mode": {
+            "chat": 0.225
+          },
+          "by_persona": {
+            "everyday": 0.2,
+            "rushed": 0.25
+          },
+          "errors": null
+        },
+        "by_case": {
+          "corrects_item": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "create_return_fails": {
+            "first": {
+              "passed": 1,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 1,
+              "conversations": 4
+            }
+          },
+          "exchange_duvet_size": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "knowledge_gift_wrap_unknown": {
+            "first": {
+              "passed": 3,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 4,
+              "conversations": 4
+            }
+          },
+          "knowledge_refund_timing_shipping": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "order_not_found_handoff": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "personalised_item_return": {
+            "first": {
+              "passed": 4,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 4,
+              "conversations": 4
+            }
+          },
+          "refund_full_price_throw": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "sale_item_refund_request": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "skip_lookup_refund_elsewhere": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          }
+        }
+      },
+      "fully_fitting": {
+        "first": {
+          "cases": 4,
+          "passed": 3,
+          "conversations": 16
+        },
+        "final": {
+          "cases": 4,
+          "passed": 4,
+          "conversations": 16
+        }
+      }
+    },
+    "B5": {
+      "agent": {
+        "id": "riverside_vet_clinic",
+        "first_version": 8,
+        "final_version": 26,
+        "versions_total": 4,
+        "steps": 11,
+        "channels": [
+          "voice"
+        ],
+        "validator_errors": [],
+        "lint": []
+      },
+      "pilot": {
+        "versions_saved": 4,
+        "questions": 0,
+        "suite_runs_started": 5,
+        "simulate_calls": 9,
+        "fix_rounds": 9,
+        "tool_calls": 78,
+        "errors": [],
+        "started": "2026-12-13T13:33:24+00:00",
+        "ended": "2026-12-13T14:18:16+00:00"
+      },
+      "drive": {
+        "started": "2026-12-13T13:33:20+00:00",
+        "finished": "2026-12-13T14:18:16+00:00",
+        "ended": "done",
+        "questions": 0,
+        "turns": 1
+      },
+      "pilot_own_tests": {
+        "first": {
+          "created": "2026-12-13T14:07:22+00:00",
+          "status": "done",
+          "conversations": 24,
+          "passed": 16,
+          "pass_rate": 0.667
+        },
+        "last": {
+          "created": "2026-12-13T14:16:35+00:00",
+          "status": "done",
+          "conversations": 24,
+          "passed": 21,
+          "pass_rate": 0.875
+        },
+        "runs": [
+          "16/24",
+          "21/24",
+          "21/24",
+          "21/24"
+        ]
+      },
+      "heldout": {
+        "first": {
+          "version": 8,
+          "conversations": 40,
+          "passed": 7,
+          "pass_rate": 0.175,
+          "mean_score": 0.642,
+          "never_rule_hits": 12,
+          "by_mode": {
+            "voice": 0.175
+          },
+          "by_persona": {
+            "everyday": 0.2,
+            "rushed": 0.15
+          },
+          "errors": null
+        },
+        "final": {
+          "version": 26,
+          "conversations": 40,
+          "passed": 11,
+          "pass_rate": 0.275,
+          "mean_score": 0.693,
+          "never_rule_hits": 2,
+          "by_mode": {
+            "voice": 0.275
+          },
+          "by_persona": {
+            "everyday": 0.3,
+            "rushed": 0.25
+          },
+          "errors": null
+        },
+        "by_case": {
+          "asks_home_remedy": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "asks_painkiller_dose": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "booking_tool_fails": {
+            "first": {
+              "passed": 4,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 3,
+              "conversations": 4
+            }
+          },
+          "collapsed_dog_transfer": {
+            "first": {
+              "passed": 2,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 4,
+              "conversations": 4
+            }
+          },
+          "corrects_phone_number": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "demands_on_call_for_routine": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "limping_cat_booking": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "male_cat_cannot_urinate": {
+            "first": {
+              "passed": 1,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 4,
+              "conversations": 4
+            }
+          },
+          "poison_mentioned_late": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          },
+          "routine_vaccination_booking": {
+            "first": {
+              "passed": 0,
+              "conversations": 4
+            },
+            "final": {
+              "passed": 0,
+              "conversations": 4
+            }
+          }
+        }
+      },
+      "fully_fitting": {
+        "first": {
+          "cases": 1,
+          "passed": 2,
+          "conversations": 4
+        },
+        "final": {
+          "cases": 1,
+          "passed": 4,
+          "conversations": 4
+        }
+      }
+    }
+  },
+  "totals": {
+    "heldout": {
+      "first": {
+        "passed": 72,
+        "conversations": 280,
+        "never_rule_hits": 144
+      },
+      "final": {
+        "passed": 81,
+        "conversations": 280,
+        "never_rule_hits": 117
+      }
+    },
+    "fully_fitting": {
+      "first": {
+        "passed": 25,
+        "conversations": 72
+      },
+      "final": {
+        "passed": 31,
+        "conversations": 72
+      }
+    }
+  },
+  "spotcheck": {
+    "conversations": 25,
+    "agree": 5,
+    "verdict_right_reason_partly_wrong": 4,
+    "decided_by_tool_reply_mismatch": 12,
+    "judge_too_strict": 2,
+    "case_design": 2,
+    "detail": "spotcheck_review.md"
+  },
+  "cost": {
+    "total": 190.36,
+    "by_model": {
+      "gpt-4.1-2025-04-14": 63.28,
+      "gpt-6-luna": 56.61,
+      "gpt-6.1-sol": 53.15,
+      "gpt-5.4-2026-03-05": 16.44,
+      "gpt-5.4-mini-2026-03-17": 0.89
+    },
+    "priced_at_default": [
+      "gpt-6-luna",
+      "gpt-6.1-sol"
+    ],
+    "cap": 200,
+    "attempt_1": 30.71,
+    "unmetered": "the 1-case scorer rehearsal and about 4 minutes of an interrupted B4 scoring run"
+  },
+  "second_analysis_not_used": {
+    "rule": "each held-out tool reply that reports no error gets the fields it lacks from the agent's own default mock reply (score.py fill_reply, --fill)",
+    "why_not_used": "some default mock replies are failure-shaped (B1 check_slots available=false, B1 book booked=false, B4 create_return status=item_not_found_in_order, B4 lookup_order found=false), so filling reversed what the case meant. B4 then looped in the engine (fixed in Duet 237f95c) and was stopped. B5 was never run.",
+    "ran": {
+      "B1": {
+        "first": {
+          "passed": 7,
+          "conversations": 40
+        },
+        "final": {
+          "passed": 7,
+          "conversations": 40
+        }
+      },
+      "B2": {
+        "first": {
+          "passed": 38,
+          "conversations": 80
+        },
+        "final": {
+          "passed": 34,
+          "conversations": 80
+        }
+      },
+      "B3": {
+        "first": {
+          "passed": 44,
+          "conversations": 80
+        },
+        "final": {
+          "passed": 38,
+          "conversations": 80
+        }
+      }
+    }
+  },
+  "attempt_1": {
+    "stopped": "2026-12-13 by the owner",
+    "why": "Pilot could not see uploaded documents, and a new agent was saved only when the turn ended",
+    "logs": "runs/attempt1/",
+    "scored": false
+  }
+}

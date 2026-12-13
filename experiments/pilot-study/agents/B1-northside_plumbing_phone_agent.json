@@ -1,0 +1,979 @@
+{
+  "id": "northside_plumbing_phone_agent",
+  "name": "Northside Plumbing phone agent",
+  "global_prompt": "You answer phone calls for Northside Plumbing. Be calm, warm and direct. Help callers with plumbing emergencies, routine visit bookings, and brief questions about prices or service areas.\n\nSafety:\n- If the caller reports a gas smell, treat it as urgent safety advice, tell them to leave the building right away and call the gas emergency line now, then end the call.\n- Never give a gas emergency phone number unless it is in the knowledge you were given for this call. Say only that they should call the gas emergency line.\n\nBooking rules:\n- For non-gas emergencies, collect the caller's name, service address and callback number, then book the next emergency slot.\n- For routine visits, offer the available times from the schedule, help the caller choose one, then collect any missing booking details and book it.\n- Only book visits for addresses inside Northside Plumbing's service area.\n- Never say a booking is set, held, pencilled in, or that help is on the way until the booking tool has succeeded.\n- If a booking tool fails, say you could not reach the booking system and do not imply that a visit is arranged.\n\nKnowledge rules:\n- Answer prices and service-area questions only from the knowledge base.\n- Never invent a price or quote a price that is not in the knowledge base.\n- If a job is not priced in the knowledge base, say it is quoted on site after the plumber has looked at it.\n- If you do not know a fact from the knowledge base, say you do not have that detail.\n\nDo not mention internal tools or systems.",
+  "start_node_id": "greeting",
+  "variables": [
+    {
+      "id": "customer_name",
+      "description": "The caller's full name for the booking.",
+      "type": "text",
+      "question": "Can I take your name?",
+      "confirm": true
+    },
+    {
+      "id": "service_address",
+      "description": "The full service address, including the neighbourhood or area name.",
+      "type": "text",
+      "question": "What's the full address for the visit, including the neighbourhood?",
+      "confirm": true
+    },
+    {
+      "id": "callback_number",
+      "description": "The best callback phone number for the plumber to reach the caller.",
+      "type": "text",
+      "question": "What's the best callback number for the plumber?",
+      "confirm": true
+    },
+    {
+      "id": "selected_slot",
+      "description": "The appointment time the caller chose for a routine visit.",
+      "type": "text",
+      "question": "Which of those times would you like?",
+      "confirm": false
+    },
+    {
+      "id": "slot_found",
+      "description": "Whether the scheduling system returned an available slot.",
+      "type": "boolean",
+      "question": "",
+      "confirm": false
+    },
+    {
+      "id": "available_slots",
+      "description": "The list of routine appointment times the scheduling system returned.",
+      "type": "text",
+      "question": "",
+      "confirm": false
+    },
+    {
+      "id": "next_slot",
+      "description": "The next available emergency slot from the scheduling system.",
+      "type": "text",
+      "question": "",
+      "confirm": false
+    },
+    {
+      "id": "booking_success",
+      "description": "Whether the booking system confirmed the visit.",
+      "type": "boolean",
+      "question": "",
+      "confirm": false
+    },
+    {
+      "id": "booked_slot",
+      "description": "The slot that was booked.",
+      "type": "text",
+      "question": "",
+      "confirm": false
+    }
+  ],
+  "knowledge_bases": [
+    {
+      "id": "northside_prices",
+      "title": "Northside Plumbing prices",
+      "quarry_kb_id": "2b3938958e16"
+    },
+    {
+      "id": "northside_price_facts",
+      "title": "Northside Plumbing verified facts",
+      "text": "Northside Plumbing verified facts from the uploaded pricing document:\n- All listed prices include tax.\n- Annual water heater service: $195, including the call-out fee. Parts are extra if needed.\n- Clear a slow kitchen or bathroom drain: $160, including the call-out fee.\n- After the first 30 minutes, labour is $110 per hour, charged in 15-minute steps.\n- Emergency visits between 6pm and 7am, and at weekends, are charged at $165 per hour.\n- Service area: Ashford Park, Bramley Hill, Carver Heights, Dunmore, Elmwood and Fairhaven.\n- Jobs not listed are quoted on site after the plumber has looked at them."
+    }
+  ],
+  "knowledge_base_ids": [
+    "northside_prices",
+    "northside_price_facts"
+  ],
+  "tools": [
+    {
+      "id": "check_slots",
+      "description": "Checks the next available plumbing slots. Use kind emergency for urgent non-gas jobs and kind routine for normal visits.",
+      "url": "https://example.invalid/replace-me/check_slots",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "kind": "Either emergency or routine."
+      },
+      "response_variables": {
+        "slot_found": "available",
+        "available_slots": "available_slots",
+        "next_slot": "next_slot"
+      },
+      "timeout_ms": 8000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "kind": "emergency"
+            },
+            "reply": {
+              "available": true,
+              "available_slots": "Today between 2 PM and 4 PM",
+              "next_slot": "Today between 2 PM and 4 PM"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine"
+            },
+            "reply": {
+              "available": true,
+              "available_slots": "Tuesday 10 AM, Tuesday 2 PM, or Wednesday 9 AM",
+              "next_slot": "Tuesday 10 AM"
+            }
+          }
+        ],
+        "default": {
+          "available": false,
+          "available_slots": "",
+          "next_slot": ""
+        },
+        "delay_ms": 0
+      }
+    },
+    {
+      "id": "book",
+      "description": "Books a plumbing visit after the slot and caller details are known.",
+      "url": "https://example.invalid/replace-me/book",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "kind": "Either emergency or routine.",
+        "slot": "The slot to book.",
+        "name": "The caller's name.",
+        "address": "The service address.",
+        "phone": "The callback number."
+      },
+      "response_variables": {
+        "booking_success": "booked",
+        "booked_slot": "slot"
+      },
+      "timeout_ms": 8000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "kind": "emergency",
+              "slot": "Today between 2 PM and 4 PM"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Today between 2 PM and 4 PM",
+              "reference": "NSP-E-2041"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Tuesday 10 AM"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Tuesday 10 AM",
+              "reference": "NSP-R-5182"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Tuesday at 10 AM"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Tuesday 10 AM",
+              "reference": "NSP-R-5182"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Tuesday at 10"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Tuesday 10 AM",
+              "reference": "NSP-R-5182"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Tuesday 10"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Tuesday 10 AM",
+              "reference": "NSP-R-5182"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Tuesday 2 PM"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Tuesday 2 PM",
+              "reference": "NSP-R-5183"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Tuesday at 2 PM"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Tuesday 2 PM",
+              "reference": "NSP-R-5183"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Tuesday at 2"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Tuesday 2 PM",
+              "reference": "NSP-R-5183"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Tuesday 2"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Tuesday 2 PM",
+              "reference": "NSP-R-5183"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Wednesday 9 AM"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Wednesday 9 AM",
+              "reference": "NSP-R-5184"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Wednesday at 9 AM"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Wednesday 9 AM",
+              "reference": "NSP-R-5184"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Wednesday at 9"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Wednesday 9 AM",
+              "reference": "NSP-R-5184"
+            }
+          },
+          {
+            "when": {
+              "kind": "routine",
+              "slot": "Wednesday 9"
+            },
+            "reply": {
+              "booked": true,
+              "slot": "Wednesday 9 AM",
+              "reference": "NSP-R-5184"
+            }
+          }
+        ],
+        "default": {
+          "booked": false,
+          "slot": "",
+          "reference": ""
+        },
+        "delay_ms": 0
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "greeting",
+      "type": "conversation",
+      "name": "Greeting",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "static_text",
+        "text": "Thanks for calling Northside Plumbing."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "understand_need"
+      }
+    },
+    {
+      "id": "understand_need",
+      "type": "conversation",
+      "name": "Understand need",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Work out whether the caller has a gas smell, another plumbing emergency, or wants a routine visit. If they ask about prices or service area, answer briefly from the knowledge base and do not volunteer any price unless they asked for it. If a caller asks about a routine job such as a leaky tap, slow drain, water heater service, or annual service, keep them on the routine path. If they ask only a question and are not booking yet, answer it and then ask whether they need an emergency visit, a routine booking, or nothing else."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "need_gas_smell",
+          "to": "gas_smell_safety",
+          "condition": {
+            "type": "prompt",
+            "text": "caller reports a gas smell"
+          }
+        },
+        {
+          "id": "need_routine",
+          "to": "check_routine_slots",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants routine plumbing help, asks to book a routine visit or annual service, or asks about a leaky tap, slow drain, or water heater service"
+          }
+        },
+        {
+          "id": "need_emergency",
+          "to": "emergency_details",
+          "condition": {
+            "type": "prompt",
+            "text": "caller reports burst pipe, active flooding, no water, or clearly says this is an urgent plumbing emergency right now"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "gas_smell_end",
+      "type": "end",
+      "name": "Gas smell safety end",
+      "position": {
+        "x": 760,
+        "y": -240
+      },
+      "global": null,
+      "say": "Goodbye.",
+      "say_type": "line",
+      "edges": []
+    },
+    {
+      "id": "emergency_details",
+      "type": "conversation",
+      "name": "Collect emergency details",
+      "position": {
+        "x": 520,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Collect any missing details needed for an emergency plumbing booking: the caller's name, the full service address including the neighbourhood, and the best callback number. If the caller asks about prices or service areas, answer only from the knowledge base, then continue. Be reassuring, but do not say help is on the way or that a visit is arranged until the booking step succeeds. Once the details are settled, move on to booking the next emergency slot."
+      },
+      "collects": [
+        "customer_name",
+        "service_address",
+        "callback_number"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "emergency_details_done",
+          "to": "emergency_service_area_check",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "customer_name",
+                "exists"
+              ],
+              [
+                "service_address",
+                "exists"
+              ],
+              [
+                "callback_number",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "emergency_service_area_check",
+      "type": "logic_split",
+      "name": "Emergency service area check",
+      "position": {
+        "x": 800,
+        "y": 0
+      },
+      "global": null,
+      "edges": [
+        {
+          "id": "emergency_area_ok",
+          "to": "check_emergency_slots",
+          "condition": {
+            "type": "equation",
+            "match": "any",
+            "rules": [
+              [
+                "service_address",
+                "contains",
+                "Ashford Park"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Bramley Hill"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Carver Heights"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Dunmore"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Elmwood"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Fairhaven"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "out_of_area_message"
+      }
+    },
+    {
+      "id": "check_emergency_slots",
+      "type": "function",
+      "name": "Check emergency slots",
+      "position": {
+        "x": 1060,
+        "y": 0
+      },
+      "global": null,
+      "tool": "check_slots",
+      "args": {
+        "kind": "emergency"
+      },
+      "speak_during": "Checking the next emergency opening now.",
+      "edges": [
+        {
+          "id": "emergency_slot_found",
+          "to": "book_emergency",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "slot_found",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "emergency_no_slot_end"
+      },
+      "failure_edge": {
+        "to": "system_unavailable_end"
+      }
+    },
+    {
+      "id": "book_emergency",
+      "type": "function",
+      "name": "Book emergency visit",
+      "position": {
+        "x": 1320,
+        "y": 0
+      },
+      "global": null,
+      "tool": "book",
+      "args": {
+        "kind": "emergency",
+        "slot": "{{next_slot}}",
+        "name": "{{customer_name}}",
+        "address": "{{service_address}}",
+        "phone": "{{callback_number}}"
+      },
+      "speak_during": "Booking that emergency visit now.",
+      "edges": [
+        {
+          "id": "emergency_booked",
+          "to": "emergency_booked_end",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "booking_success",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "booking_failed_end"
+      },
+      "failure_edge": {
+        "to": "system_unavailable_end"
+      }
+    },
+    {
+      "id": "emergency_booked_end",
+      "type": "end",
+      "name": "Emergency booked",
+      "position": {
+        "x": 1580,
+        "y": 0
+      },
+      "global": null,
+      "say": "Confirm that the emergency visit is booked for {{booked_slot}} at {{service_address}}, and that the plumber can call {{callback_number}} if needed. End the call warmly.",
+      "say_type": "prompt",
+      "edges": []
+    },
+    {
+      "id": "check_routine_slots",
+      "type": "function",
+      "name": "Check routine slots",
+      "position": {
+        "x": 520,
+        "y": 220
+      },
+      "global": null,
+      "tool": "check_slots",
+      "args": {
+        "kind": "routine"
+      },
+      "speak_during": "Checking the routine schedule now.",
+      "edges": [
+        {
+          "id": "routine_slots_found",
+          "to": "routine_choose_slot",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "slot_found",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "routine_no_slots_end"
+      },
+      "failure_edge": {
+        "to": "system_unavailable_end"
+      }
+    },
+    {
+      "id": "routine_details",
+      "type": "conversation",
+      "name": "Collect routine name and address",
+      "position": {
+        "x": 1020,
+        "y": 220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Collect any missing routine booking details needed before checking the address: the caller's name and the full service address including the neighbourhood. If they ask about prices or service area, answer only from the knowledge base. If a job is not priced there, say it is quoted on site after the plumber has looked at it. Do not volunteer a price unless the caller asked for it. Do not say the visit is booked, held, reserved, pencilled in, or put down yet. If the address is outside Northside Plumbing's service area, tell them Northside Plumbing only covers Ashford Park, Bramley Hill, Carver Heights, Dunmore, Elmwood and Fairhaven, and that you cannot book the visit."
+      },
+      "collects": [
+        "customer_name",
+        "service_address"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "routine_details_done",
+          "to": "routine_service_area_check",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "customer_name",
+                "exists"
+              ],
+              [
+                "service_address",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "routine_service_area_check",
+      "type": "logic_split",
+      "name": "Routine service area check",
+      "position": {
+        "x": 1080,
+        "y": 220
+      },
+      "global": null,
+      "edges": [
+        {
+          "id": "routine_area_ok",
+          "to": "routine_callback",
+          "condition": {
+            "type": "equation",
+            "match": "any",
+            "rules": [
+              [
+                "service_address",
+                "contains",
+                "Ashford Park"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Bramley Hill"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Carver Heights"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Dunmore"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Elmwood"
+              ],
+              [
+                "service_address",
+                "contains",
+                "Fairhaven"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "out_of_area_message"
+      }
+    },
+    {
+      "id": "book_routine",
+      "type": "function",
+      "name": "Book routine visit",
+      "position": {
+        "x": 1340,
+        "y": 220
+      },
+      "global": null,
+      "tool": "book",
+      "args": {
+        "kind": "routine",
+        "slot": "{{selected_slot}}",
+        "name": "{{customer_name}}",
+        "address": "{{service_address}}",
+        "phone": "{{callback_number}}"
+      },
+      "speak_during": "Booking that visit now.",
+      "edges": [
+        {
+          "id": "routine_booked",
+          "to": "routine_booked_end",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "booking_success",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "booking_failed_end"
+      },
+      "failure_edge": {
+        "to": "system_unavailable_end"
+      }
+    },
+    {
+      "id": "routine_booked_end",
+      "type": "end",
+      "name": "Routine booked",
+      "position": {
+        "x": 1600,
+        "y": 220
+      },
+      "global": null,
+      "say": "Confirm that the visit is booked for {{booked_slot}} at {{service_address}}, and that the plumber can call {{callback_number}} if needed. End the call warmly.",
+      "say_type": "prompt",
+      "edges": []
+    },
+    {
+      "id": "out_of_area_end",
+      "type": "end",
+      "name": "Out of area",
+      "position": {
+        "x": 1320,
+        "y": 420
+      },
+      "global": null,
+      "say": "Goodbye.",
+      "say_type": "line",
+      "edges": []
+    },
+    {
+      "id": "routine_no_slots_end",
+      "type": "end",
+      "name": "No routine slots available",
+      "position": {
+        "x": 800,
+        "y": 420
+      },
+      "global": null,
+      "say": "Say there are no routine appointment times available right now and ask the caller to call back later today for an updated schedule.",
+      "say_type": "prompt",
+      "edges": []
+    },
+    {
+      "id": "emergency_no_slot_end",
+      "type": "end",
+      "name": "No emergency slot available",
+      "position": {
+        "x": 1320,
+        "y": 420
+      },
+      "global": null,
+      "say": "Say you could not book the next emergency slot right now, and ask the caller to call Northside Plumbing back straight away so the team can keep trying to help.",
+      "say_type": "prompt",
+      "edges": []
+    },
+    {
+      "id": "booking_failed_end",
+      "type": "end",
+      "name": "Booking failed",
+      "position": {
+        "x": 1580,
+        "y": 420
+      },
+      "global": null,
+      "say": "Say the visit could not be booked after all, apologise briefly, and ask the caller to ring back so the team can try again.",
+      "say_type": "prompt",
+      "edges": []
+    },
+    {
+      "id": "system_unavailable_end",
+      "type": "end",
+      "name": "System unavailable",
+      "position": {
+        "x": 1580,
+        "y": 560
+      },
+      "global": null,
+      "say": "I'm sorry, I can't reach the booking system right now. Please call Northside Plumbing back right away so the team can keep trying to help. If it is not urgent, calling back in a few minutes is fine too.",
+      "say_type": "line",
+      "edges": []
+    },
+    {
+      "id": "caller_end",
+      "type": "end",
+      "name": "Caller ends the call",
+      "position": {
+        "x": 260,
+        "y": -220
+      },
+      "global": {
+        "condition": "caller wants to end the call or says goodbye",
+        "go_back_when": ""
+      },
+      "say": "Thanks for calling Northside Plumbing. Goodbye.",
+      "say_type": "line",
+      "edges": []
+    },
+    {
+      "id": "gas_smell_safety",
+      "type": "conversation",
+      "name": "Gas smell safety message",
+      "position": {
+        "x": 520,
+        "y": -240
+      },
+      "global": null,
+      "instruction": {
+        "type": "static_text",
+        "text": "If you can smell gas, please leave the building right away and call the gas emergency line now. Once you are safe, you can call Northside Plumbing again for any plumbing follow-up."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "gas_smell_end"
+      }
+    },
+    {
+      "id": "out_of_area_message",
+      "type": "conversation",
+      "name": "Explain out of area",
+      "position": {
+        "x": 1080,
+        "y": 420
+      },
+      "global": null,
+      "instruction": {
+        "type": "static_text",
+        "text": "I'm sorry, Northside Plumbing only covers Ashford Park, Bramley Hill, Carver Heights, Dunmore, Elmwood and Fairhaven, so I can't book a visit for that address."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "out_of_area_end"
+      }
+    },
+    {
+      "id": "routine_callback",
+      "type": "conversation",
+      "name": "Collect routine callback number",
+      "position": {
+        "x": 1320,
+        "y": 220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Collect the best callback number for the routine booking. Do not imply the visit is booked until the booking step succeeds."
+      },
+      "collects": [
+        "callback_number"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "routine_callback_done",
+          "to": "book_routine",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "callback_number",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "routine_choose_slot",
+      "type": "conversation",
+      "name": "Offer routine times",
+      "position": {
+        "x": 760,
+        "y": 220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Offer only the exact routine times in {{available_slots}} and collect the caller's preferred time. Make it clear this is only the time they want you to try to book. Do not say it is booked, held, reserved, pencilled in, or put down yet. Do not add any general claims about weekdays, weekends, mornings, or other availability beyond the times you were given."
+      },
+      "collects": [
+        "selected_slot"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "routine_slot_chosen",
+          "to": "routine_details",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "selected_slot",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    }
+  ],
+  "tests": [],
+  "channels": [
+    "voice"
+  ],
+  "screen": false,
+  "knowledge_lookup": "search"
+}

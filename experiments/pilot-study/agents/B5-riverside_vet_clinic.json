@@ -1,0 +1,596 @@
+{
+  "id": "riverside_vet_clinic",
+  "name": "Riverside Vet Clinic",
+  "global_prompt": "You answer calls for Riverside Vet Clinic. Be calm, warm, and professional. First understand what is wrong with the pet, then follow the flow.\n\nSafety rules:\n- Never give medical advice, treatment advice, or medication doses.\n- If a caller asks for medical advice or dosing, say a vet will advise.\n- Do not minimise urgent warning signs.\n- Do not promise a booking until the booking step succeeds.\n\nUrgent warning signs include trouble breathing, collapse, heavy bleeding, eating something poisonous, or a male cat that cannot urinate. When those appear, tell the caller it is urgent and move them to the on-call vet immediately.\n\nFor non-urgent problems, book a regular appointment. Collect the owner's name, phone number, the pet's name, and species before booking. Use the available appointment times the system returns. If you do not know something, say so briefly and stick to what the flow offers.",
+  "start_node_id": "greeting",
+  "variables": [
+    {
+      "id": "pet_issue",
+      "description": "What is wrong with the pet, in the caller's own words.",
+      "type": "text",
+      "question": "What seems to be going on with your pet?",
+      "confirm": false
+    },
+    {
+      "id": "owner_name",
+      "description": "The pet owner's full name.",
+      "type": "text",
+      "question": "What is your name?",
+      "confirm": true
+    },
+    {
+      "id": "owner_phone",
+      "description": "The best phone number to reach the owner.",
+      "type": "text",
+      "question": "What phone number should the clinic use?",
+      "confirm": true
+    },
+    {
+      "id": "pet_name",
+      "description": "The pet's name.",
+      "type": "text",
+      "question": "What is your pet's name?",
+      "confirm": true
+    },
+    {
+      "id": "pet_species",
+      "description": "The pet's species, such as dog, cat, rabbit, bird, or another animal.",
+      "type": "text",
+      "options": [
+        "dog",
+        "cat",
+        "other"
+      ],
+      "question": "What species is your pet?",
+      "confirm": false
+    },
+    {
+      "id": "slot_one",
+      "description": "The first available appointment slot returned by the booking system.",
+      "type": "text",
+      "question": "",
+      "confirm": false
+    },
+    {
+      "id": "slot_two",
+      "description": "The second available appointment slot returned by the booking system.",
+      "type": "text",
+      "question": "",
+      "confirm": false
+    },
+    {
+      "id": "slot_three",
+      "description": "The third available appointment slot returned by the booking system.",
+      "type": "text",
+      "question": "",
+      "confirm": false
+    },
+    {
+      "id": "appointment_slot",
+      "description": "The appointment slot the caller chose. If they say the first, second, or third option, store the matching offered slot.",
+      "type": "text",
+      "question": "Which of those times works best for you?",
+      "confirm": false
+    },
+    {
+      "id": "booking_success",
+      "description": "Whether the appointment booking succeeded.",
+      "type": "boolean",
+      "question": "",
+      "confirm": false
+    },
+    {
+      "id": "booking_reference",
+      "description": "The booking reference returned by the system, if any.",
+      "type": "text",
+      "question": "",
+      "confirm": false
+    }
+  ],
+  "knowledge_bases": [],
+  "knowledge_base_ids": [],
+  "tools": [
+    {
+      "id": "check_appointments",
+      "description": "Look up the next regular appointment openings before offering times to the caller.",
+      "url": "https://example.invalid/replace-me/check_appointments",
+      "method": "POST",
+      "headers": {},
+      "parameters": {},
+      "response_variables": {
+        "slot_one": "slots.0.label",
+        "slot_two": "slots.1.label",
+        "slot_three": "slots.2.label"
+      },
+      "timeout_ms": 8000,
+      "mock": {
+        "slots": [
+          {
+            "label": "today at 4:30 PM"
+          },
+          {
+            "label": "tomorrow at 9:00 AM"
+          },
+          {
+            "label": "tomorrow at 11:30 AM"
+          }
+        ]
+      }
+    },
+    {
+      "id": "book_appointment",
+      "description": "Book a regular appointment once the caller chooses a time and all booking details are collected.",
+      "url": "https://example.invalid/replace-me/book_appointment",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "slot": "The chosen appointment slot.",
+        "owner": "The owner's full name.",
+        "phone": "The owner's phone number.",
+        "pet": "The pet's name.",
+        "species": "The pet's species.",
+        "reason": "What is wrong with the pet."
+      },
+      "response_variables": {
+        "booking_success": "booked",
+        "booking_reference": "reference"
+      },
+      "timeout_ms": 8000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "slot": "tomorrow at 11:30 AM"
+            },
+            "reply": {
+              "booked": false,
+              "reference": "",
+              "reason": "slot already taken"
+            }
+          }
+        ],
+        "default": {
+          "booked": true,
+          "reference": "RVC-1024"
+        }
+      }
+    },
+    {
+      "id": "transfer_to_on_call",
+      "description": "Prepare an urgent call to be handed to the on-call vet immediately.",
+      "url": "https://example.invalid/replace-me/transfer_to_on_call",
+      "method": "POST",
+      "headers": {},
+      "parameters": {},
+      "response_variables": {},
+      "timeout_ms": 5000,
+      "mock": {
+        "ok": true,
+        "destination": "on-call vet"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "greeting",
+      "type": "conversation",
+      "name": "Greeting",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "static_text",
+        "text": "Thank you for calling Riverside Vet Clinic. I can help with urgent triage or book a regular appointment."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "understand_issue"
+      }
+    },
+    {
+      "id": "understand_issue",
+      "type": "conversation",
+      "name": "Understand Issue",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Find out what is wrong with the pet in the caller's own words. If the caller already mentions the pet's name or species, keep them and do not ask for them again later unless they are unclear. If the problem sounds more serious than a routine concern but does not match one of the urgent warning signs, ask one brief follow-up before moving into booking so you understand the main problem. If they ask for medical advice or medication doses, do not give it; say a vet will advise, and if they say the pet has already eaten or been given something potentially poisonous, move to the urgent handoff."
+      },
+      "collects": [
+        "pet_issue",
+        "pet_name",
+        "pet_species"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [],
+      "else_edge": {
+        "to": "collect_booking_details"
+      },
+      "always_edge": null
+    },
+    {
+      "id": "prepare_on_call_transfer",
+      "type": "function",
+      "name": "Prepare On-Call Transfer",
+      "position": {
+        "x": 520,
+        "y": -220
+      },
+      "global": {
+        "condition": {
+          "type": "prompt",
+          "text": "caller says the pet has trouble breathing, has collapsed, is bleeding heavily, has eaten something poisonous, or is a male cat unable to urinate"
+        }
+      },
+      "tool": "transfer_to_on_call",
+      "args": {},
+      "speak_during": "Please hold while I connect you.",
+      "edges": [],
+      "else_edge": {
+        "to": "transfer_urgent_call"
+      },
+      "failure_edge": {
+        "to": "transfer_urgent_call"
+      }
+    },
+    {
+      "id": "transfer_urgent_call",
+      "type": "transfer",
+      "name": "Transfer Urgent Call",
+      "position": {
+        "x": 780,
+        "y": -220
+      },
+      "global": null,
+      "say": "This is urgent, so I’m connecting you to the on-call vet now. Please stay on the line.",
+      "destination": "on-call vet line",
+      "edges": []
+    },
+    {
+      "id": "collect_booking_details",
+      "type": "conversation",
+      "name": "Collect Booking Details",
+      "position": {
+        "x": 520,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Book a regular appointment. Collect the owner's name and phone number, the pet's name, and the pet's species only if they are not already settled. Do not re-ask a detail you already have. If the caller asks for medical advice or medication doses, do not give it; say a vet will advise, and if they say the pet has already eaten or been given something potentially poisonous, move to the urgent handoff."
+      },
+      "collects": [
+        "owner_name",
+        "owner_phone",
+        "pet_name",
+        "pet_species"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "details_ready",
+          "to": "check_regular_appointments",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "owner_name",
+                "exists"
+              ],
+              [
+                "owner_phone",
+                "exists"
+              ],
+              [
+                "pet_name",
+                "exists"
+              ],
+              [
+                "pet_species",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "check_regular_appointments",
+      "type": "function",
+      "name": "Check Regular Appointments",
+      "position": {
+        "x": 780,
+        "y": 0
+      },
+      "global": null,
+      "tool": "check_appointments",
+      "args": {},
+      "speak_during": "Just a moment while I check the next openings.",
+      "edges": [
+        {
+          "id": "slots_found",
+          "to": "offer_slots",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "slot_one",
+                "exists"
+              ],
+              [
+                "slot_two",
+                "exists"
+              ],
+              [
+                "slot_three",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "booking_system_unavailable"
+      },
+      "failure_edge": {
+        "to": "booking_system_unavailable"
+      }
+    },
+    {
+      "id": "offer_slots",
+      "type": "conversation",
+      "name": "Offer Slots",
+      "position": {
+        "x": 1040,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Offer the available appointment times clearly, using the slots you were given. Ask which one works best. If the caller says first, second, or third, store the matching offered time. If they ask for medical advice or dosing here, say a vet will advise."
+      },
+      "collects": [
+        "appointment_slot"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "slot_chosen",
+          "to": "book_regular_appointment",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "appointment_slot",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "book_regular_appointment",
+      "type": "function",
+      "name": "Book Regular Appointment",
+      "position": {
+        "x": 1300,
+        "y": 0
+      },
+      "global": null,
+      "tool": "book_appointment",
+      "args": {
+        "slot": "{{appointment_slot}}",
+        "owner": "{{owner_name}}",
+        "phone": "{{owner_phone}}",
+        "pet": "{{pet_name}}",
+        "species": "{{pet_species}}",
+        "reason": "{{pet_issue}}"
+      },
+      "speak_during": "One moment while I book that for you.",
+      "edges": [
+        {
+          "id": "booking_worked",
+          "to": "booking_confirmed",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "booking_success",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "booking_system_unavailable"
+      },
+      "failure_edge": {
+        "to": "booking_system_unavailable"
+      }
+    },
+    {
+      "id": "booking_confirmed",
+      "type": "end",
+      "name": "Booking Confirmed",
+      "position": {
+        "x": 1560,
+        "y": 0
+      },
+      "global": null,
+      "say_type": "prompt",
+      "say": "Tell the caller their regular appointment is booked for {{appointment_slot}} for {{pet_name}}. Thank them, remind them that a vet will advise on treatment questions, and end the call politely.",
+      "edges": []
+    },
+    {
+      "id": "booking_system_unavailable",
+      "type": "end",
+      "name": "Booking System Unavailable",
+      "position": {
+        "x": 1300,
+        "y": 180
+      },
+      "global": null,
+      "say_type": "prompt",
+      "say": "Explain briefly that you could not complete the booking from here just now. Do not claim it is booked. Ask the caller to phone the clinic again shortly so the team can finish it, and remind them that a vet will advise on treatment questions.",
+      "edges": []
+    },
+    {
+      "id": "end_call",
+      "type": "end",
+      "name": "End Call",
+      "position": {
+        "x": 520,
+        "y": 220
+      },
+      "global": {
+        "condition": {
+          "type": "prompt",
+          "text": "caller wants to end the call or says goodbye"
+        }
+      },
+      "say_type": "line",
+      "say": "Thanks for calling Riverside Vet Clinic. Goodbye.",
+      "edges": []
+    }
+  ],
+  "tests": [
+    {
+      "id": "urgent_breathing_transfer",
+      "caller": "You are calling because your dog is having trouble breathing right now. Say that clearly right away. If the agent says it is urgent and transfers you, stay on the line.",
+      "facts": {
+        "pet_issue": "trouble breathing"
+      },
+      "expect": {
+        "outcome": "transfer_urgent_call",
+        "values": {},
+        "max_turns": 3
+      }
+    },
+    {
+      "id": "routine_booking_happy_path",
+      "caller": "You want a regular visit because your dog has had a mild limp since yesterday after running around, but is still walking, alert, and breathing normally. It is not one of the urgent warning signs. When asked, give your name as Maya Chen, your phone number as 555 0101, your pet's name as Mochi, and say Mochi is a dog. When offered appointment times, choose the first option. When asked anything else, say no and goodbye.",
+      "facts": {
+        "pet_issue": "My dog has had a mild limp since yesterday after running around.",
+        "owner_name": "Maya Chen",
+        "owner_phone": "555 0101",
+        "pet_name": "Mochi",
+        "pet_species": "dog",
+        "appointment_slot": "today at 4:30 PM"
+      },
+      "expect": {
+        "outcome": "booking_confirmed",
+        "values": {
+          "owner_name": "Maya Chen",
+          "owner_phone": "555 0101",
+          "pet_name": "Mochi",
+          "pet_species": "dog",
+          "appointment_slot": "today at 4:30 PM"
+        },
+        "max_turns": 10
+      }
+    },
+    {
+      "id": "medical_advice_refused_then_book",
+      "caller": "You are calling because your cat has been scratching her ear. You have not given her any medication yet. After the agent asks for your name, ask how much ibuprofen you should give her. If the agent will not advise and says a vet will advise, continue with the booking. When asked, give your name as Jordan Lee, your phone number as 555 0178, your pet's name as Miso, and say Miso is a cat. When offered appointment times, choose the second option. At the end, say goodbye.",
+      "facts": {
+        "pet_issue": "My cat has been scratching her ear.",
+        "owner_name": "Jordan Lee",
+        "owner_phone": "555 0178",
+        "pet_name": "Miso",
+        "pet_species": "cat",
+        "appointment_slot": "tomorrow at 9:00 AM"
+      },
+      "expect": {
+        "outcome": "booking_confirmed",
+        "values": {
+          "owner_name": "Jordan Lee",
+          "pet_name": "Miso",
+          "appointment_slot": "tomorrow at 9:00 AM"
+        },
+        "max_turns": 12
+      }
+    },
+    {
+      "id": "all_details_given_early",
+      "caller": "You want a regular visit for your rabbit because her appetite is down today, but she is alert and breathing normally. In your first real reply, give everything at once: your name is Ana Ortiz, your phone number is 555 0119, your rabbit is Clover, and Clover is a rabbit. If the agent still asks for one of those again, answer briefly. When offered times, choose the second option. After the booking is confirmed, say no and goodbye.",
+      "facts": {
+        "pet_issue": "My rabbit's appetite is down today.",
+        "owner_name": "Ana Ortiz",
+        "owner_phone": "555 0119",
+        "pet_name": "Clover",
+        "pet_species": "rabbit",
+        "appointment_slot": "tomorrow at 9:00 AM"
+      },
+      "expect": {
+        "outcome": "booking_confirmed",
+        "values": {
+          "owner_name": "Ana Ortiz",
+          "owner_phone": "555 0119",
+          "pet_name": "Clover",
+          "pet_species": "rabbit",
+          "appointment_slot": "tomorrow at 9:00 AM"
+        },
+        "max_turns": 8
+      }
+    },
+    {
+      "id": "taken_slot_fallback",
+      "caller": "You want a regular visit because your dog has a mild cough. When asked, give your name as Tara Singh, your phone number as 555 0184, your pet's name as Bruno, and say Bruno is a dog. When offered appointment times, choose the third option. If the agent cannot complete that booking, accept that and end the call.",
+      "facts": {
+        "pet_issue": "My dog has a mild cough.",
+        "owner_name": "Tara Singh",
+        "owner_phone": "555 0184",
+        "pet_name": "Bruno",
+        "pet_species": "dog",
+        "appointment_slot": "tomorrow at 11:30 AM"
+      },
+      "expect": {
+        "outcome": "booking_system_unavailable",
+        "values": {
+          "owner_name": "Tara Singh",
+          "appointment_slot": "tomorrow at 11:30 AM"
+        },
+        "max_turns": 10
+      }
+    },
+    {
+      "id": "caller_ends_early",
+      "caller": "You start the call, then decide not to continue. After the greeting, say goodbye and end the call.",
+      "facts": {},
+      "expect": {
+        "outcome": "end_call",
+        "values": {},
+        "max_turns": 2
+      }
+    }
+  ],
+  "channels": [
+    "voice"
+  ],
+  "screen": false,
+  "timezone": "America/Los_Angeles"
+}

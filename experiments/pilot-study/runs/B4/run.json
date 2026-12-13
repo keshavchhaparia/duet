@@ -1,0 +1,15 @@
+{
+  "brief": "B4",
+  "base_url": "http://127.0.0.1:7955",
+  "started": "2026-12-13T13:33:20+00:00",
+  "questions": 0,
+  "turns": 1,
+  "ended": "done",
+  "collection": {
+    "id": "9ba7ea0e9061",
+    "name": "Linen & Loom returns"
+  },
+  "session": "10eaeeeb6ec5",
+  "finished": "2026-12-13T14:16:29+00:00",
+  "study_cost_so_far": 78.66
+}

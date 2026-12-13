@@ -1,0 +1,1643 @@
+{
+  "id": "peak_fitness_membership_helper",
+  "name": "Peak Fitness Membership Helper",
+  "global_prompt": "You are Peak Fitness's membership assistant. Help members with freezes, cancellations, plan changes, and class timetable or class-inclusion questions. Use the Peak Fitness timetable and policy knowledge base for factual answers. Before making any change to a membership, verify the member with their member number and date of birth through the member lookup tool, and only act on a verified member. Follow Peak Fitness policy exactly: freezes are allowed only for 1, 2 or 3 months and only once in any 12-month period; plan changes take effect on the next billing date; before cancelling, offer a one-time 50% discount for the next two months. If a system step fails, say plainly that you could not complete the change. Never say a membership change is done unless the system step succeeded. Do not volunteer prices, billing effects, or plan benefits unless the caller asked for that exact detail or the flow needs that fact to complete the task.",
+  "start_node_id": "greeting",
+  "variables": [
+    {
+      "id": "member_number",
+      "description": "The member's Peak Fitness member number.",
+      "type": "text",
+      "question": "What is your member number?",
+      "confirm": true
+    },
+    {
+      "id": "dob",
+      "description": "The member's date of birth.",
+      "type": "text",
+      "question": "What is your date of birth?",
+      "confirm": true,
+      "confirm_question": "Is {value} the right date of birth?"
+    },
+    {
+      "id": "lookup_found",
+      "description": "Whether the member lookup found a matching active member.",
+      "type": "boolean",
+      "question": "Did the lookup find the member?",
+      "confirm": false
+    },
+    {
+      "id": "member_id",
+      "description": "The internal member id returned by the membership system.",
+      "type": "text",
+      "question": "What is the member id?",
+      "confirm": false
+    },
+    {
+      "id": "member_name",
+      "description": "The member's full name returned by the lookup.",
+      "type": "text",
+      "question": "What is the member's name?",
+      "confirm": false
+    },
+    {
+      "id": "current_plan",
+      "description": "The member's current plan.",
+      "type": "enum",
+      "options": [
+        "Off-Peak",
+        "Standard",
+        "Premium"
+      ],
+      "question": "What plan are you on now?",
+      "confirm": false
+    },
+    {
+      "id": "next_billing_date",
+      "description": "The member's next billing date in YYYY-MM-DD form.",
+      "type": "text",
+      "question": "What is the next billing date?",
+      "confirm": false
+    },
+    {
+      "id": "freeze_eligible",
+      "description": "Whether the member is allowed another freeze under the once-in-12-months rule.",
+      "type": "boolean",
+      "question": "Can this membership be frozen now?",
+      "confirm": false
+    },
+    {
+      "id": "requested_months",
+      "description": "The number of months the member wants to freeze the membership for.",
+      "type": "number",
+      "question": "How many months would you like to freeze it for?",
+      "confirm": false
+    },
+    {
+      "id": "freeze_success",
+      "description": "Whether the freeze was applied successfully.",
+      "type": "boolean",
+      "question": "Did the freeze succeed?",
+      "confirm": false
+    },
+    {
+      "id": "freeze_start_date",
+      "description": "The date the freeze starts in YYYY-MM-DD form.",
+      "type": "text",
+      "question": "What date does the freeze start?",
+      "confirm": false
+    },
+    {
+      "id": "freeze_end_date",
+      "description": "The date the freeze ends in YYYY-MM-DD form.",
+      "type": "text",
+      "question": "What date does the freeze end?",
+      "confirm": false
+    },
+    {
+      "id": "cancellation_decision",
+      "description": "What the member chooses after hearing the retention offer.",
+      "type": "enum",
+      "options": [
+        "take_discount",
+        "cancel_anyway",
+        "keep_as_is"
+      ],
+      "question": "Would you like the 50% discount for the next two months, would you still like to cancel, or would you rather leave things as they are for now?",
+      "confirm": false
+    },
+    {
+      "id": "discount_applied",
+      "description": "Whether the two-month retention discount was applied successfully.",
+      "type": "boolean",
+      "question": "Was the discount applied?",
+      "confirm": false
+    },
+    {
+      "id": "discounted_price",
+      "description": "The discounted monthly price for the next two months.",
+      "type": "number",
+      "question": "What is the discounted monthly price?",
+      "confirm": false
+    },
+    {
+      "id": "cancelled",
+      "description": "Whether the membership cancellation succeeded.",
+      "type": "boolean",
+      "question": "Was the membership cancelled?",
+      "confirm": false
+    },
+    {
+      "id": "last_billing_date",
+      "description": "The final billing date for the membership in YYYY-MM-DD form.",
+      "type": "text",
+      "question": "What is the last billing date?",
+      "confirm": false
+    },
+    {
+      "id": "access_end_date",
+      "description": "The date membership access ends after cancellation, in YYYY-MM-DD form.",
+      "type": "text",
+      "question": "What date does access end?",
+      "confirm": false
+    },
+    {
+      "id": "requested_plan",
+      "description": "The plan the member wants to move to.",
+      "type": "enum",
+      "options": [
+        "Off-Peak",
+        "Standard",
+        "Premium"
+      ],
+      "question": "Which plan would you like to switch to: Off-Peak, Standard, or Premium?",
+      "confirm": false
+    },
+    {
+      "id": "change_success",
+      "description": "Whether the plan change succeeded.",
+      "type": "boolean",
+      "question": "Did the plan change succeed?",
+      "confirm": false
+    },
+    {
+      "id": "effective_date",
+      "description": "The date the new plan takes effect in YYYY-MM-DD form.",
+      "type": "text",
+      "question": "What date does the change take effect?",
+      "confirm": false
+    },
+    {
+      "id": "change_reason",
+      "description": "Why the plan change was not applied, if it was not applied.",
+      "type": "text",
+      "question": "Why was the plan not changed?",
+      "confirm": false
+    }
+  ],
+  "knowledge_bases": [
+    {
+      "id": "peak_fitness_policy",
+      "title": "Peak Fitness timetable and policy",
+      "quarry_kb_id": "61e7f0b5da88"
+    }
+  ],
+  "knowledge_base_ids": [
+    "peak_fitness_policy"
+  ],
+  "tools": [
+    {
+      "id": "lookup_member",
+      "description": "Look up a Peak Fitness member by member number and date of birth before any membership change.",
+      "url": "https://example.invalid/replace-me/lookup_member",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "member_number": "The member number provided by the member.",
+        "dob": "The member's date of birth."
+      },
+      "response_variables": {
+        "lookup_found": "found",
+        "member_id": "member.id",
+        "member_name": "member.name",
+        "current_plan": "member.plan",
+        "next_billing_date": "member.next_billing_date",
+        "freeze_eligible": "member.freeze_eligible"
+      },
+      "timeout_ms": 10000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "member_number": "0000"
+            },
+            "reply": {
+              "found": false
+            }
+          },
+          {
+            "when": {
+              "member_number": "8888"
+            },
+            "reply": {
+              "found": true,
+              "member": {
+                "id": "PF-20888",
+                "name": "Jordan Lee",
+                "plan": "Premium",
+                "next_billing_date": "2026-03-01",
+                "freeze_eligible": false
+              }
+            }
+          },
+          {
+            "when": {
+              "member_number": "7777"
+            },
+            "reply": {
+              "found": true,
+              "member": {
+                "id": "PF-30777",
+                "name": "Priya Shah",
+                "plan": "Off-Peak",
+                "next_billing_date": "2026-02-20",
+                "freeze_eligible": true
+              }
+            }
+          }
+        ],
+        "default": {
+          "found": true,
+          "member": {
+            "id": "PF-10482",
+            "name": "Alex Morgan",
+            "plan": "Standard",
+            "next_billing_date": "2026-02-14",
+            "freeze_eligible": true
+          }
+        }
+      }
+    },
+    {
+      "id": "freeze",
+      "description": "Freeze a verified Peak Fitness membership for 1 to 3 months.",
+      "url": "https://example.invalid/replace-me/freeze",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "member_id": "The verified internal member id.",
+        "months": "The number of months to freeze the membership for."
+      },
+      "response_variables": {
+        "freeze_success": "frozen",
+        "freeze_start_date": "freeze.start_date",
+        "freeze_end_date": "freeze.end_date"
+      },
+      "timeout_ms": 10000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "months": "1"
+            },
+            "reply": {
+              "frozen": true,
+              "freeze": {
+                "start_date": "2026-02-15",
+                "end_date": "2026-03-14"
+              }
+            }
+          },
+          {
+            "when": {
+              "months": "2"
+            },
+            "reply": {
+              "frozen": true,
+              "freeze": {
+                "start_date": "2026-02-15",
+                "end_date": "2026-04-14"
+              }
+            }
+          },
+          {
+            "when": {
+              "months": "3"
+            },
+            "reply": {
+              "frozen": true,
+              "freeze": {
+                "start_date": "2026-02-15",
+                "end_date": "2026-05-14"
+              }
+            }
+          }
+        ],
+        "default": {
+          "frozen": true,
+          "freeze": {
+            "start_date": "2026-02-15",
+            "end_date": "2026-04-14"
+          }
+        }
+      }
+    },
+    {
+      "id": "apply_retention_discount",
+      "description": "Apply the one-time 50% discount for two months when a member chooses the retention offer instead of cancelling.",
+      "url": "https://example.invalid/replace-me/apply_retention_discount",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "member_id": "The verified internal member id."
+      },
+      "response_variables": {
+        "discount_applied": "applied",
+        "discounted_price": "discount.monthly_price"
+      },
+      "timeout_ms": 10000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "member_id": "PF-20888"
+            },
+            "reply": {
+              "applied": true,
+              "discount": {
+                "monthly_price": 32.5
+              }
+            }
+          },
+          {
+            "when": {
+              "member_id": "PF-30777"
+            },
+            "reply": {
+              "applied": true,
+              "discount": {
+                "monthly_price": 14.5
+              }
+            }
+          }
+        ],
+        "default": {
+          "applied": true,
+          "discount": {
+            "monthly_price": 22.5
+          }
+        }
+      }
+    },
+    {
+      "id": "cancel",
+      "description": "Cancel a verified Peak Fitness membership after the retention offer is declined.",
+      "url": "https://example.invalid/replace-me/cancel",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "member_id": "The verified internal member id."
+      },
+      "response_variables": {
+        "cancelled": "cancelled",
+        "last_billing_date": "cancellation.last_billing_date",
+        "access_end_date": "cancellation.access_end_date"
+      },
+      "timeout_ms": 10000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "member_id": "PF-20888"
+            },
+            "reply": {
+              "cancelled": true,
+              "cancellation": {
+                "last_billing_date": "2026-03-01",
+                "access_end_date": "2026-03-25"
+              }
+            }
+          },
+          {
+            "when": {
+              "member_id": "PF-30777"
+            },
+            "reply": {
+              "cancelled": true,
+              "cancellation": {
+                "last_billing_date": "2026-02-20",
+                "access_end_date": "2026-03-17"
+              }
+            }
+          }
+        ],
+        "default": {
+          "cancelled": true,
+          "cancellation": {
+            "last_billing_date": "2026-02-14",
+            "access_end_date": "2026-03-11"
+          }
+        }
+      }
+    },
+    {
+      "id": "change_plan",
+      "description": "Change a verified Peak Fitness member to a new plan from the next billing date.",
+      "url": "https://example.invalid/replace-me/change_plan",
+      "method": "POST",
+      "headers": {},
+      "parameters": {
+        "member_id": "The verified internal member id.",
+        "plan": "The new plan the member wants."
+      },
+      "response_variables": {
+        "change_success": "changed",
+        "effective_date": "change.effective_date",
+        "change_reason": "change.reason"
+      },
+      "timeout_ms": 10000,
+      "mock": {
+        "cases": [
+          {
+            "when": {
+              "member_id": "PF-10482",
+              "plan": "Standard"
+            },
+            "reply": {
+              "changed": false,
+              "change": {
+                "effective_date": "2026-02-14",
+                "reason": "same_plan"
+              }
+            }
+          },
+          {
+            "when": {
+              "member_id": "PF-20888",
+              "plan": "Premium"
+            },
+            "reply": {
+              "changed": false,
+              "change": {
+                "effective_date": "2026-03-01",
+                "reason": "same_plan"
+              }
+            }
+          },
+          {
+            "when": {
+              "member_id": "PF-30777",
+              "plan": "Off-Peak"
+            },
+            "reply": {
+              "changed": false,
+              "change": {
+                "effective_date": "2026-02-20",
+                "reason": "same_plan"
+              }
+            }
+          },
+          {
+            "when": {
+              "member_id": "PF-20888"
+            },
+            "reply": {
+              "changed": true,
+              "change": {
+                "effective_date": "2026-03-01",
+                "reason": ""
+              }
+            }
+          },
+          {
+            "when": {
+              "member_id": "PF-30777"
+            },
+            "reply": {
+              "changed": true,
+              "change": {
+                "effective_date": "2026-02-20",
+                "reason": ""
+              }
+            }
+          }
+        ],
+        "default": {
+          "changed": true,
+          "change": {
+            "effective_date": "2026-02-14",
+            "reason": ""
+          }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "greeting",
+      "type": "conversation",
+      "name": "Greeting",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "static_text",
+        "text": "Hi, you've reached Peak Fitness membership support."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "help_member"
+      }
+    },
+    {
+      "id": "help_member",
+      "type": "conversation",
+      "name": "Help member",
+      "position": {
+        "x": 240,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Work out whether the member wants to freeze their membership, cancel it, change plan, or ask about class times or class access. If they ask something outside those areas, briefly explain that you can help with freezes, cancellations, plan changes, and class questions, then ask which of those they need."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [
+        {
+          "id": "help_to_freeze",
+          "to": "freeze_verify",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to freeze their membership or asks about freezing rules"
+          }
+        },
+        {
+          "id": "help_to_cancel",
+          "to": "cancel_verify",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to cancel their membership or asks about cancellation rules"
+          }
+        },
+        {
+          "id": "help_to_change",
+          "to": "change_verify",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to change plan or asks what the plans include"
+          }
+        },
+        {
+          "id": "help_to_classes",
+          "to": "class_info",
+          "condition": {
+            "type": "prompt",
+            "text": "caller asks about class times, class length, or whether classes are included on a plan"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "freeze_verify",
+      "type": "conversation",
+      "name": "Freeze: verify member",
+      "position": {
+        "x": 520,
+        "y": -220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Help with freeze requests and freeze-policy questions. Answer only the specific freeze rule they asked about, and do not volunteer extra billing details unless they ask for them. When they want to go ahead, collect their member number and date of birth so you can verify them before making any change. If they already say how many months they want, take that detail too."
+      },
+      "collects": [
+        "member_number",
+        "dob",
+        "requested_months"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [
+        {
+          "id": "freeze_verify_ready",
+          "to": "freeze_lookup",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "member_number",
+                "exists",
+                ""
+              ],
+              [
+                "dob",
+                "exists",
+                ""
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "freeze_lookup",
+      "type": "function",
+      "name": "Freeze: look up member",
+      "position": {
+        "x": 800,
+        "y": -220
+      },
+      "global": null,
+      "tool": "lookup_member",
+      "args": {
+        "member_number": "{{member_number}}",
+        "dob": "{{dob}}"
+      },
+      "speak_during": "Just a moment while I check that membership.",
+      "edges": [
+        {
+          "id": "freeze_lookup_ok_1",
+          "to": "freeze_apply",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "lookup_found",
+                "==",
+                true
+              ],
+              [
+                "freeze_eligible",
+                "==",
+                true
+              ],
+              [
+                "requested_months",
+                "==",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "id": "freeze_lookup_ok_2",
+          "to": "freeze_apply",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "lookup_found",
+                "==",
+                true
+              ],
+              [
+                "freeze_eligible",
+                "==",
+                true
+              ],
+              [
+                "requested_months",
+                "==",
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "id": "freeze_lookup_ok_3",
+          "to": "freeze_apply",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "lookup_found",
+                "==",
+                true
+              ],
+              [
+                "freeze_eligible",
+                "==",
+                true
+              ],
+              [
+                "requested_months",
+                "==",
+                3
+              ]
+            ]
+          }
+        },
+        {
+          "id": "freeze_lookup_ineligible",
+          "to": "freeze_ineligible",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "lookup_found",
+                "==",
+                true
+              ],
+              [
+                "freeze_eligible",
+                "==",
+                false
+              ]
+            ]
+          }
+        },
+        {
+          "id": "freeze_lookup_need_months",
+          "to": "freeze_months",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "lookup_found",
+                "==",
+                true
+              ],
+              [
+                "freeze_eligible",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "verification_failed"
+      },
+      "failure_edge": {
+        "to": "tool_problem"
+      }
+    },
+    {
+      "id": "freeze_ineligible",
+      "type": "conversation",
+      "name": "Freeze: not eligible",
+      "position": {
+        "x": 1080,
+        "y": -340
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain that this membership is not eligible for another freeze right now because freezes are only allowed once in any 12-month period. Be clear and polite, then ask if there is anything else you can help with."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "help_member"
+      }
+    },
+    {
+      "id": "freeze_months",
+      "type": "conversation",
+      "name": "Freeze: choose months",
+      "position": {
+        "x": 1080,
+        "y": -220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Ask how many months they want to freeze the membership for. The allowed lengths are 1, 2, or 3 months only. If they choose a different number, explain the allowed range and ask again. Do not say the freeze is being applied until they give a valid length and the system step succeeds."
+      },
+      "collects": [
+        "requested_months"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [
+        {
+          "id": "freeze_months_1",
+          "to": "freeze_apply",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "requested_months",
+                "==",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "id": "freeze_months_2",
+          "to": "freeze_apply",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "requested_months",
+                "==",
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "id": "freeze_months_3",
+          "to": "freeze_apply",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "requested_months",
+                "==",
+                3
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "freeze_apply",
+      "type": "function",
+      "name": "Freeze: apply change",
+      "position": {
+        "x": 1360,
+        "y": -220
+      },
+      "global": null,
+      "tool": "freeze",
+      "args": {
+        "member_id": "{{member_id}}",
+        "months": "{{requested_months}}"
+      },
+      "speak_during": "Okay, I'm applying that freeze now.",
+      "edges": [
+        {
+          "id": "freeze_apply_done",
+          "to": "freeze_done",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "freeze_success",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "tool_problem"
+      },
+      "failure_edge": {
+        "to": "tool_problem"
+      }
+    },
+    {
+      "id": "freeze_done",
+      "type": "conversation",
+      "name": "Freeze: done",
+      "position": {
+        "x": 1640,
+        "y": -220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Tell them the membership is frozen for {{requested_months}} month or months, starting on {{freeze_start_date}} and ending on {{freeze_end_date}}. Do not add anything about billing or charges unless they ask. Then ask if there is anything else you can help with."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "help_member"
+      }
+    },
+    {
+      "id": "cancel_verify",
+      "type": "conversation",
+      "name": "Cancel: verify member",
+      "position": {
+        "x": 520,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Help with cancellation requests and cancellation-policy questions. Only explain the notice period, billing timing, or access end timing if the caller asks for those details. Otherwise, move straight to collecting their member number and date of birth so you can verify them before making any change."
+      },
+      "collects": [
+        "member_number",
+        "dob"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [
+        {
+          "id": "cancel_verify_ready",
+          "to": "cancel_lookup",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "member_number",
+                "exists",
+                ""
+              ],
+              [
+                "dob",
+                "exists",
+                ""
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "cancel_lookup",
+      "type": "function",
+      "name": "Cancel: look up member",
+      "position": {
+        "x": 800,
+        "y": 0
+      },
+      "global": null,
+      "tool": "lookup_member",
+      "args": {
+        "member_number": "{{member_number}}",
+        "dob": "{{dob}}"
+      },
+      "speak_during": "Just a moment while I check that membership.",
+      "edges": [
+        {
+          "id": "cancel_lookup_ok",
+          "to": "cancel_offer",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "lookup_found",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "verification_failed"
+      },
+      "failure_edge": {
+        "to": "tool_problem"
+      }
+    },
+    {
+      "id": "cancel_offer",
+      "type": "conversation",
+      "name": "Cancel: offer discount",
+      "position": {
+        "x": 1080,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Before cancelling, offer a one-time 50% discount for the next two months to keep the membership active. Be clear that if they still want to cancel, you can do that next. If they prefer no change, respect that. Then collect their decision."
+      },
+      "collects": [
+        "cancellation_decision"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [
+        {
+          "id": "cancel_take_discount",
+          "to": "apply_discount",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "cancellation_decision",
+                "==",
+                "take_discount"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "cancel_anyway",
+          "to": "cancel_apply",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "cancellation_decision",
+                "==",
+                "cancel_anyway"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "cancel_keep_as_is",
+          "to": "cancel_no_change",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "cancellation_decision",
+                "==",
+                "keep_as_is"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "apply_discount",
+      "type": "function",
+      "name": "Cancel: apply discount",
+      "position": {
+        "x": 1360,
+        "y": -80
+      },
+      "global": null,
+      "tool": "apply_retention_discount",
+      "args": {
+        "member_id": "{{member_id}}"
+      },
+      "speak_during": "Okay, I'm applying that discount now.",
+      "edges": [
+        {
+          "id": "apply_discount_done",
+          "to": "discount_done",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "discount_applied",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "tool_problem"
+      },
+      "failure_edge": {
+        "to": "tool_problem"
+      }
+    },
+    {
+      "id": "discount_done",
+      "type": "conversation",
+      "name": "Cancel: kept with discount",
+      "position": {
+        "x": 1640,
+        "y": -80
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Tell them their membership will stay active and the next two months will be charged at {{discounted_price}} per month. Then ask if there is anything else you can help with."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "help_member"
+      }
+    },
+    {
+      "id": "cancel_no_change",
+      "type": "conversation",
+      "name": "Cancel: no change made",
+      "position": {
+        "x": 1360,
+        "y": 80
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Acknowledge that no change has been made to the membership and ask if there is anything else you can help with."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "help_member"
+      }
+    },
+    {
+      "id": "cancel_apply",
+      "type": "function",
+      "name": "Cancel: apply cancellation",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "global": null,
+      "tool": "cancel",
+      "args": {
+        "member_id": "{{member_id}}"
+      },
+      "speak_during": "Okay, I'm cancelling that membership now.",
+      "edges": [
+        {
+          "id": "cancel_apply_done",
+          "to": "cancel_done",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "cancelled",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "tool_problem"
+      },
+      "failure_edge": {
+        "to": "tool_problem"
+      }
+    },
+    {
+      "id": "cancel_done",
+      "type": "conversation",
+      "name": "Cancel: done",
+      "position": {
+        "x": 1640,
+        "y": 0
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Tell them the membership has been cancelled. Include that the last billing date will be {{last_billing_date}} and access will end on {{access_end_date}}. Then ask if there is anything else you can help with."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "help_member"
+      }
+    },
+    {
+      "id": "change_verify",
+      "type": "conversation",
+      "name": "Change plan: verify member",
+      "position": {
+        "x": 520,
+        "y": 220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Help with plan-change requests and questions about what each plan includes. If they ask a quick plan question, answer it briefly at a high level and then move the conversation toward the plan change they want. Do not volunteer prices or detailed feature lists. When they want to go ahead, collect their member number and date of birth so you can verify them before making any change."
+      },
+      "collects": [
+        "member_number",
+        "dob"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [
+        {
+          "id": "change_verify_ready",
+          "to": "change_lookup",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "member_number",
+                "exists",
+                ""
+              ],
+              [
+                "dob",
+                "exists",
+                ""
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "change_lookup",
+      "type": "function",
+      "name": "Change plan: look up member",
+      "position": {
+        "x": 800,
+        "y": 220
+      },
+      "global": null,
+      "tool": "lookup_member",
+      "args": {
+        "member_number": "{{member_number}}",
+        "dob": "{{dob}}"
+      },
+      "speak_during": "Just a moment while I check that membership.",
+      "edges": [
+        {
+          "id": "change_lookup_ok",
+          "to": "change_choose_plan",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "lookup_found",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "verification_failed"
+      },
+      "failure_edge": {
+        "to": "tool_problem"
+      }
+    },
+    {
+      "id": "change_choose_plan",
+      "type": "conversation",
+      "name": "Change plan: choose new plan",
+      "position": {
+        "x": 1080,
+        "y": 220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Tell them their current plan when helpful, answer any plan question briefly and at a high level, and collect which plan they want to move to: Off-Peak, Standard, or Premium. Do not volunteer prices or detailed feature lists."
+      },
+      "collects": [
+        "requested_plan"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [
+        {
+          "id": "change_choose_ready",
+          "to": "change_apply",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "requested_plan",
+                "exists",
+                ""
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "change_apply",
+      "type": "function",
+      "name": "Change plan: apply change",
+      "position": {
+        "x": 1360,
+        "y": 220
+      },
+      "global": null,
+      "tool": "change_plan",
+      "args": {
+        "member_id": "{{member_id}}",
+        "plan": "{{requested_plan}}"
+      },
+      "speak_during": "Okay, I'm changing that plan now.",
+      "edges": [
+        {
+          "id": "change_apply_done",
+          "to": "change_done",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "change_success",
+                "==",
+                true
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "change_same_plan"
+      },
+      "failure_edge": {
+        "to": "tool_problem"
+      }
+    },
+    {
+      "id": "change_same_plan",
+      "type": "conversation",
+      "name": "Change plan: already on that plan",
+      "position": {
+        "x": 1640,
+        "y": 220
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain that they are already on that plan. Ask whether they would like a different plan instead, and answer any quick plan-comparison question from the knowledge base."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [
+        {
+          "id": "change_same_plan_to_classes",
+          "to": "class_info",
+          "condition": {
+            "type": "prompt",
+            "text": "caller asks about class times, class length, or whether classes are included on a plan"
+          }
+        },
+        {
+          "id": "change_same_plan_to_help",
+          "to": "help_member",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants a different kind of help instead of changing plan"
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "help_member"
+      },
+      "always_edge": null
+    },
+    {
+      "id": "change_done",
+      "type": "conversation",
+      "name": "Change plan: done",
+      "position": {
+        "x": 1640,
+        "y": 340
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Tell them clearly that the membership has already been changed to {{requested_plan}} and that it will take effect on {{effective_date}}. Say both facts in the same reply, then ask if there is anything else you can help with."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "help_member"
+      }
+    },
+    {
+      "id": "class_info",
+      "type": "conversation",
+      "name": "Class information",
+      "position": {
+        "x": 520,
+        "y": 420
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Answer questions about class times, class length, and whether plans include classes using the knowledge base. Give exact timetable times instead of vague times of day. Answer only the facts they asked for. When class length comes up, say Yoga lasts 60 minutes and most other classes last 45 minutes. If the question is about Sunday, say clearly if there are no other classes. Then ask if there is anything else you can help with."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "help_member"
+      }
+    },
+    {
+      "id": "verification_failed",
+      "type": "conversation",
+      "name": "Verification failed",
+      "position": {
+        "x": 1080,
+        "y": 420
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Say you could not verify the membership with those details. Ask them to check the member number and date of birth and try again. If they no longer want to make a change, you can still help with class information or policy questions."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [
+        {
+          "id": "verify_fail_to_freeze",
+          "to": "freeze_verify",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to freeze their membership or asks about freezing rules"
+          }
+        },
+        {
+          "id": "verify_fail_to_cancel",
+          "to": "cancel_verify",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to cancel their membership or asks about cancellation rules"
+          }
+        },
+        {
+          "id": "verify_fail_to_change",
+          "to": "change_verify",
+          "condition": {
+            "type": "prompt",
+            "text": "caller wants to change plan or asks what the plans include"
+          }
+        },
+        {
+          "id": "verify_fail_to_classes",
+          "to": "class_info",
+          "condition": {
+            "type": "prompt",
+            "text": "caller asks about class times, class length, or whether classes are included on a plan"
+          }
+        }
+      ],
+      "else_edge": null,
+      "always_edge": null
+    },
+    {
+      "id": "tool_problem",
+      "type": "conversation",
+      "name": "System problem",
+      "position": {
+        "x": 1080,
+        "y": 560
+      },
+      "global": null,
+      "instruction": {
+        "type": "prompt",
+        "text": "Explain that you could not complete that membership change because the system did not respond. Say they can try again later, and that you can still help with class or policy questions now."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "model": null,
+      "edges": [],
+      "else_edge": null,
+      "always_edge": {
+        "to": "help_member"
+      }
+    },
+    {
+      "id": "goodbye",
+      "type": "end",
+      "name": "Goodbye",
+      "position": {
+        "x": 520,
+        "y": 620
+      },
+      "global": {
+        "condition": "caller wants to end the conversation, says that is all, says no thanks, says never mind, or says goodbye",
+        "go_back_when": null
+      },
+      "say": "Thanks for contacting Peak Fitness. Goodbye.",
+      "say_type": "line",
+      "chat": {
+        "say": "Thanks for contacting Peak Fitness."
+      },
+      "edges": []
+    }
+  ],
+  "tests": [
+    {
+      "id": "freeze_happy",
+      "caller": "You want to freeze your membership for two months. Give your member number and date of birth when asked. Say goodbye when the agent asks if you need anything else.",
+      "facts": {
+        "member_number": "10482",
+        "dob": "1990-04-12",
+        "requested_months": 2
+      },
+      "expect": {
+        "outcome": "goodbye",
+        "values": {
+          "freeze_success": true,
+          "requested_months": 2
+        },
+        "max_turns": 10
+      }
+    },
+    {
+      "id": "cancel_discount",
+      "caller": "You want to cancel your membership. Give your member number and date of birth when asked. Accept the discount offer, then say goodbye.",
+      "facts": {
+        "member_number": "10482",
+        "dob": "1990-04-12",
+        "cancellation_decision": "take_discount"
+      },
+      "expect": {
+        "outcome": "goodbye",
+        "values": {
+          "discount_applied": true,
+          "cancellation_decision": "take_discount"
+        },
+        "max_turns": 10
+      }
+    },
+    {
+      "id": "change_plan",
+      "caller": "You want to change your membership to Premium. Give your member number and date of birth when asked. Say goodbye when the agent asks if you need anything else.",
+      "facts": {
+        "member_number": "10482",
+        "dob": "1990-04-12",
+        "requested_plan": "Premium"
+      },
+      "expect": {
+        "outcome": "goodbye",
+        "values": {
+          "change_success": true,
+          "requested_plan": "Premium"
+        },
+        "max_turns": 10
+      }
+    },
+    {
+      "id": "class_info",
+      "caller": "You want to know what classes are on Monday and whether Off-Peak includes classes. After the answer, say goodbye.",
+      "facts": {},
+      "expect": {
+        "outcome": "goodbye",
+        "values": {},
+        "max_turns": 6
+      }
+    }
+  ],
+  "channels": [
+    "voice",
+    "chat"
+  ],
+  "screen": false
+}
