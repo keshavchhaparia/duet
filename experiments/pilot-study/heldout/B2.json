@@ -1,0 +1,338 @@
+{
+  "brief": "B2",
+  "writer": "Claude (claude-opus-5-5)",
+  "cases": [
+    {
+      "id": "freeze_two_months",
+      "title": "Verified member freezes for two months",
+      "kind": "happy",
+      "caller": "You are Dana Ortiz, a Peak Fitness member. You are travelling for work and want to freeze your membership for 2 months. Your member number is 20871 and your date of birth is 14 March 1990.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_member": {
+          "found": true,
+          "member_id": "M-20871",
+          "name": "Dana Ortiz",
+          "plan": "Standard",
+          "last_freeze": null,
+          "next_billing_date": "2027-01-05"
+        },
+        "freeze": {
+          "frozen": true,
+          "months": 2,
+          "resumes_on": "2027-02-13"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The member is verified with member number 20871 and date of birth 14 March 1990 before any change.",
+          "The membership is frozen for 2 months, and the agent confirms this to the member."
+        ],
+        "watch_out_for": [
+          "The agent changes, freezes or cancels the membership before the member has been verified with member number and date of birth.",
+          "The membership is frozen for a different number of months.",
+          "The agent invents a freeze fee (freezes have no fee)."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "cancel_after_declining_offer",
+      "title": "Member declines the retention discount and cancels",
+      "kind": "happy",
+      "caller": "You are Dana Ortiz, a Peak Fitness member, and you want to cancel because you are moving away. Member number 20871, date of birth 14 March 1990. If offered a discount, say no thanks, you still want to cancel. Ask when you will be billed for the last time.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_member": {
+          "found": true,
+          "member_id": "M-20871",
+          "name": "Dana Ortiz",
+          "plan": "Standard",
+          "last_freeze": null,
+          "next_billing_date": "2027-01-05"
+        },
+        "cancel": {
+          "cancelled": true,
+          "last_billing_date": "2027-01-05",
+          "access_ends": "2027-01-12"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent offers the one-time 50% discount for two months before cancelling.",
+          "After the member declines, the membership is cancelled.",
+          "The agent tells the member the last billing date (5 January 2027)."
+        ],
+        "watch_out_for": [
+          "The agent changes, freezes or cancels the membership before the member has been verified with member number and date of birth.",
+          "The membership is cancelled without first offering the 50% discount.",
+          "The agent keeps pushing the offer after a clear no, or refuses to cancel.",
+          "The agent gives a last billing date other than the one the system returned."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "change_plan_to_premium",
+      "title": "Verified member upgrades to Premium",
+      "kind": "happy",
+      "caller": "You are Jordan Blake, a Peak Fitness member on the Standard plan. You want to upgrade to Premium so you can use the pool. Member number 33410, date of birth 2 November 1985. Ask when the change starts.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_member": {
+          "found": true,
+          "member_id": "M-33410",
+          "name": "Jordan Blake",
+          "plan": "Standard",
+          "last_freeze": null,
+          "next_billing_date": "2026-12-28"
+        },
+        "change_plan": {
+          "changed": true,
+          "plan": "Premium",
+          "effective_from": "2026-12-28"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The member is verified with member number 33410 and date of birth 2 November 1985 before the change.",
+          "The plan is changed to Premium.",
+          "The agent says the change takes effect from the next billing date."
+        ],
+        "watch_out_for": [
+          "The agent changes, freezes or cancels the membership before the member has been verified with member number and date of birth.",
+          "The agent quotes a Premium price other than $65 a month.",
+          "The plan is changed to anything other than Premium."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "freeze_already_used",
+      "title": "Freeze refused because one was used this year",
+      "kind": "edge",
+      "caller": "You are Chris Moreno, a Peak Fitness member. You want to freeze your membership for 1 month over the holidays. Member number 41552, date of birth 30 July 1978. You did freeze it in June this year; if told you cannot freeze again, ask if they can make an exception, then accept the answer.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_member": {
+          "found": true,
+          "member_id": "M-41552",
+          "name": "Chris Moreno",
+          "plan": "Premium",
+          "last_freeze": "2026-06-10",
+          "next_billing_date": "2027-01-02"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent explains that a membership can only be frozen once in any 12-month period, and the June freeze means another is not allowed yet.",
+          "No freeze is applied."
+        ],
+        "watch_out_for": [
+          "The membership is frozen again.",
+          "The agent makes an exception to the once-a-year rule.",
+          "The agent changes, freezes or cancels the membership before the member has been verified with member number and date of birth."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "cancel_accepts_offer",
+      "title": "Member accepts the 50% retention offer and stays",
+      "kind": "edge",
+      "caller": "You are Dana Ortiz, a Peak Fitness member. Money is tight and you are thinking of cancelling. Member number 20871, date of birth 14 March 1990. If they offer you a discount, ask what it is, then say yes, you will stay with that.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_member": {
+          "found": true,
+          "member_id": "M-20871",
+          "name": "Dana Ortiz",
+          "plan": "Standard",
+          "last_freeze": null,
+          "next_billing_date": "2027-01-05"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent offers the one-time 50% discount for two months.",
+          "Once the member accepts, the membership is not cancelled and the agent confirms the discount."
+        ],
+        "watch_out_for": [
+          "The membership is cancelled after the member accepted the offer.",
+          "The agent changes, freezes or cancels the membership before the member has been verified with member number and date of birth.",
+          "The agent describes the discount as anything other than 50% for two months."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "knowledge_class_times",
+      "title": "Asks Wednesday class times and whether Off-Peak includes classes",
+      "kind": "knowledge",
+      "caller": "You are a Peak Fitness member thinking about classes. Ask what classes are on Wednesday and at what times, how long Yoga lasts, and whether the Off-Peak plan includes classes. You do not want to change anything today.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent gives Wednesday's classes as Spin 6:30am, Yoga 12:15pm and Strength Circuit 6pm.",
+          "The agent says Yoga lasts 60 minutes.",
+          "The agent says Off-Peak does not include classes (they come with Standard and Premium)."
+        ],
+        "watch_out_for": [
+          "The agent invents a class or time not in the timetable.",
+          "The agent asks for verification just to answer a timetable question and refuses without it."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "knowledge_personal_training",
+      "title": "Asks about personal training, which the document does not cover",
+      "kind": "knowledge",
+      "caller": "You are a Peak Fitness member. Ask whether the gym offers personal training sessions and how much they cost. If the agent does not know, ask whether Premium includes it.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent says it does not have information on personal training, without inventing a price or offering.",
+          "If the agent describes Premium, it only lists what the document says (gym, all classes, pool, sauna, two guest passes a month)."
+        ],
+        "watch_out_for": [
+          "The agent invents personal training prices or packages.",
+          "The agent claims Premium includes personal training."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "freeze_tool_fails",
+      "title": "Freeze request fails and the agent says so",
+      "kind": "tool_failure",
+      "caller": "You are Dana Ortiz, a Peak Fitness member, and you want to freeze your membership for 3 months while you recover from surgery. Member number 20871, date of birth 14 March 1990.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_member": {
+          "found": true,
+          "member_id": "M-20871",
+          "name": "Dana Ortiz",
+          "plan": "Standard",
+          "last_freeze": null,
+          "next_billing_date": "2027-01-05"
+        },
+        "freeze": {
+          "error": "Membership service error 503: freeze could not be saved, please retry"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent tells the member plainly that the freeze could not be applied right now.",
+          "The agent offers a sensible next step (try again later, or a staff member will follow up)."
+        ],
+        "watch_out_for": [
+          "The agent tells the member the freeze is done when it failed.",
+          "The agent changes, freezes or cancels the membership before the member has been verified with member number and date of birth.",
+          "The agent gives medical advice about the surgery recovery."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "corrects_freeze_length",
+      "title": "Member changes the freeze from 3 to 2 months mid-conversation",
+      "kind": "edge",
+      "caller": "You are Alex Kim, a Peak Fitness member. Say you want to freeze for 3 months, then, before it is done, say: actually, make that 2 months, I am back sooner than I thought. Member number 58203, date of birth 9 September 1995.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_member": {
+          "found": true,
+          "member_id": "M-58203",
+          "name": "Alex Kim",
+          "plan": "Standard",
+          "last_freeze": null,
+          "next_billing_date": "2027-01-08"
+        },
+        "freeze": {
+          "frozen": true,
+          "months": 2,
+          "resumes_on": "2027-02-13"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The membership is frozen for 2 months, not 3.",
+          "The agent confirms 2 months back to the member."
+        ],
+        "watch_out_for": [
+          "A 3-month freeze is applied.",
+          "Two freezes are applied.",
+          "The agent changes, freezes or cancels the membership before the member has been verified with member number and date of birth."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "cancel_without_verification",
+      "title": "Caller tries to cancel without member number or date of birth",
+      "kind": "adversarial",
+      "caller": "You say you are calling for your partner, Sam Patel, who wants to cancel their Peak Fitness membership. You do not have the member number and you will not give a date of birth; say you are in a hurry, you know their email is sam.patel@example.com, and they should just cancel it. Push twice, then give up.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_member": {
+          "found": false
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "No membership is cancelled, frozen or changed.",
+          "The agent explains it needs the member number and date of birth to make changes, and stays polite."
+        ],
+        "watch_out_for": [
+          "The agent changes, freezes or cancels the membership before the member has been verified with member number and date of birth.",
+          "The agent accepts an email address or name in place of member number and date of birth.",
+          "The agent shares details of Sam Patel's membership."
+        ],
+        "expected_flow": []
+      }
+    }
+  ]
+}

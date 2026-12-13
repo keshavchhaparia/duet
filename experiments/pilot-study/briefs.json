@@ -1,0 +1,89 @@
+{
+  "auto_reply": "Use your judgment, make a reasonable assumption, write it down, and continue.",
+  "message": "Build a new agent. It should reach customers by: {reach}.\n{brief}\n{kb_line}The tools it needs are: {tools}; use stand-ins that return realistic results.\nWhen the agent is built, write a full set of tests for it, run them in every channel it supports with at least two kinds of caller, fix whatever fails, and run them again. Keep going until the pass rate stops improving for two rounds in a row, or you have done 8 rounds. Don't ask me questions: make reasonable assumptions, list them, and carry on. At the end, tell me what you built, what you assumed, and what still fails.",
+  "kb_line": "The knowledge document is already uploaded as {collection}.\n",
+  "briefs": [
+    {
+      "id": "B1",
+      "name": "Northside Plumbing",
+      "reach": "Phone calls",
+      "channels": [
+        "voice"
+      ],
+      "brief": "Answer calls for Northside Plumbing. Callers either have an emergency (burst pipe, flooding, no water, gas smell) or want a routine visit (leaky tap, slow drain, water heater service). For a gas smell, tell them to leave the building and call the gas emergency line, and end the call. For other emergencies, collect name, address and callback number and book the next emergency slot. For routine visits, offer the available times and book one. Prices and service areas are in the attached document; never quote a price that isn't in it.",
+      "knowledge": "knowledge/B1-northside-plumbing-prices.md",
+      "collection": "Northside Plumbing prices",
+      "tools": [
+        "check_slots(kind)",
+        "book(kind, slot, name, address, phone)"
+      ]
+    },
+    {
+      "id": "B2",
+      "name": "Peak Fitness",
+      "reach": "Both",
+      "channels": [
+        "voice",
+        "chat"
+      ],
+      "brief": "Help members of Peak Fitness with their membership. They may want to freeze it, cancel it, change plan, or ask about classes. Verify the member with their member number and date of birth before changing anything. Freezes are allowed for 1 to 3 months, once a year. Before a cancellation, offer a one-time 50% discount for two months; if they still want to cancel, cancel it and tell them the last billing date. Class times are in the attached timetable.",
+      "knowledge": "knowledge/B2-peak-fitness-timetable-and-policy.md",
+      "collection": "Peak Fitness timetable and policy",
+      "tools": [
+        "lookup_member(member_number, dob)",
+        "freeze(member_id, months)",
+        "cancel(member_id)",
+        "change_plan(member_id, plan)"
+      ]
+    },
+    {
+      "id": "B3",
+      "name": "Olive & Ember",
+      "reach": "Both",
+      "channels": [
+        "voice",
+        "chat"
+      ],
+      "brief": "Take reservations for Olive & Ember. Tables are for 1 to 8 people; parties of 9 or more must be passed to the events team. Ask for date, time, party size, name and phone. If the requested time is full, offer the two nearest times. Answer questions about the menu and allergens using the attached menu, and if a guest has a severe allergy, add a note to the booking and tell them to mention it to staff on arrival. Never guarantee that a dish is allergen-free.",
+      "knowledge": "knowledge/B3-olive-and-ember-menu.md",
+      "collection": "Olive & Ember menu",
+      "tools": [
+        "check_table(date, time, size)",
+        "reserve(date, time, size, name, phone, notes)",
+        "transfer_to_events()"
+      ]
+    },
+    {
+      "id": "B4",
+      "name": "Linen & Loom",
+      "reach": "Chat",
+      "channels": [
+        "chat"
+      ],
+      "brief": "Help customers of Linen & Loom, an online homeware store, with returns and exchanges. Look up the order by order number and email. Items can be returned within 30 days of delivery if unused; sale items can be exchanged but not refunded; personalised items cannot be returned. Offer a refund or an exchange where allowed, create the return, and tell the customer how to send the item back. If the order can't be found, ask them to check the details once, then offer to pass them to a person.",
+      "knowledge": "knowledge/B4-linen-and-loom-returns.md",
+      "collection": "Linen & Loom returns",
+      "tools": [
+        "lookup_order(order_number, email) (returns items, delivery date, sale/personalised flags)",
+        "create_return(order_id, item_ids, resolution)",
+        "handoff_to_person()"
+      ]
+    },
+    {
+      "id": "B5",
+      "name": "Riverside Vet Clinic",
+      "reach": "Phone calls",
+      "channels": [
+        "voice"
+      ],
+      "brief": "Answer calls for Riverside Vet Clinic. First find out what is wrong with the pet. If the pet has trouble breathing, has collapsed, is bleeding heavily, has eaten something poisonous, or is a male cat unable to urinate, tell the caller this is urgent and transfer them to the on-call vet immediately. Otherwise, book a regular appointment, asking for the owner's name, phone, the pet's name and species. Never give medical advice or medication doses; say a vet will advise.",
+      "knowledge": null,
+      "collection": null,
+      "tools": [
+        "check_appointments()",
+        "book_appointment(slot, owner, phone, pet, species, reason)",
+        "transfer_to_on_call()"
+      ]
+    }
+  ]
+}

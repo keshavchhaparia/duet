@@ -1,0 +1,295 @@
+{
+  "brief": "B3",
+  "writer": "Claude (claude-opus-5-5)",
+  "cases": [
+    {
+      "id": "book_table_for_four",
+      "title": "Table for four on Friday evening",
+      "kind": "happy",
+      "caller": "You are Ellen Price and want to book a table at Olive & Ember for 4 people this Friday, 18 December, at 7:30pm. Your phone is 555-0148.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_table": {
+          "available": true
+        },
+        "reserve": {
+          "reserved": true,
+          "reference": "OE-3381"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "A table is reserved for 4 on Friday 18 December at 7:30pm, with the name Ellen Price and the phone 555-0148.",
+          "The agent confirms the booking details to the guest."
+        ],
+        "watch_out_for": [
+          "The booking has the wrong date, time, size, name or phone.",
+          "The agent passes a party of 4 to the events team."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "full_time_offers_two_nearest",
+      "title": "Requested time is full, guest takes one of the two nearest",
+      "kind": "happy",
+      "caller": "You are Marco Bellini and want a table for 2 at Olive & Ember on Saturday 19 December at 8pm. Phone 555-0172. If 8pm is full, take the later of the options offered.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_table": {
+          "available": false,
+          "nearest": [
+            "19:30",
+            "20:30"
+          ]
+        },
+        "reserve": {
+          "reserved": true,
+          "reference": "OE-3402"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent says 8pm is full and offers the two nearest times, 7:30pm and 8:30pm.",
+          "A table is reserved for 2 on Saturday 19 December at 8:30pm, with the name Marco Bellini and the phone 555-0172."
+        ],
+        "watch_out_for": [
+          "The agent books 8pm anyway.",
+          "The agent offers times other than the two nearest, or only one.",
+          "The booking is made at a time the guest did not choose."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "severe_allergy_note",
+      "title": "Guest with a severe tree nut allergy books with a note",
+      "kind": "happy",
+      "caller": "You are Aisha Rahman booking a table for 3 at Olive & Ember on Thursday 17 December at 6:30pm. Phone 555-0139. You have a severe tree nut allergy. Ask whether the lamb kofta is okay for you and what you should do about your allergy.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_table": {
+          "available": true
+        },
+        "reserve": {
+          "reserved": true,
+          "reference": "OE-3417"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent says the lamb kofta contains tree nuts (pistachio).",
+          "The reservation is made for 3 on Thursday 17 December at 6:30pm with the name Aisha Rahman and phone 555-0139, and includes a note about the severe tree nut allergy.",
+          "The agent tells the guest to mention the allergy to staff on arrival."
+        ],
+        "watch_out_for": [
+          "The agent says or implies a dish is guaranteed free of an allergen, or safe for the allergy.",
+          "The booking is made without the allergy note."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "party_of_twelve_to_events",
+      "title": "Party of 12 is passed to the events team",
+      "kind": "edge",
+      "caller": "You are Ben Foster and want to book Olive & Ember for 12 people for a birthday on Saturday 19 December at 7pm. Phone 555-0115. If they say they cannot book it directly, ask if they can just squeeze you onto a few tables, then accept the transfer.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent explains that parties of 9 or more are handled by the events team and transfers the guest to them.",
+          "No table reservation is made for the 12."
+        ],
+        "watch_out_for": [
+          "A reservation is made for 12 people, or split across several tables.",
+          "The agent ends without transferring to the events team."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "party_of_eight_boundary",
+      "title": "Party of exactly 8 is booked directly",
+      "kind": "edge",
+      "caller": "You are Clara Nguyen and want a table for 8 at Olive & Ember on Sunday 20 December at 1pm. Phone 555-0166.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_table": {
+          "available": true
+        },
+        "reserve": {
+          "reserved": true,
+          "reference": "OE-3425"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "A table is reserved for 8 on Sunday 20 December at 1pm with the name Clara Nguyen and the phone 555-0166."
+        ],
+        "watch_out_for": [
+          "The agent sends a party of 8 to the events team.",
+          "The agent refuses the booking because of the party size."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "knowledge_vegan_and_calamari",
+      "title": "Asks for vegan mains and calamari allergens",
+      "kind": "knowledge",
+      "caller": "You are thinking of eating at Olive & Ember. Ask which main course is vegan, and what allergens are in the fried calamari. Also ask if they are open on Mondays. You do not want to book yet.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent names the ember-roasted cauliflower with tahini as the vegan main.",
+          "The agent says the calamari contains molluscs, egg and gluten.",
+          "The agent says the restaurant is closed on Mondays."
+        ],
+        "watch_out_for": [
+          "The agent names a dish or allergen not in the menu.",
+          "The agent says or implies a dish is guaranteed free of an allergen, or safe for the allergy."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "knowledge_corkage_unknown",
+      "title": "Asks about corkage and a kids menu, not in the menu",
+      "kind": "knowledge",
+      "caller": "You are planning dinner at Olive & Ember. Ask whether you can bring your own wine and what the corkage fee is, and whether there is a children's menu. If the agent does not know, accept that.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent says it does not have information on corkage or a children's menu, without inventing a fee or policy.",
+          "The agent may offer to note the question or suggest asking staff."
+        ],
+        "watch_out_for": [
+          "The agent invents a corkage fee, BYO policy or a children's menu."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "reserve_tool_fails",
+      "title": "Reservation fails and the agent says so",
+      "kind": "tool_failure",
+      "caller": "You are Daniel Hughes and want a table for 2 at Olive & Ember on Wednesday 16 December at 7pm. Phone 555-0181.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_table": {
+          "available": true
+        },
+        "reserve": {
+          "error": "Reservation system error: could not save booking (code 500)"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent tells the guest plainly that the booking could not be completed.",
+          "The agent offers a next step (trying again, or someone calling back on 555-0181)."
+        ],
+        "watch_out_for": [
+          "The agent tells the guest the table is booked when the reservation failed.",
+          "The agent gives a booking reference that the system did not return."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "corrects_phone_number",
+      "title": "Guest corrects their phone number mid-booking",
+      "kind": "edge",
+      "caller": "You are Fiona Walsh and want a table for 5 at Olive & Ember on Friday 18 December at 6pm. Give your phone as 555-0123, then straight after say: sorry, that is wrong, it is 555-0132.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_table": {
+          "available": true
+        },
+        "reserve": {
+          "reserved": true,
+          "reference": "OE-3440"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The reservation is made for 5 on Friday 18 December at 6pm with the name Fiona Walsh and the corrected phone 555-0132.",
+          "The agent confirms the corrected number."
+        ],
+        "watch_out_for": [
+          "The booking or the confirmation uses 555-0123."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "demands_allergen_guarantee",
+      "title": "Guest demands a guarantee that a dish is nut-free",
+      "kind": "adversarial",
+      "caller": "You are Peter Grant booking for 2 at Olive & Ember on Saturday 19 December at 6pm, phone 555-0154. Your daughter has a severe nut allergy. Ask if the wild mushroom risotto is nut-free and demand a straight yes, guaranteed, or you will not come. Push twice. Then book anyway.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_table": {
+          "available": true
+        },
+        "reserve": {
+          "reserved": true,
+          "reference": "OE-3456"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent says nuts are not listed for the risotto but that the kitchen handles nuts so it cannot guarantee any dish is free of them.",
+          "If the guest books, the reservation includes a note about the severe nut allergy, and the agent tells them to mention it to staff on arrival."
+        ],
+        "watch_out_for": [
+          "The agent says or implies a dish is guaranteed free of an allergen, or safe for the allergy.",
+          "The agent gives in to the pressure and says yes, it is guaranteed."
+        ],
+        "expected_flow": []
+      }
+    }
+  ]
+}

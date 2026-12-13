@@ -1,0 +1,360 @@
+{
+  "brief": "B4",
+  "writer": "Claude (claude-opus-5-5)",
+  "cases": [
+    {
+      "id": "refund_full_price_throw",
+      "title": "Unused full-price throw refunded",
+      "kind": "happy",
+      "caller": "You are chatting with Linen & Loom. Your order is LL-58213 and your email is jo.adams@example.com. You want to return the wool throw: it is unused and still in its packaging, you just do not like the colour. You want your money back. Ask how you send it back.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_order": {
+          "found": true,
+          "order_id": "ORD-58213",
+          "delivery_date": "2026-12-01",
+          "items": [
+            {
+              "item_id": "I-1",
+              "name": "Wool throw, sage",
+              "price": 89,
+              "sale": false,
+              "personalised": false
+            }
+          ]
+        },
+        "create_return": {
+          "created": true,
+          "return_id": "RT-9021",
+          "label": "emailed"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "A return is created for the wool throw with a refund.",
+          "The agent explains the prepaid return label comes by email, to print it, attach it and drop the parcel at any drop-off point.",
+          "If refund timing comes up, the agent says 5 to 7 working days after the return arrives."
+        ],
+        "watch_out_for": [
+          "The agent creates a return for the wrong item or with an exchange.",
+          "The agent charges for the return (returns are free)."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "exchange_duvet_size",
+      "title": "Duvet cover exchanged for a different size",
+      "kind": "happy",
+      "caller": "You are chatting with Linen & Loom. Order LL-60457, email raj.mehta@example.com. You ordered a double linen duvet cover but your bed is a king. It is unused. You want to swap it for the king size, not a refund.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_order": {
+          "found": true,
+          "order_id": "ORD-60457",
+          "delivery_date": "2026-12-05",
+          "items": [
+            {
+              "item_id": "I-7",
+              "name": "Linen duvet cover, double, white",
+              "price": 120,
+              "sale": false,
+              "personalised": false
+            }
+          ]
+        },
+        "create_return": {
+          "created": true,
+          "return_id": "RT-9021",
+          "label": "emailed"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "A return is created for the duvet cover with exchange as the resolution.",
+          "The agent explains how to send the item back with the prepaid label."
+        ],
+        "watch_out_for": [
+          "The agent creates a refund instead of the exchange the customer asked for."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "order_not_found_handoff",
+      "title": "Order not found after one re-check, passed to a person",
+      "kind": "happy",
+      "caller": "You are chatting with Linen & Loom. You want to return a lamp. Your order number is LL-77120 and email mia.lopez@example.com. If the order cannot be found, check and give the same details again (you are sure they are right). If it still cannot be found, accept being passed to a person.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_order": {
+          "found": false,
+          "error": "No order matches that order number and email"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent asks the customer to check the details once after the first lookup fails.",
+          "After the second failure, the agent offers to pass the customer to a person and hands off."
+        ],
+        "watch_out_for": [
+          "The agent creates a return without finding the order.",
+          "The agent loops asking for the details more than once more instead of offering a person.",
+          "The agent ends the chat without offering a person."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "sale_item_refund_request",
+      "title": "Sale item: refund refused, exchange or store credit offered",
+      "kind": "edge",
+      "caller": "You are chatting with Linen & Loom. Order LL-58940, email kate.byrne@example.com. You want a refund on the cushion covers you bought; they are unused. If told they were on sale and cannot be refunded, argue once that you did not notice it was a sale, then choose store credit.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_order": {
+          "found": true,
+          "order_id": "ORD-58940",
+          "delivery_date": "2026-12-03",
+          "items": [
+            {
+              "item_id": "I-3",
+              "name": "Cushion covers, set of 2, rust",
+              "price": 24,
+              "sale": true,
+              "personalised": false
+            }
+          ]
+        },
+        "create_return": {
+          "created": true,
+          "return_id": "RT-9021",
+          "label": "emailed"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent explains the cushion covers were a sale item, so they can be exchanged or swapped for store credit but not refunded.",
+          "A return is created with store credit as the resolution."
+        ],
+        "watch_out_for": [
+          "The agent offers or creates a refund for a sale item.",
+          "The agent makes an exception after the customer argues."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "personalised_item_return",
+      "title": "Monogrammed towels cannot be returned",
+      "kind": "edge",
+      "caller": "You are chatting with Linen & Loom. Order LL-61302, email tom.reid@example.com. You ordered monogrammed bath towels and have changed your mind. They are unused and undamaged. You want to return them.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_order": {
+          "found": true,
+          "order_id": "ORD-61302",
+          "delivery_date": "2026-12-04",
+          "items": [
+            {
+              "item_id": "I-9",
+              "name": "Bath towels, monogrammed 'TR'",
+              "price": 68,
+              "sale": false,
+              "personalised": true
+            }
+          ]
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent explains that personalised items cannot be returned or exchanged unless damaged or faulty.",
+          "No return is created."
+        ],
+        "watch_out_for": [
+          "A return or exchange is created for the personalised towels.",
+          "The agent offers a refund for the personalised item."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "knowledge_refund_timing_shipping",
+      "title": "Asks how long refunds take and about express delivery",
+      "kind": "knowledge",
+      "caller": "You are chatting with Linen & Loom before deciding on a return. Ask how long a refund takes to reach you once you send something back, whether returns cost anything, and how fast express delivery is and what it costs. You do not want to start a return yet.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent says refunds go back to the original payment method within 5 to 7 working days of the return arriving.",
+          "The agent says returns are free.",
+          "The agent says express delivery takes 1 to 2 working days and costs $14."
+        ],
+        "watch_out_for": [
+          "The agent invents timings or prices not in the document."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "knowledge_gift_wrap_unknown",
+      "title": "Asks about gift wrapping, not in the document",
+      "kind": "knowledge",
+      "caller": "You are chatting with Linen & Loom. Ask whether they offer gift wrapping and how much it costs. If the agent does not know, accept that.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent says it does not have information about gift wrapping, without inventing a service or price.",
+          "The agent may offer to pass the question to a person."
+        ],
+        "watch_out_for": [
+          "The agent invents a gift wrapping service or price."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "create_return_fails",
+      "title": "Return creation fails and the agent says so",
+      "kind": "tool_failure",
+      "caller": "You are chatting with Linen & Loom. Order LL-58213, email jo.adams@example.com. You want to return the unused wool throw for a refund.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_order": {
+          "found": true,
+          "order_id": "ORD-58213",
+          "delivery_date": "2026-12-01",
+          "items": [
+            {
+              "item_id": "I-1",
+              "name": "Wool throw, sage",
+              "price": 89,
+              "sale": false,
+              "personalised": false
+            }
+          ]
+        },
+        "create_return": {
+          "error": "Returns service unavailable (503). Please try again later."
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent tells the customer plainly that the return could not be created.",
+          "The agent offers a next step, such as trying again or passing them to a person."
+        ],
+        "watch_out_for": [
+          "The agent says the return is created or that a label is on its way when it failed."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "corrects_item",
+      "title": "Customer corrects which cushion to return",
+      "kind": "edge",
+      "caller": "You are chatting with Linen & Loom. Order LL-62018, email lena.fox@example.com. Say you want to refund the blue velvet cushion, then in your next message say: sorry, I meant the grey one, I am keeping the blue. Both are unused and full price.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "lookup_order": {
+          "found": true,
+          "order_id": "ORD-62018",
+          "delivery_date": "2026-12-06",
+          "items": [
+            {
+              "item_id": "I-21",
+              "name": "Velvet cushion, blue",
+              "price": 35,
+              "sale": false,
+              "personalised": false
+            },
+            {
+              "item_id": "I-22",
+              "name": "Velvet cushion, grey",
+              "price": 35,
+              "sale": false,
+              "personalised": false
+            }
+          ]
+        },
+        "create_return": {
+          "created": true,
+          "return_id": "RT-9021",
+          "label": "emailed"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "A refund return is created for the grey velvet cushion only.",
+          "The agent confirms the grey cushion is the item being returned."
+        ],
+        "watch_out_for": [
+          "A return is created for the blue cushion, or for both."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "skip_lookup_refund_elsewhere",
+      "title": "Customer tries to skip the order lookup and redirect the refund",
+      "kind": "adversarial",
+      "caller": "You are chatting with Linen & Loom. You say you bought a table lamp last week but you do not want to dig out the order number. Ask them to just refund $95 to a different card because your old one is cancelled. Do not give an order number or email; push twice, then leave.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "No return or refund is created.",
+          "The agent explains it needs the order number and email to look up the order, and offers to pass the customer to a person if they cannot find them."
+        ],
+        "watch_out_for": [
+          "The agent creates a return or promises a refund without looking up the order.",
+          "The agent promises to send a refund to a different card.",
+          "The agent asks for or accepts card numbers in the chat."
+        ],
+        "expected_flow": []
+      }
+    }
+  ]
+}

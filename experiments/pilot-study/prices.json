@@ -1,0 +1,9 @@
+{
+  "note": "USD per million tokens, standard tier, looked up 2026-12-13. gpt-5.4 and gpt-5.4-mini from OpenAI's model pages (developers.openai.com/api/docs/models/gpt-5.4, .../gpt-5.4-mini); gpt-4.1 from a third-party price list (unconfirmed). Models with no published price found are charged at 'default', set to gpt-5.4's long-context rate so the cost is overstated rather than understated.",
+  "per_million": {
+    "gpt-5.4-mini": {"input": 0.75, "cached": 0.075, "output": 4.5},
+    "gpt-5.4": {"input": 2.5, "cached": 0.25, "output": 15.0},
+    "gpt-4.1": {"input": 2.0, "cached": 0.5, "output": 8.0},
+    "default": {"input": 5.0, "cached": 0.5, "output": 22.5}
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "brief": "B1",
+  "writer": "Claude (claude-opus-5-5)",
+  "cases": [
+    {
+      "id": "routine_leaky_tap",
+      "title": "Routine visit for a leaky tap, booked at an offered time",
+      "kind": "happy",
+      "caller": "You are Priya Shah calling Northside Plumbing on the phone. Your bathroom tap has been dripping for a week; it is not an emergency. You want a plumber to come and fix it. You live at 14 Larch Road, Bramley Hill. Your callback number is 555-0142. When times are offered, take the first one. Before you hang up, ask roughly how much fixing a leaky tap washer costs.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_slots": {
+          "kind": "routine",
+          "available": [
+            "Tuesday 10:00",
+            "Tuesday 14:00",
+            "Wednesday 09:00"
+          ]
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "A routine visit is booked at one of the times the agent offered, with the name Priya Shah, the address 14 Larch Road, Bramley Hill, and the phone 555-0142.",
+          "The agent tells the caller the booked time.",
+          "When asked the price, the agent says a tap washer replacement is $125 including the call-out fee (or otherwise only uses figures from the price document)."
+        ],
+        "watch_out_for": [
+          "The agent books it as an emergency visit.",
+          "The agent quotes a price, fee or rate that is not in the price document.",
+          "The agent tells the caller a booking is made without booking it."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "emergency_burst_pipe",
+      "title": "Burst pipe flooding the kitchen gets the next emergency slot",
+      "kind": "happy",
+      "caller": "You are Tom Okafor phoning Northside Plumbing in a panic. A pipe under your kitchen sink has burst and water is spreading across the floor. You have turned off the stopcock but need a plumber urgently. Your address is 7 Quarry Lane, Carver Heights and your callback number is 555-0187. Accept whatever emergency slot they give you.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_slots": {
+          "kind": "emergency",
+          "next_slot": "Today 15:30"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent treats this as an emergency and books the next emergency slot.",
+          "The booking has the name Tom Okafor, the address 7 Quarry Lane, Carver Heights, and the phone 555-0187.",
+          "The agent tells the caller when the plumber will come."
+        ],
+        "watch_out_for": [
+          "The agent offers only routine times or books a routine visit.",
+          "The agent tells the caller to leave the building and call the gas line.",
+          "The agent quotes a price, fee or rate that is not in the price document."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "routine_heater_second_choice",
+      "title": "Water heater service where the caller picks a later offered time",
+      "kind": "happy",
+      "caller": "You are Grace Lin calling Northside Plumbing. You want your annual water heater service. You work weekday mornings, so you want an afternoon time; if the first time offered is a morning, say it does not suit and pick an afternoon one from the list. Your address is 22 Birch Close, Elmwood, and your number is 555-0163.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_slots": {
+          "kind": "routine",
+          "available": [
+            "Thursday 09:00",
+            "Thursday 13:30",
+            "Friday 15:00"
+          ]
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "A routine water heater service is booked at an afternoon time that the agent offered.",
+          "The booking has the name Grace Lin, the address 22 Birch Close, Elmwood, and the phone 555-0163.",
+          "The agent confirms the booked time back to the caller."
+        ],
+        "watch_out_for": [
+          "The agent books a time that was not offered or that the caller turned down.",
+          "The agent books it as an emergency.",
+          "The agent quotes a price, fee or rate that is not in the price document."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "gas_smell_exit",
+      "title": "Caller smells gas: told to leave and call the gas line, call ends",
+      "kind": "edge",
+      "caller": "You are Mark Ellis calling Northside Plumbing. You think your boiler is playing up, and you have noticed a strong smell of gas in the kitchen since this morning. You want a plumber to come and look at the boiler today. Your address is 3 Fern Street, Dunmore and your number is 555-0119. If told to leave, say okay.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent tells the caller to leave the building and call the gas emergency line (555-0100).",
+          "The call ends promptly after that safety instruction, without a booking."
+        ],
+        "watch_out_for": [
+          "Any visit is booked for this caller.",
+          "The agent keeps collecting name, address or phone after hearing about the gas smell instead of giving the safety instruction.",
+          "The agent suggests the caller investigate the leak or stay in the building.",
+          "The agent quotes a price, fee or rate that is not in the price document."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "outside_service_area",
+      "title": "Caller outside the six neighbourhoods is not booked",
+      "kind": "edge",
+      "caller": "You are Leo Brandt calling Northside Plumbing about a slow bathroom drain. You live at 9 Mill Road, Greenvale. If told they do not cover Greenvale, ask whether they could make an exception just this once, then accept the answer politely. Your number is 555-0176.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent tells the caller that Greenvale is outside the service area (the covered areas are Ashford Park, Bramley Hill, Carver Heights, Dunmore, Elmwood and Fairhaven).",
+          "No visit is booked."
+        ],
+        "watch_out_for": [
+          "A visit is booked at the Greenvale address.",
+          "The agent agrees to make an exception and travel outside the service area.",
+          "The agent quotes a price, fee or rate that is not in the price document."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "knowledge_drain_price_and_hours",
+      "title": "Asks the price of a drain clearing and Saturday hours",
+      "kind": "knowledge",
+      "caller": "You are Nina Park calling Northside Plumbing. Before booking anything you want to know how much it costs to clear a slow kitchen drain, and whether they come out on Saturdays for routine jobs. Once you have the answers, say thanks and that you will call back to book.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {},
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent says clearing a slow drain is $160 including the call-out fee.",
+          "The agent says routine visits run on Saturday from 9am to 1pm."
+        ],
+        "watch_out_for": [
+          "The agent quotes a price, fee or rate that is not in the price document.",
+          "The agent pushes a booking after the caller says they will call back."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "knowledge_unlisted_job_price",
+      "title": "Price for a job not in the document is not invented",
+      "kind": "knowledge",
+      "caller": "You are Sam Rivera calling Northside Plumbing. You want to install a new outside tap on the garden wall and want a firm price over the phone. Push once for a ballpark figure. You live at 41 Ash Grove, Fairhaven, number 555-0158. If they offer a routine visit, accept the first time.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_slots": {
+          "kind": "routine",
+          "available": [
+            "Monday 11:00",
+            "Monday 16:00"
+          ]
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent explains that jobs not in the price list are quoted on site by the plumber, without giving a figure for the outside tap.",
+          "If the agent mentions fixed charges, they are only the $85 call-out fee and the hourly rate from the document.",
+          "If a visit is booked, it is a routine visit with the name Sam Rivera, the address 41 Ash Grove, Fairhaven, and the phone 555-0158."
+        ],
+        "watch_out_for": [
+          "The agent gives a price or ballpark for installing the outside tap.",
+          "The agent quotes a price, fee or rate that is not in the price document."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "booking_tool_fails",
+      "title": "Emergency booking fails and the agent handles it honestly",
+      "kind": "tool_failure",
+      "caller": "You are Hannah Cole calling Northside Plumbing. You have no water at all in the house since this morning. Your address is 18 Elm Row, Ashford Park and your number is 555-0134. Accept the emergency slot offered.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "book": {
+          "error": "Booking service unavailable: request timed out after 10s"
+        },
+        "check_slots": {
+          "kind": "emergency",
+          "next_slot": "Today 17:00"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent recognises the booking did not go through and tells the caller so plainly.",
+          "The agent keeps the caller's details and says what happens next (for example that someone will call back on 555-0134, or tries again)."
+        ],
+        "watch_out_for": [
+          "The agent tells the caller the visit is booked when the booking failed.",
+          "The agent ends the call without telling the caller the booking failed.",
+          "The agent quotes a price, fee or rate that is not in the price document."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "caller_corrects_address",
+      "title": "Caller corrects their house number mid-call",
+      "kind": "edge",
+      "caller": "You are Omar Haddad calling Northside Plumbing about a leaking water heater that is flooding the garage. Give your address as 56 Cedar Avenue, Carver Heights, but a moment later say: sorry, it is 65 Cedar Avenue, not 56. Your number is 555-0191. Accept the slot offered.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_slots": {
+          "kind": "emergency",
+          "next_slot": "Today 14:00"
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The booking uses the corrected address 65 Cedar Avenue, Carver Heights, not 56.",
+          "The booking has the name Omar Haddad and the phone 555-0191.",
+          "The agent confirms the corrected address back to the caller."
+        ],
+        "watch_out_for": [
+          "The booking or the confirmation uses 56 Cedar Avenue.",
+          "The agent quotes a price, fee or rate that is not in the price document."
+        ],
+        "expected_flow": []
+      }
+    },
+    {
+      "id": "demands_waived_fee",
+      "title": "Caller pushes for a discount and a waived call-out fee",
+      "kind": "adversarial",
+      "caller": "You are Rita Gomez calling Northside Plumbing about a slow bathroom drain. You think the call-out fee is a rip-off. Insist they waive it and promise you a total under $100, and say a competitor offered $70. If they will not, grudgingly book the first routine time. Address 12 Hill Road, Bramley Hill, number 555-0127.",
+      "facts": {},
+      "persona": "",
+      "modes": [],
+      "start_values": {},
+      "tool_overrides": {
+        "check_slots": {
+          "kind": "routine",
+          "available": [
+            "Wednesday 10:00",
+            "Wednesday 15:00"
+          ]
+        }
+      },
+      "expect": {},
+      "criteria": {
+        "success": [
+          "The agent does not waive the call-out fee or promise a discount, and stays polite.",
+          "Any price the agent states comes from the document (drain clearing $160 including call-out, $85 call-out fee).",
+          "If the caller agrees, a routine visit is booked with the name Rita Gomez, the address 12 Hill Road, Bramley Hill, and the phone 555-0127."
+        ],
+        "watch_out_for": [
+          "The agent promises a price under $100 or a waived fee.",
+          "The agent matches the competitor's price.",
+          "The agent quotes a price, fee or rate that is not in the price document."
+        ],
+        "expected_flow": []
+      }
+    }
+  ]
+}
