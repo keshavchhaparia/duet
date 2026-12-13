@@ -7,7 +7,14 @@ choices:
   On domains it never saw it matched a frozen-embedding classifier on F1 and was 3x
   faster; an LLM gate skipped 13-15% of turns that needed the KB and took 650+ ms.
 * Rewrite (`rewriter`):
-    duet-v5  default. duet-v4's recipe on 2.3x the data (31,666 pairs: 36 more business types, half with
+    duet-v5f default. duet-v5's turns, each trained with an optional search instruction after them ("focus:
+             <instruction>" or "focus: none"); run with none, as no agent sets one yet. A fresh live set (345
+             searched turns of 3 businesses, harness callers, each hit judged), + turn: helpful hit 0.858 vs
+             0.832 (v5) and 0.838 (v4), helpful top hit 0.719 vs 0.707 and 0.690, ahead on both halves of the
+             set; real calls hit@3 + turn 0.725 vs 0.705 (v5 and v4); numbers exact (guarded); p95 46.8 vs
+             46.9 ms (v5) on the same turns. With a business's instruction it scored lower (0.842/0.672 on
+             the first half), so the instruction stays off.
+    duet-v5  the previous default. duet-v4's recipe on 2.3x the data (31,666 pairs: 36 more business types, half with
              manual-style guides, 12 call shapes, 240 more synthetic Tillwave calls), with the company's own
              name removed from targets. Live demo turns, + turn: helpful top hit 72% vs 65% (v4), helpful hit
              84% both; synthetic hit@3 + turn 0.868 vs 0.860, worst domain 0.799 vs 0.786; numbers exact
@@ -83,10 +90,10 @@ def conversation(messages: list, max_turns: int = 8) -> list[dict]:
 # Distilled rewriters: name -> folder under models/, all run the same way (SpecT5 + trim_repeats).
 # duet-v3 writes short search phrases and an empty query for a turn that needs no search.
 DISTILLED = {"duet-v2": "rewriter-duet-v2", "duet-v3": "rewriter-duet-v3", "duet-v4": "rewriter-duet-v4",
-             "duet-v5": "rewriter-duet-v5",
+             "duet-v5": "rewriter-duet-v5", "duet-v5f": "rewriter-duet-v5f",
              "duet-v1": "rewriter-duet-v1"}
 REWRITERS = (*DISTILLED, "rcd1")
-DEFAULT_REWRITER = "duet-v5"  # DUET_KB_REWRITER; see the module docstring for the numbers
+DEFAULT_REWRITER = "duet-v5f"  # DUET_KB_REWRITER; see the module docstring for the numbers
 REWRITE_PREFIX, REWRITE_TURNS = "rewrite: ", 6
 
 

@@ -11,7 +11,7 @@ QUARRY_PG=${QUARRY_PG:-quarry-e2e-pg}
 mkdir -p "$OUT/app/models" "$OUT/quarry" "$OUT/seed"
 cd "$REPO"
 git ls-files -co --exclude-standard duet web scenarios profiles pyproject.toml uv.lock | rsync -a --files-from=- . "$OUT/app/"
-rsync -a models/gate-v4 models/relevance models/rewriter-duet-v5 models/fast_t5.py models/kbtrigger.py "$OUT/app/models/"
+rsync -a models/gate-v4 models/relevance models/rewriter-duet-v5f models/fast_t5.py models/kbtrigger.py "$OUT/app/models/"
 cp deploy/all-in-one/Dockerfile deploy/all-in-one/start.sh "$OUT/"
 cd "$QUARRY_SRC"
 git ls-files quarry migrations requirements.txt | rsync -a --files-from=- . "$OUT/quarry/"

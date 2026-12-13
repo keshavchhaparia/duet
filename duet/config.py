@@ -60,7 +60,7 @@ class Settings:
     kb_models_dir: Path
     kb_gate_threshold: float
     kb_gate_model: str    # folder under kb_models_dir holding the gate (model_int8.onnx + tokenizer.json)
-    kb_rewriter: str      # duet-v5 | duet-v4 | duet-v2 | duet-v3 | duet-v1 | rcd1 (see planner.py)
+    kb_rewriter: str      # duet-v5f | duet-v5 | duet-v4 | duet-v2 | duet-v3 | duet-v1 | rcd1 (see planner.py)
     kb_planner_threads: int  # CPU threads for the gate and rewriter models
     kb_rewrite_max_tokens: int  # longest rewritten query; decoding time grows with it
 

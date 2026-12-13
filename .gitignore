@@ -18,5 +18,8 @@ experiments/retrieval/real_calls.py
 experiments/retrieval/real_answers.py
 experiments/retrieval/real_second.py
 experiments/rewriter/number_fidelity.py
+experiments/retrieval/real_v45.py
+# The fresh live set: built on a real business's agent (below), so it stays local too
+experiments/retrieval/live_multi.py
 # A real business's agent prompt and crawled websites: kept locally for testing, never published
 experiments/flows/agents/saffron_superior_pet_doors.json

@@ -1,7 +1,7 @@
 # Duet with its own Quarry and Postgres, in one container.
 # Built from the bundle deploy/all-in-one/bundle.sh assembles, not from the repo root:
 #   app/          Duet (duet/, web/, scenarios/, profiles/, pyproject.toml, uv.lock)
-#   app/models/   gate-v4, relevance, rewriter-duet-v5 (the defaults) and their two loader scripts (gitignored in the repo)
+#   app/models/   gate-v4, relevance, rewriter-duet-v5f (the defaults) and their two loader scripts (gitignored in the repo)
 #   quarry/       Quarry's API source (quarry/, migrations/, requirements.txt)
 #   seed/quarry.sql  a pg_dump of Quarry's schema, loaded on the first boot
 FROM python:3.12-slim

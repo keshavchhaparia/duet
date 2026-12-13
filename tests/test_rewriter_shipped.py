@@ -1,15 +1,15 @@
-"""The shipped rewriters (duet-v2, duet-v4, and duet-v5 the default) load through the production planner
+"""The shipped rewriters (duet-v2, duet-v4, duet-v5, and duet-v5f the default) load through the production planner
 and handle the real-call shapes they were trained for."""
 from pathlib import Path
 
 import pytest
 
-from duet.knowledge.planner import DISTILLED, REWRITERS, Plan, QueryPlanner
+from duet.knowledge.planner import DEFAULT_REWRITER, DISTILLED, REWRITERS, Plan, QueryPlanner, reads_focus, rewrite_input
 
 MODELS = Path(__file__).resolve().parents[1] / "models"
 SHIPPED = [pytest.param(name, marks=pytest.mark.skipif(
     not (MODELS / DISTILLED[name] / "encoder_model.onnx").exists(),
-    reason=f"models/{DISTILLED[name]} not installed (gitignored)")) for name in ("duet-v2", "duet-v4", "duet-v5")]
+    reason=f"models/{DISTILLED[name]} not installed (gitignored)")) for name in ("duet-v2", "duet-v4", "duet-v5", "duet-v5f")]
 
 
 def test_every_distilled_rewriter_is_selectable():
@@ -55,3 +55,10 @@ def test_rewrite_stops_at_the_token_cap(name):
 def test_default_rewriter_is_shipped():
     from duet.knowledge.planner import DEFAULT_REWRITER
     assert DEFAULT_REWRITER in DISTILLED
+
+
+@pytest.mark.skipif(not (MODELS / DISTILLED[DEFAULT_REWRITER]).exists(), reason="default rewriter not installed")
+def test_the_default_reads_no_instruction_as_none():
+    """duet-v5f was trained with a search instruction or "none" and was measured with none: no agent sets one."""
+    assert reads_focus(MODELS / DISTILLED[DEFAULT_REWRITER])
+    assert rewrite_input([{"role": "user", "content": "it's blank"}], "").endswith("\nfocus: none")
