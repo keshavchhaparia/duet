@@ -40,13 +40,10 @@ class WorkspaceTools:
         suite = library.default_suite()
         rows = []
         for a in self.store.list():
-            runs = suite.runs(a["id"])
-            latest = runs[0] if runs else None
             rows.append({**{k: a[k] for k in ("id", "name", "channels", "screen", "nodes", "tools",
                                                "knowledge_bases", "about", "updated_at")},
                          "test_sets": len(suite.sets(a["id"])),
-                         "latest_run": latest and {"created": latest["created"], "status": latest["status"],
-                                                   "pass_rate": (latest.get("overall") or {}).get("pass_rate")}})
+                         "latest_run": suite.latest_run(a["id"])})
         return compact({"open_now": self.session.agent_id or None, "agents": rows})
 
     async def read_other_agent(self, agent_id: str) -> str:

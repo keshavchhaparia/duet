@@ -1058,3 +1058,20 @@ async def test_talk_over_ag_ui_connects_streams_and_checks_taps(client):
     assert roles[:4] == ["assistant", "user", "assistant", "activity"] and again[4] == {**again[4], "role": "user", "content": "cleaning"}
     assert (await client.post(f"{BASE}/suite/play/nope/run", json=_run("nope"))).status_code == 404
     assert (await client.post(url, json=_run("other"))).status_code == 400
+
+
+def test_the_latest_run_in_brief_is_the_newest_one_or_none():
+    class Store:
+        def __init__(self, runs):
+            self._runs = runs
+
+        def runs(self, agent_id):
+            return self._runs
+
+    newest = {"created": "2026-12-13", "status": "done", "overall": {"passed": 7, "conversations": 8, "pass_rate": 0.875}}
+    older = {"created": "2026-12-12", "status": "done", "overall": {"passed": 1, "conversations": 8, "pass_rate": 0.125}}
+    assert Suite(None, Store([newest, older])).latest_run("a") == {
+        "created": "2026-12-13", "status": "done", "passed": 7, "conversations": 8, "pass_rate": 0.875}
+    assert Suite(None, Store([])).latest_run("a") is None
+    running = {"created": "2026-12-13", "status": "running", "overall": None}
+    assert Suite(None, Store([running])).latest_run("a")["passed"] is None

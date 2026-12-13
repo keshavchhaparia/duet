@@ -25,6 +25,8 @@ reads them once; nothing else in the package reads the environment, so a test ca
     DUET_FLOWS_ASSISTANT_RUNS_LISTED         10                    simulations and test-suite runs listed per agent
     DUET_FLOWS_ASSISTANT_RUN_WAIT_SECONDS    900                   read_test_run waits this long for a running run
     DUET_FLOWS_ASSISTANT_RUN_POLL_SECONDS    5                     and reads it this often meanwhile
+    DUET_FLOWS_ASSISTANT_ASK_OPTIONS         4                     answers a question to the person offers to tap
+    DUET_FLOWS_ASSISTANT_ASK_OPTION_CHARS    80                    the longest an answer to tap may be
 
 How many conversations a simulation runs at once, and the simulated user and judge models, are the
 harness's settings (duet/flows/harness/config.py: FF_SIM_CONCURRENCY, FF_CALLER_MODEL, FF_JUDGE_MODEL).
@@ -62,6 +64,8 @@ class AssistantConfig:
     runs_listed: int = 10         # stored runs listed per agent (simulations and test-suite runs)
     run_wait_s: float = 900.0     # read_test_run waits this long for a running test run
     run_poll_s: float = 5.0       # and reads it this often meanwhile
+    ask_options: int = 4          # answers a question to the person offers to tap
+    ask_option_chars: int = 80    # the longest an answer to tap may be
 
     @property
     def threads_path(self) -> Path:
@@ -94,4 +98,6 @@ class AssistantConfig:
                    runs_listed=int(env.get("DUET_FLOWS_ASSISTANT_RUNS_LISTED", d.runs_listed)),
                    run_wait_s=float(env.get("DUET_FLOWS_ASSISTANT_RUN_WAIT_SECONDS", d.run_wait_s)),
                    run_poll_s=float(env.get("DUET_FLOWS_ASSISTANT_RUN_POLL_SECONDS", d.run_poll_s)),
+                   ask_options=int(env.get("DUET_FLOWS_ASSISTANT_ASK_OPTIONS", d.ask_options)),
+                   ask_option_chars=int(env.get("DUET_FLOWS_ASSISTANT_ASK_OPTION_CHARS", d.ask_option_chars)),
                    placeholder_url=env.get("DUET_FLOWS_ASSISTANT_PLACEHOLDER_URL", d.placeholder_url))

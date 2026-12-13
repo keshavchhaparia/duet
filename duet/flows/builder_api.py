@@ -40,6 +40,7 @@ from .flow_config import (CHANNELS, COMPONENT_TYPES, DEFAULTS, ID_RE, INPUT_COMP
 from .mocks import MOCKS_DIR, mock_tool
 from .store import AgentStore, UnknownAgent, UnknownVersion, default_store
 from .sites import default_sites
+from .suite import default_suite
 from .templates import UnknownTemplate, instantiate, list_templates
 from .tools import URL_RULE, call_tool, valid_url
 
@@ -97,8 +98,9 @@ async def _json(request: Request):
 
 @router.get("/agents")
 async def list_agents(store: AgentStore = Depends(get_store)):
-    on_sites = default_sites().counts()
-    return {"agents": [{**a, "websites": on_sites.get(a["id"], 0)} for a in store.list()]}
+    on_sites, suite = default_sites().counts(), default_suite()
+    return {"agents": [{**a, "websites": on_sites.get(a["id"], 0), "latest_run": suite.latest_run(a["id"])}
+                       for a in store.list()]}
 
 
 @router.get("/agents/{agent_id}")

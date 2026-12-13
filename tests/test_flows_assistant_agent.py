@@ -192,3 +192,11 @@ async def test_the_conversation_survives_a_restart(tmp_path, flow_agents_in_memo
     await _turn(tmp_path, flow_agents_in_memory, Recording(responses=[AIMessage(content="yes")]), text="carry on",
                 session=again)
     assert "the first ask" in seen[-1] and "carry on" in seen[-1]
+
+
+def test_the_todo_list_becomes_a_plan_the_page_draws_as_a_checklist():
+    todos = {"todos": [{"content": "Greet the caller", "status": "completed"}, {"content": "Book", "status": "in_progress"},
+                       {"content": "Test it"}, "not a todo"]}
+    assert agent.plan_items(todos) == [{"text": "Greet the caller", "status": "completed"},
+                                       {"text": "Book", "status": "in_progress"}, {"text": "Test it", "status": "pending"}]
+    assert agent.plan_items({}) == [] and agent.plan_items(None) == []

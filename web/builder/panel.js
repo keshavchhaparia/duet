@@ -18,7 +18,7 @@ let root = null;
 export function mountPanel(el) { root = el; }
 
 export function renderPanel() {
-  if (!root) return;
+  if (!root || state.workspace) return;   // the workspace draws its own tabs (workspace.js)
   if (!state.flow) { renderHomePanel(); return; }
   const scroll = $(".panel-body", root)?.scrollTop || 0;
   root.classList.toggle("wide", ["sim", "assistant", "talk"].includes(state.mode));

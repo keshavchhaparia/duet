@@ -12,12 +12,16 @@
 // with problems is not saved: the drawer says why, and the next message can ask for a fix.
 //
 // The drawer's elements are built once and moved into the panel whenever it shows, so a half-typed message
-// survives switching panels, and a turn keeps streaming while another panel is open.
+// survives switching panels, and a turn keeps streaming while another panel is open. The Pilot workspace
+// (workspace.js) shows the same elements full height on its left, beside a preview of the agent.
+//
+// Pilot's plan (its todo tool) shows as a checklist, and a question it asks with ask_person as a card whose
+// answers send themselves as the person's next message.
 import { api, assistantApi, problem } from "./api.js";
 import { applyView } from "./canvas.js";
 import { $, $$, add, fill, h, icon } from "./dom.js";
 import { isAgentId, loadAgents, openAgent, save } from "./edit.js";
-import { HELPER, emit, nodeById, state } from "./state.js";
+import { HELPER, agentLink, emit, nodeById, state } from "./state.js";
 import { tests } from "./tests_panel.js";
 
 const FRESH_S = 30;   // a replayed event older than this does not move the canvas or reload the agent again
@@ -52,6 +56,7 @@ const HOME_STARTERS = [
 const as = {
   sid: null, agent: null, isNew: false, newName: "", events: [], lastSeq: -1, es: null, busy: false,
   status: null, openWork: new Set(), undone: new Set(), composingNew: false, news: false,
+  channels: null,   // where customers reach the agent the person asked for on the Pilot home, until it exists
 };
 let els = null;
 
@@ -128,7 +133,7 @@ export async function connectToAgent(agentId) {
 function reset(agentId) {
   as.es?.close();
   Object.assign(as, { sid: null, agent: agentId, isNew: false, newName: "", events: [], lastSeq: -1, es: null, busy: false,
-    openWork: new Set(), composingNew: false, home: agentId === "" });
+    openWork: new Set(), composingNew: false, home: agentId === "", channels: null });
 }
 
 function listen(fresh = false) {
@@ -152,11 +157,13 @@ function onEvent(e) {
     as.busy = false;
     if (state.mode !== "assistant" && fresh(e)) as.news = true;
   }
+  if (e.type === "applied" && e.created) as.isNew = false;   // also when replayed: the agent exists now
   if (e.type === "applied" && fresh(e)) applied(e);
   if (e.type === "ui" && e.action === "focus" && fresh(e)) focusNodes(e.nodes);
   if (e.type === "agent") movedTo(e);
   if (e.type === "tests_saved" && fresh(e)) tests.agentId = null;   // the Tests drawer loads them afresh
   emit("rail");
+  emit("pilot");
   drawLog();
   drawComposer();
 }
@@ -175,14 +182,18 @@ function movedTo(e) {
   if (!fresh(e) || e.is_new || e.agent_id === state.agentId) return;   // a new agent opens at its first save
   if (state.dirty && !confirm(`${HELPER} opened ${e.name}. Leave this agent? Your unsaved edits here would be lost.`)) return;
   state.dirty = false;
-  state.mode = "assistant";
-  location.hash = `#${encodeURIComponent(e.agent_id)}`;
+  if (!state.workspace) state.mode = "assistant";
+  location.hash = agentLink(e.agent_id);
 }
 
 /** What the person is looking at, sent with every message. */
 function screen() {
   const sel = state.selected;
-  if (!state.flow) return { page: location.hash.startsWith("#knowledge") ? "knowledge" : "agents", agent: null };
+  if (state.workspace && state.flow) return { page: "pilot_workspace", agent: state.agentId };
+  if (!state.flow) {
+    return { page: location.hash.startsWith("#knowledge") ? "knowledge" : "agents", agent: null,
+      ...(as.channels ? { new_agent_reaches_customers_by: as.channels } : {}) };
+  }
   return {
     page: "builder", agent: state.agentId, side_panel: state.mode, unsaved_changes: state.dirty, problems_shown: state.errors.slice(0, 10),
     selected: !sel ? null : sel.kind === "node" ? { node: sel.id, name: nodeById(sel.id)?.name }
@@ -230,7 +241,8 @@ async function applied(e) {
   if (e.created) as.isNew = false;
   await loadAgents();
   await openAgent(e.agent_id);
-  state.hot = new Set((e.touched || []).filter((id) => nodeById(id)));
+  // A new agent is all new: lighting every node says nothing, so only changes to an existing one are lit.
+  state.hot = e.created ? new Set() : new Set((e.touched || []).filter((id) => nodeById(id)));
   state.hotEdges = new Set();
   emit("canvas");
   if (e.touched?.length) focusNodes(e.touched);
@@ -280,10 +292,12 @@ function drawComposer() {
   els.stop.hidden = !as.busy;
   els.send.hidden = as.busy;
   els.text.placeholder = !ready ? `${HELPER} is not available` : as.busy ? `${HELPER} is working...`
+    : state.workspace ? `Ask ${HELPER} to change anything, in your own words`
     : state.flow ? "Ask for a change, a new test, a review, or why a conversation went wrong"
       : "Ask about any agent, compare them, or build a new one";
   els.hint.textContent = !as.status ? "" : !ready ? as.status.hint
-    : as.busy ? "You can keep looking around while it works" : "Enter sends, Shift+Enter adds a line";
+    : state.workspace ? `${HELPER} keeps working if you close this tab. Every change can be undone.`
+      : as.busy ? "You can keep looking around while it works" : "Enter sends, Shift+Enter adds a line";
 }
 
 /** The little markdown the assistant writes (paragraphs, bullets, headings, bold, code) as elements. */
@@ -334,13 +348,14 @@ function stepsOf(turn) {   // its own updates, each with the actions under it; t
   for (const e of turn.items) {
     if (e.type === "text") { if (!cur || cur.acts.length) step(); cur.say += e.delta; }
     else if (e.type === "tool") {
+      if (["write_todos", "ask_person"].includes(e.name)) continue;   // shown as the checklist and the question card
       const s = cur || step(), prev = s.acts[s.acts.length - 1];
       if (prev?.e?.name === e.name && !["propose", "simulate", "read_file"].includes(e.name)) prev.n++;
       else s.acts.push({ e, n: 1 });
     } else if (e.type === "draft") {
       (cur || step()).acts.push({ text: `Draft: ${plural(e.changes, "change")}${e.errors.length ? `, ${plural(e.errors.length, "problem")}` : ", no problems"}`, cls: e.errors.length ? "bad" : "ok" });
     } else if (e.type === "simulated") {
-      (cur || step()).acts.push({ text: `Simulated: ${e.passed}/${e.total} passed`, cls: e.passed === e.total ? "ok" : "bad" });
+      (cur || step()).acts.push({ text: `Tried ${plural(e.total, "pretend conversation")}: ${e.passed} went well`, cls: e.passed === e.total ? "ok" : "bad" });
     }
   }
   const answer = steps.length && !steps[steps.length - 1].acts.length ? steps.pop().say : "";
@@ -391,9 +406,33 @@ function turnView(turn, live) {
       s.acts.length ? h("div", { class: "as-acts" }, s.acts.map((a) => h("span", { class: `chip ${a.cls || ""}` }, a.text || actLabel(a.e, a.n)))) : null)))) : null;
   const now = live ? h("div", { class: "as-now" }, h("span", { class: "spin", "aria-hidden": "true" }), h("span", {}, nowLine(turn)),
     h("span", { class: "hint", dataset: { since: String(start) } }, duration(Date.now() / 1000 - start))) : null;
-  return h("div", { class: "as-turn" }, turn.start ? h("div", { class: "as-user" }, turn.start.text) : null, work, now,
-    answer.trim() ? h("div", { class: "as-answer" }, md(answer)) : null, turn.items.map(noteFor));
+  const plan = [...turn.items].reverse().find((e) => e.type === "plan");
+  const question = turn.items.find((e) => e.type === "question");
+  return h("div", { class: "as-turn" }, turn.start ? h("div", { class: "as-user" }, turn.start.text) : null,
+    plan?.items.length ? planView(plan.items, live) : null, work, now,
+    answer.trim() ? h("div", { class: "as-answer" }, h("div", { class: "as-who" }, icon("sparkle"), HELPER), md(answer)) : null,
+    question ? questionView(question, !live && key === (lastTurn()?.start?.seq ?? -1)) : null, turn.items.map(noteFor));
 }
+
+/** Pilot's plan as a checklist: done, being done now, still to do. */
+function planView(items, live) {
+  const tick = (status) => h("span", { class: `as-tick ${status === "completed" ? "done" : status === "in_progress" && live ? "now" : ""}`,
+    "aria-hidden": "true" }, status === "completed" ? icon("check") : null);
+  const said = { completed: "Done: ", in_progress: live ? "Doing now: " : "Started: ", pending: "To do: " };
+  return h("ul", { class: "as-plan", "aria-label": `${HELPER}'s plan` }, items.map((t) => h("li", { class: t.status },
+    tick(t.status), h("span", {}, h("span", { class: "visually-hidden" }, said[t.status] || ""), t.text))));
+}
+
+/** A question from ask_person; its answers send themselves while it is the last thing said. */
+function questionView(e, open) {
+  return h("div", { class: "as-question", role: "group", "aria-label": `${HELPER} asks` },
+    h("p", {}, h("b", {}, "One question: "), e.text),
+    e.options.length ? h("div", { class: "as-options" }, e.options.map((o) => h("button", { type: "button", class: "small",
+      disabled: !open || as.busy, onclick: () => sendMessage(o) }, o))) : null,
+    open ? h("p", { class: "hint" }, "Or type your own answer below.") : null);
+}
+
+const lastTurn = () => { const t = turnsOf(as.events); return t[t.length - 1]; };
 
 function newAgentForm() {
   const name = h("input", { placeholder: "Riverside Plumbing receptionist" });
@@ -431,3 +470,43 @@ function drawLog() {
   fill(box, turns.map((t, i) => turnView(t, as.busy && i === turns.length - 1)));
   if (stick) box.scrollTop = box.scrollHeight;
 }
+
+// ---- for the Pilot home and workspace -------------------------------------------------------------------
+
+/** Start a new conversation from the Pilot home with the person's brief. ``channels``: where customers reach
+ *  the agent ("voice", "chat"), passed to Pilot beside the message. Whether it was sent. */
+export async function startPilot(text, channels) {
+  if (as.busy) return false;
+  reset("");
+  as.channels = channels;
+  if (!as.status) await loadStatus();
+  return sendMessage(text);
+}
+
+/** The plan's steps not done yet in the latest turn that has a plan, for the preview's "next on the plan". */
+export function pendingPlan() {
+  const plan = [...as.events].reverse().find((e) => e.type === "plan");
+  return plan ? plan.items.filter((t) => t.status !== "completed") : [];
+}
+
+/** The newest save Pilot made to the open agent that can still be undone, as a function that undoes it. */
+export function lastUndo() {
+  const e = [...as.events].reverse().find((x) => x.type === "applied" && x.agent_id === state.agentId);
+  return e && e.undo_to && !as.undone.has(e.seq) ? () => undo(e) : null;
+}
+
+const DRAFT_EVENTS = ["draft", "applied", "not_applied", "discarded"];   // the draft changed, was saved, or dropped
+
+/** The seq of the last event that changed what the draft is, or -1. */
+export const lastDraftSeq = () => [...as.events].reverse().find((e) => DRAFT_EVENTS.includes(e.type))?.seq ?? -1;
+
+/** Pilot's draft while it has changes not saved yet: {doc, touched}, or null once they are saved (or none). */
+export async function liveDraft() {
+  const last = [...as.events].reverse().find((e) => DRAFT_EVENTS.includes(e.type));
+  if (!as.sid || last?.type !== "draft") return null;
+  const res = await assistantApi.review(as.sid);
+  return res.ok ? { doc: res.body.draft, touched: new Set(res.body.touched || []) } : null;
+}
+
+/** Whether Pilot is working, and on which agent ("" when on none yet), for the workspace's top bar. */
+export const pilotState = () => ({ busy: as.busy, agent: as.agent, isNew: as.isNew, newName: as.newName });

@@ -75,6 +75,7 @@ export const assistantApi = {
   status: () => call("GET", `${AS}/status`),
   sessions: (agentId) => call("GET", `${AS}/sessions?agent=${id(agentId)}`),
   start: (body) => call("POST", `${AS}/sessions`, body),
+  review: (sid) => call("GET", `${AS}/sessions/${id(sid)}`),   // the draft, its changes and the nodes they touch
   turn: (sid, text, screen) => call("POST", `${AS}/sessions/${id(sid)}/turns`, { text, screen }),
   stop: (sid) => call("POST", `${AS}/sessions/${id(sid)}/stop`),
   eventsUrl: (sid, after) => `${BASE}${AS}/sessions/${id(sid)}/events?after=${after}`,

@@ -1,7 +1,7 @@
 // Every change to the open flow goes through here: it marks the draft unsaved, asks the server to
 // validate it (debounced), and tells the views what to redraw.
 import { api, problem } from "./api.js";
-import { NO_SPEECH, NODE_INFO, emit, nodeById, normalize, state, terminal, varIds, ways } from "./state.js";
+import { NO_SPEECH, NODE_INFO, agentLink, emit, nodeById, normalize, state, terminal, varIds, ways } from "./state.js";
 
 const VALIDATE_AFTER_MS = 300;   // typing pauses this long before the draft is checked
 const ID_RE = /^[a-z][a-z0-9_]*$/;
@@ -131,7 +131,7 @@ export async function openAgent(id) {
   state.hotEdges = new Set();
   state.settingsTab = "global";
   if (!["sim", "versions", "assistant", "talk"].includes(state.mode)) state.mode = "settings";
-  history.replaceState(null, "", `#${encodeURIComponent(id)}`);
+  history.replaceState(null, "", agentLink(id));
   emit("agents");
   emit("opened");
   checkDraft();

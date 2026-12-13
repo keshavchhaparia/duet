@@ -14,6 +14,7 @@ export const state = {
   selected: null,    // {kind: "node", id} | {kind: "edge", node, key}
   view: { x: 60, y: 40, k: 1 },
   homePilot: false,  // Pilot's drawer is open beside the Agents or Knowledge page
+  workspace: false,  // the Pilot workspace (#pilot/<agent id>): Pilot's chat beside a preview, not the editor
   mode: "settings",  // the rail: settings | assistant | talk | sim (the Tests area) | versions | website | calls
   settingsTab: "global",
   openSections: new Set(["agent"]),
@@ -40,6 +41,9 @@ export const NODE_INFO = {
 };
 export const NO_SPEECH = ["function", "code", "extract", "logic_split"];
 export const CHANNEL_LABELS = { voice: "Voice", chat: "Chat" };
+
+/** The link that opens an agent where the person is working on it: the Pilot workspace or the editor. */
+export const agentLink = (id) => (state.workspace ? `#pilot/${encodeURIComponent(id)}` : `#${encodeURIComponent(id)}`);
 
 export const nodeById = (id) => state.flow?.nodes.find((n) => n.id === id);
 export const varIds = () => state.flow.variables.map((v) => v.id);

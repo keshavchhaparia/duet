@@ -6,7 +6,7 @@ import { flowThumb } from "./thumb.js";
 
 let query = "";
 
-const ago = (iso) => {
+export const ago = (iso) => {
   const s = (Date.now() - Date.parse(iso)) / 1000;
   if (!Number.isFinite(s)) return "";
   if (s < 60) return "just now";
@@ -68,7 +68,7 @@ export function renderHome() {
     oninput: (ev) => { query = ev.target.value; renderList(list); } });
   fill($("#home"), h("div", { class: "home-inner" },
     h("div", { class: "home-top" },
-      h("div", { class: "grow" }, h("h1", {}, "Agents"),
+      h("div", { class: "grow" }, h("h1", {}, "Your agents"),
         h("p", { class: "hint" }, "Each agent is a flow that runs as a voice call, a chat, or both. Open one to edit it on the canvas.")),
       state.agents.length > 1 ? search : null),
     list));

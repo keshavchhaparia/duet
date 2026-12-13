@@ -13,10 +13,12 @@ import { channelSummary } from "./global_panel.js";
 import { renderHome } from "./home.js";
 import { leaveKnowledge, renderKnowledge, renderKnowledgeBase } from "./knowledge.js";
 import { mountPanel, panelHasFocus, renderPanel } from "./panel.js";
+import { renderPilotHome } from "./pilot_home.js";
 import { mountSidebar, renderSidebar } from "./sidebar.js";
 import { HELPER, NODE_INFO, emit, on, setting, state } from "./state.js";
 import { tests } from "./tests_panel.js";
 import { talkTo } from "./talk_panel.js";
+import { refreshWorkspace, renderWorkspace } from "./workspace.js";
 
 const RAIL = [
   ["settings", "Agent", "bot"], ["assistant", HELPER, "sparkle"], ["talk", "Talk", "message"], ["sim", "Tests", "flask"],
@@ -29,14 +31,15 @@ function renderAgentName() {
   if (state.flow) $("#agentName").value = state.flow.name || state.agentId;
 }
 
-// ---- pages: Agents, Knowledge, and the editor, switched by the link -------------------------------------
-// ""  the Agents page    "knowledge"  the Knowledge page    "knowledge/<id>"  one knowledge base    "<agent id>"  the editor
+// ---- pages, switched by the link -----------------------------------------------------------------------
+// ""  the Pilot home    "agents"  every agent    "knowledge"  the Documents page    "knowledge/<id>"  one collection
+// "pilot/<agent id>"  the Pilot workspace ("pilot" alone while Pilot sets up a new agent)    "<agent id>"  the editor
 
-let page = "agents";
+let page = "pilot";
 const atHome = () => document.body.classList.contains("at-home");
 
 function markSection(section) {
-  for (const [el, key] of [[$("#toAgents"), "agents"], [$("#toKnowledge"), "knowledge"]]) {
+  for (const [el, key] of [[$("#toHome"), "pilot"], [$("#toAgents"), "agents"], [$("#toKnowledge"), "knowledge"]]) {
     el.classList.toggle("on", section === key);
     el.setAttribute("aria-current", section === key ? "page" : "false");
   }
@@ -51,38 +54,64 @@ function setHomePilot(open) {
   renderPanel();
 }
 
-function showHome(view = "agents", kbId = null) {
-  const pilot = state.mode === "assistant" || state.homePilot;   // Pilot open in the editor stays open here
+function showHome(view = "pilot", kbId = null) {
+  // Pilot open in the editor stays open beside the list pages (the Pilot home is Pilot already)
+  const pilot = view !== "pilot" && (state.mode === "assistant" || state.homePilot);
+  leaveWork();
   document.body.classList.add("at-home");
+  document.body.classList.toggle("on-pilot-home", view === "pilot");
   $("#home").hidden = false;
   $("#errList").hidden = true;
   state.agentId = null;   // so following a link back to the same agent opens it afresh
   state.flow = null;
   state.dirty = false;
   page = view;
-  markSection(view === "agents" ? "agents" : "knowledge");
+  markSection(view);
   setHomePilot(pilot);
-  if (view === "agents") {
+  if (view === "agents" || view === "pilot") {
     leaveKnowledge();
-    renderHome();
-    loadAgents();   // fresh "last saved" times; redraws the list when they arrive
+    drawHomePage();
+    loadAgents();   // fresh "last saved" times and test results; redraws the page when they arrive
   } else if (kbId) renderKnowledgeBase(kbId);
   else renderKnowledge();
 }
+
+const drawHomePage = () => (page === "pilot" ? renderPilotHome() : renderHome());
 
 function leaveHome() {
   leaveKnowledge();
   if (state.homePilot) state.mode = "assistant";   // and Pilot open on the list pages stays open in the editor
   state.homePilot = false;
-  document.body.classList.remove("at-home", "pilot-open");
+  document.body.classList.remove("at-home", "pilot-open", "on-pilot-home");
   $("#home").hidden = true;
   markSection("agents");
+}
+
+function leaveWork() {
+  state.workspace = false;
+  document.body.classList.remove("at-work");
+  $("#work").hidden = true;
+}
+
+/** The Pilot workspace on an agent, or on none while Pilot sets up a new one. */
+async function showWork(agentId) {
+  leaveHome();
+  state.workspace = true;
+  if (state.mode === "assistant") state.mode = "settings";   // Pilot's chat lives in the workspace, not the side panel
+  document.body.classList.add("at-work");
+  $("#work").hidden = false;
+  if (agentId && agentId !== state.agentId) { await openAgent(agentId); return; }   // "opened" draws it
+  if (!agentId) Object.assign(state, { agentId: null, flow: null, dirty: false, saveNote: "", hot: new Set() });
+  renderWorkspace();
 }
 
 /** Show what the link names; false when it names no known page or agent. */
 async function route(hash) {
   const [head, ...rest] = hash.split("/");
-  if (!hash) showHome("agents");
+  const known = (id) => state.agents.some((a) => a.id === id);
+  if (!hash) showHome("pilot");
+  else if (hash === "agents" && !known(hash)) showHome("agents");
+  else if (head === "pilot" && (!rest.length || known(rest.join("/")))) await showWork(rest.join("/") || null);
   else if (head === "knowledge") showHome("knowledge", rest.join("/") || null);
   else if (state.agents.some((a) => a.id === hash)) await openAgent(hash);
   else return false;
@@ -152,7 +181,9 @@ on("canvas", () => { renderCanvas(); renderDetails(); });
 on("selection", markSelection);
 on("panel", renderPanel);
 on("status", renderStatus);
-on("agents", () => { renderAgentName(); renderSidebar(); if (atHome() && page === "agents") renderHome(); });
+on("agents", () => { renderAgentName(); renderSidebar(); refreshWorkspace(); if (atHome() && ["agents", "pilot"].includes(page)) drawHomePage(); });
+on("pilot", refreshWorkspace);
+on("status", refreshWorkspace);
 on("details", renderDetails);
 on("rail", renderRail);
 // An agent card's Chat or Call: open that agent with the Talk drawer on a fresh conversation of that kind.
@@ -167,7 +198,14 @@ on("errors", () => {
   if (state.mode === "settings" && state.settingsTab === "node" && !panelHasFocus()) renderPanel();
 });
 on("showErrors", () => { $("#errList").hidden = false; renderStatus(); });
-on("opened", () => { leaveHome(); renderAgentName(); renderCanvas(); renderPanel(); renderDetails(); renderRail(); renderStatus(); fit(); });
+on("opened", () => {
+  leaveHome();
+  if (state.workspace) { renderWorkspace(); return; }
+  leaveWork();
+  renderAgentName(); renderCanvas(); renderPanel(); renderDetails(); renderRail(); renderStatus(); fit();
+  // The side panel may be widening (its width animates); fit again once it has, so the flow sits in the room left.
+  document.body.addEventListener("transitionend", (ev) => { if (ev.target === document.body) fit(); }, { once: true });
+});
 
 $("#agentName").addEventListener("input", (ev) => { state.flow.name = ev.target.value; changed(false); });
 $("#save").addEventListener("click", () => save());
@@ -182,7 +220,8 @@ window.addEventListener("keydown", (ev) => {
   if ((ev.metaKey || ev.ctrlKey) && ev.key === "s") { ev.preventDefault(); save(); }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "j") {
     ev.preventDefault();
-    if (atHome()) setHomePilot(!state.homePilot);
+    if (state.workspace) $("#wsChat textarea")?.focus();
+    else if (atHome()) setHomePilot(!state.homePilot);
     else openMode(state.mode === "assistant" ? "settings" : "assistant");
   }
   if (ev.key === "Escape" && !$("#errList").hidden) { $("#errList").hidden = true; renderStatus(); }
@@ -190,7 +229,7 @@ window.addEventListener("keydown", (ev) => {
 window.addEventListener("beforeunload", (ev) => { if (state.dirty) ev.preventDefault(); });
 window.addEventListener("hashchange", async () => {
   const id = decodeURIComponent(location.hash.slice(1));
-  if (state.agentId && id === state.agentId) return;   // the editor wrote its own link
+  if (state.agentId && id === (state.workspace ? `pilot/${state.agentId}` : state.agentId)) return;   // the page wrote its own link
   if (state.dirty && !confirm("Discard your unsaved changes?")) {   // stay, and put the link back
     history.replaceState(null, "", `#${encodeURIComponent(state.agentId)}`);
     return;

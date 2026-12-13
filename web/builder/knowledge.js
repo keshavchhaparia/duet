@@ -36,10 +36,10 @@ export async function renderKnowledge() {
   stop();
   openId = null;
   listOpen = true;
-  const create = h("button", { type: "button", class: "primary", onclick: () => newKbDialog() }, icon("plus"), "New knowledge base");
+  const create = h("button", { type: "button", class: "primary", onclick: () => newKbDialog() }, icon("plus"), "New collection");
   const top = h("div", { class: "home-top" },
-    h("div", { class: "grow" }, h("h1", {}, "Knowledge base"),
-      h("p", { class: "hint" }, "Documents your agents answer from. Quarry reads, splits and indexes them; agents search them as they talk.")),
+    h("div", { class: "grow" }, h("h1", {}, "Documents"),
+      h("p", { class: "hint" }, "Price lists, FAQs and manuals your agents answer from, kept in collections. Drop files in and they are ready to search in a minute or two.")),
     create);
   const res = await kbApi.list();
   noteKnowledge(res);
@@ -58,7 +58,7 @@ export async function renderKnowledge() {
   }
   const kbs = res.body.kbs;
   const drop = dropZone((files) => newKbDialog(files),
-    h("span", { class: "drop-text" }, h("b", {}, kbs.length ? "Drop files to start a new knowledge base" : "Drop files to start your first knowledge base"),
+    h("span", { class: "drop-text" }, h("b", {}, kbs.length ? "Drop files to start a new collection" : "Drop files to start your first collection"),
       h("span", { class: "hint" }, "PDF, Word, Markdown, HTML or text. A help centre export works well.")), kbs.length ? "" : "big");
   page(top, drop, kbs.length ? h("div", { class: "kb-grid" }, kbs.map(kbCard)) : null);
   if (kbs.some((kb) => WORKING.includes(kb.state?.code))) timer = setTimeout(() => { if (listOpen) renderKnowledge(); }, POLL_MS);
@@ -114,7 +114,7 @@ function newKbDialog(files = []) {
     dlg.close();
     location.hash = `#knowledge/${encodeURIComponent(res.body.id)}`;
   };
-  const dlg = dialog("New knowledge base", field("Name", name, "What it holds, as your team would say it."),
+  const dlg = dialog("New collection", field("Name", name, "What it holds, as your team would say it."),
     files.length ? h("p", { class: "hint" }, `${plural(files.length, "file")} will be added: ${files.map((f) => f.name).join(", ")}`) : null, out,
     h("div", { class: "row end" }, h("button", { type: "button", class: "ghost", onclick: () => dlg.close() }, "Cancel"),
       h("button", { type: "submit", class: "primary", onclick: go }, files.length ? "Create and upload" : "Create")));
@@ -174,7 +174,7 @@ export async function renderKnowledgeBase(kbId) {
     h("section", { class: "kb-section" },
       h("h2", {}, "Used by"),
       kb.agents.length ? h("div", { class: "kb-users" }, kb.agents.map((a) => h("a", { class: "chip", href: `#${encodeURIComponent(a.id)}` }, a.name)))
-        : h("p", { class: "hint" }, "No agent uses this yet. In an agent, open Global, then Knowledge base, and add it.")),
+        : h("p", { class: "hint" }, "No agent uses this yet. Ask Pilot to use it in an agent, or in the editor open Global, then Knowledge base, and add it.")),
     active ? searchBox(kbId) : null);
 
   if (WORKING.includes(kb.state.code)) timer = setTimeout(() => { if (openId === kbId) renderKnowledgeBase(kbId); }, POLL_MS);

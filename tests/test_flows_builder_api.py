@@ -210,3 +210,13 @@ async def test_a_draft_steps_components_can_be_previewed_without_saving(client):
     shown = (await client.post(f"{BASE}/preview/ask_visit", json=doc)).json()["components"]
     assert shown[0]["notes"] == ["It offers only one choice."]
     assert (await client.post(f"{BASE}/preview/ask_visit", json=["not an agent"])).status_code == 400
+
+
+async def test_the_agent_list_carries_each_agents_latest_test_result(client, monkeypatch):
+    class Runs:
+        def latest_run(self, agent_id):
+            return {"passed": 11, "conversations": 12, "pass_rate": 0.917, "status": "done"} if agent_id == AGENT else None
+    monkeypatch.setattr(builder_api, "default_suite", Runs)
+    rows = {r["id"]: r for r in (await client.get(f"{BASE}/agents")).json()["agents"]}
+    assert rows[AGENT]["latest_run"]["passed"] == 11
+    assert all(r["latest_run"] is None for k, r in rows.items() if k != AGENT)

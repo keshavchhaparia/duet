@@ -134,6 +134,12 @@ def result_preview(m: ToolMessage, limit: int) -> str:
     return short(text, limit)
 
 
+def plan_items(args: dict) -> list[dict]:
+    """The todo tool's list as [{text, status}], status pending | in_progress | completed."""
+    return [{"text": str(t.get("content", "")), "status": str(t.get("status", "pending"))}
+            for t in (args or {}).get("todos") or [] if isinstance(t, dict)]
+
+
 class TurnBudgetSpent(Exception):
     """The turn ran for its whole budget (DUET_FLOWS_ASSISTANT_TURN_MAX_SECONDS)."""
 
@@ -189,6 +195,8 @@ def make_runner(config: AssistantConfig, model=None, sleep=asyncio.sleep, clock=
                     if isinstance(m, AIMessage):
                         for call in m.tool_calls:
                             s.emit("tool", name=call["name"], args=short(call["args"], config.preview_chars))
+                            if call["name"] == "write_todos":   # the plan, whole, for the checklist the person watches
+                                s.emit("plan", items=plan_items(call["args"]))
                     elif isinstance(m, ToolMessage):
                         s.emit("tool_result", name=m.name, preview=result_preview(m, config.preview_chars))
 

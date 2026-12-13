@@ -498,3 +498,15 @@ async def test_pilot_previews_a_steps_components_and_points_at_it(tmp_path, flow
     text = await box.preview_components("offer_time")
     assert "buttons" in text and "note: Its choices come from {{available_slots}}" in text
     assert "no components" in await box.preview_components("greet")
+
+
+async def test_a_question_to_the_person_reaches_the_page_with_short_answers_to_tap(tmp_path, flow_agents_in_memory):
+    store = flow_agents_in_memory
+    s = Sessions(tmp_path).new(AGENT, store.get(AGENT), is_new=False)
+    box = Toolbox(s, store, AssistantConfig(ask_options=2, ask_option_chars=10))
+    result = await box.ask_person(" How should I handle prices? ", ["Upload a price list", "  ", 7, "Skip", "Later"])
+    event = next(e for e in s.events if e["type"] == "question")
+    assert event["text"] == "How should I handle prices?"
+    assert event["options"] == ["Upload a p", "Skip"]   # blanks and non-text dropped, cut to size, capped in number
+    assert "end your turn" in result.lower()
+    assert "ask_person" in Toolbox.ANYWHERE   # it works on the Pilot home too, before any agent exists

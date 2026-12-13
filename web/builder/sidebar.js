@@ -1,7 +1,6 @@
 // The list pages' sidebar: New agent, the two sections with their counts, the agents saved most recently,
 // and whether Quarry (knowledge bases) is reachable. Everything in it comes from the same lists the pages use.
 import { kbApi } from "./api.js";
-import { newAgentDialog } from "./dialogs.js";
 import { $, fill, h, icon } from "./dom.js";
 import { CHANNEL_LABELS, state } from "./state.js";
 
@@ -21,10 +20,10 @@ function recent() {
 }
 
 function status() {
-  const [cls, text, why] = knowledge === null ? ["", "Checking Quarry...", ""]
-    : !knowledge.enabled ? ["off", "Quarry not set up", "Set DUET_QUARRY_URL and DUET_QUARRY_TOKEN, then restart Duet."]
-    : !knowledge.reachable ? ["bad", "Quarry unreachable", "Duet has a Quarry address but nothing answers there. Start Quarry, or check DUET_QUARRY_URL."]
-    : ["ok", "Quarry connected", ""];
+  const [cls, text, why] = knowledge === null ? ["", "Checking document search...", ""]
+    : !knowledge.enabled ? ["off", "Document search not set up", "Set DUET_QUARRY_URL and DUET_QUARRY_TOKEN, then restart Duet."]
+    : !knowledge.reachable ? ["bad", "Document search unreachable", "Duet has a Quarry address but nothing answers there. Start Quarry, or check DUET_QUARRY_URL."]
+    : ["ok", "Document search on", ""];
   return h("div", { class: "side-status", title: why || null }, h("span", { class: `side-dot ${cls}`, "aria-hidden": "true" }), text);
 }
 
@@ -50,7 +49,6 @@ export function noteKnowledge(res) {
 }
 
 export function mountSidebar() {
-  $("#sideNew").addEventListener("click", newAgentDialog);
   renderSidebar();
   refreshKnowledge();
 }

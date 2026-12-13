@@ -329,6 +329,15 @@ class Suite:
     def runs(self, agent_id: str) -> list[dict]:
         return self.store.runs(agent_id)
 
+    def latest_run(self, agent_id: str) -> dict | None:
+        """The agent's newest test run in brief: {created, status, passed, conversations, pass_rate}, or None."""
+        runs = self.runs(agent_id)
+        if not runs:
+            return None
+        overall = runs[0].get("overall") or {}
+        return {"created": runs[0]["created"], "status": runs[0]["status"], "passed": overall.get("passed"),
+                "conversations": overall.get("conversations"), "pass_rate": overall.get("pass_rate")}
+
     def _run(self, run_id: str) -> dict:
         try:
             return self.store.run(run_id)

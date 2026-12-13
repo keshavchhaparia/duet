@@ -12,10 +12,10 @@
 <!-- The list pages' sidebar: the app's sections. The editor hides it and keeps only its own top bar. -->
 <aside id="sidenav" aria-label="Duet Flows">
   <a class="side-brand" href="#">Duet <span>Flows</span></a>
-  <button type="button" id="sideNew" class="primary side-new"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New agent</button>
   <nav aria-label="Sections">
-    <a id="toAgents" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><path d="M4 8h16v12H4z"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="grow">Agents</span><span id="agentCount"></span></a>
-    <a id="toKnowledge" href="#knowledge"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg><span class="grow">Knowledge base</span><span id="kbCount"></span></a>
+    <a id="toHome" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/></svg><span class="grow">Build with Pilot</span></a>
+    <a id="toAgents" href="#agents"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><path d="M4 8h16v12H4z"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="grow">Your agents</span><span id="agentCount"></span></a>
+    <a id="toKnowledge" href="#knowledge"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg><span class="grow">Documents</span><span id="kbCount"></span></a>
   </nav>
   <div id="sideRecent"></div>
   <div id="sideStatus" class="side-foot" aria-live="polite"></div>
@@ -36,7 +36,17 @@
 </header>
 <div id="errList" class="popover" hidden></div>
 
-<section id="home" aria-label="Agents" hidden></section>
+<section id="home" aria-label="Home" hidden></section>
+
+<!-- The Pilot workspace (workspace.js): Pilot's chat beside the agent in plain words -->
+<section id="work" aria-label="Pilot workspace" hidden>
+  <header id="wsTop" class="ws-top"></header>
+  <div id="wsChat" class="ws-chat" aria-label="Pilot"></div>
+  <div class="ws-right">
+    <div id="wsTabs" class="ws-tabs" role="tablist" aria-label="Your agent"></div>
+    <div id="wsPane" class="ws-pane" role="tabpanel"></div>
+  </div>
+</section>
 
 <nav id="rail" aria-label="Builder views"></nav>
 

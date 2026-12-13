@@ -304,11 +304,21 @@ class Toolbox(SuiteTools, WorkspaceTools):
         self.session.emit("ui", action="focus", nodes=node_ids, note=note)
         return "Shown."
 
+    # ---- the person ------------------------------------------------------------------------------
+
+    async def ask_person(self, question: str, options: list[str] | None = None) -> str:
+        """Ask the person one question only they can answer, in plain words, with a few short answers they can
+        tap (they may also type their own). Then end your turn: their answer arrives as their next message."""
+        cap = self.config.ask_option_chars
+        answers = [o.strip()[:cap] for o in (options or []) if isinstance(o, str) and o.strip()]
+        self.session.emit("question", text=question.strip(), options=answers[: self.config.ask_options])
+        return "Asked. End your turn now with no further steps: the person's answer comes as their next message."
+
     # Tools that work with no agent open (on the agents page); the rest need one (no_agent).
-    ANYWHERE = (*WorkspaceTools.WORKSPACE_TOOLS, "read_defaults", "list_personas")
+    ANYWHERE = (*WorkspaceTools.WORKSPACE_TOOLS, "read_defaults", "list_personas", "ask_person")
     TOOLS = ("read_agent", "read_node", "preview_components", "read_knowledge", "read_defaults", *WorkspaceTools.WORKSPACE_TOOLS,
              "check", "propose", "withdraw", "list_proposals", "simulate", "list_simulations", "read_simulation",
-             "show_on_canvas", *SuiteTools.SUITE_TOOLS)
+             "show_on_canvas", "ask_person", *SuiteTools.SUITE_TOOLS)
 
 
 Toolbox.propose.__doc__ = PROPOSE_DOC
