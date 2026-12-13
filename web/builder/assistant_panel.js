@@ -103,7 +103,8 @@ export function renderAssistant(body) {
   if (!els) build();
   as.news = false;
   body.classList.add("as-body");
-  body.append(els.root);
+  // Moving the chat resets its scroll, so it is moved only when it is elsewhere, and then shows the latest.
+  if (els.root.parentNode !== body) { body.append(els.root); requestAnimationFrame(() => { els.log.scrollTop = els.log.scrollHeight; }); }
   if (!as.status) loadStatus();
   const here = state.agentId || "";   // "" beside the list pages
   if (as.agent !== here && !as.isNew && !(here === "" && as.home)) connectToAgent(here);
@@ -346,7 +347,12 @@ function stepsOf(turn) {   // its own updates, each with the actions under it; t
   let cur = null;
   const step = () => { cur = { say: "", acts: [] }; steps.push(cur); return cur; };
   for (const e of turn.items) {
-    if (e.type === "text") { if (!cur || cur.acts.length) step(); cur.say += e.delta; }
+    if (e.type === "text") {
+      if (!cur || cur.acts.length) step();
+      if (cur.say && e.msg && cur.msg && e.msg !== cur.msg) cur.say += "\n\n";   // a new message is a new paragraph
+      cur.msg = e.msg;
+      cur.say += e.delta;
+    }
     else if (e.type === "tool") {
       if (["write_todos", "ask_person"].includes(e.name)) continue;   // shown as the checklist and the question card
       const s = cur || step(), prev = s.acts[s.acts.length - 1];

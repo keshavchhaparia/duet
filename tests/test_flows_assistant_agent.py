@@ -200,3 +200,13 @@ def test_the_todo_list_becomes_a_plan_the_page_draws_as_a_checklist():
     assert agent.plan_items(todos) == [{"text": "Greet the caller", "status": "completed"},
                                        {"text": "Book", "status": "in_progress"}, {"text": "Test it", "status": "pending"}]
     assert agent.plan_items({}) == [] and agent.plan_items(None) == []
+
+
+def test_the_model_has_the_todo_tool_the_checklist_is_drawn_from(tmp_path, flow_agents_in_memory):
+    # Deep Agents 0.7 dropped write_todos from its defaults; without it the person never sees a plan.
+    store = flow_agents_in_memory
+    config = AssistantConfig(sessions_dir=tmp_path)
+    box = Toolbox(Sessions(tmp_path).new(AGENT, store.get(AGENT), is_new=False), store, config)
+    graph = agent.build(config, box, checkpointer=None, model=ScriptedModel(responses=[AIMessage(content="ok")]))
+    tools = graph.get_graph().nodes["tools"].data.tools_by_name
+    assert "write_todos" in tools and "ask_person" in tools

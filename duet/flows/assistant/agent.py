@@ -20,6 +20,7 @@ import time
 
 from deepagents import FilesystemPermission, HarnessProfile, create_deep_agent, register_harness_profile
 from deepagents.backends import CompositeBackend, FilesystemBackend, StateBackend
+from langchain.agents.middleware import TodoListMiddleware
 from langchain.chat_models import init_chat_model
 from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langchain_core.tools import StructuredTool
@@ -115,6 +116,8 @@ def build(config: AssistantConfig, box: Toolbox, checkpointer, model=None):
         model=model or chat_model(config), tools=model_tools(box), system_prompt=system_prompt(config),
         backend=backend(config), skills=[SKILLS_MOUNT],
         permissions=[FilesystemPermission(operations=["write"], paths=[SKILLS_MOUNT + "**"], mode="deny")],
+        # Deep Agents stopped adding the todo tool by default (0.7); the person's checklist is drawn from it.
+        middleware=[TodoListMiddleware()],
         checkpointer=checkpointer, name="duet_flows_assistant")
 
 
@@ -188,7 +191,7 @@ def make_runner(config: AssistantConfig, model=None, sleep=asyncio.sleep, clock=
                 chunk, meta = data
                 # A sub-agent's words are its own working; only the main agent talks to the person.
                 if isinstance(chunk, AIMessageChunk) and chunk.text and not meta.get("lc_agent_name", "").startswith("task"):
-                    s.emit("text", delta=chunk.text)
+                    s.emit("text", delta=chunk.text, msg=chunk.id)   # msg: which message, so two read as two paragraphs
                 continue
             for update in (data or {}).values():
                 for m in (update or {}).get("messages", []) if isinstance(update, dict) else []:

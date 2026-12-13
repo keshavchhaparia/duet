@@ -14,14 +14,29 @@ import { HELPER, NODE_INFO, emit, normalize, state, ways } from "./state.js";
 import { renderTalk } from "./talk_panel.js";
 import { renderTests } from "./tests_panel.js";
 
-const TABS = [["how", "How it works"], ["try", "Try it"], ["tests", "Tests"], ["docs", "Documents"]];
+const TABS = [["chat", "Chat"], ["how", "How it works"], ["try", "Try it"], ["tests", "Tests"], ["docs", "Documents"]];
+// Below this width the chat and the agent don't fit side by side: the chat becomes the first tab (builder.css
+// switches the layout at the same width).
+const NARROW_QUERY = "(max-width: 900px)";
+let narrowMedia = null;   // the MediaQueryList, made on first use (the module also loads where there is no window)
+function narrow() {
+  if (!narrowMedia) {
+    narrowMedia = window.matchMedia(NARROW_QUERY);
+    // Crossing the width moves the chat between its own column and a tab.
+    narrowMedia.addEventListener("change", () => { if (state.workspace) { drawTabs(); drawPane(); } });
+  }
+  return narrowMedia.matches;
+}
 // Each kind of step in plain words, with the node type's colour and icon.
 const KIND_WORDS = { conversation: "Talks", function: "Does something", code: "Does something", extract: "Checks details",
   logic_split: "Decides", transfer: "Hands over", end: "Wraps up" };
 const ABOUT_CHARS = 140;   // a step card's line is cut here
 
 // ``draft``: Pilot's unsaved draft {doc, touched, seq}, drawn instead of the saved agent while Pilot works on it.
-const ws = { tab: "how", draft: null, draftSeq: -1 };
+const ws = { tab: null, draft: null, draftSeq: -1 };   // tab: set on the first draw, "chat" on a narrow screen
+
+/** The tab showing: the chat has its own column when the screen is wide, so there it shows How it works. */
+const shownTab = () => (ws.tab === "chat" && !narrow() ? "how" : ws.tab);
 
 // A step's text in one short line, its {{slots}} as words in brackets ("{{booked_time}}" reads "[booked time]").
 const shorten = (text) => {
@@ -81,6 +96,10 @@ function flowRows(flow) {
   return { rows, anytime, unreached };
 }
 
+const MAX_COLS = 3;   // branch cards side by side; more wrap into rows of this many, evenly
+/** The columns for ``n`` cards: all in one row up to MAX_COLS, else rows as even as they can be (4 is 2 + 2). */
+const cols = (n) => `--cols: ${n <= MAX_COLS ? n : Math.ceil(n / Math.ceil(n / MAX_COLS))}`;
+
 function howItWorks(pane) {
   pane.classList.add("dots");
   const planned = pendingPlan();
@@ -100,16 +119,16 @@ function howItWorks(pane) {
   rows.forEach((row, i) => {
     if (i) out.push(h("span", { class: "ws-link", "aria-hidden": "true" }));
     out.push(row.length === 1 && !row[0].when ? card(row[0].n)
-      : h("div", { class: "ws-fork" }, row.map(({ n, when }) => h("div", {}, when ? h("p", { class: "ws-when" }, shorten(when)) : null, card(n)))));
+      : h("div", { class: "ws-fork", style: cols(row.length) }, row.map(({ n, when }) => h("div", {}, h("p", { class: "ws-when" }, shorten(when)), card(n)))));
   });
   if (ghost.length) out.push(h("span", { class: "ws-link", "aria-hidden": "true" }), ...ghost);
   fill(pane, h("div", { class: "ws-flow" },
     draft ? h("p", { class: "ws-draft-note" }, h("span", { class: "spin", "aria-hidden": "true" }),
       state.flow ? `${HELPER}'s draft, not saved yet. Outlined steps are the ones it is changing.`
         : `${HELPER}'s first draft, not saved yet.`) : null, out,
-    anytime.length ? [h("h3", {}, "At any point"), h("div", { class: "ws-fork" }, anytime.map((n) =>
+    anytime.length ? [h("h3", {}, "At any point"), h("div", { class: "ws-fork", style: cols(anytime.length) }, anytime.map((n) =>
       h("div", {}, h("p", { class: "ws-when" }, shorten(n.global?.condition)), card(n))))] : null,
-    unreached.length ? [h("h3", {}, "Not connected yet"), h("div", { class: "ws-fork" }, unreached.map(card))] : null));
+    unreached.length ? [h("h3", {}, "Not connected yet"), h("div", { class: "ws-fork", style: cols(unreached.length) }, unreached.map(card))] : null));
 }
 
 function documents(pane) {
@@ -128,12 +147,15 @@ function drawPane() {
   if (!pane) return;
   pane.className = "ws-pane";
   fill(pane);
-  if (ws.tab === "how") return howItWorks(pane);
+  const tab = shownTab();
+  document.body.classList.toggle("ws-on-chat", tab === "chat");
+  if (tab === "chat") return;
+  if (tab === "how") return howItWorks(pane);
   if (!state.flow) return fill(pane, h("p", { class: "ws-empty" }, `This appears after ${HELPER} first saves your agent.`));
-  const body = h("div", { class: `ws-inner ws-${ws.tab}` });
+  const body = h("div", { class: `ws-inner ws-${tab}` });
   pane.append(body);
-  if (ws.tab === "try") renderTalk(body, drawPane);
-  else if (ws.tab === "tests") renderTests(body, drawPane);
+  if (tab === "try") renderTalk(body, drawPane);
+  else if (tab === "tests") renderTests(body, drawPane);
   else documents(pane);
 }
 
@@ -148,10 +170,13 @@ function drawTop() {
     state.flow ? h("span", { class: "chip" }, reachWords(state.flow.channels)) : null,
     h("span", { class: "ws-saved", "aria-live": "polite" }, saved),
     h("span", { class: "grow" }),
-    undo ? h("button", { type: "button", class: "ghost", onclick: undo }, icon("refresh"), `Undo ${HELPER}'s last change`) : null,
-    state.flow ? h("button", { type: "button", onclick: () => openEditor() }, icon("grid"), "Open in editor") : null,
-    state.flow?.channels?.includes("chat") ? h("button", { type: "button", class: "primary", title: "Add it to your website",
-      onclick: () => openEditor(null, "website") }, icon("globe"), "Put it live") : null);
+    // On a narrow screen the labels hide (builder.css) and the buttons keep their icon and name
+    undo ? h("button", { type: "button", class: "ghost", title: `Undo ${HELPER}'s last change`, onclick: undo },
+      icon("refresh"), h("span", { class: "lbl" }, `Undo ${HELPER}'s last change`)) : null,
+    state.flow ? h("button", { type: "button", title: "Open in editor", onclick: () => openEditor() },
+      icon("grid"), h("span", { class: "lbl" }, "Open in editor")) : null,
+    state.flow?.channels?.includes("chat") ? h("button", { type: "button", class: "primary", title: "Put it live on your website",
+      onclick: () => openEditor(null, "website") }, icon("globe"), h("span", { class: "lbl" }, "Put it live")) : null);
 }
 
 function drawTabs() {
@@ -161,8 +186,9 @@ function drawTabs() {
     : state.flow.tests.length ? `${state.flow.tests.length} to run` : "none yet";
   const count = { tests,
     docs: state.flow?.knowledge_bases.length || null };
-  fill($("#wsTabs"), TABS.map(([key, label]) => h("button", { type: "button", role: "tab", class: ws.tab === key ? "on" : "",
-    "aria-selected": String(ws.tab === key), onclick: () => { ws.tab = key; drawTabs(); drawPane(); } },
+  const on = shownTab();
+  fill($("#wsTabs"), TABS.map(([key, label]) => h("button", { type: "button", role: "tab", class: `${on === key ? "on" : ""} ws-tab-${key}`,
+    "aria-selected": String(on === key), onclick: () => { ws.tab = key; drawTabs(); drawPane(); } },
   label, count[key] ? h("span", { class: "count" }, count[key]) : null)));
 }
 
@@ -177,6 +203,7 @@ export function openEditor(nodeId = null, mode = "assistant") {
 
 /** Show the workspace; main.js has opened the agent named in the link, or none while Pilot sets one up. */
 export function renderWorkspace() {
+  if (!ws.tab || (!state.flow && narrow())) ws.tab = narrow() ? "chat" : "how";   // nothing to preview yet: show the chat   // nothing to preview yet: on a phone, show the chat
   drawTop();
   drawTabs();
   drawPane();
@@ -188,7 +215,7 @@ export function refreshWorkspace() {
   if (!state.workspace) return;
   drawTop();
   drawTabs();
-  if (ws.tab === "how") drawPane();
+  if (shownTab() === "how") drawPane();
   followDraft();
 }
 
@@ -200,5 +227,5 @@ async function followDraft() {
   const draft = await liveDraft();
   if (seq !== ws.draftSeq) return;   // a newer one is on its way
   ws.draft = draft && { ...draft, doc: normalize(draft.doc) };
-  if (ws.tab === "how") drawPane();
+  if (shownTab() === "how") drawPane();
 }

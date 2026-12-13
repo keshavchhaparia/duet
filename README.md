@@ -77,6 +77,14 @@ Pilot is an agent with tools over the flow document (read, propose changes, vali
 
 It is built for long loops. A turn is driven in stretches and carries on from its last saved step past any step cap, model rate limits and failing tools are waited out and retried, and its conversation is checkpointed to disk so a server restart loses nothing. A test run first saves its pending fixes, so each rerun tests them.
 
+**Built for people who don't build software.** The builder opens on Pilot, full screen: "What should your agent do?", one box, and a choice of phone calls, chat or both. Pilot then works in a split screen, its chat on the left and the agent on the right:
+
+- **How it works**: the flow as plain step cards, read top to bottom, with branches side by side. While Pilot works, this draws its unsaved draft, so the agent takes shape as you watch.
+- **Try it**: call or chat with the agent.
+- **Tests** and **Documents**: its test results, and the files it answers from.
+
+Pilot writes its plan as a checklist it ticks off, and when only the person can answer something (opening hours, what to do about prices) it asks one question with answers to tap. Every save can be undone, and "Open in editor" moves to the full canvas with the same conversation. It keeps working if the tab is closed.
+
 ### Testing and evaluation
 
 - **Simulated callers** play a script in a persona (urgent, rambling, terse, correcting themselves) in each channel. In chat they type and tap; on a call with a page they only learn about the page when the agent mentions it; in a web app they can do things on the site. Their prompts give the channel first and the script second, because a caller written the other way round filled a whole form instead of making the correction its script asked for.
@@ -182,7 +190,7 @@ uv run pytest -q
 
 | Page | What it is |
 |---|---|
-| `/` | The builder: Agents (each a flow on a canvas, with its tests) and Knowledge base. Pilot opens from the left rail or Ctrl/Cmd+J |
+| `/` | The builder. It opens on Pilot: describe an agent and it builds, tests and shows it. Also every agent (a flow on a canvas, with its tests) and Documents. In the editor Pilot opens from the left rail or Ctrl/Cmd+J |
 | `/call?flow=<id>` | Call an agent |
 | `/flows-chat?agent=<id>` | Chat with an agent |
 | `/demo` | A whole simulated call with its timings and lookups |
