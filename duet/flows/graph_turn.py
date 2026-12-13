@@ -39,7 +39,7 @@ from .code_node import run_code
 from . import page as page_context
 from .flow_config import RUNS_ON_ENTRY
 from .kb_search import KbSearch
-from .graph import DONE, TERMINAL, CallState, component_item, fixed_line, line_after, parse_notes, question, spoken, system_prompt
+from .graph import DONE, MAX_HOPS, TERMINAL, CallState, component_item, fixed_line, line_after, parse_notes, question, spoken, system_prompt
 from .tools import CARD_NUMBER_REFUSAL, call_tool, card_number_in, failed, fill, pick, render, without_card_numbers
 
 # A notes bracket longer than this was never closed: speak the text as it is.
@@ -364,8 +364,16 @@ class Turn:
         ``model_spoke``: the model's words already covered this moment, so the node's own line for
         it is skipped; once something has run, the next line is new news and is always said."""
         st = self.run.state
+        runs = 0
         while st.cur()["type"] in RUNS_ON_ENTRY:
             node = st.cur()
+            # Steps that run something can loop with no one speaking: a tool's reply sends the call to a step
+            # whose condition already holds, which leads back to the tool (Pilot study, 2026-12-13: at full
+            # CPU, memory growing, until killed). Stop it the way settle() stops a loop of silent steps.
+            runs += 1
+            if runs > MAX_HOPS:
+                raise RuntimeError(f"flow ran {MAX_HOPS} system steps in one turn without speaking, last "
+                                   f"{node['id']}: check for a loop")
             work = asyncio.ensure_future(self._run_tool(st.tool(node["tool"]), fill(node["args"], st.values()))
                                          if node["type"] == "function" else self._run_code(node))
             words, self.deferred = " ".join(self.deferred or []), None

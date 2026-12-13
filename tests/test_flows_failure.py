@@ -80,3 +80,38 @@ def test_a_conversation_whose_booking_check_fails_says_the_system_is_down():
     assert conv.state.node == "system_down"
     assert "# The step you are in: Booking system down" in calls[-1]
     assert "# The last system call failed" in calls[-1]
+
+
+def test_a_loop_of_system_steps_stops_with_an_error_not_a_hang():
+    # Found by the Pilot study (2026-12-13): a tool's reply sent the call to a step whose condition already held,
+    # which led straight back to the tool, forever, at full CPU and with no one speaking. Here: the day is full,
+    # and "Day is full" goes back to the check as soon as a day is known, which it already is.
+    raw = json.loads(resolve(AGENT).read_text())
+    nodes = {n["id"]: n for n in raw["nodes"]}
+    nodes["day_full"]["edges"][0]["condition"] = {"type": "equation", "match": "all",
+                                                   "rules": [["preferred_day", "exists"]]}
+    nodes["day_full"]["collects"] = ["preferred_day"]   # as in the study: the step collects what is already known
+    replies = ["[go get_name] Sure. Your full name?",
+               "[set caller_name=Maria Gonzalez; go lookup_patient] Thanks, Maria.",
+               "[] Found you. What kind of visit, and which day?",
+               "[set visit_type=cleaning; set preferred_day=Tuesday; go check_slots] Let me look."]
+
+    def model(system, messages, m):
+        reply = replies.pop(0) if replies else "[] One moment."
+
+        async def gen():
+            yield reply
+        return gen()
+
+    async def tool(t, args):   # the day is always full
+        return {} if t["id"] == "check_availability" else await mock_tool(t, args)
+
+    async def said(pieces):
+        return "".join([p async for p in pieces])
+
+    conv = FlowConversation(load_flow(raw), "chat", stream=model, tool=tool)
+    asyncio.run(said(conv.start()))
+    for text in ["I'd like to book", "Maria Gonzalez"]:
+        asyncio.run(said(conv.send(text)))
+    with pytest.raises(RuntimeError, match="check for a loop"):
+        asyncio.run(asyncio.wait_for(said(conv.send("A cleaning on Tuesday")), timeout=20))

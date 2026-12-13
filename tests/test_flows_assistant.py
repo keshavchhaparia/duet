@@ -139,6 +139,24 @@ def test_lint_finds_design_problems_the_validator_allows():
     assert any("no tests" in f for f in found)
 
 
+def test_lint_names_a_retry_step_that_loops_back_without_asking():
+    # The Pilot study's return agent: "item not found" goes to a step that goes back to the tool as soon as an
+    # item is set, which it already is, so the call loops forever (2026-12-13). A step that tests the value
+    # ("== exchange") is not flagged: it holds only if the person changes their answer.
+    def returns(rule: list) -> dict:
+        return {"nodes": [
+            {"id": "create", "type": "function", "tool": "create_return", "args": {"item": "{{item_id}}"},
+             "edges": [{"id": "c1", "to": "pick_again", "condition": {"type": "equation", "match": "all",
+                                                                      "rules": [["status", "==", "not_found"]]}}],
+             "else_edge": {"to": "done"}},
+            {"id": "pick_again", "type": "conversation", "collects": ["item_id"],
+             "edges": [{"id": "p1", "to": "create", "condition": {"type": "equation", "match": "all", "rules": [rule]}}]},
+            {"id": "done", "type": "end"}]}
+    loops = [f for f in lint(returns(["item_id", "exists"])) if "loops without speaking" in f]
+    assert len(loops) == 1 and "pick_again goes straight back to create" in loops[0]
+    assert not [f for f in lint(returns(["item_id", "==", "I-2"])) if "loops without speaking" in f]
+
+
 def test_lint_reads_a_half_built_draft_without_failing():
     assert lint(blank_agent("x", "X")) == ["The agent has no nodes yet."]
     assert lint({"nodes": [{"id": "a", "edges": [None, {"condition": None}]}, "junk"], "tools": [None]})

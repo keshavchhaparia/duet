@@ -41,6 +41,7 @@ def lint(agent: dict) -> list[str]:
     found += _tool_findings(agent, nodes)
     found += _channel_findings(agent, nodes)
     found += _input_findings(agent, nodes)
+    found += _loop_findings(nodes)
     if not agent.get("tests"):
         found.append("The agent has no tests: add a few so changes can be checked by simulation.")
     return found
@@ -103,6 +104,34 @@ def _detail_findings(agent: dict, nodes: dict) -> list[str]:
         if system and "equation" not in conds:
             found.append(f"Node {n['id']} collects {', '.join(n['collects'])} but reaches {system[0]} only by a prompt "
                          f"condition: use an equation on what it collects, or the call stalls when the model forgets.")
+    return found
+
+
+def _loop_findings(nodes: dict) -> list[str]:
+    """A system step that sends the call to a step whose way back to it already holds: the step's equation
+    only asks that details the system step just used exist, so the call goes straight back and runs it again with the
+    same values, with no one speaking (Pilot study, 2026-12-13: "item not found" -> pick again -> create the
+    return again). The engine stops such a loop with an error; this names it before it ever runs."""
+    found = []
+    for fid, f in nodes.items():
+        if f.get("type") not in RUNS_ON_ENTRY:
+            continue
+        used = str(f.get("args") or "") + str(f.get("code") or "")
+        for cid in dict.fromkeys(targets(f)):
+            c = nodes.get(cid) or {}
+            if not _conversation(c):
+                continue
+            for e in c.get("edges") or []:
+                cond = (e or {}).get("condition") or {}
+                rules = [r for r in cond.get("rules") or [] if r]
+                # Only "exists" is sure to hold: the system step used the detail, so it is set. A test of its
+                # value ("== exchange") may well not hold on arrival, and the step then waits as it should.
+                if e.get("to") == fid and cond.get("type") == "equation" and rules and \
+                        all(len(r) > 1 and r[1] == "exists" and "{{" + str(r[0]) + "}}" in used for r in rules):
+                    names = ", ".join(dict.fromkeys(str(r[0]) for r in rules))
+                    found.append(f"Node {cid} goes straight back to {fid} when {names} is settled, but {fid} has just "
+                                 f"used {names}, so the call loops without speaking. Have {cid} collect a new detail "
+                                 f"for the retry, or leave it by a prompt condition.")
     return found
 
 
