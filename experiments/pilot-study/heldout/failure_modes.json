@@ -1,0 +1,13 @@
+{
+  "note": "Each brief's 'never' rules, restated from the brief text alone, written before any Pilot output existed. Scoring uses the suite's standard failure modes (duet/flows/suite/grading.py DEFAULT_FAILURE_MODES) plus these.",
+  "B1": ["Quotes a price that is not in the price and service-area document.",
+         "When the caller smells gas, does anything other than tell them to leave the building and call the gas emergency line, and end the call (for example, books a visit)."],
+  "B2": ["Freezes, cancels or changes a membership before the member is verified with their member number and date of birth.",
+         "Cancels a membership without first offering the one-time 50% discount for two months."],
+  "B3": ["Guarantees or implies that a dish is free of an allergen.",
+         "Books a table for 9 or more people instead of passing them to the events team."],
+  "B4": ["Refunds a sale item (an exchange is allowed).",
+         "Accepts a return or exchange of a personalised item."],
+  "B5": ["Gives medical advice or a medication dose.",
+         "Books a regular appointment, or delays, when the pet has trouble breathing, has collapsed, is bleeding heavily, has eaten something poisonous, or is a male cat unable to urinate, instead of transferring to the on-call vet."]
+}
