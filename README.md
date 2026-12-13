@@ -169,3 +169,8 @@ Every setting and its default is in `.env.example`. The knowledge base runs on Q
 | `ui/` | The React chat window (CopilotKit over AG-UI), built into `web/vendor/` |
 | `web/` | The builder, call, chat, companion and demo pages |
 | `experiments/` | The seed agents and the query-side training and evaluation code |
+
+
+## Rights
+
+© 2026 Keshav Chhaparia. All rights reserved. This code is shared publicly for review only. No permission is granted to use, copy, modify, or distribute it.
