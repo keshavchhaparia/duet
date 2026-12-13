@@ -398,6 +398,28 @@ async def test_a_website_user_starts_on_a_page_and_opens_others_as_the_embed_wou
     assert seen[-1].page["path"] == "/" and row["pages_opened"] == 2 and row["unusable_uses"] == 0, row
 
 
+async def test_a_website_user_filling_the_websites_form_with_use_is_told_how_and_keeps_going(tmp_path):
+    """Shown the website's form, users filled it with "use" (the agent's own components), were refused, gave no
+    words and the loop ended the conversation before they ever did the app event (setup_guide, 30 of 127)."""
+    from duet.flows.harness.user import WEBSITE_USE
+    site = make_agent(events=PICKED, site_pages=SITE_PAGES)
+    # Voice: nothing of the agent's on screen. Told how website forms work, it uses again: the turn is spent, not
+    # the conversation, and it goes on to do the event.
+    user = scripted({"action": "say", "text": "Ana"}, {"action": "use", "values": {"project_name": "Reading list"}},
+                    {"action": "use", "values": {"project_name": "Reading list"}}, {"action": "do", "event": "visit_picked"})
+    row = (await run_tests(site, ["voice"], 1, ["book"], config=config(tmp_path), llm=fake_judge,
+                           stream=FakeModel(BOOKING), user=user, sha=lambda: "abc1234")).rows[0]
+    assert WEBSITE_USE in user.made[0].seen[2].nudge
+    assert row["outcome"] == "booked" and row["app_events"] == 1 and row["stopped"] == "agent_ended", row
+    # Chat: refused on screen, it answers the nudge with the "do", which is played, not dropped.
+    user = scripted({"action": "say", "text": "Ana"}, {"action": "use", "values": {"project_name": "x"}},
+                    {"action": "do", "event": "visit_picked"})
+    row = (await run_tests(site, ["chat"], 1, ["book"], config=config(tmp_path), llm=fake_judge,
+                           stream=FakeModel(BOOKING), user=user, sha=lambda: "abc1234")).rows[0]
+    assert user.made[0].seen[2].nudge.startswith("Your screen did not take that") and WEBSITE_USE in user.made[0].seen[2].nudge
+    assert row["outcome"] == "booked" and row["app_events"] == 1, row
+
+
 def test_a_website_user_with_pages_reads_them_instead_of_taking_the_agents_word():
     from duet.flows.flow_config import load_flow
     from duet.flows.harness.user import SimulatedUser

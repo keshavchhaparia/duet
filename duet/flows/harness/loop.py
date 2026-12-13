@@ -27,7 +27,7 @@ from duet.flows.mocks import mock_tool
 
 from duet.flows.page import page_key
 
-from .user import SAY_GOODBYE, User, UserView, screen_text
+from .user import SAY_GOODBYE, WEBSITE_USE, Action, User, UserView, screen_text
 
 # (agent, mode, on_event) -> a started-but-not-opened conversation
 ConversationFactory = Callable[[dict, str, Callable[[dict], None]], FlowConversation]
@@ -83,6 +83,7 @@ async def play(agent: dict, test: dict, mode: str, user: User, make: Conversatio
     latencies: list[float | None] = []
     user_turns = used = unusable = did = 0
     declared = {e["id"] for e in agent.get("events") or []}
+    in_site = bool(declared or agent.get("site_pages"))
     pages = {page_key(p): p for p in agent.get("site_pages") or []}
     page = next(iter(pages.values()), None)    # the website page the user has open
     opened = 0
@@ -114,13 +115,14 @@ async def play(agent: dict, test: dict, mode: str, user: User, make: Conversatio
 
     await agent_says(conv.start(), opening=True)
     stopped, nudged = "max_turns", False
+    pending: Action | None = None   # what a nudged user did instead, played as its next action
     while user_turns < max_turns:
         if conv.ended:
             stopped = "agent_ended"
             break
         # Copies, so a user that keeps its views sees each as it was.
         visible = [dict(c) for c in screen.open()] if knows_screen and mode != "voice" else None
-        act = await user.act(UserView(list(transcript), visible, page=page))
+        act, pending = pending or await user.act(UserView(list(transcript), visible, page=page)), None
         if act.kind == "end" and not nudged:
             nudged = True
             act = await user.act(UserView(list(transcript), visible, page=page, nudge=SAY_GOODBYE))
@@ -164,15 +166,25 @@ async def play(agent: dict, test: dict, mode: str, user: User, make: Conversatio
                 continue
         if act.kind == "use":
             values, refused = _use(screen, act.values) if visible is not None else (None, "")
-            if refused:
+            if refused or (values is None and in_site):
                 # Told why, as the page shows it (a form sent half filled, a choice not there), the user tries
-                # once more. Without this a half-filled form ended the conversation (harness, 2026-12-13).
+                # once more. Without this a half-filled form ended the conversation (harness, 2026-12-13). In a
+                # website the usual miss is filling the website's own form with "use", so it is told how that works.
                 unusable += 1
+                why = f"Your screen did not take that: {refused}. " if refused else ""
                 act = await user.act(UserView(list(transcript), visible, page=page,
-                                              nudge=f"Your screen did not take that: {refused}. Fix it, or answer in words."))
-                values = _use(screen, act.values)[0] if act.kind == "use" else None
+                                              nudge=why + (WEBSITE_USE if in_site else "Fix it, or answer in words.")))
+                if act.kind in ("do", "open"):
+                    pending = act
+                    continue
+                values = _use(screen, act.values)[0] if act.kind == "use" and visible is not None else None
             if not values:
                 unusable += 1 if visible is None or act.kind == "use" else 0   # fall back to its words, if any
+            if not values and not act.text and act.kind == "use":
+                # Nothing it could use and no words: the turn is used up, not the conversation. Ending it here
+                # cut 30 of setup_guide's website conversations short, in the form, before the "do" (2026-12-13).
+                user_turns += 1
+                continue
             if values:
                 user_turns += 1
                 used += 1

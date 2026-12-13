@@ -70,7 +70,9 @@ SITE_RULE = {
            "in it as your script has you. A dialog that a button opens is listed below as its own page, named "
            "by the page and the dialog: when you click that button, open it. Clicking and typing on the website "
            "take no other action of their own: the "
-           "\"use\" action is only for the agent's own buttons and forms, never the website's. Go to another "
+           "\"use\" action is only for the agent's own buttons and forms, never the website's. Filling in a "
+           "form of the website's is typing there, with no action; submitting it is the \"do\" for what it "
+           "gets done, if it is one of the things you can do. Go to another "
            "page with the \"open\" action, when the agent guides you there or your script says so; say in words "
            "what you did or see. If the agent tells you about something your page does not have, say so. "
            "Its pages:\n{pages}"),
@@ -79,6 +81,10 @@ SITE_RULE = {
 DO_RULE = ("When something you do in the website gets one of these things done, do it with the \"do\" action "
            "(the website tells the agent) rather than only saying you did; do it when the agent has guided you "
            "to it or your script says so, not before:\n{events}")
+# Said to a website user whose "use" had nothing of the agent's to use: almost always the website's own form.
+WEBSITE_USE = ("\"use\" is only for the agent's own buttons and forms. The website's forms you fill in by typing, "
+               "which takes no action: when you submit one and it gets something done, use \"do\" for it. "
+               "Otherwise answer in words.")
 # What the user's screen shows is the agent's own buttons and forms; with a website, they are not the website.
 SCREEN_LABEL = {False: "On your screen now:", True: "The agent's own buttons and forms (not the website):"}
 PAGE_LABEL = "The website page you have open:"
