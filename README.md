@@ -106,6 +106,51 @@ How the comparisons were run:
 
 The rewriter is level with hosted LLMs overall. It wins clearly in domains like those it was trained on and loses where the guide's vocabulary is unfamiliar. Generalising to unseen domains is the open problem.
 
+## How the gate and the rewriter were built
+
+Both models are small on purpose: they run on the CPU of the voice server, on every caller turn, inside a 400 ms budget that also covers the search. Neither was trained on the businesses it is evaluated on. Training data comes from synthetic calls in other business types, generated and then labelled by separate LLM judges. The code is in `experiments/gate/` and `experiments/rewriter/`.
+
+### The gate: when to search
+
+The question the gate answers changed, and that mattered more than the model. The first gate was trained on "will the next reply use the guide?". Halfway through a procedure that is nearly always yes, so it searched on "Sorry, go on". The current question is **"does this turn bring something new that the guide would answer?"**. Turns below the bar keep the previous lookup in context, so skipping is cheap and a missed search is the costly error.
+
+| Version | What changed | Result |
+|---|---|---|
+| start | MiniLM classifier, "will the reply use the guide?" | On real calls it skipped 26-38% of turns that needed the guide, mostly 1-3 word answers inside a workflow ("No." to "have you had a quote?"). Lowering the bar and keeping the previous lookup on a skip raised the share of turns with the right passage attached from 43% to 61% |
+| gate-v2 | The new question. 700 whole synthetic calls plus 4,000 snippets, each judged twice by two LLMs (91.5% agreement), trained on the mean so borderline turns sit near 0.5 | Turns needing no lookup skipped 79% of the time, against 11% |
+| gate-v3 | Fillers and cut-offs, with **no word list**. For each call an LLM wrote the caller's next turn six ways: two fillers, two cut-off fragments, and two complete but very short questions as the contrast, so "short" never means "skip" | Fillers and fragments skipped 90%, against 80%. "Why?" and "Which way up?" still search |
+| gate-v4 | The judges' prompt says a question cut off before it says what it is about needs no search yet; the caller finishes it next turn, and that turn is searched. 2.9x the judged data, with contrast pairs written in context: a cut-off next to the full turn, a puzzled short question next to an ask to repeat, accepting an offer to be talked through something next to an offer that needs no guide | At equal skipping of ordinary turns, missed lookups fell from 2.1% to 0.5% and cut-off questions skipped rose from 74% to 98%. "Is there a" went from 0.91 to 0.01. Same 10 ms |
+
+### The rewriter: what to search for
+
+flan-t5-small (77M parameters), distilled from a large model and exported to int8 ONNX. The caller's own words are always appended to its phrase (`rewrite+turn`): the phrase finds the area of the guide, and the caller's words carry the specifics. Every rewriter on its own loses 2-7 points.
+
+| Version | What changed | Result |
+|---|---|---|
+| duet-v1 | Distilled from an LLM's rewrites of 6,067 calls in 24 business types, none of them evaluation domains | Top-3 hit with the caller's words 0.814, against 0.751 for the earlier t5 rewriter and 0.816 for the LLM it learnt from |
+| duet-v2 | 21 more business types and the shapes real calls have: short answers inside a workflow, transfer requests, details only, rambling, speech-to-text errors | Real calls 0.684 against 0.641. It also turned spoken numbers into the wrong digits, which led to the number handling below |
+| duet-v3 | Short phrases, and an empty query for turns that need no search | Won on synthetic data (0.862 against 0.849) and **lost live**: it dropped what mattered ("every receipt comes out blank" became "card payments progress") and emptied confident opening turns. Top helpful hit fell from 0.60 to 0.48. Reverted the same night |
+| duet-v4 | **Labels by outcome.** The teacher writes four candidate phrases per turn, each one is searched, and the one that retrieves the most helpful passage becomes the target. The check changed the target on 15-27% of turns. Whether to search is left to the gate; the rewriter always writes | Live helpful hit 0.838 against 0.770, phrases of 6 words against 8, p95 42 ms against 53 |
+| duet-v5 | 2.3x the data (31,666 retrieval-checked pairs, 36 more business types, half with guides shaped like converted PDF manuals) and the company name removed from targets: copied from the agent's greeting, it only blurred the search | Better on the set used to pick runs, but **not confirmed on a fresh one** |
+| duet-v5f | duet-v5's data, each example trained with an optional search instruction, run with none | On a fresh set of 836 simulated turns in three businesses: helpful hit 0.858 against 0.832, level with hosted LLMs, p95 47 ms |
+
+**Numbers are fixed outside the model.** Spoken numbers are written as digits before either model sees them, and a guard puts back any number the rewriter changed. Before this, 20% of spoken numbers reached the search intact; now all of them do.
+
+### What we learnt
+
+- **Measure where it runs.** duet-v3 won on synthetic data and lost on live turns. Every change is now checked on live turns, against the real knowledge base, with every retrieved passage judged.
+- **Keep a blind set.** A live set used to choose between runs stops being blind. duet-v5's win did not hold on a fresh set from three businesses.
+- **Split the decisions.** Letting the rewriter decide "no search" caused the worst live failure. The gate decides whether to search; the rewriter decides what.
+- **Label by outcome, not by one teacher's guess.** Checking candidates by what they retrieve closed about two thirds of the gap to the LLM at the same latency.
+- **No word lists.** Fillers, cut-offs and transfers are learnt from generated, judged contrast data. Every contrast class teaches a rule, so each one needs its opposite: asks for the next step taught gate-v4 to skip "talk me through it" until offers to explain were added. More contrast data was not better live; half of it won.
+
+### Still open
+
+- **Unfamiliar vocabulary.** On a guide whose wording is unlike the training data, hosted LLMs retrieve better head to head; the short phrases sometimes drop the product noun.
+- **Long, rambling openings** are the weakest shape for every rewriter, hosted LLMs included: the rewrite is right, but the 50-word turn appended to it pulls the search elsewhere.
+- **Short "still failing" reports** ("It's still doing it.") are sometimes skipped by the gate.
+- Each model was trained with one seed. Treat differences of 0.01-0.02 as noise.
+
 ## Engineering decisions
 
 - **Every agent is a flow.** One engine runs voice, chat and voice with a page, so an agent is built, versioned and tested once. Duet's first agents were single prompts; they were retired once flows could do everything they did.
