@@ -1,0 +1,8 @@
+{
+  "delay_ms": 350,
+  "cases": [
+    {"when": {"caller_name": "sam"}, "reply": {"patient": {"found": "no"}}},
+    {"when": {"caller_name": "lee"}, "reply": {"patient": {"found": "no"}}}
+  ],
+  "default": {"patient": {"found": "yes", "last_visit": "2026-06-14", "dentist": "Dr. Okafor"}}
+}

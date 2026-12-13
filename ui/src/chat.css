@@ -1,0 +1,76 @@
+/* The chat window's theme: CopilotKit's variables (shadcn names) taken from the page's own tokens
+   (web/styles.css), so the chat follows the page, light or dark. CopilotKit sets its defaults on
+   [data-copilotkit]; these win by being more specific.
+
+   CopilotKit's --accent is a hover tint, while the page's --accent is the brand colour. :host copies
+   the brand to --duet-accent before the chat redefines --accent, and Duet's components read
+   --duet-accent first (styles.css). */
+:host {
+  --duet-accent: var(--accent, #2f6f5e);
+  --duet-accent-text: var(--accent-text, #ffffff);
+  display: block;
+  height: 100%;
+}
+.duet-chat [data-copilotkit] {
+  --background: var(--bg, #f6f5f1);
+  --foreground: var(--text, #1c1c1a);
+  --card: var(--panel, #ffffff);
+  --card-foreground: var(--text, #1c1c1a);
+  --popover: var(--panel, #ffffff);
+  --popover-foreground: var(--text, #1c1c1a);
+  --primary: var(--duet-accent);
+  --primary-foreground: var(--duet-accent-text);
+  --secondary: var(--you, #e6efeb);
+  --secondary-foreground: var(--text, #1c1c1a);
+  --muted: color-mix(in oklab, var(--text, #1c1c1a) 5%, var(--panel, #ffffff));
+  --muted-foreground: var(--dim, #6c6b66);
+  --accent: color-mix(in oklab, var(--duet-accent) 10%, var(--panel, #ffffff));
+  --accent-foreground: var(--text, #1c1c1a);
+  --border: var(--line, #e3e1d9);
+  --input: var(--line, #e3e1d9);
+  --ring: color-mix(in oklab, var(--duet-accent) 45%, transparent);
+  --radius: 0.75rem;
+  color: var(--foreground);
+}
+
+/* Replies are markdown ("prose"), coloured by their own variables. */
+.duet-chat [class*="cpk:prose"] {
+  --tw-prose-body: var(--foreground); --tw-prose-headings: var(--foreground); --tw-prose-bold: var(--foreground);
+  --tw-prose-links: var(--duet-accent); --tw-prose-bullets: var(--muted-foreground); --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-code: var(--foreground); --tw-prose-quotes: var(--foreground); --tw-prose-hr: var(--border);
+  color: var(--foreground);
+}
+
+/* The composer: CopilotKit gives it fixed colours (white, or #303030 in its own dark mode). */
+.duet-chat [data-testid="copilot-chat-input"] {
+  background: var(--card); color: var(--foreground); border: 1px solid var(--border);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+.duet-chat [data-testid="copilot-chat-textarea"]::placeholder { color: var(--muted-foreground); }
+.duet-chat [data-testid="copilot-chat-input"]:focus-within { border-color: var(--duet-accent); box-shadow: 0 0 0 3px var(--ring); }
+
+/* The person's own messages in the page's "you" colour. */
+.duet-chat [data-testid="copilot-user-message"] [class*="cpk:bg-"] { background: var(--secondary); color: var(--secondary-foreground); }
+
+/* Duet's server keeps the conversation, so a turn cannot be edited, regenerated or rated here, and
+   files are not taken. Copying a reply stays. */
+.duet-chat [data-testid="copilot-user-toolbar"],
+.duet-chat [data-testid="copilot-chat-input"] [data-testid="copilot-add-menu-button"],
+.duet-chat button[aria-label="Regenerate response"],
+.duet-chat button[aria-label="Good response"],
+.duet-chat button[aria-label="Bad response"],
+.duet-chat button[aria-label="Read aloud"] { display: none; }
+
+/* A conversation that ended (transfer or goodbye) takes no more messages; the page offers a new chat. */
+:host([data-ended]) [data-testid="copilot-chat-input"] { display: none; }
+
+/* Duet's component under a reply. */
+.duet-component { display: block; width: 100%; max-width: 448px; margin: 4px 0 8px; }
+.duet-component[data-kind="buttons"] { max-width: 560px; }
+/* once it has ended, what is still on screen can no longer be answered */
+:host([data-ended]) .duet-component { pointer-events: none; opacity: .75; }
+/* the call's companion page (call.tsx): a photo the person sent, on their side; a <show> card */
+.duet-photo { margin: 4px 0 4px auto; max-width: 240px; }
+.duet-photo img { display: block; width: 100%; border-radius: 14px; }
+.duet-photo figcaption { margin-top: 4px; font-size: 13px; color: var(--muted-foreground); text-align: right; }
+.duet-show { max-width: 448px; }

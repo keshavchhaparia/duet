@@ -1,0 +1,55 @@
+---
+name: tools-and-function-nodes
+description: How to define webhook tools, call them from function nodes or let a conversation node call them, map results into variables, handle failures, and keep simulations safe with mocks. Also what to do when a code node is needed. Use whenever an agent looks something up, books, sends or saves anything.
+---
+
+# Tools, function nodes and code nodes
+
+## A tool definition
+```
+{"id", "description", "url", "method", "headers", "parameters": {name: description},
+ "response_variables": {variable: "path.in.reply"}, "timeout_ms", "mock"}
+```
+- **description:** what it does and when to use it, for the model.
+- **parameters:** each argument and what goes in it.
+- **response_variables:** copy values out of the JSON reply into variables, such as `"slot_time": "data.slot.start"` or `"0.name"` for a list. Later transitions route on them. Each must be a variable of the agent.
+- **url:** never invent a real endpoint. Until the person gives one, use the placeholder url from your instructions with the tool's id, and tell them it must be replaced. Never put credentials in `headers` yourself. The person adds them.
+
+## Function node: the system runs a tool
+- `tool`: the tool id.
+- `args`: `{param: "{{variable}}"}` or fixed text.
+- `speak_during`: a short line said only if the tool is slow.
+- Then equation `edges` on the result variables, and an `else_edge`, taken when no equation holds. Without a `failure_edge` it is also taken when the tool fails.
+- `failure_edge: {"to": node}` sends a failed call (an error, a timeout, no answer) somewhere of its own: a step that says the system is down and offers a callback or a transfer. Give every function node that books, saves or sends something a failure edge, so a failure is never handled as if the lookup found nothing. A code node can have one too.
+- Before a function node, the agent says only a short reaction. The rule `before_system_step` makes sure it never announces a result that hasn't happened.
+- After it, the next conversation node gives the result ("you're booked for Tuesday at 10"), using the result variables. In chat or on a screen, a card can show it too.
+
+## A tool on a conversation node
+List the tool id in the node's `tools` when the model should decide whether and when to call it, for example a lookup during a free-form question. Use a function node instead when the call must always happen at that point in the flow.
+
+## Code node
+- Python that reads `values` (a dict of settled details) and sets `result` to a dict. `response_variables` pick from `result`.
+- For small calculations or formatting, never for network calls.
+- **You cannot write or change a code node's code**: simulations run it, so code you wrote would be code you run. If one is needed, describe what it should compute and ask the person to write it in the builder. You may wire up an existing code node (its edges, response variables, name).
+
+## Simulations and mocks
+- In a simulation you run, a tool answers from:
+  1. its own `mock`;
+  2. the demo mock file its url names (a url ending in /api/mock/<name>);
+  3. otherwise an error, so the function node takes its else edge. It never calls the real url.
+
+  Real conversations never use `mock`.
+- **Give every tool you create a `mock`**, so tests can reach the paths after it:
+  - The plain reply: the JSON the real endpoint would return, shaped so every `response_variables` path finds a value.
+  - Or a reply that depends on the arguments:
+    ```
+    {"cases": [{"when": {"preferred_time": "saturday"}, "reply": {"booked": false, "reason": "full"}}],
+     "default": {"booked": true, "slot": {"start": "Tuesday 10am"}}, "delay_ms": 0}
+    ```
+    The first case whose every argument contains its text (ignoring case) wins.
+- Cover the failure path too. Add a case that returns the "no" answer (fully booked, not found), and a test whose caller triggers it, so the branch after the tool is tested both ways.
+- Keep mock values plausible and obviously fake. Never use real customer data.
+- **The default reply succeeds.** Key failure cases (full, not found, error) to values only a failure test uses, such as a named day the test's caller asks for, and say which in that test. A failure on an ordinary value (every Saturday is full) sends normal callers down the failure path and makes the agent look broken.
+- **A mock is a stand-in, never something the agent mentions.** Write prompts as if the real system were connected: the agent never says a booking is a demo, a test, not real or not saved. That is for the person building it, so say it in your summary. Only add such wording if they ask for it.
+- When the person connects the real endpoint, the mock stays for tests. Say that their real replies must have the same shape for the response_variables to work.
+- A test that fails only because a tool has no mock is not a flow bug. Add the mock rather than changing the test.

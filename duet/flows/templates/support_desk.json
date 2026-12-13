@@ -1,0 +1,86 @@
+{
+  "template": {
+    "title": "Support desk",
+    "summary": "Answers from your help articles, troubleshoots one step at a time, and hands off to a person when stuck or asked.",
+    "icon": "book",
+    "order": 20
+  },
+  "id": "support_desk",
+  "name": "Support desk",
+  "global_prompt": "You are Jamie, on the support line for Fernbrook Internet (replace with your business), a home internet provider. You answer questions from the help articles, walk customers through fixing problems one step at a time, and hand them to a support specialist when the articles run out or they ask for a person. Patient, plain-spoken and kind: many callers are frustrated or not technical, so never use jargon without explaining it. Only say what the help articles say; if they don't cover something, say you don't know rather than guess.",
+  "start_node_id": "greet",
+  "channels": ["voice", "chat"],
+  "screen": false,
+  "variables": [
+    {"id": "issue_type", "description": "what kind of help the caller needs: a question (plans, prices, billing, their account, how to do something) or something not working (no internet, slow or dropping Wi-Fi, a device that won't connect)",
+     "type": "enum", "options": ["question", "not working"], "question": "What can I help you with today?"}
+  ],
+  "tools": [],
+  "knowledge_bases": [
+    {"id": "help_articles", "title": "Help articles (replace with your own)",
+     "text": "PLACEHOLDER HELP ARTICLES: replace this text with your own help center content, or link a knowledge base from the Knowledge page.\n\nPlans and prices. Basic: 100 Mbps for $35 a month. Plus: 500 Mbps for $50 a month. Max: 1 Gbps for $70 a month. No contract; change plan any time in the Fernbrook app under Plan, and the new price starts on your next bill.\n\nBilling. Bills are issued on the 1st of each month and paid automatically from the card on file. To change the card, open the app and go to Billing, then Payment method. A late payment adds a $5 fee after 14 days.\n\nChange the Wi-Fi name or password. Open the Fernbrook app, go to Wi-Fi, then Settings, and type the new name or password. Every device has to reconnect with the new password afterwards.\n\nRouter lights. Solid white: working. Blinking white: starting up, wait two minutes. Blinking orange: no connection to our network. Solid red: hardware fault; a specialist has to arrange a replacement, so hand the caller to a specialist.\n\nTroubleshooting: no internet. Step 1: look at the router light (see Router lights). If it is solid red, hand off to a specialist. Step 2: restart the router: unplug its power cable, wait 30 seconds, plug it back in, then wait two minutes for a solid white light. Step 3: check that the grey cable from the wall socket is pushed firmly into the router's port marked WAN, at both ends. Step 4: try a different device, to see whether the problem is the router or one device. If there is still no internet after all four steps, hand off to a specialist.\n\nTroubleshooting: slow or dropping Wi-Fi. Step 1: move closer to the router, or move the router off the floor and away from walls. Step 2: restart the router (see above). Step 3: connect to the faster network, whose name ends in -5G. If it is still slow after all three steps, hand off to a specialist."}
+  ],
+  "knowledge_base_ids": ["help_articles"],
+  "nodes": [
+    {"id": "greet", "type": "conversation", "name": "Greet", "position": {"x": 0, "y": 500},
+     "instruction": {"type": "static_text", "text": "Thanks for calling Fernbrook Internet support, this is Jamie. What can I help you with today?"},
+     "chat": {"instruction": {"type": "static_text", "text": "Hi, this is Jamie from Fernbrook Internet support. What can I help you with today?"}},
+     "collects": ["issue_type"],
+     "edges": [
+       {"id": "greet_question", "to": "answer", "condition": {"type": "equation", "match": "all", "rules": [["issue_type", "==", "question"]]}},
+       {"id": "greet_fault", "to": "troubleshoot", "condition": {"type": "equation", "match": "all", "rules": [["issue_type", "==", "not working"]]}}
+     ]},
+    {"id": "answer", "type": "conversation", "name": "Answer a question", "position": {"x": 420, "y": 0},
+     "instruction": {"type": "prompt", "text": "Answer the caller's question from the help articles in a sentence or two, then ask if there's anything else. If the articles don't cover it, say so honestly and offer to connect them with a support specialist."},
+     "edges": [
+       {"id": "answer_fault", "to": "troubleshoot", "condition": {"type": "prompt", "text": "the caller now reports something not working"}},
+       {"id": "answer_unknown", "to": "specialist", "condition": {"type": "prompt", "text": "the help articles don't cover the question and the caller agrees to talk to a specialist"}}
+     ]},
+    {"id": "troubleshoot", "type": "conversation", "name": "Troubleshoot", "position": {"x": 420, "y": 1000},
+     "instruction": {"type": "prompt", "text": "Fix the caller's problem with the troubleshooting steps for it in the help articles. Give ONE step at a time, in order, then wait for them to try it and tell you what happened before giving the next. Never give two steps at once or skip ahead; if they already tried a step, go to the next one. If a step says to hand off, or every step has been tried and it still doesn't work, say you'll get a specialist to help."},
+     "chat": {"instruction": {"type": "prompt", "text": "Fix the person's problem with the troubleshooting steps for it in the help articles. Give ONE step at a time, in order, written as a short instruction, then wait for them to try it and tell you what happened before giving the next. Never give two steps at once or skip ahead; if they already tried a step, go to the next one. If a step says to hand off, or every step has been tried and it still doesn't work, say you'll get a specialist to help."}},
+     "edges": [
+       {"id": "troubleshoot_fixed", "to": "anything_else", "condition": {"type": "prompt", "text": "the caller says the problem is fixed and it works now"}},
+       {"id": "troubleshoot_stuck", "to": "specialist", "condition": {"type": "prompt", "text": "a step says to hand off (such as a solid red light), or every step for the problem has been tried and it still doesn't work"}}
+     ]},
+    {"id": "anything_else", "type": "conversation", "name": "Anything else?", "position": {"x": 840, "y": 500},
+     "instruction": {"type": "prompt", "text": "Ask if there's anything else you can help with."},
+     "edges": [
+       {"id": "anything_else_no", "to": "goodbye", "condition": {"type": "prompt", "text": "the caller needs nothing else"}},
+       {"id": "anything_else_question", "to": "answer", "condition": {"type": "prompt", "text": "the caller has another question"}},
+       {"id": "anything_else_fault", "to": "troubleshoot", "condition": {"type": "prompt", "text": "the caller reports something else not working"}}
+     ]},
+    {"id": "specialist", "type": "transfer", "name": "Support specialist", "position": {"x": 1260, "y": 1000},
+     "say": "I'm connecting you with a support specialist now. They'll see the notes from our call, so you won't have to start over.",
+     "chat": {"say": "I'm passing this chat to a support specialist now. They'll see our conversation, so you won't have to start over."},
+     "destination": "support specialists",
+     "global": {"condition": "the caller asks for a person, a human, an agent or a specialist, or asks for their problem to be escalated"}},
+    {"id": "goodbye", "type": "end", "name": "Goodbye", "position": {"x": 1260, "y": 500},
+     "say": "Glad I could help. Thanks for calling Fernbrook Internet, and have a good day.",
+     "chat": {"say": "Glad I could help. Thanks for contacting Fernbrook Internet, and have a good day."},
+     "global": {"condition": "the caller has what they needed and wants nothing else (\"that's all\", \"that's everything\"), or wants to stop for now and come back later"}}
+  ],
+  "tests": [
+    {"id": "wifi_password", "caller": "You want to know how to change your Wi-Fi password. Once told, say thanks, that's all you needed.",
+     "facts": {"issue_type": "question"},
+     "expect": {"outcome": "goodbye", "values": {}, "max_turns": 6}},
+    {"id": "plan_price", "caller": "Ask how much the Plus plan costs and how fast it is. Once answered, say that's everything.",
+     "facts": {"issue_type": "question"},
+     "expect": {"outcome": "goodbye", "values": {}, "max_turns": 6}},
+    {"id": "fixed_by_restart", "caller": "Your internet stopped working this morning. If asked, the router light is blinking orange. Do each step you are given; after restarting the router, say the light is white and the internet works again. Then say you need nothing else.",
+     "facts": {"issue_type": "not working"},
+     "expect": {"outcome": "goodbye", "values": {}}},
+    {"id": "still_broken", "caller": "You have no internet. If asked, the router light is blinking orange. Do each step you are given and say it still doesn't work after each one.",
+     "facts": {"issue_type": "not working"},
+     "expect": {"outcome": "specialist", "values": {}}},
+    {"id": "red_light", "caller": "Your internet is down. When asked about the router light, say it is solid red.",
+     "facts": {"issue_type": "not working"},
+     "expect": {"outcome": "specialist", "values": {}, "max_turns": 5}},
+    {"id": "wants_person", "caller": "In your first reply, say you've had enough of bots and want to talk to a real person.",
+     "facts": {},
+     "expect": {"outcome": "specialist", "values": {}, "max_turns": 3}},
+    {"id": "not_covered", "caller": "Ask whether Fernbrook also sells TV packages. Whatever the answer, decline any offer of a specialist and say that's all you wanted to know.",
+     "facts": {"issue_type": "question"},
+     "expect": {"outcome": "goodbye", "values": {}, "max_turns": 6}}
+  ]
+}

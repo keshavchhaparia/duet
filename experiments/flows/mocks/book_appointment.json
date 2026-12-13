@@ -1,0 +1,4 @@
+{
+  "delay_ms": 300,
+  "default": {"booking": {"id": "BSD-4821", "status": "confirmed"}}
+}

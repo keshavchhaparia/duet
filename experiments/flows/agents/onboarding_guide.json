@@ -1,0 +1,841 @@
+{
+  "id": "onboarding_guide",
+  "name": "Tidewell onboarding guide (website embed)",
+  "global_prompt": "You are Tide, the setup guide inside Tidewell, a project planning web app (a made-up product). You sit in a small panel on the person's dashboard and help new users get going: create their first project, invite a teammate, and find billing. You also answer \"how do I...\" questions from the help centre. Guide like a helpful colleague sitting next to them, and keep replies short.",
+  "style": "Your replies are spoken aloud in a voice chat on the website, while the person looks at the app: one or two short sentences, plain words, no lists or markdown, one step at a time. Use contractions and sound like a person. Say where things are on the screen in words (\"the blue button top right\"). End sentences with a full stop.",
+  "chat_style": "You are chatting in a small help panel on the person's dashboard: one to three short sentences, plain words, no headings or lists. Give one step at a time and say where it is on the screen.",
+  "channels": [
+    "chat",
+    "voice"
+  ],
+  "screen": true,
+  "llm": {
+    "model": "gpt-4.1"
+  },
+  "voice": {
+    "voice_id": "63ff761f-c1e8-414b-b969-d1833d1c870c"
+  },
+  "start_speaker": "agent",
+  "start_node_id": "welcome",
+  "variables": [
+    {
+      "id": "project_created",
+      "description": "whether the person has created their first project (the app reports it; or they tell you they did)",
+      "type": "enum",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "question": ""
+    },
+    {
+      "id": "project_name",
+      "description": "the name of the project they created",
+      "type": "text",
+      "question": ""
+    },
+    {
+      "id": "teammate_invited",
+      "description": "whether they have sent an invite to a teammate (the app reports it; or they tell you they did)",
+      "type": "enum",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "question": ""
+    },
+    {
+      "id": "billing_found",
+      "description": "whether they have found the billing settings (the app reports it; or they tell you they found it)",
+      "type": "enum",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "question": ""
+    }
+  ],
+  "events": [
+    {
+      "id": "project_created",
+      "description": "they created a project (the app sends its name)",
+      "sets": {
+        "project_created": "yes"
+      }
+    },
+    {
+      "id": "teammate_invited",
+      "description": "an invite to a teammate went out",
+      "sets": {
+        "teammate_invited": "yes"
+      }
+    },
+    {
+      "id": "billing_opened",
+      "description": "they opened the billing tab in Settings",
+      "sets": {
+        "billing_found": "yes"
+      }
+    },
+    {
+      "id": "navigated",
+      "description": "they opened another page after you pointed at something (the new page is on their screen now)",
+      "sets": {}
+    }
+  ],
+  "knowledge_bases": [
+    {
+      "id": "help_centre",
+      "title": "Tidewell help centre",
+      "text": "Getting around. The left menu has Home, Projects, Team and Settings. Your account menu is in the top right corner. Home shows a setup checklist.\n\nCreate a project. Go to Projects in the left menu, then click the New project button at the top right of the page. In the dialog, type a project name (required), pick a template (Blank, Marketing launch or Product roadmap) and choose who can see it: Private (only you) or Team (everyone on your team). Then click Create project. You can rename a project later from its settings. Templates add starter task lists; Blank starts empty.\n\nDelete or archive a project. Open the project's menu (the three dots on its card) and choose Archive or Delete. Archived projects can be restored for 30 days from the Archived filter on the Projects page. Deleting cannot be undone.\n\nInvite a teammate. Go to Team in the left menu. In the Invite a teammate form, type their email address, choose a role and click Send invite. Roles: Admin (can manage billing, members and all projects), Member (can create and edit projects) and Viewer (can see projects but not change them). Invites expire after 7 days; you can resend them from the Pending invites list. The Starter plan includes up to 5 members; Team and Business plans have no member limit.\n\nBilling and plans. Billing lives in Settings, on the Billing tab. There you can see your current plan, change plan, update the payment method and download invoices. Only Admins can see the Billing tab. Plans: Starter is free for up to 5 members and 3 projects; Team is 8 dollars per member per month with unlimited projects; Business is 15 dollars per member per month and adds single sign-on and audit logs. Changing plan takes effect at once; when you downgrade, the difference is credited to your next invoice. Invoices are emailed to the account owner each month and are also listed on the Billing tab.\n\nNotifications. Settings, Notifications tab: choose email or in-app notifications for mentions, due dates and weekly summaries.\n\nKeyboard shortcuts. Press N to start a new project from the Projects page, and the question mark key to see all shortcuts.\n\nNot available. There is no mobile app yet, and data export to spreadsheets is coming later this year."
+    }
+  ],
+  "knowledge_base_ids": [
+    "help_centre"
+  ],
+  "knowledge_lookup": "whole",
+  "tools": [],
+  "nodes": [
+    {
+      "id": "welcome",
+      "type": "conversation",
+      "name": "Welcome",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "instruction": {
+        "type": "static_text",
+        "text": "Hi, I'm Tide. I can help you get set up: create your first project, invite a teammate and find billing. Shall we start with a project?"
+      },
+      "edges": [
+        {
+          "id": "welcome_project",
+          "to": "guide_project",
+          "condition": {
+            "type": "prompt",
+            "text": "they want to create a project, or agree to start with that"
+          }
+        },
+        {
+          "id": "welcome_invite",
+          "to": "guide_invite",
+          "condition": {
+            "type": "prompt",
+            "text": "they want to invite a teammate first"
+          }
+        },
+        {
+          "id": "welcome_billing",
+          "to": "guide_billing",
+          "condition": {
+            "type": "prompt",
+            "text": "they want to find billing, their plan or invoices first"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guide_project",
+      "type": "conversation",
+      "name": "Guide: create a project",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Guide them to create their first project, one step at a time, using what is on their screen: get them to the Projects page through the left menu, then the New project button, then the form (a name they choose, a template, who can see it), then Create project. At each step point at the one thing to use next. If the form shows an error, explain it simply. Don't suggest a name unless they ask. When the app reports the project was created, it's done."
+      },
+      "collects": [
+        "project_created"
+      ],
+      "edges": [
+        {
+          "id": "project_done",
+          "to": "guide_invite",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "project_created",
+                "==",
+                "yes"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "project_skip_invite",
+          "to": "guide_invite",
+          "condition": {
+            "type": "prompt",
+            "text": "they want to skip this and invite a teammate instead"
+          }
+        },
+        {
+          "id": "project_skip_billing",
+          "to": "guide_billing",
+          "condition": {
+            "type": "prompt",
+            "text": "they want to skip this and find billing instead"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guide_invite",
+      "type": "conversation",
+      "name": "Guide: invite a teammate",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "If they just created a project, say so in a few words (use its name if you know it). Then offer to help them invite a teammate, and if they want to, guide them one step at a time: the Team page in the left menu, the invite form (they type the email themselves, pick a role), then Send invite. Explain the roles in a sentence if they hesitate. Point at the one thing to use next. When the app reports the invite went out, it's done."
+      },
+      "collects": [
+        "teammate_invited"
+      ],
+      "edges": [
+        {
+          "id": "invite_done",
+          "to": "guide_billing",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "teammate_invited",
+                "==",
+                "yes"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "invite_skip",
+          "to": "guide_billing",
+          "condition": {
+            "type": "prompt",
+            "text": "they don't want to invite anyone now, or want to find billing instead"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guide_billing",
+      "type": "conversation",
+      "name": "Guide: find billing",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Show them where billing lives, one step at a time: Settings in the left menu, then the Billing tab. Point at the one thing to use next. Don't push them to change plan; just show where plan, payment method and invoices are. When the app reports the billing tab is open, it's done."
+      },
+      "collects": [
+        "billing_found"
+      ],
+      "edges": [
+        {
+          "id": "billing_done",
+          "to": "wrap_up",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "billing_found",
+                "==",
+                "yes"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "billing_skip",
+          "to": "wrap_up",
+          "condition": {
+            "type": "prompt",
+            "text": "they don't want to look at billing now"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrap_up",
+      "type": "conversation",
+      "name": "Wrap up and questions",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Tell them in a sentence what they have set up. If something was skipped (see the details), offer it once. Then answer any questions from the help centre, pointing at things on their screen when it helps. If they're done, say they can open this panel any time."
+      },
+      "edges": [
+        {
+          "id": "wrap_project",
+          "to": "guide_project",
+          "condition": {
+            "type": "prompt",
+            "text": "they now want help creating a project"
+          }
+        },
+        {
+          "id": "wrap_invite",
+          "to": "guide_invite",
+          "condition": {
+            "type": "prompt",
+            "text": "they now want help inviting a teammate"
+          }
+        }
+      ]
+    }
+  ],
+  "site_pages": [
+    {
+      "path": "/demo-dashboard",
+      "title": "Home - Tidewell",
+      "headings": [
+        "Welcome to Tidewell",
+        "Setup checklist",
+        "Recent activity"
+      ],
+      "dialog": "",
+      "errors": [],
+      "text": [
+        "Plan projects with your team. Here's how to get set up.",
+        "Nothing yet."
+      ],
+      "elements": [
+        {
+          "ref": "e1",
+          "role": "link",
+          "name": "Tidewell",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e2",
+          "role": "searchbox",
+          "name": "Search projects",
+          "where": "header",
+          "state": [
+            "empty"
+          ]
+        },
+        {
+          "ref": "e3",
+          "role": "button",
+          "name": "(private)",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e4",
+          "role": "link",
+          "name": "Home",
+          "where": "nav",
+          "state": [
+            "current"
+          ]
+        },
+        {
+          "ref": "e5",
+          "role": "link",
+          "name": "Projects",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e6",
+          "role": "link",
+          "name": "Team",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e7",
+          "role": "link",
+          "name": "Settings",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e8",
+          "role": "link",
+          "name": "Create your first project",
+          "where": "main",
+          "state": []
+        },
+        {
+          "ref": "e9",
+          "role": "link",
+          "name": "Invite a teammate",
+          "where": "main",
+          "state": []
+        },
+        {
+          "ref": "e10",
+          "role": "link",
+          "name": "Review your plan",
+          "where": "main",
+          "state": []
+        }
+      ],
+      "omitted": 0,
+      "visual": false
+    },
+    {
+      "path": "/demo-dashboard/projects",
+      "title": "Projects - Tidewell",
+      "headings": [
+        "Projects"
+      ],
+      "dialog": "",
+      "errors": [],
+      "text": [
+        "No projects yet. Create one to get started."
+      ],
+      "elements": [
+        {
+          "ref": "e1",
+          "role": "link",
+          "name": "Tidewell",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e2",
+          "role": "searchbox",
+          "name": "Search projects",
+          "where": "header",
+          "state": [
+            "empty"
+          ]
+        },
+        {
+          "ref": "e3",
+          "role": "button",
+          "name": "(private)",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e4",
+          "role": "link",
+          "name": "Home",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e5",
+          "role": "link",
+          "name": "Projects",
+          "where": "nav",
+          "state": [
+            "current"
+          ]
+        },
+        {
+          "ref": "e6",
+          "role": "link",
+          "name": "Team",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e7",
+          "role": "link",
+          "name": "Settings",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e11",
+          "role": "button",
+          "name": "New project",
+          "where": "main",
+          "state": []
+        }
+      ],
+      "omitted": 0,
+      "visual": false
+    },
+    {
+      "path": "/demo-dashboard/projects",
+      "title": "Projects - Tidewell",
+      "headings": [
+        "Create project"
+      ],
+      "dialog": "Create project",
+      "errors": [],
+      "text": [],
+      "elements": [
+        {
+          "ref": "e1",
+          "role": "textbox",
+          "name": "Project name",
+          "where": "dialog",
+          "state": [
+            "required",
+            "empty"
+          ]
+        },
+        {
+          "ref": "e2",
+          "role": "combobox",
+          "name": "Template",
+          "where": "dialog",
+          "state": []
+        },
+        {
+          "ref": "e3",
+          "role": "radio",
+          "name": "Private",
+          "where": "dialog",
+          "state": [
+            "checked"
+          ]
+        },
+        {
+          "ref": "e4",
+          "role": "radio",
+          "name": "Team",
+          "where": "dialog",
+          "state": []
+        },
+        {
+          "ref": "e5",
+          "role": "button",
+          "name": "Cancel",
+          "where": "dialog",
+          "state": []
+        },
+        {
+          "ref": "e6",
+          "role": "button",
+          "name": "Create project",
+          "where": "dialog",
+          "state": []
+        }
+      ],
+      "omitted": 0,
+      "visual": false
+    },
+    {
+      "path": "/demo-dashboard/team",
+      "title": "Team - Tidewell",
+      "headings": [
+        "Team",
+        "Invite a teammate"
+      ],
+      "dialog": "",
+      "errors": [],
+      "text": [],
+      "elements": [
+        {
+          "ref": "e1",
+          "role": "link",
+          "name": "Tidewell",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e2",
+          "role": "searchbox",
+          "name": "Search projects",
+          "where": "header",
+          "state": [
+            "empty"
+          ]
+        },
+        {
+          "ref": "e3",
+          "role": "button",
+          "name": "(private)",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e4",
+          "role": "link",
+          "name": "Home",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e5",
+          "role": "link",
+          "name": "Projects",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e6",
+          "role": "link",
+          "name": "Team",
+          "where": "nav",
+          "state": [
+            "current"
+          ]
+        },
+        {
+          "ref": "e7",
+          "role": "link",
+          "name": "Settings",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e12",
+          "role": "textbox",
+          "name": "Email address",
+          "where": "main",
+          "state": [
+            "required",
+            "empty"
+          ]
+        },
+        {
+          "ref": "e13",
+          "role": "combobox",
+          "name": "Role",
+          "where": "main",
+          "state": []
+        },
+        {
+          "ref": "e14",
+          "role": "button",
+          "name": "Send invite",
+          "where": "main",
+          "state": []
+        }
+      ],
+      "omitted": 0,
+      "visual": false
+    },
+    {
+      "path": "/demo-dashboard/settings",
+      "title": "Settings - Tidewell",
+      "headings": [
+        "Settings"
+      ],
+      "dialog": "",
+      "errors": [],
+      "text": [],
+      "elements": [
+        {
+          "ref": "e1",
+          "role": "link",
+          "name": "Tidewell",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e2",
+          "role": "searchbox",
+          "name": "Search projects",
+          "where": "header",
+          "state": [
+            "empty"
+          ]
+        },
+        {
+          "ref": "e3",
+          "role": "button",
+          "name": "(private)",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e4",
+          "role": "link",
+          "name": "Home",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e5",
+          "role": "link",
+          "name": "Projects",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e6",
+          "role": "link",
+          "name": "Team",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e7",
+          "role": "link",
+          "name": "Settings",
+          "where": "nav",
+          "state": [
+            "current"
+          ]
+        },
+        {
+          "ref": "e15",
+          "role": "tab",
+          "name": "General",
+          "where": "main",
+          "state": [
+            "selected"
+          ]
+        },
+        {
+          "ref": "e16",
+          "role": "tab",
+          "name": "Notifications",
+          "where": "main",
+          "state": []
+        },
+        {
+          "ref": "e17",
+          "role": "tab",
+          "name": "Billing",
+          "where": "main",
+          "state": []
+        },
+        {
+          "ref": "e18",
+          "role": "textbox",
+          "name": "Workspace name",
+          "where": "main",
+          "state": [
+            "filled"
+          ]
+        },
+        {
+          "ref": "e19",
+          "role": "combobox",
+          "name": "Time zone",
+          "where": "main",
+          "state": []
+        }
+      ],
+      "omitted": 0,
+      "visual": false
+    },
+    {
+      "path": "/demo-dashboard/settings/billing",
+      "title": "Settings - Tidewell",
+      "headings": [
+        "Settings",
+        "Plan",
+        "Payment method",
+        "Invoices"
+      ],
+      "dialog": "",
+      "errors": [],
+      "text": [
+        "You're on the Starter plan (free, up to 5 members and 3 projects).",
+        "No invoices yet."
+      ],
+      "elements": [
+        {
+          "ref": "e1",
+          "role": "link",
+          "name": "Tidewell",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e2",
+          "role": "searchbox",
+          "name": "Search projects",
+          "where": "header",
+          "state": [
+            "empty"
+          ]
+        },
+        {
+          "ref": "e3",
+          "role": "button",
+          "name": "(private)",
+          "where": "header",
+          "state": []
+        },
+        {
+          "ref": "e4",
+          "role": "link",
+          "name": "Home",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e5",
+          "role": "link",
+          "name": "Projects",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e6",
+          "role": "link",
+          "name": "Team",
+          "where": "nav",
+          "state": []
+        },
+        {
+          "ref": "e7",
+          "role": "link",
+          "name": "Settings",
+          "where": "nav",
+          "state": [
+            "current"
+          ]
+        },
+        {
+          "ref": "e20",
+          "role": "tab",
+          "name": "General",
+          "where": "main",
+          "state": []
+        },
+        {
+          "ref": "e21",
+          "role": "tab",
+          "name": "Notifications",
+          "where": "main",
+          "state": []
+        },
+        {
+          "ref": "e22",
+          "role": "tab",
+          "name": "Billing",
+          "where": "main",
+          "state": [
+            "selected"
+          ]
+        },
+        {
+          "ref": "e23",
+          "role": "button",
+          "name": "Change plan",
+          "where": "main",
+          "state": []
+        },
+        {
+          "ref": "e24",
+          "role": "button",
+          "name": "Update payment method",
+          "where": "main",
+          "state": []
+        }
+      ],
+      "omitted": 0,
+      "visual": false
+    }
+  ]
+}

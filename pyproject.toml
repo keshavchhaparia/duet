@@ -1,0 +1,45 @@
+[project]
+name = "duet"
+version = "0.1.0"
+description = "A browser voice agent that can open a companion page mid-call"
+requires-python = ">=3.12"
+dependencies = [
+    "pipecat-ai[anthropic,cartesia,deepgram,openai,runner,webrtc]==1.14.0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-dotenv>=1.0.0",
+    "pillow>=10.0",
+    "pyyaml>=6.0",
+    "numpy>=1.26",
+    "rank-bm25>=0.2.2",
+    "python-multipart>=0.0.9",
+    "onnxruntime>=1.32.0",
+    "tokenizers>=0.23.3",
+    "fastembed>=0.9.1",
+    "ag-ui-protocol==1.0.0",
+]
+
+[project.optional-dependencies]
+assistant = [
+    "deepagents>=0.7.49",
+    "langchain-openai>=1.8.8",
+    "langgraph-checkpoint-sqlite>=3.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "httpx>=0.27",
+    "scikit-learn>=1.9.1",
+    "torch>=2.15.0",
+    "transformers>=5.24.1",
+    "sentencepiece>=0.2.3",
+    "onnx>=1.23.2",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

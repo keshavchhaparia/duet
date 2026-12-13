@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" font-family="Helvetica, Arial, sans-serif">
+  <rect width="640" height="380" fill="#ffffff"/>
+  <text x="320" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1c1c1a">Indoor unit, front panel lifted</text>
+  <!-- unit body -->
+  <rect x="70" y="90" width="500" height="170" rx="18" fill="#f2f2ef" stroke="#555" stroke-width="3"/>
+  <!-- lifted front panel -->
+  <path d="M70 100 L110 52 L530 52 L570 100" fill="#e6e6e2" stroke="#555" stroke-width="3"/>
+  <text x="320" y="80" text-anchor="middle" font-size="14" fill="#555">front panel (lifted, clicks and stays up)</text>
+  <!-- filters -->
+  <rect x="100" y="110" width="200" height="110" rx="6" fill="#dbe9e3" stroke="#2f6f5e" stroke-width="3"/>
+  <rect x="340" y="110" width="200" height="110" rx="6" fill="#dbe9e3" stroke="#2f6f5e" stroke-width="3"/>
+  <g stroke="#2f6f5e" stroke-width="1" opacity=".5">
+    <path d="M100 135h200M100 160h200M100 185h200M100 210h200M340 135h200M340 160h200M340 185h200M340 210h200"/>
+  </g>
+  <text x="200" y="168" text-anchor="middle" font-size="16" font-weight="700" fill="#1f4f42">LEFT FILTER</text>
+  <text x="440" y="168" text-anchor="middle" font-size="16" font-weight="700" fill="#1f4f42">RIGHT FILTER</text>
+  <!-- tabs -->
+  <rect x="185" y="216" width="30" height="16" rx="3" fill="#2f6f5e"/>
+  <rect x="425" y="216" width="30" height="16" rx="3" fill="#2f6f5e"/>
+  <!-- louver -->
+  <rect x="110" y="238" width="420" height="12" rx="6" fill="#c9c9c4"/>
+  <!-- callouts -->
+  <path d="M200 236 L200 300" stroke="#b5432f" stroke-width="2.5"/>
+  <path d="M440 236 L440 300" stroke="#b5432f" stroke-width="2.5"/>
+  <text x="320" y="320" text-anchor="middle" font-size="16" fill="#b5432f" font-weight="700">Hold the tab, push up slightly, then pull down and out</text>
+  <text x="320" y="350" text-anchor="middle" font-size="14" fill="#555">Model and serial label: right side of the unit, under the front panel</text>
+</svg>

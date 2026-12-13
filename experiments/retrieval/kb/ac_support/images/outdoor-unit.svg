@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif">
+  <rect width="640" height="400" fill="#ffffff"/>
+  <text x="320" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1c1c1a">Outdoor unit</text>
+  <!-- clearance zone -->
+  <rect x="90" y="70" width="400" height="270" rx="10" fill="none" stroke="#2f6f5e" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="290" y="362" text-anchor="middle" font-size="14" fill="#2f6f5e">keep 50 cm clear on every side: no covers, leaves or boxes</text>
+  <!-- unit -->
+  <rect x="140" y="110" width="300" height="190" rx="8" fill="#f2f2ef" stroke="#555" stroke-width="3"/>
+  <circle cx="250" cy="205" r="72" fill="#e3e3df" stroke="#555" stroke-width="3"/>
+  <g stroke="#555" stroke-width="3">
+    <path d="M250 205 L250 140"/><path d="M250 205 L306 237"/><path d="M250 205 L194 237"/>
+  </g>
+  <circle cx="250" cy="205" r="10" fill="#555"/>
+  <text x="250" y="300" text-anchor="middle" font-size="14" fill="#555" dy="-6">fan: should spin when cooling</text>
+  <!-- fins -->
+  <g stroke="#999" stroke-width="2"><path d="M350 130v150M365 130v150M380 130v150M395 130v150M410 130v150M425 130v150"/></g>
+  <text x="388" y="124" text-anchor="middle" font-size="13" fill="#555">fins</text>
+  <!-- isolator switch on wall -->
+  <rect x="520" y="140" width="70" height="90" rx="6" fill="#fff7e8" stroke="#9a5b12" stroke-width="3"/>
+  <rect x="543" y="160" width="24" height="44" rx="4" fill="#9a5b12"/>
+  <text x="555" y="252" text-anchor="middle" font-size="14" font-weight="700" fill="#9a5b12">ISOLATOR</text>
+  <text x="555" y="270" text-anchor="middle" font-size="13" fill="#9a5b12">must be ON</text>
+  <path d="M440 190 L520 190" stroke="#555" stroke-width="3"/>
+</svg>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow builder</title>
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/builder/builder.css">
+<link rel="stylesheet" href="/static/flows-components.css">
+</head>
+<body class="builder">
+<!-- The list pages' sidebar: the app's sections. The editor hides it and keeps only its own top bar. -->
+<aside id="sidenav" aria-label="Duet Flows">
+  <a class="side-brand" href="#">Duet <span>Flows</span></a>
+  <button type="button" id="sideNew" class="primary side-new"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New agent</button>
+  <nav aria-label="Sections">
+    <a id="toAgents" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><path d="M4 8h16v12H4z"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="grow">Agents</span><span id="agentCount"></span></a>
+    <a id="toKnowledge" href="#knowledge"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg><span class="grow">Knowledge base</span><span id="kbCount"></span></a>
+  </nav>
+  <div id="sideRecent"></div>
+  <div id="sideStatus" class="side-foot" aria-live="polite"></div>
+</aside>
+<!-- Pilot on the list pages: a floating button, hidden while its drawer is open -->
+<button type="button" id="toPilot" class="pilot-fab" aria-pressed="false" title="Ask Pilot (Ctrl or Cmd + J)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/></svg><span>Ask Pilot</span></button>
+
+<header class="topbar">
+  <a class="brand" href="#" title="All agents">Duet <span>Flows</span></a>
+  <span class="crumb-sep" aria-hidden="true">/</span>
+  <label class="visually-hidden" for="agentName">Agent name</label>
+  <input id="agentName" class="name" placeholder="Agent name" title="Rename the agent">
+  <span class="grow"></span>
+  <span id="tryLinks" class="try-links"></span>
+  <span id="saveState" class="save-state" aria-live="polite"></span>
+  <button type="button" id="errBtn" class="status-btn ok" aria-controls="errList" aria-expanded="false">No problems</button>
+  <button type="button" class="primary" id="save" title="Save (Ctrl or Cmd + S)" disabled>Save</button>
+</header>
+<div id="errList" class="popover" hidden></div>
+
+<section id="home" aria-label="Agents" hidden></section>
+
+<nav id="rail" aria-label="Builder views"></nav>
+
+<main id="canvas" aria-label="Flow canvas">
+  <div id="world"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div>
+  <div class="float" id="palette"></div>
+  <div class="float" id="details"></div>
+  <div class="float" id="tools" role="toolbar" aria-label="Canvas">
+    <button type="button" class="ghost icon-only" id="organize" title="Organize the layout" aria-label="Organize the layout"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z"/><path d="M14 3h7v7h-7z"/><path d="M14 14h7v7h-7z"/><path d="M3 14h7v7H3z"/></svg></button>
+    <button type="button" class="ghost icon-only" id="fit" title="Fit to screen" aria-label="Fit to screen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+    <button type="button" class="ghost icon-only" id="clearHot" title="Clear the highlighted path" aria-label="Clear the highlighted path"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" class="ghost icon-only" id="zoomOut" title="Zoom out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <span class="zoom" id="zoomPct" aria-live="polite">100%</span>
+    <button type="button" class="ghost icon-only" id="zoomIn" title="Zoom in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+  </div>
+  <div class="float" id="minimap" aria-hidden="true"><svg></svg></div>
+</main>
+
+<aside id="right" aria-label="Settings"></aside>
+
+<script type="module" src="/static/builder/main.js"></script>
+</body>
+</html>

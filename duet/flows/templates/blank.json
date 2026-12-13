@@ -1,0 +1,25 @@
+{
+  "template": {
+    "title": "Blank",
+    "summary": "A greeting and a goodbye. Build the rest on the canvas or with the assistant.",
+    "icon": "plus",
+    "order": 0
+  },
+  "id": "blank",
+  "name": "Blank agent",
+  "global_prompt": "You are a friendly assistant for our business.",
+  "start_node_id": "welcome",
+  "channels": ["voice"],
+  "variables": [],
+  "tools": [],
+  "tests": [],
+  "knowledge_bases": [],
+  "knowledge_base_ids": [],
+  "nodes": [
+    {"id": "welcome", "type": "conversation", "name": "Welcome", "position": {"x": 0, "y": 0},
+     "instruction": {"type": "prompt", "text": "Greet the caller and ask how you can help."},
+     "edges": [{"id": "welcome_e1", "to": "goodbye", "condition": {"type": "prompt", "text": "The caller has what they need"}}]},
+    {"id": "goodbye", "type": "end", "name": "Goodbye", "position": {"x": 420, "y": 0},
+     "say": "Thanks for calling. Goodbye.", "say_type": "line"}
+  ]
+}

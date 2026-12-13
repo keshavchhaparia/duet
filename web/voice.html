@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duet Call</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="agent">Duet</h1>
+    <span class="status"><span class="dot" id="dot"></span><span id="status">not connected</span></span>
+    <button class="primary" id="start">Start call</button>
+    <button id="hangup" disabled>Hang up</button>
+  </header>
+
+  <div class="stage"><canvas class="orb" id="orb" role="img" aria-label="Not connected"></canvas></div>
+
+  <div class="card" id="pairing" hidden style="margin-bottom:16px">
+    <a class="primary button" id="joinLink" target="_blank" rel="noopener">Open the page</a>
+    <div class="status" style="margin-top:8px">On another device: open <strong id="joinUrl"></strong> and enter</div>
+    <div class="code" id="code"></div>
+  </div>
+
+  <div class="thread" id="thread"><div class="empty">Press Start call and talk. The agent may offer a page with steps and pictures.</div></div>
+  <audio id="botAudio" autoplay></audio>
+</main>
+
+<!-- ?type=1: speak by typing (testing without a microphone). -->
+<div class="composer" id="typeBar" hidden>
+  <form id="typeForm"><input type="text" id="typeText" placeholder="Say something (typed)" autocomplete="off"><button class="primary">Say</button></form>
+</div>
+
+<script type="module">
+// Embedded in a narrow frame: give the title its own row.
+if (window !== window.top) document.body.classList.add("embedded");
+import { PipecatClient } from "https://cdn.jsdelivr.net/npm/@pipecat-ai/client-js@1.13.1/+esm";
+import { SmallWebRTCTransport } from "https://cdn.jsdelivr.net/npm/@pipecat-ai/small-webrtc-transport@1.10.8/+esm";
+import { VoiceOrb } from "/static/orb.js";
+
+const orb = new VoiceOrb(document.getElementById("orb"));
+// The agent may decide not to answer (a backchannel), or answer on the page: don't think forever.
+const THINKING_MAX_MS = 6000;
+let thinkingTimer;
+function orbState(state) {
+  clearTimeout(thinkingTimer);
+  orb.setState(state);
+  if (state === "thinking") thinkingTimer = setTimeout(() => orb.setState("idle"), THINKING_MAX_MS);
+}
+
+// ?mic=0 connects without a microphone: useful to test the page side alone.
+const USE_MIC = new URLSearchParams(location.search).get("mic") !== "0";
+const $ = (id) => document.getElementById(id);
+
+let userMsg = null, botMsg = null, segments = new Map(), nextSeg = 0;
+function add(cls, via, text) {
+  $("thread").querySelector(".empty")?.remove();
+  const el = document.createElement("div");
+  el.className = `msg ${cls}`;
+  el.innerHTML = `<span class="via"></span><span class="t"></span>`;
+  el.querySelector(".via").textContent = via;
+  el.querySelector(".t").textContent = text;
+  $("thread").appendChild(el);
+  el.scrollIntoView({ block: "end" });
+  return el;
+}
+
+const client = new PipecatClient({
+  transport: new SmallWebRTCTransport(),
+  enableMic: USE_MIC,
+  enableCam: false,
+  callbacks: {
+    onConnected: () => { $("dot").classList.add("on"); $("status").textContent = "connected"; },
+    onBotReady: () => { $("status").textContent = USE_MIC ? "live, talk any time" : "live (no mic)"; orbState("idle"); },
+    onUserStartedSpeaking: () => orbState("listening"),
+    onUserStoppedSpeaking: () => orbState("thinking"),
+    onBotStartedSpeaking: () => orbState("speaking"),
+    onDisconnected: () => {
+      orbState("off");
+      $("dot").classList.remove("on"); $("status").textContent = "call ended";
+      $("start").disabled = false; $("hangup").disabled = true; $("pairing").hidden = true;
+    },
+    onTrackStarted: (track, participant) => {
+      if (track.kind !== "audio") return;
+      if (participant?.local) { orb.follow("user", track); return; }
+      $("botAudio").srcObject = new MediaStream([track]);
+      orb.follow("agent", track);
+    },
+    onUserTranscript: ({ text, final }) => {
+      if (!userMsg) userMsg = add("you partial", "you", text);
+      userMsg.querySelector(".t").textContent = text;
+      // The agent's bubble closes when it stops speaking, not here: a backchannel ("okay")
+      // no longer stops it, and its sentence must not start over in a new bubble.
+      if (final) { userMsg.classList.remove("partial"); userMsg = null; }
+    },
+    // Only spoken words; text kept off TTS is what went to the companion page.
+    onBotOutput: (d) => {
+      if (d.spoken === false || d.will_be_spoken === false || d.aggregated_by === "word") return;
+      if (!botMsg) { botMsg = add("agent", "agent", ""); segments = new Map(); }
+      segments.set(d.segment_id ?? nextSeg++, d.text);
+      botMsg.querySelector(".t").textContent = [...segments.values()].join(" ").replace(/\s+/g, " ").trim();
+    },
+    onBotStoppedSpeaking: () => { botMsg = null; orbState("idle"); },
+    onServerMessage: (data) => {
+      if (data?.type === "call") $("agent").textContent = data.agent;
+      if (data?.type === "pairing_code") {
+        $("pairing").hidden = false;
+        $("joinUrl").textContent = data.join_url.replace(/^https?:\/\//, "");
+        $("code").textContent = data.code;
+        $("joinLink").href = data.link;
+      }
+    },
+    onError: (e) => { console.error(e); $("status").textContent = "error: " + (e?.data?.message || e?.message || e); },
+  },
+});
+
+// The builder links here with ?flow=<id>: name the agent before the call starts.
+const FLOW_ID = new URLSearchParams(location.search).get("flow") || new URLSearchParams(location.search).get("agent");
+if (FLOW_ID) fetch(`/api/flows/builder/agents/${encodeURIComponent(FLOW_ID)}`)
+  .then((r) => (r.ok ? r.json() : null)).then((a) => { if (a?.name) $("agent").textContent = a.name; });
+
+$("start").onclick = async () => {
+  $("start").disabled = true; $("status").textContent = "connecting…";
+  await orb.unlock();  // audio analysis may only start from a click
+  try {
+    // ?flow=<id> (or ?agent=<id>) picks the flow agent; without either, the server's default
+    const pick = FLOW_ID ? `flow=${encodeURIComponent(FLOW_ID)}` : "";
+    await client.connect({ webrtcRequestParams: { endpoint: pick ? `/api/offer?${pick}` : "/api/offer" } });
+    $("hangup").disabled = false;
+  } catch (e) {
+    console.error(e); $("status").textContent = "could not connect: " + (e?.message || e); $("start").disabled = false;
+  }
+};
+$("hangup").onclick = () => client.disconnect();
+
+if (new URLSearchParams(location.search).get("type") === "1") {
+  $("typeBar").hidden = false;
+  $("typeForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const text = $("typeText").value.trim();
+    if (!text) return;
+    $("typeText").value = "";
+    add("you", "you (typed)", text); botMsg = null;
+    await client.sendText(text, { run_immediately: true, audio_response: true });
+  };
+}
+</script>
+</body>
+</html>

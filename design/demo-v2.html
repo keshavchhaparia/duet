@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duet demo: prototype v2</title>
+<!-- Static prototype for review. Real numbers from the Railway run of "chip cards won't read"
+     (2026-12-09), frozen at 1:57. Built for a 1920x1080 screen recording; type sized for a
+     video that will be watched shrunk (nothing under 14px). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* surfaces: separated by tone, not hairlines (thin lines shimmer after video encoding) */
+    --bg: #0b0d10; --surface: #12151a; --raised: #1a1f26; --sunk: #0e1115; --line: #252b34;
+    --text: #f2f4f7; --dim: #a0a8b5; --faint: #6b7380;
+    /* one meaning per colour */
+    --agent: #8ab4ff;      /* the agent's voice, and the model behind it */
+    --caller: #f2f4f7;     /* the caller: neutral */
+    --kb: #4fcb9a;         /* knowledge retrieval */
+    --tool: #f2b05e;       /* tool calls */
+    --over: #f87171;       /* over budget */
+    /* the stages of one reply, in order */
+    --s-gate: #5c6675; --s-rewrite: #c4a7f0; --s-search: var(--kb); --s-llm: var(--agent); --s-voice: #e8846b;
+    /* scales */
+    --sp-1: 8px; --sp-2: 16px; --sp-3: 24px; --sp-4: 32px; --sp-5: 48px; --sp-6: 64px;
+    --fs-1: 14px; --fs-2: clamp(15px, .85vw, 16px); --fs-3: clamp(17px, 1.05vw, 20px); --fs-4: clamp(20px, 1.46vw, 28px);
+    --fs-5: clamp(28px, 2.1vw, 40px); --fs-6: clamp(44px, 3.35vw, 64px);
+    --gutter: clamp(16px, 2.5vw, 48px); --pane-pad: clamp(18px, 1.7vw, 32px);
+    --r-1: 8px; --r-2: 12px; --r-3: 18px;
+    --sans: "Geist", "Inter", -apple-system, sans-serif;
+    --mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 500 var(--fs-2)/1.45 var(--sans);
+    display: flex; flex-direction: column; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .label { font: 500 var(--fs-1)/1.2 var(--sans); color: var(--dim); }
+  .title { font: 600 var(--fs-3)/1.2 var(--sans); letter-spacing: -.01em; }
+
+  /* ---------------- header ---------------- */
+  header { min-height: 88px; flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: 16px var(--gutter); }
+  header h1 { margin: 0; font: 600 var(--fs-4)/1 var(--sans); letter-spacing: -.02em; flex: 1; }
+  header h1 span { color: var(--faint); font-weight: 500; margin-right: 14px; }
+  .clock { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 99px; background: var(--surface); font: 600 var(--fs-3)/1 var(--mono); }
+  .clock i { width: 10px; height: 10px; border-radius: 50%; background: var(--over); }
+
+  /* ---------------- grid ---------------- */
+  main { flex: 1; min-height: 0; display: grid; gap: var(--sp-3); padding: 0 var(--gutter);
+    grid-template-columns: minmax(340px, 30fr) minmax(300px, 22fr) minmax(460px, 48fr); grid-template-areas: "call phone hood"; }
+  main > :nth-child(1) { grid-area: call; } main > :nth-child(2) { grid-area: phone; } main > :nth-child(3) { grid-area: hood; }
+  .pane { min-height: 0; background: var(--surface); border-radius: var(--r-3); padding: var(--pane-pad); overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; transition: opacity 250ms ease-out; }
+  .pane.quiet { opacity: .45; }
+  .pane > .label { margin-bottom: var(--sp-3); }
+
+  /* ---------------- the call ---------------- */
+  .people { display: flex; flex-direction: column; gap: 12px; }
+  .person { display: flex; align-items: center; gap: var(--sp-2); }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 600 var(--fs-3)/1 var(--sans); flex: none; }
+  .avatar.a { background: color-mix(in srgb, var(--agent) 20%, var(--raised)); color: var(--agent); }
+  .avatar.c { background: var(--raised); color: var(--caller); }
+  .person > div:not(.avatar):not(.wave) { flex: 1; } .person b { font-weight: 600; font-size: var(--fs-3); display: block; line-height: 1.1; }
+  .person small { color: var(--dim); font-size: var(--fs-1); }
+  .wave { display: flex; gap: 4px; align-items: center; height: 28px; }
+  .wave i { width: 4px; border-radius: 2px; background: var(--agent); }
+  .wave.idle i { background: var(--raised); height: 4px !important; }
+
+  .transcript { list-style: none; margin: var(--sp-3) 0 0; padding: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--sp-3); overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 120px); mask-image: linear-gradient(to bottom, transparent 0, #000 120px); }
+  .say { display: flex; flex-direction: column; gap: 6px; }
+  .say .who { display: flex; align-items: center; gap: 10px; font-size: var(--fs-1); color: var(--dim); }
+  .say.a .who b { color: var(--agent); font-weight: 600; } .say.c .who b { color: var(--caller); font-weight: 600; }
+  .say p { margin: 0; font: 500 var(--fs-3)/1.45 var(--sans); }
+  .say.c p { color: var(--dim); }
+  .say.old { opacity: .5; }
+  .say.now p { color: var(--text); }
+  .tag { font: 500 var(--fs-1)/1 var(--sans); padding: 5px 10px; border-radius: 99px; }
+  .tag.kb { color: var(--kb); background: color-mix(in srgb, var(--kb) 13%, transparent); }
+  .tag.tool { color: var(--tool); background: color-mix(in srgb, var(--tool) 13%, transparent); }
+  mark.kb { background: color-mix(in srgb, var(--kb) 22%, transparent); color: inherit; border-radius: 4px; padding: 0 3px; }
+
+  /* ---------------- the phone ---------------- */
+  .phone-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+  .phone { width: min(336px, 100%); flex: 1; min-height: 0; padding: 10px; border-radius: 50px; background: #22272f; display: flex;
+    box-shadow: 0 0 0 1px #2e343e, 0 0 0 6px color-mix(in srgb, var(--kb) 18%, transparent), 0 30px 80px -30px #000; }
+  .screen { flex: 1; border-radius: 41px; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; }
+  .island { width: 100px; height: 28px; border-radius: 20px; background: #000; margin: 12px auto 6px; }
+  .sbar { display: grid; grid-template-columns: 1fr 100px 1fr; align-items: center; padding: 12px 22px 6px; font: 600 14px/1 var(--sans); }
+  .sbar .island { margin: 0; }
+  .sbar .r { display: flex; justify-content: flex-end; gap: 5px; align-items: center; }
+  .sbar svg { display: block; }
+  .call-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 99px; background: #1f9d55; color: #fff; font: 600 12px/1 var(--mono); justify-self: start; }
+  .urlbar { margin: 6px 14px 0; padding: 8px 12px; border-radius: 12px; background: var(--surface); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--dim); }
+  .urlbar svg { opacity: .7; }
+  .typing { align-self: flex-start; display: flex; gap: 5px; padding: 12px 14px; border-radius: 14px; background: var(--surface); animation: rise 240ms ease-out both; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); animation: blink 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+  .card .src { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; color: var(--kb); }
+  .card figure { margin: 0 0 12px; border-radius: 8px; overflow: hidden; background: #e9edf2; }
+  .card figure svg { display: block; width: 100%; height: auto; }
+  .cp-input .cam { width: 38px; padding: 0; display: grid; place-items: center; background: var(--surface); color: var(--dim); }
+  .hit.flash { animation: flash 1.4s ease-out 2; }
+  @keyframes flash { 0% { box-shadow: inset 0 0 0 2px var(--kb); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
+  .hit .quote { grid-column: 2 / -1; margin: 2px 0 0; font-size: var(--fs-1); color: var(--dim); font-style: italic; }
+  .cp-top { padding: 6px 20px 14px; }
+  .cp-top b { font-size: var(--fs-3); font-weight: 600; display: block; }
+  .cp-top small { color: var(--kb); font-size: var(--fs-1); }
+  .cp-feed { flex: 1; min-height: 0; padding: 0 14px 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; overflow: hidden; }
+  .card { background: var(--surface); border-radius: var(--r-2); padding: 16px; font-size: var(--fs-2); line-height: 1.45; }
+  .card .label { margin-bottom: 10px; }
+  .card ol { margin: 0; padding-left: 20px; } .card li + li { margin-top: 8px; }
+  .card.new { background: color-mix(in srgb, var(--kb) 10%, var(--surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--kb) 60%, transparent); }
+  .card.old { opacity: .55; }
+  .cp-input { display: flex; gap: 10px; padding: 14px; }
+  .cp-input span { flex: 1; padding: 10px 16px; border-radius: 99px; background: var(--surface); color: var(--faint); font-size: var(--fs-1); }
+  .cp-input b { padding: 10px 18px; border-radius: 99px; background: var(--kb); color: #06231a; font-size: var(--fs-1); font-weight: 600; }
+  .joined { margin-top: var(--sp-3); font-size: var(--fs-1); color: var(--dim); text-align: center; }
+  .joined b { color: var(--text); }
+
+  /* ---------------- under the hood ---------------- */
+  .turn-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); }
+  .turn-head .q p { margin: 8px 0 0; font: 500 var(--fs-3)/1.35 var(--sans); }
+  .big { text-align: right; white-space: nowrap; }
+  .big b { font: 600 var(--fs-6)/.9 var(--mono); letter-spacing: -.04em; }
+  .big b small { font-size: var(--fs-4); color: var(--dim); margin-left: 4px; letter-spacing: 0; }
+  .big div { margin-top: 10px; }
+
+  /* the timing bar sits on a fixed 0-2 s axis, so turns compare at a glance */
+  .axis { position: relative; margin-top: var(--sp-3); }
+  .track { position: relative; height: 48px; border-radius: var(--r-1); background: var(--sunk); overflow: hidden; display: flex; }
+  .seg { height: 100%; display: flex; align-items: center; padding-left: 10px; font: 600 var(--fs-1)/1 var(--mono); color: #0b0d10; white-space: nowrap; overflow: hidden; }
+  .budget { position: absolute; top: -6px; height: 60px; left: 75%; width: 2px; background: var(--text); opacity: .7; }
+  .budget span { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font: 500 var(--fs-1)/1 var(--sans); color: var(--dim); white-space: nowrap; }
+  .ticks .b { color: var(--text); font-weight: 600; }
+  .ticks { display: flex; justify-content: space-between; margin-top: 8px; font: 500 var(--fs-1)/1 var(--mono); color: var(--faint); }
+  .stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: var(--sp-3); }
+  .stage { padding: 12px 14px; border-radius: var(--r-1); background: var(--raised); }
+  .stage .label { display: flex; align-items: center; gap: 8px; }
+  .stage .label i { width: 10px; height: 10px; border-radius: 3px; }
+  .stage b { display: block; margin-top: 6px; font: 600 var(--fs-3)/1 var(--mono); }
+
+  .block { margin-top: var(--sp-4); }
+  .block-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--sp-2); }
+  .chain { display: grid; grid-template-columns: 1fr 28px 1fr; gap: 0; align-items: stretch; }
+  .link { display: grid; place-items: center; color: var(--faint); font: 500 var(--fs-3)/1 var(--sans); }
+  .box { padding: 14px 16px; border-radius: var(--r-1); background: var(--raised); }
+  .box .label { margin-bottom: 8px; }
+  .box p { margin: 0; font: 500 var(--fs-2)/1.4 var(--sans); }
+  .box.heard p { color: var(--dim); }
+  .box.searched { background: color-mix(in srgb, var(--kb) 9%, var(--raised)); }
+  .box.searched p { font-family: var(--mono); font-size: 15px; color: var(--text); }
+  .gate { display: inline-flex; align-items: center; gap: 6px; color: var(--kb); }
+  .hits { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+  .hit { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 14px; padding: 10px 14px; border-radius: var(--r-1); background: var(--raised); }
+  .hit.used { background: color-mix(in srgb, var(--kb) 12%, var(--raised)); }
+  .hit .n { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font: 600 var(--fs-2)/1 var(--mono); background: var(--sunk); color: var(--dim); }
+  .hit.used .n { background: var(--kb); color: #06231a; }
+  .hit b { font-weight: 600; font-size: var(--fs-2); } .hit small { display: block; color: var(--dim); font-size: var(--fs-1); }
+  .hit .note { font-size: var(--fs-1); color: var(--kb); }
+
+  .strip-block { margin-top: auto; padding-top: var(--sp-4); }
+  .strip { display: flex; align-items: flex-end; gap: 10px; height: 72px; position: relative; padding-top: 6px; }
+  .strip i { flex: 1; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--agent) 45%, var(--raised)); }
+  .strip i.over { background: color-mix(in srgb, var(--over) 75%, var(--raised)); }
+  .strip i.now { background: var(--agent); }
+  .strip i.empty { background: var(--sunk); height: 6px !important; }
+  .strip .line { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed color-mix(in srgb, var(--text) 45%, transparent); }
+  .pcts { display: flex; gap: var(--sp-3); }
+  .pcts span { font-size: var(--fs-1); color: var(--dim); } .pcts b { color: var(--text); font: 600 var(--fs-2)/1 var(--mono); margin-left: 6px; }
+
+  /* ---------------- caption ---------------- */
+  .caption { min-height: 104px; flex: none; display: flex; align-items: center; justify-content: center; gap: var(--sp-3); padding: 16px var(--gutter); }
+  .caption .beat { font: 600 var(--fs-1)/1 var(--mono); color: var(--kb); padding: 8px 14px; border-radius: 99px; background: color-mix(in srgb, var(--kb) 13%, transparent); white-space: nowrap; }
+  .caption p { margin: 0; font: 500 var(--fs-4)/1.2 var(--sans); letter-spacing: -.01em; }
+  .caption p b { color: var(--kb); font-weight: 600; }
+
+  /* The responsive rules below apply only outside recording mode: a recording is always the
+     fixed 1920x1080 frame, scaled to the window, so every take looks the same. */
+
+  /* ---------------- short screens (a laptop) ---------------- */
+  @media (max-height: 960px) and (min-width: 1280px) {
+    body:not(.recording) header { min-height: 64px; }
+    body:not(.recording) .caption { min-height: 76px; }
+    body:not(.recording) .axis, body:not(.recording) .stages { margin-top: var(--sp-2); }
+    body:not(.recording) .block { margin-top: var(--sp-3); }
+    body:not(.recording) .stage { padding: 8px 12px; }
+    body:not(.recording) .strip { height: 48px; }
+    body:not(.recording) .strip-block { padding-top: var(--sp-2); }
+    body:not(.recording) .hit { padding: 8px 12px; }
+  }
+
+  /* ---------------- smaller screens ---------------- */
+  @media (max-width: 1279px) {
+    body:not(.recording) { overflow: auto; height: auto; }
+    body:not(.recording) .frame { height: auto; }
+    body:not(.recording) main { grid-template-columns: minmax(320px, 1fr) minmax(420px, 1.4fr); grid-template-areas: "call hood" "phone hood"; }
+    body:not(.recording) .transcript { max-height: 520px; }
+    body:not(.recording) .phone { min-height: 600px; flex: none; }
+  }
+  @media (max-width: 859px) {
+    body:not(.recording) main { grid-template-columns: 1fr; grid-template-areas: "call" "phone" "hood"; }
+    body:not(.recording) header { flex-wrap: wrap; }
+    body:not(.recording) .stages { grid-template-columns: repeat(3, 1fr); }
+    body:not(.recording) .chain { grid-template-columns: 1fr; } body:not(.recording) .link { transform: rotate(90deg); padding: 4px 0; }
+    body:not(.recording) .hit { grid-template-columns: 32px 1fr; } body:not(.recording) .hit .note { grid-column: 2; }
+    body:not(.recording) .turn-head { flex-direction: column; align-items: flex-start; } body:not(.recording) .big { text-align: left; }
+    body:not(.recording) .caption { flex-direction: column; text-align: center; }
+  }
+
+  /* ---------------- recording mode (H) ---------------- */
+  .frame { height: 100%; display: flex; flex-direction: column; }
+  body.recording { background: #000; overflow: hidden; height: 100%; }
+  body.recording .frame { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; background: var(--bg);
+    transform: translate(-50%, -50%) scale(var(--fit, 1)); transform-origin: center; }
+  /* the full-size values, not the fluid ones: the frame is always 1920 wide */
+  body.recording { --fs-2: 16px; --fs-3: 20px; --fs-4: 28px; --fs-5: 40px; --fs-6: 64px; --gutter: 48px; --pane-pad: 32px; }
+  .rec-toggle { font: 500 var(--fs-1)/1 var(--sans); color: var(--text);
+    background: var(--raised); border: 1px solid var(--line); border-radius: 99px; padding: 10px 16px; cursor: pointer; }
+  .rec-toggle:hover { background: var(--surface); }
+  .rec-toggle:focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; }
+  .rec-toggle kbd { font: 600 12px/1 var(--mono); padding: 3px 6px; margin-left: 8px; border-radius: 4px; background: var(--sunk); color: var(--dim); }
+  body.recording .rec-toggle { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wave:not(.idle) i { animation: bob 900ms ease-in-out infinite alternate; }
+    .wave i:nth-child(2n) { animation-delay: -300ms; } .wave i:nth-child(3n) { animation-delay: -600ms; }
+    @keyframes bob { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+  }
+
+  /* ---------------- playback: how things arrive during a call ---------------- */
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .say, .card, .notif, .hit { animation: rise 320ms ease-out both; }
+  .say, .card { transition: opacity 400ms ease; }
+  .w { opacity: 0; transition: opacity 160ms ease; } .w.on { opacity: 1; }
+  mark.rb { background: color-mix(in srgb, var(--agent) 18%, transparent); color: inherit; border-radius: 4px; padding: 0 3px; }
+  .seg { width: 0; transition-property: width; transition-timing-function: linear; }
+  .stage b.wait { color: var(--faint); }
+  .stage { transition: background 200ms ease; } .stage.on { background: color-mix(in srgb, var(--text) 8%, var(--raised)); }
+  .box.searched.skip { background: var(--raised); } .box.searched.skip p { font-family: var(--sans); color: var(--dim); }
+  .gate.no { color: var(--dim); }
+  .hit.none { grid-template-columns: 1fr; color: var(--dim); font-size: var(--fs-1); }
+  .strip i { transition: height 400ms ease-out; }
+  .caption p, .caption .beat { transition: opacity 300ms ease; } .caption.swap p, .caption.swap .beat { opacity: 0; }
+  .caption .beat:empty { display: none; }
+  .tool-chip { font: 600 var(--fs-1)/1 var(--mono); color: var(--tool); }
+  /* phone states */
+  .lock { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 40px 14px 0; }
+  .lock .t { font: 300 72px/1 var(--sans); letter-spacing: -.03em; }
+  .lock .d { color: var(--dim); font-size: var(--fs-2); margin-top: 6px; }
+  .notif { width: 100%; margin-top: 36px; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--text) 9%, var(--surface)); }
+  .notif .label { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .notif p { margin: 0; font-size: var(--fs-2); line-height: 1.4; } .notif u { color: var(--agent); text-decoration: none; }
+  .entry { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 20px 80px; gap: 18px; animation: rise 320ms ease-out both; }
+  .entry b { font-size: var(--fs-3); font-weight: 600; }
+  .digits { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .digits span { height: 52px; border-radius: 10px; background: var(--surface); display: grid; place-items: center; font: 600 24px/1 var(--mono);
+    box-shadow: inset 0 0 0 1.5px var(--line); }
+  .digits span.on { box-shadow: inset 0 0 0 1.5px var(--kb); }
+  .controls, .playbar { display: flex; gap: 8px; } .controls { margin-left: auto; }
+  body.recording .controls { display: none; }
+  .playbar button { font: 500 var(--fs-1)/1 var(--sans); color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 99px; padding: 10px 16px; cursor: pointer; }
+  .playbar button:hover { background: var(--surface); }
+  .playbar button:focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; }
+  .playbar kbd { font: 600 12px/1 var(--mono); padding: 3px 6px; margin-left: 8px; border-radius: 4px; background: var(--sunk); color: var(--dim); }
+  body.recording .playbar { display: none; }
+  @media (prefers-reduced-motion: reduce) { .say, .card, .notif, .hit, .entry { animation: none; } .seg, .strip i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="frame">
+<header>
+  <h1><span>Duet</span>Chip cards won't read at lunch rush</h1>
+  <div class="controls"><button class="rec-toggle" type="button" aria-keyshortcuts="h">Recording mode<kbd>H</kbd></button></div>
+  <div class="clock"><i></i>1:57</div>
+</header>
+
+<main>
+  <!-- THE CALL -->
+  <section class="pane">
+    <div class="label">The call</div>
+    <div class="people">
+      <div class="person"><div class="avatar a">A</div><div><b>Alex</b><small>AI support agent</small></div>
+        <div class="wave"><i style="height:12px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:28px"></i><i style="height:14px"></i><i style="height:22px"></i><i style="height:10px"></i></div></div>
+      <div class="person"><div class="avatar c">D</div><div><b>Dana</b><small>AI caller, café owner</small></div>
+        <div class="wave idle"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    </div>
+    <ol class="transcript">
+      <li class="say c old"><span class="who"><b>Dana</b></span><p>Still bad read on every chip card. What's next?</p></li>
+      <li class="say a old"><span class="who"><b>Alex</b><span class="tag kb">from the guide</span></span>
+        <p>Then swipe the magnetic stripe after the third try. Want the steps on your phone?</p></li>
+      <li class="say c"><span class="who"><b>Dana</b></span><p>Yes, please. Add those steps.</p></li>
+      <li class="say a now"><span class="who"><b>Alex</b><span class="tag kb">from the guide</span><span class="tag tool">on the phone</span></span>
+        <p>Done, they're on your screen. Hold the card with the <mark class="kb">stripe facing the terminal</mark> and swipe in one smooth movement.</p></li>
+    </ol>
+  </section>
+
+  <!-- THE PHONE -->
+  <section class="pane">
+    <div class="label">Dana's phone</div>
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="island"></div>
+        <div class="cp-top"><b>Tillwave Support</b><small>On a call with Alex</small></div>
+        <div class="cp-feed">
+          <div class="card old"><div class="label">Photo from the guide</div>Insert the card chip up, all the way in.</div>
+          <div class="card new"><div class="label">Swipe instead</div>
+            <ol><li>After the third bad read, the terminal asks for a swipe.</li>
+              <li>Hold the card, stripe facing the terminal.</li>
+              <li>Swipe up or down in one steady movement.</li></ol></div>
+        </div>
+        <div class="cp-input"><span>Type a message</span><b>Send</b></div>
+      </div></div>
+      <div class="joined">Opened with the code Alex read out, <b class="num">800 554</b></div>
+    </div>
+  </section>
+
+  <!-- UNDER THE HOOD -->
+  <section class="pane">
+    <div class="turn-head">
+      <div class="q"><div class="label">This turn, 1:56</div><p>Dana: "Yes, please. Add those steps."</p></div>
+      <div class="big"><b>0.89<small>s</small></b><div class="label">caller stops to Alex's first word</div></div>
+    </div>
+
+    <div class="axis">
+      <div class="track">
+        <div class="seg" style="width:0.55%;background:var(--s-gate)"></div>
+        <div class="seg" style="width:3.5%;background:var(--s-rewrite)"></div>
+        <div class="seg" style="width:3.25%;background:var(--s-search)"></div>
+        <div class="seg" style="width:27.9%;background:var(--s-llm)">model 558 ms</div>
+        <div class="seg" style="width:6.2%;background:var(--s-voice)"></div>
+      </div>
+      <div class="budget"></div>
+      <div class="ticks"><span>0</span><span>0.5 s</span><span>1 s</span><span class="b">1.5 s budget</span><span>2 s</span></div>
+    </div>
+    <div class="stages">
+      <div class="stage"><div class="label"><i style="background:var(--s-gate)"></i>Gate</div><b>11 ms</b></div>
+      <div class="stage"><div class="label"><i style="background:var(--s-rewrite)"></i>Rewrite</div><b>70 ms</b></div>
+      <div class="stage"><div class="label"><i style="background:var(--s-search)"></i>Search</div><b>65 ms</b></div>
+      <div class="stage"><div class="label"><i style="background:var(--s-llm)"></i>Model</div><b>558 ms</b></div>
+      <div class="stage"><div class="label"><i style="background:var(--s-voice)"></i>Voice</div><b>124 ms</b></div>
+    </div>
+
+    <div class="block">
+      <div class="block-head"><span class="title">Knowledge, before the model starts</span><span class="label gate">gate says look it up, 0.998</span></div>
+      <div class="chain">
+        <div class="box heard"><div class="label">Heard</div><p>"Yes, please. Add those steps."</p></div>
+        <div class="link">&rarr;</div>
+        <div class="box searched"><div class="label">Searched for</div><p>swipe magnetic stripe steps after chip bad read</p></div>
+      </div>
+      <ol class="hits">
+        <li class="hit used"><span class="n">1</span><div><b>Magnetic Stripe Card</b><small>Move/3500 user guide</small></div><span class="note">in the reply and on the phone</span></li>
+        <li class="hit"><span class="n">2</span><div><b>The Chip Card Reader</b><small>Move/3500 user guide, 1 figure</small></div><span></span></li>
+      </ol>
+    </div>
+
+    <div class="block strip-block">
+      <div class="block-head"><span class="title">Every reply in this call</span>
+        <span class="pcts"><span>p50<b>1.05 s</b></span><span>p95<b>3.39 s</b></span></span></div>
+      <div class="strip">
+        <i style="height:31%"></i><i style="height:23%"></i><i class="over" style="height:54%"></i><i class="over" style="height:100%"></i><i class="over" style="height:47%"></i><i class="now" style="height:26%"></i>
+        <i class="empty"></i><i class="empty"></i><i class="empty"></i><i class="empty"></i><i class="empty"></i><i class="empty"></i>
+        <div class="line" style="bottom:44%"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="caption">
+  <span class="beat">Knowledge in 146 ms</span>
+  <p>The guide is searched <b>before</b> the model starts, and the steps go straight to Dana's phone.</p>
+</div>
+</div>
+<script>
+  // Recording mode: a fixed 1920x1080 frame scaled to fit the window (letterboxed), no controls.
+  const fit = () => document.body.style.setProperty("--fit", Math.min(innerWidth / 1920, innerHeight / 1080));
+  const toggle = () => { document.body.classList.toggle("recording"); fit(); };
+  addEventListener("resize", fit);
+  addEventListener("keydown", e => { if (e.key.toLowerCase() === "h" && !e.metaKey && !e.ctrlKey) toggle(); });
+  document.querySelector(".rec-toggle").addEventListener("click", toggle);
+  if (location.hash === "#recording") toggle();
+
+  // ---------------- playback ----------------
+  // A scripted call played at real pace, to show how each pane fills in on the video.
+  // [[text]] marks words taken from the guide, {{text}} a detail read back.
+  const PACE = { wordMs: 300, afterAgentMs: 900, budgetMs: 1500, stripMaxMs: 2000 };
+  const CALLER = "Marco";
+  // What the mock phone shows as the page address. Display only: the phone is drawn, not a real browser.
+  const PHONE_HOST = "duet.help";
+  const SCRIPT = [
+    { caller: "Yeah, hi, my card machine says bad read on every single chip card. I've got a queue out the door, I need this fixed now." },
+    { agent: "I'll get you running. Is the card going in [[chip up, all the way in]], until it stops?", tags: ["kb"],
+      turn: { gate: [12, .99], rewrite: 64, search: 58, model: 612, voice: 121, query: "chip card bad read every card",
+        hits: [["The Chip Card Reader", "Move/3500 user guide, 1 figure", "in the reply", "Insert the card chip up and push it all the way into the reader until it stops."], ["Error messages", "Move/3500 user guide"]] },
+      beat: "Knowledge in 134 ms", caption: "The guide is searched <b>before</b> the model starts, so the first answer is already grounded." },
+    { caller: "Yes, all the way in. Same thing every time. Come on, people are walking out." },
+    { agent: "Okay. After the [[third bad read it asks for a swipe]]. I can text the steps to your phone so you have them in front of you. Want that?", tags: ["kb"],
+      turn: { gate: [11, .98], rewrite: 71, search: 66, model: 584, voice: 118, query: "chip bad read inserted fully fallback swipe",
+        hits: [["Magnetic Stripe Card", "Move/3500 user guide", "in the reply", "After three failed chip reads the terminal prompts for a magnetic stripe swipe."], ["The Chip Card Reader", "Move/3500 user guide, 1 figure"]] },
+      beat: "Knowledge in 148 ms", caption: "Alex offers the phone page. Marco didn't know it existed." },
+    { caller: "To my phone? Fine, whatever's fastest." },
+    { agent: "Sent. Open the link in that text and type in {{eight zero zero, five five four}}.", tags: ["tool"], phone: "sms",
+      turn: { gate: [10, .04], model: 497, voice: 114 },
+      beat: "No lookup", caption: "Nothing to look up, so the gate skips search and the model starts right away." },
+    { caller: "Hang on. Eight zero zero, five five four. Okay, it's open.", phone: "code" },
+    { agent: "You're connected. The steps are on your screen. Hold the card with the [[stripe facing the terminal]] and swipe in one smooth movement.", tags: ["kb", "tool"], phone: "card",
+      turn: { gate: [11, .998], rewrite: 70, search: 65, model: 558, voice: 124, query: "swipe magnetic stripe steps after chip bad read",
+        hits: [["Magnetic Stripe Card", "Move/3500 user guide", "in the reply and on the phone", "Hold the card with the stripe facing the terminal and swipe in one movement."], ["The Chip Card Reader", "Move/3500 user guide, 1 figure"]] },
+      beat: "Knowledge in 146 ms", caption: "The same passage goes into the reply <b>and</b> onto Marco's phone." },
+    { caller: "That worked. Payment went through. Right, I've got to go." },
+    { agent: "Glad it's working. If the chip reader keeps failing, call back and we'll send a replacement. Bye for now.",
+      turn: { gate: [10, .05], model: 431, voice: 112 }, beat: "Measured on Railway", caption: "This call stayed under 1.5 s. Over 28 replies in 4 test calls: p50 <b>1.40 s</b>, p90 <b>1.98 s</b>." },
+  ];
+  const STAGES = [["gate", "Gate", "--s-gate"], ["rewrite", "Rewrite", "--s-rewrite"], ["search", "Search", "--s-search"], ["model", "Model", "--s-llm"], ["voice", "Voice", "--s-voice"]];
+
+  const $ = s => document.querySelector(s);
+  const waves = document.querySelectorAll(".wave");
+  let run = 0, paused = false, t0 = 0, clockMs = 0, replies = [];
+
+  // A sleep that stops when the run restarts and holds while paused.
+  const sleep = (ms, id = run) => new Promise((ok, stop) => {
+    let left = ms, last = performance.now();
+    const tick = now => {
+      if (id !== run) return stop("restart");
+      if (!paused) { left -= now - last; clockMs += now - last; }
+      last = now; showClock();
+      left <= 0 ? ok() : requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const showClock = () => { $(".clock").innerHTML = `<i></i>${stamp()}`; const pill = document.querySelector(".pill-t"); if (pill) pill.textContent = stamp(); };
+  const stamp = () => { const s = Math.floor(clockMs / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+  function words(text) {
+    // wrap each word in a span so it can appear as it is spoken; keep [[ ]] and {{ }} as marks
+    return text.split(/(\[\[.*?\]\]|\{\{.*?\}\})/).filter(Boolean).map(part => {
+      const m = part.match(/^(\[\[|\{\{)(.*)(\]\]|\}\})$/);
+      const inner = (m ? m[2] : part).split(/(\s+)/).map(w => /^\s+$/.test(w) || !w ? w : `<span class="w">${w}</span>`).join("");
+      return m ? `<mark class="${m[1] === "[[" ? "kb" : "rb"}">${inner}</mark>` : inner;
+    }).join("");
+  }
+
+  function addLine(side, text, tags = []) {
+    const ol = $(".transcript");
+    ol.querySelectorAll(".say").forEach(li => li.classList.remove("now"));
+    const tagHtml = tags.map(t => t === "kb" ? '<span class="tag kb">from the guide</span>' : '<span class="tag tool">on the phone</span>').join("");
+    const li = document.createElement("li");
+    li.className = `say ${side} now`;
+    li.innerHTML = `<span class="who"><b>${side === "a" ? "Alex" : CALLER}</b>${tagHtml}</span><p>${words(text)}</p>`;
+    ol.append(li);
+    const all = [...ol.children];
+    all.forEach((el, i) => el.classList.toggle("old", i < all.length - 2));
+    all.slice(0, -8).forEach(el => el.remove());
+    return li;
+  }
+
+  async function speak(side, text, tags) {
+    const li = addLine(side, text, tags);
+    waves[side === "a" ? 0 : 1].classList.remove("idle");
+    for (const w of li.querySelectorAll(".w")) { w.classList.add("on"); await sleep(PACE.wordMs); }
+    waves[side === "a" ? 0 : 1].classList.add("idle");
+  }
+
+  async function caption(beat, html) {
+    const c = $(".caption"); c.classList.add("swap"); await sleep(300);
+    c.querySelector(".beat").textContent = beat; c.querySelector("p").innerHTML = html; c.classList.remove("swap");
+  }
+
+  // ---- the phone ----
+  const screen = $(".screen");
+  const ICONS = {
+    signal: '<svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>',
+    battery: '<svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.5" fill="currentColor"/><rect x="22.5" y="4" width="1.5" height="4" rx=".75" fill="currentColor" opacity=".5"/></svg>',
+    lock: '<svg width="11" height="12" viewBox="0 0 11 12" fill="currentColor"><rect x="0" y="5" width="11" height="7" rx="2"/><path d="M2.5 5V3.5a3 3 0 0 1 6 0V5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
+    cam: '<svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4.5h3l1.5-2h5L13 4.5h3v9H2z" stroke-linejoin="round"/><circle cx="9" cy="9" r="3"/></svg>',
+    book: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 2h4a1 1 0 0 1 1 1v8a1 1 0 0 0-1-1H1zM11 2H7a1 1 0 0 0-1 1v8a1 1 0 0 1 1-1h4z"/></svg>',
+  };
+  // A line drawing standing in for the guide's own figure (the real page shows the figure Quarry returns).
+  const SWIPE_FIGURE = `<svg viewBox="0 0 280 120" fill="none" stroke="#1d2430" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="96" y="14" width="88" height="96" rx="10"/><rect x="108" y="26" width="64" height="30" rx="4"/>
+    <g fill="#1d2430" stroke="none"><circle cx="118" cy="70" r="3"/><circle cx="140" cy="70" r="3"/><circle cx="162" cy="70" r="3"/><circle cx="118" cy="84" r="3"/><circle cx="140" cy="84" r="3"/><circle cx="162" cy="84" r="3"/></g>
+    <line x1="186" y1="30" x2="186" y2="100" stroke-width="5" stroke="#9aa4b2"/>
+    <rect x="198" y="44" width="56" height="36" rx="4" fill="#cfe9dc"/><rect x="198" y="50" width="56" height="7" fill="#1d2430" stroke="none"/>
+    <path d="M228 98v14m0 0-6-6m6 6 6-6M228 26v-14m0 0-6 6m6-6 6 6" stroke="#1f9d55"/></svg>`;
+
+  const sbar = (pill = false) => `<div class="sbar">${pill ? `<span class="call-pill">${ICONS.signal.replace(/17/g, "12")}<span class="pill-t">${stamp()}</span></span>` : "<span>12:41</span>"}<div class="island"></div><span class="r">${ICONS.signal}${ICONS.battery}</span></div>`;
+
+  async function phone(state) {
+    if (state === "lock") screen.innerHTML = `${sbar()}<div class="lock"><div class="t">12:41</div><div class="d">Tuesday, lunch rush</div></div>`;
+    if (state === "sms") screen.querySelector(".lock").insertAdjacentHTML("beforeend",
+      `<div class="notif"><div class="label"><span>Messages</span><span>now</span></div><p><b>Tillwave Support:</b> your support page, <u>${PHONE_HOST}/s/k8</u></p></div>`);
+    if (state === "code") screen.innerHTML = `${sbar(true)}<div class="urlbar">${ICONS.lock}${PHONE_HOST}</div><div class="entry"><b>Enter the code Alex read out</b><div class="digits">${"<span></span>".repeat(6)}</div></div>`;
+    if (state === "live") screen.innerHTML = `${sbar(true)}<div class="urlbar">${ICONS.lock}${PHONE_HOST}</div>
+      <div class="cp-top"><b>Tillwave Support</b><small>On a call with Alex</small></div>
+      <div class="cp-feed"></div><div class="cp-input"><b class="cam" aria-label="Send a photo">${ICONS.cam}</b><span>Type a message</span><b>Send</b></div>`;
+    if (state === "card") {
+      const feed = screen.querySelector(".cp-feed");
+      feed.querySelectorAll(".card").forEach(c => c.classList.replace("new", "old"));
+      feed.insertAdjacentHTML("beforeend", '<div class="typing" aria-label="Alex is sending"><i></i><i></i><i></i></div>');
+      await sleep(1100);
+      feed.querySelector(".typing").remove();
+      feed.insertAdjacentHTML("beforeend", `<div class="card new"><div class="src">${ICONS.book}Move/3500 user guide, Magnetic Stripe Card</div>
+        <figure>${SWIPE_FIGURE}</figure><ol>
+        <li>After the third bad read, the terminal asks for a swipe.</li><li>Hold the card, stripe facing the terminal.</li>
+        <li>Swipe up or down in one steady movement.</li></ol></div>`);
+      // the same passage lights up under the hood, so the eye links "searched" with "sent"
+      document.querySelector(".hit.used")?.classList.add("flash");
+    }
+  }
+  async function typeCode(code) {
+    const boxes = screen.querySelectorAll(".digits span");
+    for (let i = 0; i < code.length; i++) { await sleep(420); boxes[i].textContent = code[i]; boxes[i].classList.add("on"); }
+    await sleep(500); phone("live");
+    $(".joined").innerHTML = `Opened with the code Alex read out, <b class="num">${code.slice(0, 3)} ${code.slice(3)}</b>`;
+  }
+
+  // ---- under the hood ----
+  function resetHood(heard) {
+    $(".turn-head .q .label").textContent = `This turn, ${stamp()}`;
+    $(".turn-head .q p").textContent = `${CALLER}: "${heard}"`;
+    $(".big b").innerHTML = `0.00<small>s</small>`;
+    $(".track").innerHTML = "";
+    $(".stages").innerHTML = STAGES.map(([k, name, c]) => `<div class="stage" data-k="${k}"><div class="label"><i style="background:var(${c})"></i>${name}</div><b class="wait">–</b></div>`).join("");
+    $(".block-head .gate").textContent = "gate deciding";
+    $(".box.heard p").textContent = `"${heard}"`;
+    $(".box.searched").classList.remove("skip"); $(".box.searched p").textContent = "…";
+    $(".hits").innerHTML = "";
+  }
+  async function runTurn(t, heard) {
+    resetHood(heard);
+    const total = STAGES.reduce((sum, [k]) => sum + (k === "gate" ? t.gate[0] : t[k] || 0), 0);
+    let done = 0;
+    for (const [k, name, c] of STAGES) {
+      const ms = k === "gate" ? t.gate[0] : t[k];
+      const tile = $(`.stage[data-k="${k}"]`);
+      if (!ms) { tile.querySelector("b").textContent = "skipped"; continue; }
+      const seg = document.createElement("div");
+      seg.className = "seg"; seg.style.background = `var(${c})`; seg.style.transitionDuration = `${ms}ms`;
+      $(".track").append(seg); seg.getBoundingClientRect(); seg.style.width = `${ms / 20}%`;
+      tile.classList.add("on");
+      const start = done;
+      // count the big number up while this stage runs
+      const steps = Math.max(1, Math.round(ms / 40));
+      for (let i = 1; i <= steps; i++) { await sleep(ms / steps); $(".big b").innerHTML = `${((start + ms * i / steps) / 1000).toFixed(2)}<small>s</small>`; }
+      done += ms; tile.classList.remove("on");
+      const b = tile.querySelector("b"); b.classList.remove("wait"); b.textContent = `${ms} ms`;
+      if (k === "model") seg.textContent = `model ${ms} ms`;
+      if (k === "gate") {
+        const [_, score] = t.gate, look = score >= .5;
+        const g = $(".block-head .gate"); g.classList.toggle("no", !look);
+        g.textContent = look ? `gate says look it up, ${score}` : `gate says no lookup, ${score}`;
+        if (!look) { $(".box.searched").classList.add("skip"); $(".box.searched p").textContent = "nothing, the model starts now"; $(".hits").innerHTML = '<li class="hit none">No search this turn</li>'; }
+      }
+      if (k === "rewrite") $(".box.searched p").textContent = t.query;
+      if (k === "search") $(".hits").innerHTML = t.hits.map(([title, src, note, quote], i) =>
+        `<li class="hit${note ? " used" : ""}" style="animation-delay:${i * 90}ms"><span class="n">${i + 1}</span><div><b>${title}</b><small>${src}</small></div><span class="note">${note || ""}</span>${quote ? `<p class="quote">"${quote}"</p>` : ""}</li>`).join("");
+    }
+    $(".big b").innerHTML = `${(total / 1000).toFixed(2)}<small>s</small>`;
+    addReply(total);
+  }
+  function addReply(ms) {
+    replies.push(ms);
+    const bars = $(".strip").querySelectorAll("i");
+    bars.forEach(b => b.classList.remove("now"));
+    const bar = bars[replies.length - 1];
+    if (bar) { bar.className = `${ms > PACE.budgetMs ? "over " : ""}now`; bar.style.height = `${Math.min(100, ms / PACE.stripMaxMs * 100)}%`; }
+    const s = [...replies].sort((a, b) => a - b), q = p => s[Math.min(s.length - 1, Math.ceil(p * s.length) - 1)];
+    const p = $(".pcts").querySelectorAll("b");
+    p[0].textContent = `${(q(.5) / 1000).toFixed(2)} s`; p[1].textContent = `${(q(.95) / 1000).toFixed(2)} s`;
+  }
+
+  function resetAll() {
+    clockMs = 0; replies = []; showClock();
+    document.querySelector("h1").innerHTML = "<span>Duet</span>Card machine down at lunch rush";
+    const caller = document.querySelectorAll(".person")[1];
+    caller.querySelector(".avatar").textContent = "M"; caller.querySelector("b").textContent = CALLER;
+    caller.querySelector("small").textContent = "AI caller, café owner, in a hurry";
+    waves.forEach(w => w.classList.add("idle"));
+    $(".transcript").innerHTML = "";
+    phone("lock"); $(".joined").textContent = `${CALLER}'s phone. He doesn't know about the support page yet.`;
+    document.querySelectorAll(".pane .label")[1].textContent = `${CALLER}'s phone`;
+    resetHood("…"); $(".turn-head .q .label").textContent = "Waiting for the first turn"; $(".turn-head .q p").textContent = "";
+    $(".block-head .gate").textContent = "";
+    $(".strip").innerHTML = '<i class="empty"></i>'.repeat(12) + `<div class="line" style="bottom:${PACE.budgetMs / PACE.stripMaxMs * 100}%"></div>`;
+    $(".pcts").querySelectorAll("b").forEach(b => b.textContent = "–");
+    const c = $(".caption"); c.querySelector(".beat").textContent = ""; c.querySelector("p").innerHTML = "Preview: a scripted call. In the recording both sides are live, an AI caller and the Tillwave agent.";
+  }
+
+  async function play() {
+    const id = ++run; resetAll(); paused = false; setPlayLabel();
+    try {
+      await sleep(1500, id);
+      let heard = "";
+      for (const step of SCRIPT) {
+        if (step.caller) {
+          const speaking = speak("c", step.caller);
+          if (step.phone === "code") { phone("code"); await sleep(PACE.wordMs * 4, id); await typeCode("800554"); }
+          await speaking; heard = step.caller.split(/(?<=[.?!])\s/).slice(-1)[0];
+          continue;
+        }
+        await Promise.all([runTurn(step.turn, heard), caption(step.beat, step.caption)]);
+        const shown = step.phone ? phone(step.phone) : null;
+        await speak("a", step.agent, step.tags);
+        await shown;
+        await sleep(PACE.afterAgentMs, id);
+      }
+      $(".clock").classList.add("ended");
+    } catch (e) { if (e !== "restart") throw e; }
+  }
+
+  // controls: Space pauses, R restarts; both hidden in recording mode
+  document.querySelector(".controls").insertAdjacentHTML("afterbegin", `<div class="playbar"><button type="button" data-act="pause">Pause<kbd>Space</kbd></button><button type="button" data-act="restart">Restart<kbd>R</kbd></button></div>`);
+  const setPlayLabel = () => $('.playbar [data-act="pause"]').firstChild.textContent = paused ? "Play" : "Pause";
+  const act = a => { if (a === "pause") { paused = !paused; setPlayLabel(); } else play(); };
+  document.querySelector(".playbar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) act(b.dataset.act); });
+  addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey) return;
+    if (e.code === "Space") { e.preventDefault(); act("pause"); }
+    if (e.key.toLowerCase() === "r") act("restart");
+  });
+  play();
+</script>
+</body>
+</html>

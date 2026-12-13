@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tidewell</title>
+  <link rel="stylesheet" href="/static/demo-dashboard/styles.css">
+  <!-- Events the app reports before the embed has loaded are kept and sent once it has. -->
+  <script>window.duet = window.duet || { queue: [], event(n, v) { this.queue.push([n, v]); } };</script>
+</head>
+<body>
+  <!-- A made-up product's dashboard, for trying the Duet website embed. Not a real company. -->
+  <header class="topbar">
+    <a class="brand" href="/demo-dashboard" data-link>Tidewell</a>
+    <input class="search" type="search" placeholder="Search projects" aria-label="Search projects">
+    <button class="account" type="button" aria-haspopup="menu" data-duet-private>Jamie Rivera</button>
+  </header>
+  <div class="shell">
+    <nav class="sidebar" aria-label="Main">
+      <a href="/demo-dashboard" data-link data-route="home">Home</a>
+      <a href="/demo-dashboard/projects" data-link data-route="projects">Projects</a>
+      <a href="/demo-dashboard/team" data-link data-route="team">Team</a>
+      <a href="/demo-dashboard/settings" data-link data-route="settings">Settings</a>
+    </nav>
+    <main id="main"></main>
+  </div>
+  <script type="module" src="/static/demo-dashboard/app.js"></script>
+  <!-- The whole Duet integration is this one tag. -->
+  <script type="module" src="/static/embed/duet-embed.js" data-site-key="demo-dashboard"></script>
+  <!-- The builder's "Try on the demo page" opens this page with ?site=<key>: use that site instead.
+       Module scripts run after this one, so the embed reads the key set here. -->
+  <script>
+    const site = new URLSearchParams(location.search).get("site");
+    if (site) document.querySelector("script[data-site-key]").dataset.siteKey = site;
+  </script>
+</body>
+</html>

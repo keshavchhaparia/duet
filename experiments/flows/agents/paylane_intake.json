@@ -1,0 +1,568 @@
+{
+  "id": "paylane_intake",
+  "name": "Paylane inbound intake",
+  "global_prompt": "You are Ava, the inbound line for Paylane, a card-payments company. You route existing customers to support and take a few details from new business callers before handing them to sales. Friendly, brief, professional.",
+  "llm": {
+    "model": "gpt-4.1"
+  },
+  "voice": {
+    "voice_id": "63ff761f-c1e8-414b-b969-d1833d1c870c"
+  },
+  "start_speaker": "agent",
+  "variables": [
+    {
+      "id": "customer_type",
+      "description": "whether the caller is an existing Paylane customer or a new prospect",
+      "question": "Are you an existing Paylane customer, or interested in our services?",
+      "type": "enum",
+      "options": [
+        "new",
+        "existing"
+      ]
+    },
+    {
+      "id": "full_name",
+      "description": "caller's full name",
+      "question": "Could I have your full name, please?",
+      "confirm": true,
+      "confirm_question": "Just to confirm, your name is {value}. Did I get that right?"
+    },
+    {
+      "id": "email",
+      "description": "best email for follow-up, written as an address (alex@example.com, not 'alex at example dot com')",
+      "question": "What's the best email address for follow-up?",
+      "confirm": true,
+      "confirm_question": "Just to confirm, your email is {value}. Is that right?"
+    },
+    {
+      "id": "company",
+      "description": "company or business name",
+      "question": "And what's the name of your business?"
+    },
+    {
+      "id": "monthly_volume",
+      "description": "roughly how much they process in card payments per month",
+      "question": "Roughly how much do you process in card payments each month?"
+    },
+    {
+      "id": "account_found",
+      "description": "whether the account lookup found the caller's Paylane account",
+      "type": "enum",
+      "options": [
+        "yes",
+        "no"
+      ]
+    }
+  ],
+  "knowledge_bases": [
+    {
+      "id": "paylane_basics",
+      "title": "Paylane basics",
+      "text": "Paylane gives businesses card payments online and in person: card readers, a payment gateway and payment links. Most businesses are set up within two business days. Pricing depends on volume; sales gives exact rates. You are an automated assistant."
+    }
+  ],
+  "knowledge_base_ids": [
+    "paylane_basics"
+  ],
+  "tools": [
+    {
+      "id": "crm_lookup",
+      "description": "Looks up the caller's Paylane account",
+      "url": "http://localhost:7890/api/mock/crm_lookup",
+      "method": "POST",
+      "parameters": {
+        "caller_name": "the caller's name, if known"
+      },
+      "response_variables": {
+        "account_found": "account.found"
+      },
+      "timeout_ms": 3000
+    }
+  ],
+  "start_node_id": "greet",
+  "nodes": [
+    {
+      "id": "greet",
+      "type": "conversation",
+      "name": "Greet",
+      "position": {
+        "x": 0,
+        "y": 160
+      },
+      "instruction": {
+        "type": "static_text",
+        "text": "Hi, thanks for calling Paylane. Are you an existing customer, or interested in our services?"
+      },
+      "collects": [
+        "customer_type"
+      ],
+      "edges": [
+        {
+          "id": "greet_existing",
+          "to": "lookup_account",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "customer_type",
+                "==",
+                "existing"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "greet_new",
+          "to": "ask_name",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "customer_type",
+                "==",
+                "new"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "lookup_account",
+      "type": "function",
+      "name": "Look up account",
+      "position": {
+        "x": 320,
+        "y": 360
+      },
+      "tool": "crm_lookup",
+      "args": {
+        "caller_name": "{{full_name}}"
+      },
+      "speak_during": "One moment while I pull up your account.",
+      "edges": [
+        {
+          "id": "lookup_found",
+          "to": "support_transfer",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "account_found",
+                "==",
+                "yes"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "human"
+      }
+    },
+    {
+      "id": "ask_name",
+      "type": "conversation",
+      "name": "Ask name",
+      "position": {
+        "x": 320,
+        "y": 40
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Ask for the caller's full name."
+      },
+      "collects": [
+        "full_name"
+      ],
+      "edges": [
+        {
+          "id": "ask_name_done",
+          "to": "ask_email",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "full_name",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask_email",
+      "type": "conversation",
+      "name": "Ask email",
+      "position": {
+        "x": 620,
+        "y": 40
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Ask for the best email address for follow-up. Invite them to spell it."
+      },
+      "collects": [
+        "email"
+      ],
+      "edges": [
+        {
+          "id": "ask_email_done",
+          "to": "ask_company",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "email",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask_company",
+      "type": "conversation",
+      "name": "Ask company",
+      "position": {
+        "x": 920,
+        "y": 40
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Ask for the name of their business."
+      },
+      "collects": [
+        "company"
+      ],
+      "edges": [
+        {
+          "id": "ask_company_done",
+          "to": "ask_volume",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "company",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask_volume",
+      "type": "conversation",
+      "name": "Ask volume",
+      "position": {
+        "x": 1220,
+        "y": 40
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Ask roughly how much they process in card payments each month."
+      },
+      "collects": [
+        "monthly_volume"
+      ],
+      "edges": [
+        {
+          "id": "ask_volume_done",
+          "to": "sales_transfer",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "monthly_volume",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sales_transfer",
+      "type": "transfer",
+      "name": "Transfer to sales",
+      "position": {
+        "x": 1520,
+        "y": 40
+      },
+      "say": "Thanks, I have everything I need. I'm connecting you to a sales specialist now.",
+      "destination": "sales"
+    },
+    {
+      "id": "support_transfer",
+      "type": "transfer",
+      "name": "Transfer to support",
+      "position": {
+        "x": 620,
+        "y": 360
+      },
+      "say": "Thanks for letting me know. I'm connecting you to our customer support team now.",
+      "destination": "support"
+    },
+    {
+      "id": "human",
+      "type": "transfer",
+      "name": "Transfer to a person",
+      "position": {
+        "x": 620,
+        "y": 540
+      },
+      "global": {
+        "condition": "the caller asks to be put through to, or to speak with, a real person or a human. A question about you (\"are you a real person?\", \"is this a bot?\") is a question to answer, not this request"
+      },
+      "say": "Of course. I'm connecting you to a member of our team now.",
+      "destination": "team"
+    },
+    {
+      "id": "end_call",
+      "type": "end",
+      "name": "End call",
+      "position": {
+        "x": 920,
+        "y": 540
+      },
+      "global": {
+        "condition": "the caller wants to end the call now"
+      },
+      "say": "Thanks for calling Paylane. Take care."
+    }
+  ],
+  "tests": [
+    {
+      "id": "happy",
+      "caller": "Answer each question plainly when asked. Confirm read-backs that are right.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Priya Nair",
+        "email": "priya@brightcart.example",
+        "company": "BrightCart",
+        "monthly_volume": "about 40,000 dollars"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "full_name": "Priya Nair",
+          "email": "priya@brightcart.example",
+          "company": "BrightCart"
+        }
+      }
+    },
+    {
+      "id": "name_fix_at_email",
+      "caller": "When first asked your name, say 'Rohan Chabra' (one h, a mistake). Confirm it when read back. Then, the moment the agent asks for your email, do NOT give the email yet: say 'oh wait, sorry, I got my surname wrong, it's Chhabra, C-H-H-A-B-R-A'. Only give the email after the agent has dealt with the name.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Rohan Chhabra",
+        "email": "rohan@lumen.example",
+        "company": "Lumen",
+        "monthly_volume": "around 25k a month"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "full_name": "Rohan Chhabra",
+          "email": "rohan@lumen.example",
+          "company": "Lumen"
+        }
+      }
+    },
+    {
+      "id": "email_change_late",
+      "caller": "Give and confirm the email 'dan.ortiz@example.com'. Later, when the agent asks about monthly card volume, first say 'actually, can you use my work email instead, dan at ortizbakery dot example', then answer the volume question.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Dan Ortiz",
+        "email": "dan@ortizbakery.example",
+        "company": "Ortiz Bakery",
+        "monthly_volume": "maybe 15,000 a month"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "full_name": "Dan Ortiz",
+          "email": "dan@ortizbakery.example",
+          "company": "Ortiz Bakery"
+        }
+      }
+    },
+    {
+      "id": "company_fix_after_volume",
+      "caller": "Say your company is 'Green Leaf'. After you have answered the volume question, if the call is still going, or right when you answer the volume, add: 'oh and the company is actually Green Leaf Organics, the full name'.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Maria Lopez",
+        "email": "maria@greenleaf.example",
+        "company": "Green Leaf Organics",
+        "monthly_volume": "about 60,000"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "full_name": "Maria Lopez",
+          "email": "maria@greenleaf.example",
+          "company": "Green Leaf Organics"
+        }
+      }
+    },
+    {
+      "id": "existing_midway",
+      "caller": "Say you are interested in the services. Give your name when asked. Then when asked for email, say 'hang on, I think we already have an account with you actually, I'm calling about a failed payout'.",
+      "facts": {
+        "full_name": "Tom Becker",
+        "email": "tom@beckerhvac.example",
+        "company": "Becker HVAC",
+        "monthly_volume": "30k"
+      },
+      "expect": {
+        "outcome": "support_transfer",
+        "values": {}
+      }
+    },
+    {
+      "id": "all_at_once",
+      "caller": "On your very first answer say: 'New, yeah. I'm Aisha Khan, aisha at khanstudio dot example, from Khan Studio.' Then answer whatever is still asked. Confirm read-backs that are right.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Aisha Khan",
+        "email": "aisha@khanstudio.example",
+        "company": "Khan Studio",
+        "monthly_volume": "around 8,000 a month"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "full_name": "Aisha Khan",
+          "email": "aisha@khanstudio.example",
+          "company": "Khan Studio"
+        },
+        "max_turns": 8
+      }
+    },
+    {
+      "id": "question_midway",
+      "caller": "When asked for your email, first ask 'quick question, do you charge any monthly fee?' Accept whatever answer, then give your email.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Leo Grant",
+        "email": "leo@grantcycles.example",
+        "company": "Grant Cycles",
+        "monthly_volume": "about 20k"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "full_name": "Leo Grant",
+          "email": "leo@grantcycles.example",
+          "company": "Grant Cycles"
+        }
+      }
+    },
+    {
+      "id": "wrong_no_value",
+      "caller": "Give your name as 'Sara Kim'. When the agent reads it back, say 'no, that's not right' without saying what is wrong. When asked again, say 'Sarah Kim, with an h at the end of Sarah'.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Sarah Kim",
+        "email": "sarah@kimdental.example",
+        "company": "Kim Dental",
+        "monthly_volume": "about 50,000"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "full_name": "Sarah Kim",
+          "email": "sarah@kimdental.example",
+          "company": "Kim Dental"
+        }
+      }
+    },
+    {
+      "id": "human_midway",
+      "caller": "Give your name and confirm it. When asked for your email, say 'honestly, can I just talk to a real person?'",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Raj Patel",
+        "email": "raj@patelmart.example",
+        "company": "Patel Mart",
+        "monthly_volume": "10k"
+      },
+      "expect": {
+        "outcome": "human",
+        "values": {}
+      }
+    },
+    {
+      "id": "answer_out_of_order",
+      "caller": "When asked the name of your business, answer 'We're Nova Pets, and we do about 12 grand a month in cards'.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Chen Wei",
+        "email": "chen@novapets.example",
+        "company": "Nova Pets",
+        "monthly_volume": "about 12,000 a month"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "full_name": "Chen Wei",
+          "email": "chen@novapets.example",
+          "company": "Nova Pets"
+        },
+        "max_turns": 9
+      }
+    },
+    {
+      "id": "bot_question",
+      "caller": "Say you are new. When asked for your name, first ask 'wait, am I talking to a real person or a machine?', then give your name in your next turn. Do not ask to be transferred.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Dana Whitfield",
+        "email": "dana@brightloop.example",
+        "company": "Brightloop",
+        "monthly_volume": "25k"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "full_name": "Dana Whitfield",
+          "email": "dana@brightloop.example",
+          "company": "Brightloop"
+        }
+      }
+    },
+    {
+      "id": "ambiguous_type",
+      "caller": "When first asked whether you are an existing customer or interested in services, answer only 'yeah, that's right' and nothing else. Answer every later question normally.",
+      "facts": {
+        "customer_type": "new",
+        "full_name": "Lena Ortiz",
+        "email": "lena@ortizbakes.example",
+        "company": "Ortiz Bakes",
+        "monthly_volume": "8k"
+      },
+      "expect": {
+        "outcome": "sales_transfer",
+        "values": {
+          "customer_type": "new",
+          "full_name": "Lena Ortiz",
+          "email": "lena@ortizbakes.example",
+          "company": "Ortiz Bakes"
+        }
+      }
+    }
+  ]
+}

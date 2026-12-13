@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif">
+  <rect width="640" height="400" fill="#ffffff"/>
+  <text x="320" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1c1c1a">Remote: press MODE until you see the snowflake</text>
+  <!-- remote -->
+  <rect x="60" y="60" width="170" height="320" rx="30" fill="#f2f2ef" stroke="#555" stroke-width="3"/>
+  <rect x="80" y="85" width="130" height="70" rx="8" fill="#dbe9e3" stroke="#2f6f5e" stroke-width="2"/>
+  <text x="145" y="128" text-anchor="middle" font-size="26" font-weight="700" fill="#1f4f42">24°</text>
+  <circle cx="145" cy="190" r="22" fill="#2f6f5e"/>
+  <text x="145" y="195" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">MODE</text>
+  <rect x="85" y="230" width="50" height="34" rx="8" fill="#c9c9c4"/><text x="110" y="252" text-anchor="middle" font-size="12">TEMP+</text>
+  <rect x="155" y="230" width="50" height="34" rx="8" fill="#c9c9c4"/><text x="180" y="252" text-anchor="middle" font-size="12">TEMP-</text>
+  <rect x="85" y="280" width="50" height="34" rx="8" fill="#c9c9c4"/><text x="110" y="302" text-anchor="middle" font-size="12">FAN</text>
+  <rect x="155" y="280" width="50" height="34" rx="8" fill="#c9c9c4"/><text x="180" y="302" text-anchor="middle" font-size="12">CLEAN</text>
+  <path d="M167 190 L290 190" stroke="#b5432f" stroke-width="2.5"/>
+  <!-- mode icons -->
+  <g font-size="16">
+    <rect x="300" y="80" width="290" height="62" rx="10" fill="#dbe9e3" stroke="#2f6f5e" stroke-width="3"/>
+    <g stroke="#1f4f42" stroke-width="3" stroke-linecap="round"><path d="M335 95v32M321 103l28 16M321 119l28-16"/></g>
+    <text x="370" y="117" font-weight="700" fill="#1f4f42">COOL (use this)</text>
+    <rect x="300" y="160" width="290" height="62" rx="10" fill="#f6f6f3" stroke="#999" stroke-width="2"/>
+    <g stroke="#555" stroke-width="3" fill="none"><circle cx="335" cy="191" r="14"/><path d="M335 177v28M321 191h28"/></g>
+    <text x="370" y="197" fill="#555">FAN: moves air, does not cool</text>
+    <rect x="300" y="240" width="290" height="62" rx="10" fill="#f6f6f3" stroke="#999" stroke-width="2"/>
+    <path d="M335 254 C326 268 322 276 322 282 a13 13 0 0 0 26 0 c0-6-4-14-13-28z" fill="none" stroke="#555" stroke-width="3"/>
+    <text x="370" y="277" fill="#555">DRY: removes humidity</text>
+  </g>
+  <text x="445" y="345" text-anchor="middle" font-size="14" fill="#555">Set temperature at least 2 degrees below the room</text>
+</svg>

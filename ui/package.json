@@ -1,0 +1,32 @@
+{
+  "name": "duet-ui",
+  "private": true,
+  "description": "Builds web/vendor/duet-ui.js: the chat components (buttons, date, form, card, link) as React, one ESM file. See README.md.",
+  "type": "module",
+  "scripts": {
+    "build:css": "tailwindcss -i src/styles.css -o dist/styles.css --minify",
+    "build:js": "esbuild src/index.tsx --bundle --format=esm --minify --target=es2022 --jsx=automatic --loader:.css=text --legal-comments=eof --define:process.env.NODE_ENV='\"production\"' --outfile=../web/vendor/duet-ui.js",
+    "build": "npm run build:css && npm run build:js && npm run build:chat",
+    "typecheck": "tsc --noEmit",
+    "build:chat": "node scripts/build-chat.mjs"
+  },
+  "dependencies": {
+    "@ag-ui/client": "^1.0.5",
+    "@copilotkit/react-core": "^1.92.0",
+    "clsx": "2.1.1",
+    "lucide-react": "0.468.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "rxjs": "7.8.1",
+    "tailwind-merge": "3.3.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.1.18",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.1.18",
+    "typescript": "5.9.3"
+  }
+}

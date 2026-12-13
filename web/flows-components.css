@@ -1,0 +1,6 @@
+/* The host of each chat component (flows-components.js). The component itself is drawn by
+   web/vendor/duet-ui.js in the host's shadow root, with its own styles (ui/src/styles.css); its colours
+   come from the page's tokens (--accent, --accent-text, --panel, --text, --dim, --line), which the
+   shadow root inherits. Only the host's size is set here. */
+.surface { display: block; width: 100%; max-width: 448px; }
+.surface[data-kind="buttons"] { max-width: 560px; }

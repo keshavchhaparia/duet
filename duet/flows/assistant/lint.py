@@ -1,0 +1,163 @@
+"""Design problems in an agent that the validator allows but a person would want to know about.
+
+``flow_config.validate`` answers "will this run"; this answers "will it run well": steps a call cannot
+leave, details nothing collects, a flow with no way to end, tools a simulation cannot answer, components
+no conversation will ever show. Each finding is one plain sentence naming the node, variable or tool.
+What the validator already reports (unreachable nodes, unknown ids) is not repeated here.
+
+The linter reads drafts the model is still building, so it never assumes a field is present or well formed.
+"""
+
+from __future__ import annotations
+
+from duet.flows.flow_config import DEFAULTS, INPUT_COMPONENTS, RUNS_ON_ENTRY, TERMINAL
+from duet.flows.mocks import mock_spec
+
+EDGE_KEYS = ("else_edge", "always_edge", "failure_edge")
+
+
+def targets(node: dict) -> list[str]:
+    """Every node id this node can move to."""
+    out = [e.get("to") for e in node.get("edges") or [] if isinstance(e, dict)]
+    out += [(node.get(k) or {}).get("to") for k in EDGE_KEYS]
+    return [t for t in out if t]
+
+
+def _conversation(node: dict) -> bool:
+    return node.get("type", "conversation") == "conversation"
+
+
+def lint(agent: dict) -> list[str]:
+    nodes = {n["id"]: n for n in agent.get("nodes") or [] if isinstance(n, dict) and n.get("id")}
+    if not nodes:
+        return ["The agent has no nodes yet."]
+    found = []
+    if not any(n.get("type") in TERMINAL for n in nodes.values()):
+        found.append("No end or transfer node: a conversation has no way to finish.")
+    for nid, n in nodes.items():
+        if n.get("type") not in TERMINAL and not targets(n):
+            found.append(f"Node {nid} has no way out: a conversation that gets there stays there.")
+    found += _detail_findings(agent, nodes)
+    found += _tool_findings(agent, nodes)
+    found += _channel_findings(agent, nodes)
+    found += _input_findings(agent, nodes)
+    if not agent.get("tests"):
+        found.append("The agent has no tests: add a few so changes can be checked by simulation.")
+    return found
+
+
+def _detail_findings(agent: dict, nodes: dict) -> list[str]:
+    found = []
+    variables = [v for v in agent.get("variables") or [] if isinstance(v, dict)]
+    tools = [t for t in agent.get("tools") or [] if isinstance(t, dict)]
+    # Filled somehow: collected, extracted, set from a tool's reply or a code node, or known at the start.
+    filled = {v["id"] for v in variables if v.get("start_value")}
+    for n in nodes.values():
+        filled.update(n.get("collects") or [])
+        filled.update(n.get("variables") or [])
+        filled.update((n.get("response_variables") or {}).keys())
+        for c in n.get("components") or []:
+            filled.update((c or {}).get("fills") or [])
+    for t in tools:
+        filled.update((t.get("response_variables") or {}).keys())
+    used = {}
+    for n in nodes.values():
+        for e in n.get("edges") or []:
+            for rule in ((e or {}).get("condition") or {}).get("rules") or []:
+                if rule:
+                    used.setdefault(rule[0], f"a condition on node {n['id']}")
+    for t in agent.get("tests") or []:
+        for k in ((t or {}).get("expect") or {}).get("values") or {}:
+            used.setdefault(k, f"test {t.get('id')}")
+    for var, where in used.items():
+        if var not in filled:
+            found.append(f"Variable {var} is checked in {where} but nothing collects or sets it.")
+
+    # A step that leaves only once a detail is settled must have someone ask for it: a conversation step that
+    # collects it, a start value or a tool. An extract node only reads what was already said, so it does not
+    # count, and the step would never leave.
+    known = {v.get("id") for v in variables}
+    supplied = {v["id"] for v in variables if v.get("start_value")}
+    supplied.update(k for t in tools for k in (t.get("response_variables") or {}))
+    for n in nodes.values():
+        supplied.update((n.get("response_variables") or {}).keys())
+        if _conversation(n):
+            supplied.update(n.get("collects") or [])
+    for n in nodes.values():
+        if not _conversation(n):
+            continue
+        for e in n.get("edges") or []:
+            cond = (e or {}).get("condition") or {}
+            for var in {r[0] for r in cond.get("rules") or [] if r} if cond.get("type") == "equation" else ():
+                if var in known and var not in supplied:
+                    found.append(f"Node {n['id']} leaves when {var} is settled, but no conversation step collects "
+                                 f"{var}: add it to {n['id']}'s collects so the agent asks for it.")
+    # A step that collects details but reaches a system step only by a prompt condition stalls whenever the
+    # model forgets to move on: it says "let me book that" and nothing runs.
+    for n in nodes.values():
+        if not _conversation(n) or not n.get("collects"):
+            continue
+        conds = [((e or {}).get("condition") or {}).get("type") for e in n.get("edges") or []]
+        system = [e["to"] for e in n.get("edges") or [] if ((e or {}).get("condition") or {}).get("type") == "prompt"
+                  and nodes.get(e.get("to"), {}).get("type") in RUNS_ON_ENTRY]
+        if system and "equation" not in conds:
+            found.append(f"Node {n['id']} collects {', '.join(n['collects'])} but reaches {system[0]} only by a prompt "
+                         f"condition: use an equation on what it collects, or the call stalls when the model forgets.")
+    return found
+
+
+def _tool_findings(agent: dict, nodes: dict) -> list[str]:
+    found = []
+    used = {n.get("tool") for n in nodes.values()} | {t for n in nodes.values() for t in n.get("tools") or []}
+    for t in agent.get("tools") or []:
+        if not isinstance(t, dict) or not t.get("id"):
+            continue
+        if t["id"] not in used:
+            found.append(f"Tool {t['id']} is defined but no node uses it.")
+        if mock_spec({**t, "url": str(t.get("url") or "")}) is None:
+            found.append(f"Tool {t['id']} has no mock reply: simulations cannot reach the steps after it.")
+    return found
+
+
+def _input_findings(agent: dict, nodes: dict) -> list[str]:
+    """Duet: buttons, pickers and forms that would not line up with what their step asks for."""
+    found = []
+    one_at_a_time = ((agent.get("component_inputs") or {}).get("one_at_a_time",
+                                                              DEFAULTS["flow"]["component_inputs"]["one_at_a_time"]))
+    for nid, n in nodes.items():
+        collects = [v for v in n.get("collects") or [] if isinstance(v, str)]
+        inputs = [c for c in n.get("components") or [] if isinstance(c, dict) and c.get("type") in INPUT_COMPONENTS]
+        variables = {v.get("id"): v for v in agent.get("variables") or [] if isinstance(v, dict)}
+        for c in inputs:
+            for vid in c.get("fills") or []:
+                v = variables.get(vid) or {}
+                if v.get("type") == "enum" and len(v.get("options") or []) < 2:
+                    found.append(f"Node {nid} component {c.get('id')} offers {vid}, which has "
+                                 f"{'one option' if v.get('options') else 'no options'}: give the variable every choice.")
+        # The model asks in the order of collects; the screen shows the inputs in their own order.
+        shown = [v for c in inputs for v in c.get("fills") or [] if v in collects]
+        asked = [v for v in collects if v in shown]
+        if one_at_a_time and len(inputs) > 1 and shown != asked:
+            found.append(f"Node {nid} shows its inputs in a different order ({', '.join(shown)}) from the order it "
+                         f"collects them ({', '.join(asked)}): the agent may ask for one while another is on screen.")
+    return found
+
+
+def _channel_findings(agent: dict, nodes: dict) -> list[str]:
+    """Duet: components that no conversation of this agent would ever show."""
+    found = []
+    channels = agent.get("channels") or DEFAULTS["flow"]["channels"]
+    screen = bool(agent.get("screen", DEFAULTS["flow"]["screen"])) and "voice" in channels
+    shown_somewhere = False
+    for n in nodes.values():
+        for c in n.get("components") or []:
+            on = (c or {}).get("on") or DEFAULTS["component"]["on"]
+            in_chat = on in ("chat", "both") and "chat" in channels
+            on_screen = on in ("screen", "both") and screen
+            shown_somewhere |= on_screen
+            if not (in_chat or on_screen):
+                found.append(f"Node {n['id']} component {c.get('id')} is shown {on}, which this agent never has: "
+                             f"it runs in {', '.join(channels)}{' with a screen' if screen else ''}.")
+    if screen and not shown_somewhere:
+        found.append("The agent has a screen, but no component is shown on it: set a component's on to screen or both.")
+    return found

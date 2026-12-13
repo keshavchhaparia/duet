@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Duet flow chat</title>
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/flows-chat.css">
+</head>
+<body class="flows">
+<div class="app">
+  <header class="topbar">
+    <div class="who">
+      <span class="avatar" aria-hidden="true" id="avatar">A</span>
+      <div class="names">
+        <h1 id="title">Flow chat</h1>
+        <p class="sub" id="status" role="status">Connecting…</p>
+      </div>
+    </div>
+    <div class="tools">
+      <label class="pick"><span class="visually-hidden">Agent</span><select id="agentSelect"></select></label>
+      <button type="button" class="ghost" id="restart">New chat</button>
+      <button type="button" class="ghost" id="panelToggle" aria-controls="panel" aria-expanded="true">Flow</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <main class="chat">
+      <p class="notice" id="notice" role="alert" hidden></p>
+      <div class="ck" id="chat"></div>
+    </main>
+
+    <aside class="panel" id="panel" aria-label="Flow state">
+      <div class="panel-head">
+        <h2>Flow state</h2>
+        <button type="button" class="ghost close" id="panelClose" aria-label="Close flow state">Close</button>
+      </div>
+      <section>
+        <h3>Node</h3>
+        <p class="node" id="node">Not started</p>
+      </section>
+      <section>
+        <h3>Path</h3>
+        <ol class="path" id="path"></ol>
+      </section>
+      <section>
+        <h3>Values</h3>
+        <dl class="values" id="values"></dl>
+        <p class="empty-note" id="noValues">Nothing collected yet.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script type="module" src="/static/flows-chat.js"></script>
+</body>
+</html>

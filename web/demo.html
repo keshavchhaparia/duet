@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duet demo: a simulated call</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/demo.css">
+</head>
+<body>
+<div class="frame">
+<header>
+  <h1><span>Duet</span><b id="title">Simulated call</b></h1>
+  <span class="call-id" id="callId"></span>
+  <form class="controls" id="controls">
+    <label class="visually-hidden" for="agentPick">Agent</label>
+    <select id="agentPick"></select>
+    <label class="visually-hidden" for="scenarioPick">Scenario</label>
+    <select id="scenarioPick"></select>
+    <button type="submit" class="primary" id="start">Start call</button>
+    <button type="button" id="stop" disabled>Hang up</button>
+    <button type="button" id="recToggle" aria-keyshortcuts="h">Recording mode<kbd>H</kbd></button>
+  </form>
+  <span class="live-badge" title="Nothing is recorded or scripted: both sides run on Duet, live"><i></i>Live: Duet is the agent and the caller</span>
+  <div class="clock" id="clockPill"><i></i><span id="clock">0:00</span></div>
+</header>
+
+<main>
+  <!-- THE CALL -->
+  <section class="pane call" aria-labelledby="callHead">
+    <h2 class="label" id="callHead">The call</h2>
+    <div class="people">
+      <div class="person"><div class="avatar a" id="agentAvatar">A</div>
+        <div><b id="agentName">Agent</b><small>Duet as the agent</small></div>
+        <div class="wave idle" id="waveAgent" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="person"><div class="avatar c" id="callerAvatar">C</div>
+        <div><b id="callerName">Caller</b><small id="callerRole">Duet as the caller</small></div>
+        <div class="wave idle" id="waveCaller" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    </div>
+    <ol class="transcript" id="transcript" aria-label="Transcript" aria-live="polite"></ol>
+  </section>
+
+  <!-- THE CALLER'S PHONE: the real companion page, inside a drawn phone -->
+  <section class="pane" aria-labelledby="phoneHead">
+    <h2 class="label" id="phoneHead">The caller's phone</h2>
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span id="sbarLeft">12:41</span><div class="island"></div>
+          <span class="r"><svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.5" fill="currentColor"/><rect x="22.5" y="4" width="1.5" height="4" rx=".75" fill="currentColor" opacity=".5"/></svg></span></div>
+        <div class="urlbar" id="urlbar" hidden><svg width="11" height="12" viewBox="0 0 11 12" fill="currentColor" aria-hidden="true"><rect x="0" y="5" width="11" height="7" rx="2"/><path d="M2.5 5V3.5a3 3 0 0 1 6 0V5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><span id="host"></span></div>
+        <div class="lock" id="lock"><div class="t" id="lockTime">12:41</div><div class="d" id="lockDate"></div></div>
+        <iframe id="phoneFrame" title="The companion page on the caller's phone" hidden></iframe>
+      </div></div>
+      <p class="joined" id="joined">Nothing on screen yet.</p>
+    </div>
+  </section>
+
+  <!-- UNDER THE HOOD -->
+  <section class="pane" aria-labelledby="hoodHead">
+    <h2 class="visually-hidden" id="hoodHead">Under the hood</h2>
+    <div class="turn-head">
+      <div class="q"><div class="label" id="turnLabel">Waiting for the first turn</div><p id="turnText"></p></div>
+      <div class="big"><b id="big">–</b><div class="label">caller stops to the agent's first word</div></div>
+    </div>
+    <div class="axis">
+      <div class="track" id="track"></div>
+      <div class="budget" id="budget"></div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="stages" id="stages"></div>
+
+    <div class="block">
+      <div class="block-head"><span class="title">Knowledge, before the model starts</span><span class="gate" id="gate"></span></div>
+      <div class="box searched" id="searchedBox" hidden>
+        <div class="row" id="heardRow"><div class="label">Caller said</div><p class="heard" id="heardWords"></p></div>
+        <div class="row" id="searchedRow"><div class="label" id="searchedLabel">Rewritten for search</div><p class="rewrite" id="searched"></p></div>
+        <small id="searchedNote"></small>
+      </div>
+      <ol class="hits" id="hits"></ol>
+    </div>
+
+    <div class="block strip-block">
+      <div class="block-head"><span class="title">Every turn in this call</span>
+        <span class="pcts"><span class="key"><i class="dot used"></i>looked up</span><span class="key"><i class="dot skipped"></i>no lookup</span>
+          <span>p50<b id="p50">–</b></span><span>p95<b id="p95">–</b></span></span></div>
+      <div class="strip" id="strip" aria-label="Reply time per turn; hover a turn to see it again"></div>
+    </div>
+  </section>
+</main>
+
+<div class="caption" id="caption" aria-live="polite"><span class="beat" id="beat"></span><p id="captionText">Pick a scenario and start the call.</p></div>
+</div>
+
+<div class="card-overlay" id="titleCard" hidden>
+  <div class="title-card">
+    <p class="eyebrow" id="cardEyebrow">Scenario</p>
+    <h1 id="cardTitle"></h1>
+    <p id="cardText"></p>
+    <div class="duo" id="cardDuo" hidden>
+      <div><span class="role">Duet as the agent</span><b id="duoAgent"></b><p>Answers the call as a flow agent: follows its steps, checks its knowledge and tools, and shows what it needs on the caller's phone.</p></div>
+      <div class="link" aria-hidden="true">live call</div>
+      <div><span class="role">Duet as the caller</span><b id="duoCaller"></b><p>An AI caller has no phone of its own, so it runs on Duet too: its page opens the link, types the code it hears and sends a photo.</p></div>
+    </div>
+    <ol class="watch" id="cardWatch" aria-label="Watch for"></ol>
+    <dl class="card-facts" id="cardFacts"></dl>
+  </div>
+</div>
+
+<script type="module" src="/static/demo.js"></script>
+</body>
+</html>

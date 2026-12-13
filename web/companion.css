@@ -1,0 +1,98 @@
+/* The companion page as a messaging app. Loaded after styles.css (shared tokens and the bare
+   bare component styles); this file shapes the page at /join.
+
+   Rules of the layout:
+   - the conversation is CopilotKit's chat window (ui/src/call.tsx), themed from these tokens
+     through the page (ui/src/chat.css); this file shapes the header around it
+   - what the agent puts on the page is a card: a title, then steps, a photo request, choices
+     or a link, each with its own shape. A card is drawn in its own shadow root with this file
+     and styles.css, as .msg.agent.show > .t */
+:root {
+  --bg: #0b0d10; --panel: #15181d; --line: #262b33; --text: #eef1f5; --dim: #98a1ae;
+  --accent: #4fcb9a; --accent-text: #052117;
+  --in: #1b1f25;            /* agent bubbles */
+  --card: #161a1f;          /* agent cards */
+  --tint: color-mix(in srgb, var(--accent) 16%, transparent);
+  --r: 18px; --r-tail: 6px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f4f5f7; --panel: #ffffff; --line: #dfe2e7; --text: #14171c; --dim: #5d6672;
+          --accent: #1f8a63; --accent-text: #ffffff; --in: #ffffff; --card: #ffffff; color-scheme: light; }
+}
+[hidden] { display: none !important; }
+body { -webkit-font-smoothing: antialiased; font-size: 15px; line-height: 1.45; }
+#callView { display: flex; flex-direction: column; height: 100dvh; padding: 0 14px; }
+#callView .ck { flex: 1; min-height: 0; margin: 0 -14px; }
+#callView .notice { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; color: var(--dim); background: var(--panel); }
+
+/* ---- header: who you're with, and whether the call is live ---- */
+#callView header { flex: none; z-index: 2; margin: 0 -14px 10px; padding: 10px 14px; gap: 10px;
+  flex-wrap: nowrap; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line); }
+.av { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 600;
+  background: var(--tint); color: var(--accent); }
+.who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+#callView h1 { font-size: 16px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#callView header .status { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim); white-space: nowrap; }
+#callView header .dot { width: 7px; height: 7px; margin: 0; }
+
+.msg { display: flex; flex-direction: column; max-width: 80%; padding: 9px 13px; border: 0; border-radius: var(--r);
+  background: var(--in); overflow-wrap: anywhere; animation: pop 200ms ease-out both; }
+.msg .t { order: 2; } .msg .via { order: 1; }
+.msg .via:empty { display: none; }
+.msg .t p { margin: 0; } .msg .t p + p { margin-top: 6px; }
+
+.msg.agent { align-self: flex-start; border-bottom-left-radius: var(--r-tail); }
+/* ---- what the agent puts on the page: a card ---- */
+.msg.show { max-width: 90%; padding: 14px 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.show .t > p:first-child > strong:only-child { display: block; font-size: 15px; font-weight: 600; }
+.show .t > p:first-child:has(> strong:only-child) { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+
+/* numbered steps: a small marker per step */
+.show ol { list-style: none; counter-reset: step; margin: 6px 0; padding: 0; }
+.show ol li { counter-increment: step; position: relative; padding-left: 34px; min-height: 24px; }
+.show ol li + li { margin-top: 10px; }
+.show ol li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--tint); color: var(--accent); }
+.show ul { margin: 6px 0; padding-left: 18px; } .show ul li + li { margin-top: 6px; } .show ul li::marker { color: var(--dim); }
+.show code { font-size: 13.5px; padding: 1px 6px; border-radius: 6px; background: var(--tint); color: var(--text); }
+
+/* a photo request */
+.photo-ask { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; margin: 4px 0 2px; }
+.photo-ask .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--tint);
+  color: var(--accent); padding: 0; }
+.photo-ask .what b { font-weight: 600; } .photo-ask .what span { margin-top: 1px; font-size: 14px; color: var(--dim); }
+.photo-ask .acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+.photo-ask .acts button { min-height: 42px; padding: 8px 10px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  background: transparent; border: 1px solid var(--line); color: var(--text); }
+.photo-ask .acts button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+/* choices: chips */
+.choices { gap: 8px; margin: 10px 0 0; }
+.choices button { min-height: 38px; padding: 7px 16px; font-size: 14px; font-weight: 500; background: transparent;
+  border: 1px solid var(--line); color: var(--text); }
+.choices button.picked { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+/* a link */
+.linkcard { display: grid; gap: 1px; margin: 4px 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--in); }
+.linkcard .lbl { color: var(--accent); font-weight: 600; } .linkcard .url { font-size: 12px; color: var(--dim); }
+
+/* ---- sending a photo: a button in the header, its menu below it ---- */
+.plus { width: 40px; height: 40px; padding: 0; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: var(--panel); color: var(--text); }
+.plus.open { color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.plus-wrap { position: relative; }
+.popover { position: absolute; right: 0; top: calc(100% + 10px); z-index: 5; min-width: 210px; padding: 6px; border-radius: 16px;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .45);
+  display: flex; flex-direction: column; transform-origin: top right; animation: menu 160ms ease-out both; }
+.popover button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 10px;
+  background: transparent; text-align: left; font-size: 15px; min-height: 44px; }
+.popover button:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.popover svg { color: var(--accent); flex: none; }
+
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes menu { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .msg, .popover { animation: none; } }

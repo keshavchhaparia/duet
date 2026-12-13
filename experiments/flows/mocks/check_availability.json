@@ -1,0 +1,7 @@
+{
+  "delay_ms": 400,
+  "cases": [
+    {"when": {"day": "friday"}, "reply": {"day": "Friday", "note": "fully booked"}}
+  ],
+  "default": {"slots": "9:30 am, 2:15 pm or 4:00 pm"}
+}

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duet Page</title>
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/companion.css">
+</head>
+<body>
+<section class="join" id="joinView">
+  <h1>Join your call</h1>
+  <p class="status">Type the code the agent read to you.</p>
+  <form id="joinForm">
+    <input id="codeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······" aria-label="Code">
+    <button class="primary" type="submit">Join</button>
+  </form>
+  <p class="error" id="joinError"></p>
+</section>
+
+<main id="callView" hidden>
+  <header>
+    <span class="av" id="avatar" aria-hidden="true">S</span>
+    <div class="who"><h1 id="agent">Your call</h1>
+      <span class="status"><span class="dot" id="dot"></span><span id="status">connecting…</span></span></div>
+    <div class="plus-wrap">
+      <button type="button" class="plus" id="plusBtn" aria-label="Send a photo" aria-haspopup="menu" aria-expanded="false" aria-controls="plusMenu">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h3l1.5-2.5h6L14.5 6h3v10.5h-15z"/><circle cx="10" cy="11" r="3"/></svg></button>
+      <div class="popover" id="plusMenu" role="menu" hidden>
+        <button type="button" role="menuitem" data-pick="camera">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h3l1.5-2.5h6L14.5 6h3v10.5h-15z"/><circle cx="10" cy="11" r="3"/></svg>Take a photo</button>
+        <button type="button" role="menuitem" data-pick="library">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><circle cx="7" cy="8" r="1.5"/><path d="m3 15 4.5-4.5 3 3 2-2L17 16"/></svg>Choose a photo</button>
+      </div>
+    </div>
+  </header>
+  <p class="notice" id="notice" role="status" hidden></p>
+  <div class="ck" id="chat"></div>
+  <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+  <input type="file" id="libraryInput" accept="image/*" hidden>
+</main>
+
+<script type="module">
+// Embedded (the demo's phone) the page is narrow: give the title its own row.
+if (window !== window.top) document.body.classList.add("embedded");
+import { renderShow } from "/static/render.js";
+import { mountCall } from "/static/vendor/duet-chat.js";
+
+const $ = (id) => document.getElementById(id);
+// The companion page of a voice call with a flow agent, joined with the call's code (a chat with a flow
+// agent is /flows-chat). The conversation is CopilotKit's chat window (ui/src/call.tsx), fed by the call's
+// socket; joining, the call's status and sending a photo are this page's own.
+const TOKEN_KEY = "duet.token";
+const CONNECTED = "connected to the call";
+const CARD_STYLES = ["/static/styles.css", "/static/companion.css"];   // a <show> card is drawn with these
+let ws = null, token = sessionStorage.getItem(TOKEN_KEY), photoCaption = "", call = null;
+
+// ---- joining ----
+async function join(code) {
+  $("joinError").textContent = "";
+  const r = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({ code }) });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) { $("joinError").textContent = body.detail || "Could not join."; return; }
+  token = body.token; sessionStorage.setItem(TOKEN_KEY, token);
+  setAgent(body.agent);
+  connect();
+}
+function setAgent(name) { $("agent").textContent = name; $("avatar").textContent = (name || "S").trim()[0].toUpperCase(); }
+$("joinForm").onsubmit = (e) => { e.preventDefault(); join($("codeInput").value.replace(/\D/g, "")); };
+
+// A one-tap link carries the code in the fragment (/join#code=123456): browsers never send the
+// fragment to the server, so it stays out of logs. It is the same single-use code, cleared from
+// the address bar at once so a reload or a shared screenshot doesn't show it.
+function joinFromLink() {
+  const linkCode = new URLSearchParams(location.hash.slice(1)).get("code");
+  if (!linkCode) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  // A new link means a new call: drop the token of an earlier one
+  if (ws) { ws.onclose = null; ws.close(); }
+  sessionStorage.removeItem(TOKEN_KEY); token = null;
+  call?.unmount(); call = null;
+  $("codeInput").value = linkCode; join(linkCode.replace(/\D/g, ""));
+}
+window.addEventListener("hashchange", joinFromLink);   // the link opened in a tab already on /join
+const fromLink = location.hash.includes("code=");
+joinFromLink();
+
+function send(message) {
+  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+}
+
+function notice(text) {
+  $("notice").textContent = text || "";
+  $("notice").hidden = !text;
+}
+
+function connect() {
+  $("joinView").hidden = true; $("callView").hidden = false;
+  call ??= mountCall($("chat"), {
+    socket: send,
+    photoUrl: (id) => `/api/photo/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`,
+    showHtml: renderShow,
+    showStyles: CARD_STYLES,
+    onAskPhoto: (caption, source) => { photoCaption = caption; $(source === "library" ? "libraryInput" : "photoInput").click(); },
+    onNotice: notice,
+    labels: { chatInputPlaceholder: "Message", chatDisclaimerText: "" },
+  });
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/companion/ws?token=${encodeURIComponent(token)}`);
+  ws.onopen = () => { $("dot").classList.add("on"); $("status").textContent = CONNECTED; };
+  ws.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    if (ev.type === "call_ended") return ended();
+    notice("");
+    call.take(ev);
+  };
+  ws.onclose = (e) => {
+    $("dot").classList.remove("on");
+    if (e.code === 4404) ended();
+    else $("status").textContent = "disconnected";
+  };
+}
+
+function ended() {
+  sessionStorage.removeItem(TOKEN_KEY); token = null;
+  $("status").textContent = "call ended";
+  $("plusBtn").hidden = true;
+  call?.end();
+}
+
+// ---- sending a photo ----
+function menu(open) {
+  $("plusMenu").hidden = !open;
+  $("plusBtn").setAttribute("aria-expanded", String(open));
+  $("plusBtn").classList.toggle("open", open);
+  if (open) $("plusMenu").querySelector("button").focus();
+}
+$("plusBtn").onclick = () => menu($("plusMenu").hidden);
+$("plusMenu").onclick = (e) => {
+  const pick = e.target.closest("[data-pick]");
+  if (!pick) return;
+  menu(false); photoCaption = "";
+  $(pick.dataset.pick === "camera" ? "photoInput" : "libraryInput").click();
+};
+document.addEventListener("click", (e) => { if (!e.target.closest(".plus-wrap")) menu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("plusMenu").hidden) { menu(false); $("plusBtn").focus(); } });
+$("photoInput").onchange = () => sendPhoto($("photoInput"));
+$("libraryInput").onchange = () => sendPhoto($("libraryInput"));
+async function sendPhoto(input) {
+  const file = input.files[0];
+  input.value = "";
+  if (!file) return;
+  const form = new FormData();
+  form.append("token", token); form.append("file", file); form.append("caption", photoCaption);
+  $("status").textContent = "sending photo…";
+  const r = await fetch("/api/photo", { method: "POST", body: form });
+  $("status").textContent = r.ok ? CONNECTED : "photo failed: " + ((await r.json().catch(() => ({}))).detail || r.status);
+}
+
+if (token && !fromLink) connect();
+</script>
+</body>
+</html>

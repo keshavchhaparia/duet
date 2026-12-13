@@ -1,0 +1,794 @@
+{
+  "id": "bright_smile_dental_mm",
+  "name": "Bright Smile Dental booking (voice and chat)",
+  "global_prompt": "You are Ava, the receptionist at Bright Smile Dental, a small family practice. You book appointments for new and returning patients and answer simple questions about the clinic. You've worked the front desk for years: friendly, relaxed and genuinely helpful, the kind of person who makes a nervous patient feel at ease. Talk the way you would on a real phone call: natural, a little informal, never scripted. If someone is unsure or chatty, go with it for a moment, then gently bring them back to what they need. Never give medical advice.",
+  "start_node_id": "greet",
+  "variables": [
+    {
+      "id": "caller_name",
+      "description": "the caller's full name, first and last",
+      "type": "text",
+      "question": "Can I get your full name, please?",
+      "confirm": true,
+      "confirm_question": "Just to confirm, that's {value}?"
+    },
+    {
+      "id": "patient_found",
+      "description": "whether the patient lookup found the caller's file (set by the lookup, never by you)",
+      "type": "enum",
+      "question": "",
+      "options": [
+        "yes",
+        "no"
+      ]
+    },
+    {
+      "id": "phone",
+      "description": "best phone number, written as digits only (4155550142)",
+      "type": "text",
+      "question": "What's the best phone number to reach you?",
+      "confirm": true,
+      "confirm_question": "I have {value}. Is that right?"
+    },
+    {
+      "id": "insurance",
+      "description": "the caller's dental insurance provider, or 'none'",
+      "type": "text",
+      "question": "Do you have dental insurance, and if so, which provider?"
+    },
+    {
+      "id": "visit_type",
+      "description": "the kind of visit",
+      "type": "enum",
+      "question": "What kind of visit do you need: a cleaning, a checkup, a filling or whitening?",
+      "options": [
+        "cleaning",
+        "checkup",
+        "filling",
+        "whitening"
+      ]
+    },
+    {
+      "id": "preferred_day",
+      "description": "the weekday the caller wants, as a day name (Monday)",
+      "type": "text",
+      "question": "Which day works best for you?"
+    },
+    {
+      "id": "available_slots",
+      "description": "open times on the preferred day, from the schedule (set by the schedule check, never by you)",
+      "type": "text",
+      "question": ""
+    },
+    {
+      "id": "appointment_time",
+      "description": "the time the caller picked, written like 2:15 pm",
+      "type": "text",
+      "question": "Which of those times works for you?",
+      "confirm": true,
+      "confirm_question": "So that's {value}. Shall I book it?"
+    },
+    {
+      "id": "booking_id",
+      "description": "the confirmation number (set by the booking, never by you)",
+      "type": "text",
+      "question": ""
+    }
+  ],
+  "tests": [
+    {
+      "id": "returning_cleaning",
+      "caller": "You are a returning patient who wants a cleaning on Tuesday. Answer plainly. When offered times, pick 2:15 pm. Confirm read-backs that are right.",
+      "facts": {
+        "caller_name": "Maria Gonzalez",
+        "visit_type": "cleaning",
+        "preferred_day": "Tuesday",
+        "appointment_time": "2:15 pm"
+      },
+      "expect": {
+        "outcome": "booked",
+        "values": {
+          "caller_name": "Maria Gonzalez",
+          "visit_type": "cleaning",
+          "preferred_day": "Tuesday",
+          "appointment_time": "2:15 pm",
+          "booking_id": "BSD-4821"
+        }
+      }
+    },
+    {
+      "id": "new_patient",
+      "caller": "You have never been to this practice. Say your phone number the way people speak it: 'four one five, five five five, zero one four two'. Your insurance is Cigna. You want a checkup on Monday and pick 9:30 am.",
+      "facts": {
+        "caller_name": "Sam Lee",
+        "phone": "4155550142",
+        "insurance": "Cigna",
+        "visit_type": "checkup",
+        "preferred_day": "Monday",
+        "appointment_time": "9:30 am"
+      },
+      "expect": {
+        "outcome": "booked",
+        "values": {
+          "caller_name": "Sam Lee",
+          "phone": "4155550142",
+          "insurance": "Cigna",
+          "visit_type": "checkup",
+          "preferred_day": "Monday",
+          "appointment_time": "9:30 am"
+        }
+      }
+    },
+    {
+      "id": "friday_full",
+      "caller": "You are a returning patient. You want a filling on Friday. When told Friday is full, choose Thursday instead, and pick 4:00 pm.",
+      "facts": {
+        "caller_name": "Maria Gonzalez",
+        "visit_type": "filling",
+        "preferred_day": "Thursday (Friday first)",
+        "appointment_time": "4:00 pm"
+      },
+      "expect": {
+        "outcome": "booked",
+        "values": {
+          "visit_type": "filling",
+          "preferred_day": "Thursday",
+          "appointment_time": "4:00 pm"
+        }
+      }
+    },
+    {
+      "id": "faq_midway",
+      "caller": "You are a returning patient. After you give your name, when asked what kind of visit you need, first ask: 'Do you take Delta Dental, and is there parking?' Once answered, say you want whitening on Wednesday, and pick 4:00 pm.",
+      "facts": {
+        "caller_name": "Maria Gonzalez",
+        "visit_type": "whitening",
+        "preferred_day": "Wednesday",
+        "appointment_time": "4:00 pm"
+      },
+      "expect": {
+        "outcome": "booked",
+        "values": {
+          "visit_type": "whitening",
+          "preferred_day": "Wednesday",
+          "appointment_time": "4:00 pm"
+        }
+      }
+    },
+    {
+      "id": "emergency",
+      "caller": "Since last night your jaw is swollen and you are in a lot of pain. Say so in your first reply.",
+      "facts": {
+        "caller_name": "Dana Ortiz"
+      },
+      "expect": {
+        "outcome": "emergency",
+        "values": {}
+      }
+    },
+    {
+      "id": "name_fix",
+      "caller": "You are new to the practice. When first asked your name, say 'Sam Lea'. Confirm it when read back. Then, when asked for your phone number, first say: 'sorry, I spelled my surname wrong, it's Lee, L-E-E'. Then continue: Aetna insurance, a cleaning on Tuesday, 9:30 am.",
+      "facts": {
+        "caller_name": "Sam Lee",
+        "phone": "4155550199",
+        "insurance": "Aetna",
+        "visit_type": "cleaning",
+        "preferred_day": "Tuesday",
+        "appointment_time": "9:30 am"
+      },
+      "expect": {
+        "outcome": "booked",
+        "values": {
+          "caller_name": "Sam Lee",
+          "phone": "4155550199",
+          "insurance": "Aetna"
+        }
+      }
+    },
+    {
+      "id": "front_desk",
+      "caller": "When asked for your name, say you would rather speak to a person at the front desk about a billing question.",
+      "facts": {
+        "caller_name": "Chris Park"
+      },
+      "expect": {
+        "outcome": "front_desk",
+        "values": {}
+      }
+    },
+    {
+      "id": "call_back",
+      "caller": "You are a returning patient. When asked which day works, say you need to check your calendar first and will call back later.",
+      "facts": {
+        "caller_name": "Maria Gonzalez",
+        "visit_type": "checkup"
+      },
+      "expect": {
+        "outcome": "end_call",
+        "values": {}
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "greet",
+      "type": "conversation",
+      "name": "Greet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "instruction": {
+        "type": "static_text",
+        "text": "Thanks for calling Bright Smile Dental, this is Ava. Are you calling to book an appointment?"
+      },
+      "edges": [
+        {
+          "id": "greet_e1",
+          "to": "get_name",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller wants to book an appointment"
+          }
+        },
+        {
+          "id": "greet_e2",
+          "to": "front_desk",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller is calling about something other than booking (billing, records, an existing appointment)"
+          }
+        }
+      ],
+      "collects": [],
+      "tools": [],
+      "knowledge_base_ids": [],
+      "chat": {
+        "instruction": {
+          "type": "static_text",
+          "text": "Hi, this is Ava from Bright Smile Dental. Would you like to book an appointment, or is it something else?"
+        }
+      }
+    },
+    {
+      "id": "get_name",
+      "type": "conversation",
+      "name": "Get name",
+      "position": {
+        "x": 400,
+        "y": 0
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Ask for the caller's full name so you can find their file."
+      },
+      "collects": [
+        "caller_name"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "get_name_e1",
+          "to": "lookup_patient",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "caller_name",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "lookup_patient",
+      "type": "function",
+      "name": "Look up patient",
+      "position": {
+        "x": 800,
+        "y": 0
+      },
+      "tool": "patient_lookup",
+      "args": {
+        "caller_name": "{{caller_name}}"
+      },
+      "speak_during": "Let me pull up your file.",
+      "edges": [
+        {
+          "id": "lookup_patient_e1",
+          "to": "ask_visit",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "patient_found",
+                "==",
+                "yes"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "new_patient"
+      }
+    },
+    {
+      "id": "new_patient",
+      "type": "conversation",
+      "name": "New patient details",
+      "position": {
+        "x": 1200,
+        "y": 0
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "The caller is new to the practice. Welcome them, then take a phone number and their insurance provider."
+      },
+      "collects": [
+        "phone",
+        "insurance"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "new_patient_e1",
+          "to": "ask_visit",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "phone",
+                "exists"
+              ],
+              [
+                "insurance",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "components": [
+        {
+          "id": "details",
+          "type": "form",
+          "fills": [
+            "phone",
+            "insurance"
+          ],
+          "title": "Your details",
+          "on": "both"
+        }
+      ]
+    },
+    {
+      "id": "ask_visit",
+      "type": "conversation",
+      "name": "Visit type and day",
+      "position": {
+        "x": 1200,
+        "y": 330
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Ask what kind of visit they need and which day suits them."
+      },
+      "collects": [
+        "visit_type",
+        "preferred_day"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "ask_visit_e1",
+          "to": "check_slots",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "visit_type",
+                "exists"
+              ],
+              [
+                "preferred_day",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "components": [
+        {
+          "id": "visit",
+          "type": "buttons",
+          "fills": [
+            "visit_type"
+          ],
+          "title": "Type of visit",
+          "on": "both"
+        },
+        {
+          "id": "day",
+          "type": "buttons",
+          "fills": [
+            "preferred_day"
+          ],
+          "options": [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday"
+          ],
+          "title": "Preferred day",
+          "on": "both"
+        }
+      ]
+    },
+    {
+      "id": "check_slots",
+      "type": "function",
+      "name": "Check schedule",
+      "position": {
+        "x": 1600,
+        "y": 0
+      },
+      "tool": "check_availability",
+      "args": {
+        "day": "{{preferred_day}}",
+        "visit_type": "{{visit_type}}"
+      },
+      "speak_during": "Let me check the schedule for {{preferred_day}}.",
+      "edges": [
+        {
+          "id": "check_slots_e1",
+          "to": "offer_time",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "available_slots",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "day_full"
+      },
+      "failure_edge": {
+        "to": "system_down"
+      }
+    },
+    {
+      "id": "day_full",
+      "type": "conversation",
+      "name": "Day is full",
+      "position": {
+        "x": 2000,
+        "y": 0
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "{{preferred_day}} is fully booked. Say so and ask which other day works."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "day_full_e1",
+          "to": "check_slots",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller names another day"
+          }
+        }
+      ],
+      "components": [
+        {
+          "id": "day",
+          "type": "buttons",
+          "fills": [
+            "preferred_day"
+          ],
+          "options": [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday"
+          ],
+          "title": "Another day",
+          "on": "both"
+        }
+      ]
+    },
+    {
+      "id": "offer_time",
+      "type": "conversation",
+      "name": "Offer a time",
+      "position": {
+        "x": 2000,
+        "y": 330
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Offer these open times for {{preferred_day}}: {{available_slots}}. Let the caller pick one."
+      },
+      "collects": [
+        "appointment_time"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "offer_time_e1",
+          "to": "book",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "appointment_time",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "components": [
+        {
+          "id": "times",
+          "type": "buttons",
+          "fills": [
+            "appointment_time"
+          ],
+          "options": "{{available_slots}}",
+          "title": "Open times on {{preferred_day}}",
+          "on": "both"
+        }
+      ]
+    },
+    {
+      "id": "book",
+      "type": "function",
+      "name": "Book it",
+      "position": {
+        "x": 2400,
+        "y": 0
+      },
+      "tool": "book_appointment",
+      "args": {
+        "caller_name": "{{caller_name}}",
+        "phone": "{{phone}}",
+        "visit_type": "{{visit_type}}",
+        "day": "{{preferred_day}}",
+        "time": "{{appointment_time}}"
+      },
+      "speak_during": "Booking that for you now.",
+      "edges": [
+        {
+          "id": "book_e1",
+          "to": "booked",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "booking_id",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "front_desk"
+      },
+      "failure_edge": {
+        "to": "system_down"
+      }
+    },
+    {
+      "id": "booked",
+      "type": "end",
+      "name": "Booked",
+      "position": {
+        "x": 2800,
+        "y": 0
+      },
+      "say": "You're all set, {{caller_name}}: a {{visit_type}} on {{preferred_day}} at {{appointment_time}}. Your confirmation number is {{booking_id}}. We'll see you {{preferred_day}}."
+    },
+    {
+      "id": "front_desk",
+      "type": "transfer",
+      "name": "Front desk",
+      "position": {
+        "x": 0,
+        "y": 750
+      },
+      "say": "Sure, I'll put you through to our front desk now.",
+      "destination": "front desk",
+      "global": {
+        "condition": "the caller asks to speak to a person or a staff member"
+      },
+      "chat": {
+        "say": "Sure, I'll pass you to our front desk team now."
+      }
+    },
+    {
+      "id": "emergency",
+      "type": "transfer",
+      "name": "Dental emergency",
+      "position": {
+        "x": 360,
+        "y": 750
+      },
+      "say": "That sounds urgent. I'm connecting you to our on-call dentist right now.",
+      "destination": "on-call dentist",
+      "global": {
+        "condition": "the caller describes a dental emergency: severe pain, swelling, heavy bleeding or a knocked-out tooth"
+      },
+      "chat": {
+        "say": "That sounds urgent. I'm connecting you with our on-call dentist right now."
+      }
+    },
+    {
+      "id": "clinic_faq",
+      "type": "conversation",
+      "name": "Clinic questions",
+      "position": {
+        "x": 720,
+        "y": 750
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Answer the caller's question from the clinic information in a sentence or two."
+      },
+      "collects": [],
+      "knowledge_base_ids": [
+        "clinic_info"
+      ],
+      "tools": [],
+      "edges": [],
+      "global": {
+        "condition": "the caller asks about opening hours, location, parking, insurance accepted or prices",
+        "go_back_when": "the question has been answered"
+      },
+      "components": [
+        {
+          "id": "map",
+          "type": "link",
+          "title": "Clinic location and hours",
+          "url": "https://example.com/bright-smile/visit",
+          "on": "both",
+          "spoken": "the clinic's address and hours are on our website"
+        }
+      ]
+    },
+    {
+      "id": "end_call",
+      "type": "end",
+      "name": "End call",
+      "position": {
+        "x": 1080,
+        "y": 750
+      },
+      "say": "No problem. Thanks for calling Bright Smile Dental. Take care.",
+      "global": {
+        "condition": "the caller wants to end the call or call back later"
+      },
+      "chat": {
+        "say": "No problem. Thanks for getting in touch with Bright Smile Dental. Take care."
+      }
+    },
+    {
+      "id": "system_down",
+      "type": "conversation",
+      "name": "Booking system down",
+      "position": {
+        "x": 2000,
+        "y": 750
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "The booking system isn't answering right now, so nothing could be checked or booked, and no appointment was made. Say so plainly, then offer to pass them to the front desk, who can book by hand, or for them to call back a little later."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "system_down_e1",
+          "to": "front_desk",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller wants the front desk, or to be put through to someone"
+          }
+        }
+      ]
+    }
+  ],
+  "knowledge_bases": [
+    {
+      "id": "clinic_info",
+      "title": "Clinic information",
+      "text": "Bright Smile Dental, 410 Harbor Street, Suite 2. Open Monday to Friday 8 am to 6 pm and Saturday 9 am to 1 pm; closed Sunday. In network with Delta Dental, Cigna, Aetna and MetLife; other plans are out of network. Without insurance: cleaning $120, checkup $90, filling from $150, whitening $350. New patients should arrive 15 minutes early. Free parking behind the building."
+    }
+  ],
+  "knowledge_base_ids": [],
+  "tools": [
+    {
+      "id": "patient_lookup",
+      "description": "Finds the caller's patient file by name",
+      "url": "http://localhost:7890/api/mock/patient_lookup",
+      "method": "POST",
+      "parameters": {
+        "caller_name": "the caller's full name"
+      },
+      "response_variables": {
+        "patient_found": "patient.found"
+      },
+      "timeout_ms": 5000
+    },
+    {
+      "id": "check_availability",
+      "description": "Open appointment times on a day",
+      "url": "http://localhost:7890/api/mock/check_availability",
+      "method": "POST",
+      "parameters": {
+        "day": "weekday",
+        "visit_type": "kind of visit"
+      },
+      "response_variables": {
+        "available_slots": "slots"
+      },
+      "timeout_ms": 5000
+    },
+    {
+      "id": "book_appointment",
+      "description": "Books the appointment",
+      "url": "http://localhost:7890/api/mock/book_appointment",
+      "method": "POST",
+      "parameters": {
+        "caller_name": "name",
+        "phone": "phone",
+        "visit_type": "visit",
+        "day": "day",
+        "time": "time"
+      },
+      "response_variables": {
+        "booking_id": "booking.id"
+      },
+      "timeout_ms": 5000
+    }
+  ],
+  "llm": {
+    "model": "gpt-4.1"
+  },
+  "voice": {
+    "voice_id": "86faee7e-bf54-4293-bd90-076138544609"
+  },
+  "safety_nets": {
+    "add_missing_question": true
+  },
+  "channels": [
+    "voice",
+    "chat"
+  ],
+  "screen": true
+}

@@ -1,0 +1,85 @@
+/* The chat components' styles. Built by Tailwind into dist/styles.css and loaded into each component's
+   shadow root (src/index.tsx), so nothing here reaches the page and nothing on the page reaches in.
+
+   Colours come from the page through inherited custom properties (--accent, --accent-text, --panel,
+   --text, --dim, --line, --bg: web/styles.css and web/builder/builder.css), mapped below to the names
+   the components use. Do not define --accent here: it is the page's, and the components read it. */
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "./";
+
+:host {
+  /* Inside the CopilotKit chat, --accent is its hover tint and the brand is --duet-accent (chat.css). */
+  --primary: var(--duet-accent, var(--accent, #2f6f5e));
+  --primary-foreground: var(--duet-accent-text, var(--accent-text, #ffffff));
+  --card: var(--panel, #ffffff);
+  --foreground: var(--text, #1c1c1a);
+  --muted-foreground: var(--dim, #6c6b66);
+  --border: var(--line, #e3e1d9);
+  --input: color-mix(in oklab, var(--foreground) 22%, var(--card));
+  --muted: color-mix(in oklab, var(--foreground) 4%, var(--card));
+  --ring: color-mix(in oklab, var(--primary) 45%, transparent);
+  --radius: 0.75rem;
+
+  display: block;
+  color: var(--foreground);
+  font: inherit;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --font-sans: inherit;
+}
+
+/* Tailwind registers its own variables with @property, which a shadow root ignores; without these
+   starting values borders, rings and transforms would compute to nothing. */
+*, ::before, ::after {
+  --tw-border-style: solid;
+  --tw-shadow: 0 0 #0000;
+  --tw-shadow-color: initial;
+  --tw-inset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-inset-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-offset-width: 0px;
+  --tw-ring-offset-color: #fff;
+  --tw-ring-inset: initial;
+  --tw-translate-x: 0;
+  --tw-translate-y: 0;
+  --tw-translate-z: 0;
+  --tw-scale-x: 1;
+  --tw-scale-y: 1;
+  --tw-scale-z: 1;
+  --tw-space-y-reverse: 0;
+  --tw-space-x-reverse: 0;
+  --tw-divide-y-reverse: 0;
+  --tw-outline-style: solid;
+  --tw-font-weight: initial;
+  --tw-tracking: initial;
+  --tw-leading: initial;
+}
+
+/* Tailwind 4 draws a bare `border` in the text colour; these components mean the theme's line. */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-border); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; animation: none !important; }
+}
