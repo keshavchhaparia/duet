@@ -2,11 +2,7 @@
 
 A platform for conversational agents that talk, type and show. One agent runs as a voice call, a web chat, or a voice call that opens a page on the caller's phone mid-call, all in one shared conversation.
 
-<!-- VIDEO: replace with a 15 s GIF that links to the full call video -->
-<p align="center">
-  <a href="VIDEO_URL"><img src="docs/demo.gif" alt="A live support call: the agent opens a page on the caller's phone, the caller sends a photo, the agent reads the error code from it" width="900"></a>
-  <br><sub>A live call between two AIs: Duet as the support agent, and Duet as the caller. Nothing is scripted or pre-recorded. <a href="VIDEO_URL">Full video</a></sub>
-</p>
+[**Watch the demo and read the technical report**](https://keshavchhaparia.in/duet)
 
 On a support call, some things are easier to show than to say: an error code, a set of steps, a photo of the screen. Duet starts as a normal voice call. When showing beats telling, the agent offers a link and a code, the caller opens it on their phone, and the page joins **the same conversation**. The agent keeps talking while it puts buttons, forms, cards and links on the page. The caller can type, tap or send a photo, and the agent sees all of it.
 
