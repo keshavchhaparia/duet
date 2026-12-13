@@ -96,3 +96,23 @@ async def test_the_router_starts_and_lists_agents_page_sessions(tmp_path, agents
         listed = (await c.get(f"{BASE}/sessions")).json()["sessions"]
         assert [x["session"] for x in listed] == [sid] and listed[0]["agent_id"] == ""
         assert (await c.get(f"{BASE}/sessions", params={"agent": AGENT})).json()["sessions"] == []
+
+
+async def test_a_new_agent_is_saved_the_first_time_its_tests_need_it(tmp_path, agents, suite):  # noqa: F811
+    # Found by the Pilot study: a new agent waited for the end of the turn to be saved, so it could not be
+    # tested in the turn that built it, and its first version was its last.
+    svc = service(tmp_path, [])
+    doc = {**agents.get(AGENT), "id": "clinic_copy", "name": "Clinic copy"}
+    s = svc.sessions.new("clinic_copy", doc, is_new=True)
+    box = svc_box(svc, agents, s)
+    await box.propose(REMINDER_OPS)
+    listed = await box.list_test_sets()
+    assert "not saved yet" not in listed and not s.is_new
+    assert agents.exists("clinic_copy") and any(e["type"] == "applied" and e["created"] for e in s.events)
+
+
+async def test_an_empty_new_agent_is_not_saved_and_says_why(tmp_path, agents, suite):  # noqa: F811
+    svc = service(tmp_path, [])
+    s = svc.sessions.new("brand_new", {}, is_new=True)
+    assert "does not pass check" in await svc_box(svc, agents, s).start_test_run()
+    assert not agents.exists("brand_new")

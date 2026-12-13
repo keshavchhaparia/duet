@@ -19,6 +19,7 @@ from duet.flows.builder_api import errors_of
 from duet.flows.store import AgentStore, UnknownAgent
 
 from .config import AssistantConfig
+from .document_tools import Documents, quarry_documents
 from .ops import blank_agent
 from .session import Session, Sessions, fingerprint
 from .tools import Simulator, Toolbox, harness_simulator
@@ -38,12 +39,20 @@ def default_runner(config: AssistantConfig) -> Runner:
 
 class AssistantService:
     def __init__(self, config: AssistantConfig, runner: Runner | None = None,
-                 simulator: Simulator = harness_simulator):
+                 simulator: Simulator = harness_simulator, documents: Documents | None | bool = False):
         self.config = config
         self.sessions = Sessions(config.sessions_dir)
         self._runner = runner
         self.custom_runner = runner is not None
         self.simulator = simulator
+        self._documents = documents   # False: look them up from Duet's settings on first use
+
+    @property
+    def documents(self) -> Documents | None:
+        """The Documents page's uploads, from Duet's settings, looked up once."""
+        if self._documents is False:
+            self._documents = quarry_documents()
+        return self._documents
 
     @property
     def runner(self) -> Runner:
@@ -98,7 +107,8 @@ class AssistantService:
     async def _run(self, store: AgentStore, s: Session, message: str) -> None:
         try:
             self._catch_up(store, s)
-            box = Toolbox(s, store, self.config, self.simulator, save=lambda: self.apply(store, s))
+            box = Toolbox(s, store, self.config, self.simulator, save=lambda: self.apply(store, s),
+                          documents=self.documents)
             await self.runner(s, box, message)
             if s.ops:
                 self.apply(store, s)

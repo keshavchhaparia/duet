@@ -69,7 +69,7 @@ class WorkspaceTools:
 
     async def create_agent(self, name: str) -> str:
         """Start a new, empty agent with this name and work on it: build it with propose. It is saved (and
-        appears on the agents page) when your turn ends, if it passes check. Ask the person first if the
+        appears on the agents page) the first time you use a test-suite tool, or when your turn ends, if it passes check. Ask the person first if the
         brief leaves out what the agent is for."""
         name = name.strip()
         if not name:

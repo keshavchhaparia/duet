@@ -16,6 +16,7 @@ reads them once; nothing else in the package reads the environment, so a test ca
     DUET_FLOWS_ASSISTANT_SIM_TIMEOUT_SECONDS 900                   one simulate call gives up after this long
     DUET_FLOWS_ASSISTANT_SIM_TRANSCRIPT_TURNS 40                   transcript lines per simulated conversation shown
     DUET_FLOWS_ASSISTANT_KB_READ_CHARS       6000                  characters of a knowledge base one read returns
+    DUET_FLOWS_ASSISTANT_DOCUMENT_PASSAGES   5                     passages one search_document returns
     DUET_FLOWS_ASSISTANT_PREVIEW_CHARS       240                   tool arguments and results in the event stream
     DUET_FLOWS_ASSISTANT_KEEPALIVE_SECONDS   15                    a quiet event stream sends a keepalive this often
     DUET_FLOWS_ASSISTANT_PLACEHOLDER_URL     https://example.invalid/replace-me/{tool}
@@ -57,6 +58,7 @@ class AssistantConfig:
     sim_timeout_s: float = 900.0
     sim_transcript_turns: int = 40
     kb_read_chars: int = 6000
+    document_passages: int = 5
     preview_chars: int = 240
     keepalive_s: float = 15.0
     placeholder_url: str = "https://example.invalid/replace-me/{tool}"
@@ -92,6 +94,7 @@ class AssistantConfig:
                    sim_timeout_s=float(env.get("DUET_FLOWS_ASSISTANT_SIM_TIMEOUT_SECONDS", d.sim_timeout_s)),
                    sim_transcript_turns=int(env.get("DUET_FLOWS_ASSISTANT_SIM_TRANSCRIPT_TURNS", d.sim_transcript_turns)),
                    kb_read_chars=int(env.get("DUET_FLOWS_ASSISTANT_KB_READ_CHARS", d.kb_read_chars)),
+                   document_passages=int(env.get("DUET_FLOWS_ASSISTANT_DOCUMENT_PASSAGES", d.document_passages)),
                    preview_chars=int(env.get("DUET_FLOWS_ASSISTANT_PREVIEW_CHARS", d.preview_chars)),
                    keepalive_s=float(env.get("DUET_FLOWS_ASSISTANT_KEEPALIVE_SECONDS", d.keepalive_s)),
                    name=env.get("DUET_FLOWS_ASSISTANT_NAME", d.name),

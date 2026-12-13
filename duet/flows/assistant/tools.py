@@ -28,6 +28,7 @@ from duet.flows.store import AgentStore
 
 from .config import AssistantConfig
 from .lint import lint, targets
+from .document_tools import Documents, DocumentTools
 from .ops import FIELDS, KINDS, compact
 from .session import Session
 from .suite_tools import SuiteTools
@@ -76,11 +77,13 @@ KIND: {", ".join(KINDS)}. Every op needs a short "why" for the person. You may n
 code node's code. Returns the draft's check (errors, lint, ops not applied). Fix every error before you finish."""
 
 
-class Toolbox(SuiteTools, WorkspaceTools):
+class Toolbox(SuiteTools, WorkspaceTools, DocumentTools):
     def __init__(self, session: Session, store: AgentStore, config: AssistantConfig,
-                 simulator: Simulator = harness_simulator, save: Callable[[], dict | None] | None = None):
+                 simulator: Simulator = harness_simulator, save: Callable[[], dict | None] | None = None,
+                 documents: Documents | None = None):
         self.session, self.store, self.config, self.simulator = session, store, config, simulator
         self.save = save   # saves the open agent's draft now (the service's apply); None in tests
+        self.documents = documents   # the Documents page's uploads; None: none to offer
 
     def no_agent(self) -> str:
         """Why a tool that works on one agent cannot run yet ("" once an agent is open)."""
@@ -315,10 +318,11 @@ class Toolbox(SuiteTools, WorkspaceTools):
         return "Asked. End your turn now with no further steps: the person's answer comes as their next message."
 
     # Tools that work with no agent open (on the agents page); the rest need one (no_agent).
-    ANYWHERE = (*WorkspaceTools.WORKSPACE_TOOLS, "read_defaults", "list_personas", "ask_person")
+    ANYWHERE = (*WorkspaceTools.WORKSPACE_TOOLS, *DocumentTools.DOCUMENT_TOOLS, "read_defaults", "list_personas",
+                "ask_person")
     TOOLS = ("read_agent", "read_node", "preview_components", "read_knowledge", "read_defaults", *WorkspaceTools.WORKSPACE_TOOLS,
              "check", "propose", "withdraw", "list_proposals", "simulate", "list_simulations", "read_simulation",
-             "show_on_canvas", "ask_person", *SuiteTools.SUITE_TOOLS)
+             "show_on_canvas", "ask_person", *SuiteTools.SUITE_TOOLS, *DocumentTools.DOCUMENT_TOOLS)
 
 
 Toolbox.propose.__doc__ = PROPOSE_DOC

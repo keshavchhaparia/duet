@@ -34,9 +34,14 @@ class SuiteTools:
                    "list_websites", "add_website")
 
     def _agent_id(self) -> str | None:
+        """The saved agent's id. A new agent gets its first save here, if its draft passes check, so its tests
+        can be written and run in the same turn (and its first version is kept for comparison)."""
+        if self.session.is_new and self.session.ops and self.save:
+            self.save()
         return None if self.session.is_new else self.session.agent_id
 
-    _NEW = "The agent is not saved yet: its first save comes when this turn ends. Test it with simulate for now."
+    _NEW = ("The agent is not saved yet: its draft is empty or does not pass check. Fix what check reports, "
+            "then try again (a new agent is saved the first time its draft passes).")
 
     # ---- test sets ------------------------------------------------------------------------------------
 
