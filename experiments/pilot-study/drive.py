@@ -24,7 +24,12 @@ import httpx
 
 HERE = Path(__file__).resolve().parent
 STUDY = json.loads((HERE / "briefs.json").read_text())
-CAPS = json.loads((HERE / "caps.json").read_text())
+
+
+def caps() -> dict:
+    """Read on every check, so a cap raised mid-run takes effect without restarting Pilot."""
+    return json.loads((HERE / "caps.json").read_text())
+
 PILOT = "/api/flows/builder/assistant"
 KNOWLEDGE = "/api/flows/knowledge"
 
@@ -70,9 +75,9 @@ def follow(client: httpx.Client, sid: str, after: int, log, deadline: float, sta
         for line in r.iter_lines():
             if time.time() > deadline:
                 return seq, "time_cap", asked
-            if time.time() - costed > CAPS["cost_check_seconds"]:
+            if time.time() - costed > caps()["cost_check_seconds"]:
                 costed = time.time()
-                if study_cost(state) > CAPS["study_dollars"]:
+                if study_cost(state) > caps()["study_dollars"]:
                     return seq, "cost_cap", asked
             if not line.startswith("data:"):
                 continue
@@ -85,22 +90,46 @@ def follow(client: httpx.Client, sid: str, after: int, log, deadline: float, sta
     return seq, "stream_closed", asked
 
 
-def main(brief_id: str, base: str, state: Path) -> None:
+def resumed(client: httpx.Client, brief: dict, out: Path) -> tuple[dict, int, float]:
+    """Pick a running brief up again (a restarted driver; Pilot itself was never interrupted): its session,
+    found by its first message, the last event already logged, and the deadline from when it started."""
+    events = [json.loads(line) for line in (out / "events.jsonl").read_text().splitlines()]
+    sessions = client.get(f"{PILOT}/sessions").raise_for_status().json()["sessions"]
+    sid = next(s["session"] for s in sessions if s["first"] == message(brief)[:len(s["first"])])
+    started = datetime.fromisoformat(events[0]["at"])
+    run = {"brief": brief["id"], "base_url": base_url(client), "started": events[0]["at"], "session": sid,
+           "questions": sum(e["type"] == "question" for e in events), "turns": sum(e["type"] == "user" for e in events),
+           "ended": None, "resumed": now()}
+    return run, events[-1]["seq"], started.timestamp()
+
+
+def base_url(client: httpx.Client) -> str:
+    return str(client.base_url).rstrip("/")
+
+
+def main(brief_id: str, base: str, state: Path, resume: bool = False) -> None:
     brief = next(b for b in STUDY["briefs"] if b["id"] == brief_id)
     out = HERE / "runs" / brief_id
     out.mkdir(parents=True, exist_ok=True)
-    run = {"brief": brief_id, "base_url": base, "started": now(), "questions": 0, "turns": 0, "ended": None}
     client = httpx.Client(base_url=base, timeout=60)
-    run["collection"] = upload(client, brief)
-    run["session"] = client.post(f"{PILOT}/sessions", json={"home": True}).raise_for_status().json()["session"]
-    deadline = time.time() + CAPS["brief_hours"] * 3600
-    text, seq = message(brief), -1
+    text = message(brief)
     screen = {"page": "agents", "agent": None, "new_agent_reaches_customers_by": brief["channels"]}
+    if resume:
+        run, seq, started = resumed(client, brief, out)
+    else:
+        run = {"brief": brief_id, "base_url": base, "started": now(), "questions": 0, "turns": 0, "ended": None}
+        run["collection"] = upload(client, brief)
+        run["session"] = client.post(f"{PILOT}/sessions", json={"home": True}).raise_for_status().json()["session"]
+        seq, started = -1, time.time()
+    deadline = started + caps()["brief_hours"] * 3600
     with (out / "events.jsonl").open("a", buffering=1) as log:
         while True:
-            client.post(f"{PILOT}/sessions/{run['session']}/turns", json={"text": text, "screen": screen}
-                        ).raise_for_status()
-            run["turns"] += 1
+            if resume:
+                resume = False   # the turn under way is followed, not sent again
+            else:
+                client.post(f"{PILOT}/sessions/{run['session']}/turns", json={"text": text, "screen": screen}
+                            ).raise_for_status()
+                run["turns"] += 1
             seq, ended, asked = follow(client, run["session"], seq, log, deadline, state)
             if ended in ("time_cap", "cost_cap"):
                 client.post(f"{PILOT}/sessions/{run['session']}/stop")
@@ -124,5 +153,6 @@ def main(brief_id: str, base: str, state: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:7955",
-         Path(sys.argv[3]) if len(sys.argv) > 3 else HERE / "state")
+    args = [a for a in sys.argv[1:] if a != "--resume"]
+    main(args[0], args[1] if len(args) > 1 else "http://127.0.0.1:7955",
+         Path(args[2]) if len(args) > 2 else HERE / "state", resume="--resume" in sys.argv)
