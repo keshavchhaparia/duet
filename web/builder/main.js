@@ -181,6 +181,7 @@ on("canvas", () => { renderCanvas(); renderDetails(); });
 on("selection", markSelection);
 on("panel", renderPanel);
 on("status", renderStatus);
+on("knowledge-status", () => { if (atHome() && page === "pilot") renderPilotHome(); });
 on("agents", () => { renderAgentName(); renderSidebar(); refreshWorkspace(); if (atHome() && ["agents", "pilot"].includes(page)) drawHomePage(); });
 on("pilot", refreshWorkspace);
 on("status", refreshWorkspace);

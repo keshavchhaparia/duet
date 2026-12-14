@@ -2,7 +2,7 @@
 // and whether Quarry (knowledge bases) is reachable. Everything in it comes from the same lists the pages use.
 import { kbApi } from "./api.js";
 import { $, fill, h, icon } from "./dom.js";
-import { CHANNEL_LABELS, state } from "./state.js";
+import { CHANNEL_LABELS, emit, state } from "./state.js";
 
 const RECENT = 5;   // agents listed under Recent
 
@@ -27,6 +27,9 @@ function status() {
   return h("div", { class: "side-status", title: why || null }, h("span", { class: `side-dot ${cls}`, "aria-hidden": "true" }), text);
 }
 
+/** Whether document search is set up but not answering, for the home page's banner. */
+export const knowledgeDown = () => Boolean(knowledge?.enabled && !knowledge.reachable);
+
 /** Redraw the parts that change: counts, Recent, and the Quarry line. */
 export function renderSidebar() {
   fill($("#agentCount"), count(state.agents.length || null));
@@ -46,6 +49,7 @@ export function noteKnowledge(res) {
   knowledge = res.ok ? { enabled: Boolean(res.body.enabled), reachable: Boolean(res.body.enabled), count: (res.body.kbs || []).length }
     : { enabled: true, reachable: false, count: 0 };
   renderSidebar();
+  emit("knowledge-status");
 }
 
 export function mountSidebar() {

@@ -159,6 +159,12 @@ function drawPane() {
   else documents(pane);
 }
 
+/** The latest test run as a coloured pill in the top bar: green at a good pass rate, amber below it. */
+function testPill(run) {
+  const [words, cls] = testWords(run);
+  return h("span", { class: `pill ${cls}` }, h("i", { class: "dot", "aria-hidden": "true" }), words);
+}
+
 function drawTop() {
   const p = pilotState(), summary = state.agents.find((a) => a.id === state.agentId);
   const name = state.flow?.name || p.newName || "New agent";
@@ -168,6 +174,7 @@ function drawTop() {
     h("a", { class: "button ghost icon-only", href: "#", title: "Back to the start", "aria-label": "Back to the start" }, icon("back")),
     h("span", { class: "ws-name" }, name),
     state.flow ? h("span", { class: "chip" }, reachWords(state.flow.channels)) : null,
+    state.flow && summary?.latest_run?.conversations ? testPill(summary.latest_run) : null,
     h("span", { class: "ws-saved", "aria-live": "polite" }, saved),
     h("span", { class: "grow" }),
     // On a narrow screen the labels hide (builder.css) and the buttons keep their icon and name

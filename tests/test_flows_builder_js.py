@@ -51,3 +51,19 @@ def test_the_page_loads_the_entry_module_and_stylesheet():
     html = (BUILDER / "index.html").read_text()
     assert '<script type="module" src="/static/builder/main.js">' in html
     assert 'href="/static/builder/builder.css"' in html
+
+
+def test_an_agent_needs_attention_only_after_a_finished_run_below_the_good_rate():
+    """The home page lists these first and marks them (redesign, 2026-12-14): an untested agent or one whose run
+    is still going is not flagged, nor one at or above the good pass rate."""
+    script = f"""
+const {{ needsAttention }} = await import({json.dumps((BUILDER / 'pilot_home.js').as_uri())});
+const cases = [
+  [{{}}, false],
+  [{{ latest_run: {{ conversations: 12, status: "running", pass_rate: 0.1 }} }}, false],
+  [{{ latest_run: {{ conversations: 12, status: "done", pass_rate: 0.75 }} }}, true],
+  [{{ latest_run: {{ conversations: 12, status: "done", pass_rate: 0.8 }} }}, false],
+];
+for (const [agent, want] of cases) if (needsAttention(agent) !== want) throw new Error(JSON.stringify(agent));
+"""
+    subprocess.run([NODE, "--input-type=module", "-e", script], check=True, capture_output=True)
