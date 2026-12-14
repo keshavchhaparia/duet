@@ -273,9 +273,14 @@ class CallState:
         return unknown
 
     def store(self, vid: str, value) -> None:
-        """A value from a tool: settled at once, nobody reads it back."""
+        """A value from a tool or code step: settled at once, unless it is a code step's value the flow marks
+        confirm, which is read back like one the caller gave. A code step may clean up what the caller said (an
+        email checked for a company domain) before the read-back, so a personal address is never read back as
+        accepted (2026-12-14). Tool values are the system's and are never read back."""
         if vid in self.vars and value is not None:
-            self.vars[vid] = Var(str(value), DONE)
+            d = self.var_defs.get(vid)
+            heard = d is not None and vid not in self.system_vars and self.reads_back(d) and str(value).strip()
+            self.vars[vid] = Var(str(value), HEARD if heard else DONE)
 
     def after_run(self, node: dict) -> str | None:
         """Where a function or code node goes once it has run: its failure edge when the call failed and it
