@@ -8,7 +8,7 @@ from duet.flows.conversation import FlowConversation
 from duet.flows.flow_config import load_flow
 
 CHECK = ("e = (values.get('email_heard') or '').strip().lower()\n"
-         "result = {'email': e if not e.endswith('@gmail.com') else ''}\n")
+         "result = {'email': e if not e.endswith('@mail.example') else ''}\n")
 
 
 def _flow(confirm: bool) -> dict:
@@ -55,18 +55,18 @@ def _run(confirm: bool, replies: list[str], caller: list[str]) -> FlowConversati
 
 
 def test_a_code_value_marked_confirm_waits_for_the_read_back():
-    conv = _run(True, ["[] Your email?", "[set email_heard=sam@acme.com; go check] One moment.",
-                       "[] That's s a m at acme dot com, right?"], ["sam@acme.com"])
+    conv = _run(True, ["[] Your email?", "[set email_heard=sam@acme.example; go check] One moment.",
+                       "[] That's s a m at acme dot example, right?"], ["sam@acme.example"])
     st = conv.state
     assert st.node == "readback" and not st.ended
-    assert st.vars["work_email"].value == "sam@acme.com" and st.settled("work_email") is None
+    assert st.vars["work_email"].value == "sam@acme.example" and st.settled("work_email") is None
 
-    conv = _run(True, ["[] Your email?", "[set email_heard=sam@acme.com; go check] One moment.",
-                       "[] That's s a m at acme dot com, right?", "[confirm work_email; go done] Thanks."],
-                ["sam@acme.com", "Yes, that's right"])
+    conv = _run(True, ["[] Your email?", "[set email_heard=sam@acme.example; go check] One moment.",
+                       "[] That's s a m at acme dot example, right?", "[confirm work_email; go done] Thanks."],
+                ["sam@acme.example", "Yes, that's right"])
     assert conv.state.ended == "done"
 
 
 def test_a_code_value_not_marked_confirm_is_settled_at_once():
-    conv = _run(False, ["[] Your email?", "[set email_heard=sam@acme.com; go check] One moment."], ["sam@acme.com"])
+    conv = _run(False, ["[] Your email?", "[set email_heard=sam@acme.example; go check] One moment."], ["sam@acme.example"])
     assert conv.state.ended == "done"
