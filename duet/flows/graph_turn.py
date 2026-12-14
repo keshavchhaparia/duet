@@ -45,6 +45,25 @@ from .tools import CARD_NUMBER_REFUSAL, call_tool, card_number_in, failed, fill,
 # A notes bracket longer than this was never closed: speak the text as it is.
 NOTES_WINDOW_CHARS = int(env("FF_NOTES_WINDOW_CHARS", "400"))
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")  # a dot inside an email is not a sentence end
+SENTENCE_GAP = re.compile(r"((?<=[.!?])\s+)")  # the same, keeping the gap (a chat reply's line breaks)
+
+# A sentence telling the caller a transfer is happening ("Connecting you now.", "Let me put you through.").
+# A question ("Shall I put you through?") or a promise with a condition ("I'll connect you once I have your
+# email") is not one. Used by the drop_false_handoff safety net.
+# An offer ("I can put you through to sales.") is not one either: only a hand-off said as under way, or about to
+# be ("let me", "I'll").
+_HAND_OFF = r"(connect|transfer)\s+you|put\s+you\s+through|(pass|hand)\s+you\s+(on|over|along|off|to)"
+HANDOFF_CLAIM = re.compile(
+    r"\b((connect|transferr)ing\s+you|putting\s+you\s+through|(passing|handing)\s+you\s+(on|over|along|off|to))\b"
+    r"|\b(let\s+me|i[’']ll|i\s+will|i[’']m\s+going\s+to|i\s+am\s+going\s+to)\s+(now\s+|just\s+)?(" + _HAND_OFF + r")\b"
+    r"|\bbeing\s+(transferred|connected|put\s+through)\b", re.I)
+HANDOFF_CONDITION = re.compile(r"\b(if|once|when|after|before|until|as soon as)\b", re.I)
+
+
+def claims_handoff(sentence: str) -> bool:
+    """Whether a sentence announces a transfer as happening, rather than asking about or promising one."""
+    s = sentence.strip()
+    return not s.endswith("?") and not HANDOFF_CONDITION.search(s) and bool(HANDOFF_CLAIM.search(s))
 
 Stream = Callable[[str, list[dict], str], AsyncIterator[str]]  # (system, messages, model) -> text deltas
 ToolCall = Callable[[dict, dict], Awaitable[dict]]
@@ -270,6 +289,7 @@ class Turn:
             for piece in self._drain():
                 yield piece
         await _close(stream)
+        self._flush_guard()
         if self.check:
             self._read_back(pending)
             pending = ""
@@ -452,6 +472,9 @@ class Turn:
             for piece in self._drain():
                 yield piece
         await _close(stream)
+        self._flush_guard()
+        for piece in self._drain():
+            yield piece
         if calls:
             st = run.state
             for name, args in calls:
@@ -489,7 +512,7 @@ class Turn:
                 run.emit("ended", **record)
         # An owed read-back is always asked: a value is never left waiting, whatever add_missing_question
         # says (with it off, a reply that skipped the read-back went out with no words at all, 2026-12-12).
-        elif not self.asked and (self.tag or self.owed or st.nets()["add_missing_question"]):
+        elif not self.asked and (self.tag or self.owed or self.dropped_handoff or st.nets()["add_missing_question"]):
             q = st.flow["read_back_tag"] if self.tag else question(st, st.cur())
             if q:
                 self._say(f" {q}", "step_question")
@@ -559,6 +582,8 @@ class Turn:
         self.tag = False                    # the read-back added is the short tag
         self.owed = False                   # the reply did not give the read-back it owed
         self.deferred = None                # the model's words held while a quick system step runs
+        self.guard_tail = ""                # words held until their sentence ends, to check for a false hand-off
+        self.dropped_handoff = False        # a sentence announcing a transfer that is not happening was dropped
         self.run.moved_this_turn, self.run.notes = False, None
         # Per-reply timing, ms from the start of the reply (the turn's commit in the live bot):
         # notes_ms, first_text_ms, second_reply_ms, second_first_text_ms, done_ms, tools, model_calls, mode.
@@ -573,7 +598,7 @@ class Turn:
         Returns the unfinished sentence still held back."""
         if mode not in ("ack", "hold"):
             if text:
-                self._say(text)
+                self._guarded(text)
             return pending
         pending += text
         *done, pending = SENTENCE_END.split(pending)
@@ -589,15 +614,59 @@ class Turn:
                 self.check, self.held = None, []
                 rest = " ".join(d.strip() for d in done[i + 1:] if d.strip())
                 if rest:
-                    self._say(rest + " ")
+                    self._guarded(rest + " ")
                 if pending:
-                    self._say(pending)
+                    self._guarded(pending)
                 return ""
+            if mode == "hold" and self._false_handoff(sentence):
+                continue
             if not sentence.endswith("?"):
                 self._speak_ack(sentence)
             elif mode == "hold":
                 self.held.append(sentence)
         return pending
+
+    def _guarding(self) -> bool:
+        """Whether this reply's sentences are checked for a false hand-off: the call is not at a transfer step
+        (where the words announce the real one) and the drop_false_handoff safety net is on. Not used while the
+        call moves into a system step (ack mode): a function step may lead to the transfer it announces."""
+        st = self.run.state
+        return st.cur()["type"] != "transfer" and st.nets()["drop_false_handoff"]
+
+    def _false_handoff(self, sentence: str) -> bool:
+        """A sentence announcing a transfer while the call stays out of one: dropped, logged, and the step's
+        question asked instead. "Connecting you now." was said with no go in the notes, and no transfer
+        happened (2026-12-14)."""
+        if not (self._guarding() and claims_handoff(sentence)):
+            return False
+        self.dropped_handoff = True
+        self.run.emit("handoff_claim_dropped", said=sentence.strip())
+        logger.warning(f"[GRAPH] dropped a hand-off the call is not making: {sentence.strip()!r}")
+        return True
+
+    def _guarded(self, text: str) -> None:
+        """Speak ``text`` in speak mode. While guarding, words wait until their sentence ends, so one that
+        announces a false hand-off is never said; a voice reply is spoken sentence by sentence anyway."""
+        if not self._guarding():
+            self._say(text)
+            return
+        # Each sentence keeps the gap before it, not after: a pointer written after the last sentence
+        # ("... top right. [point e5]") then goes with its space, as it does unguarded.
+        parts = SENTENCE_GAP.split(self.guard_tail + text)
+        if len(parts) == 1:
+            self.guard_tail = parts[0]
+            return
+        sentences, gaps = parts[::2], ["", *parts[1::2]]
+        self.guard_tail = gaps[-1] + sentences[-1]
+        for gap, sentence in zip(gaps, sentences[:-1]):
+            if not self._false_handoff(sentence):
+                self._say(gap + sentence)
+
+    def _flush_guard(self) -> None:
+        """The reply's stream ended: its last sentence, held by the guard, is checked and said."""
+        tail, self.guard_tail = self.guard_tail, ""
+        if tail and not self._false_handoff(tail):
+            self._say(tail)
 
     def _reads_back(self, sentence: str) -> bool:
         """Whether ``sentence`` reads back the value this reply owes: a question with it, or with

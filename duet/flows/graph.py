@@ -179,8 +179,23 @@ class CallState:
         self.enter(edge["to"])
         return edge["to"]
 
+    def yes_answer(self, op: tuple) -> tuple:
+        """``confirm VAR`` on a yes/no detail this step is waiting on, with nothing heard for it yet, is the
+        caller's yes to the step's question: ``set VAR=yes``. Asked "Shall I put you through?", a model wrote
+        "confirm ok_nb" for the caller's yes; a confirm with no read-back to answer did nothing, and the call
+        stayed in the step asking again (2026-12-14)."""
+        if op[0] != "confirm" or op[1] not in self.vars or self.vars[op[1]].status != EMPTY:
+            return op
+        if op[1] not in self.awaited(self.cur()):
+            return op
+        d = self.var_defs[op[1]]
+        yes = ("true" if d["type"] == "boolean" else
+               next((o for o in d["options"] if norm(o) == "yes"), None) if d["type"] == "enum" else None)
+        return ("set", op[1], yes) if yes else op
+
     def apply_values(self, ops: list[tuple]) -> set[str]:
         """Apply set/confirm/wrong. Returns the variables whose value changed or was rejected."""
+        ops = [self.yes_answer(op) for op in ops]
         touched: set[str] = set()
         set_now = {op[1] for op in ops if op[0] == "set"}
         for op in ops:
@@ -290,8 +305,14 @@ class CallState:
             return node["failure_edge"]["to"]
         return self.way_out(node, None, after_reply=False)
 
+    def collected(self, node: dict) -> bool:
+        """Whether a conversation step has what it collects (always, for one that collects nothing)."""
+        return node["type"] != "conversation" or not node.get("collects") or self.satisfied(node)
+
     def way_out(self, node: dict, chosen: str | None, after_reply: bool) -> str | None:
-        """The edge a node takes now, in the order above (always, equations, chosen prompt, else); None = stay."""
+        """The edge a node takes now, in the order above (always, equations, chosen prompt, else); None = stay.
+        A conversation step's else edge waits until the step's details are settled: taken after any reply, it
+        left a step that asks for details before the caller had given them (2026-12-14)."""
         for kind, e in edges_of(node):
             if kind == "always" and after_reply:
                 return e["to"]
@@ -301,7 +322,7 @@ class CallState:
                     return e["to"]
                 if cond["type"] == "prompt" and chosen == e["to"] and after_reply:
                     return e["to"]
-            if kind == "else" and (after_reply or node["type"] in RUNS_ON_ENTRY + PASS_THROUGH):
+            if kind == "else" and (after_reply or node["type"] in RUNS_ON_ENTRY + PASS_THROUGH) and self.collected(node):
                 return e["to"]
         return None
 
@@ -785,6 +806,8 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
         to = f"{e['to']} ({describe(st, e['to'])})"
         if kind == "always":
             ways.append(f"- after the caller's reply the call moves on by itself: go {to}")
+        elif kind == "else" and node["type"] == "conversation" and node.get("collects"):
+            ways.append(f"- once this step's details are settled, if nothing above applies, the call moves on by itself: go {to}")
         elif kind == "else":
             ways.append(f"- if nothing above applies, the call moves on by itself: go {to}")
         elif e["condition"]["type"] == "prompt":
@@ -890,7 +913,9 @@ def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = 
 Inside the brackets, separated by semicolons, write what the caller's LAST turn did:
 - set VAR=VALUE   the caller gave or changed a value for ANY detail above, even one from an earlier or later step;
                   write VALUE in the form the detail's description asks for; for a detail with options, one of them
-- confirm VAR     the caller said your read-back of that detail is right
+- confirm VAR     the caller said your read-back of that detail is right (only a detail above marked "not yet
+                  read back"); a yes or no that answers a question, such as "shall I put you through?", is
+                  set VAR=yes or set VAR=no for the detail it answers, never confirm
 - wrong VAR       the caller said that detail is wrong but gave no new value
 - go STEP         the call moves to another step: a condition above is met, or your notes settle what this
                   step collects. Write it whenever your words will follow another step.{call}{point}

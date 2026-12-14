@@ -32,7 +32,8 @@ the engine (``graph.py``) hard-codes no behaviour.
                manner, after_system_step, tool_failed, beside_screen, point_at_screen, screen_grounding, app_events,
                components_chat, components_screen}
                                       how the agent speaks, rule by rule (defaults below)
-     "safety_nets": {add_missing_read_back, add_missing_question, hold_words_before_fixed_line}
+     "safety_nets": {add_missing_read_back, add_missing_question, hold_words_before_fixed_line,
+                     drop_false_handoff}
                                       what code may add to or hold back from the model's words
      "start_node_id",
      "events": [{"id", "description", "sets": {variable: value}}]   app events: what the website the agent
@@ -87,6 +88,7 @@ the engine (``graph.py``) hard-codes no behaviour.
     edge = {"id", "to", "condition": {"type": "prompt", "text"}
                                | {"type": "equation", "match": "all"|"any", "rules": [[variable, op, value]]}}
     else_edge / always_edge / failure_edge = {"to"} | null
+                 A conversation step's else_edge is taken after a reply only once what it collects is settled.
 
 ``load_flow`` fills the defaults and refuses a flow with errors, so the engine never guesses.
 """
@@ -167,9 +169,12 @@ DEFAULTS = {
                                "now (that step's line shows what to convey), and ask nothing"),
             # Rule 1, a detail that needs a read-back was just given or changed (implicit_confirm off / on).
             "read_back": "read it back and ask if it is right (never ask for anything else while a read-back is pending)",
-            "say_back": ("say it back, exactly as you heard it, the way a person would (\"Thanks, Sarah Kim.\"); you "
-                         "may go on to the next question in the same reply. If it is hard to hear right (an email, "
-                         "a number, a spelling), read it back and ask if it is right instead"),
+            # Only details marked for a read-back: told to read back anything hard to hear "(an email, a
+            # number)", a model read back an email that had no read-back (2026-12-14).
+            "say_back": ("say that detail back, exactly as you heard it, the way a person would (\"Thanks, Sarah "
+                         "Kim.\"); you may go on to the next question in the same reply. If that detail is hard to "
+                         "hear right (a spelling, a long number), read it back and ask if it is right instead. Never "
+                         "say back or spell a detail marked \"no read-back\", however hard to hear"),
             # Rule 3, otherwise.
             "in_step": ("follow that step's instructions. Your words belong to ONE step: if they ask for what "
                         "another step collects, your notes must go to that step"),
@@ -251,6 +256,10 @@ DEFAULTS = {
             # A quick system step followed by a fixed line: the model's words wait and are said only if
             # the step is slow, so the line is not pre-empted.
             "hold_words_before_fixed_line": True,
+            # A sentence announcing a transfer ("Connecting you now.") in a reply that leaves the call where it
+            # is: code drops it and asks the step's question, so the caller is never told of a hand-off that is
+            # not happening.
+            "drop_false_handoff": True,
         },
         "start_speaker": "agent",
         # On: a value that needs a read-back counts as confirmed once the agent has said it back and the

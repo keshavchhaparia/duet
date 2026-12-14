@@ -51,7 +51,8 @@ After landing, code walks on by itself through nodes that need no speech: an ext
 - **safety_nets:** what code adds or holds back:
   - add the missing read-back question;
   - add the step's question when a reply asks nothing;
-  - hold words before a fixed line.
+  - hold words before a fixed line;
+  - drop a sentence that announces a transfer the call is not making, and ask the step's question.
 
   All are on by default. Turn one off only for a measured reason.
 - **implicit_confirm:** off by default. When on, a read-back the caller lets pass counts as a yes. Off is safer for spellings, emails and numbers.
