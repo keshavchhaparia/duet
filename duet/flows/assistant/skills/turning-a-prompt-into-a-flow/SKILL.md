@@ -33,6 +33,14 @@ Leave out what the engine already does: "keep replies short", "ask one question 
 - **Genuinely one open conversation** (a support agent that mostly answers questions and troubleshoots, with no fixed details to collect and no tools that must run at a fixed point): one conversation node holding the job, a knowledge base, global endings and a transfer. That is a fine result. Don't invent steps the prompt does not have: say in your summary why one node fits.
 - Most prompts are in between: an open conversation for questions, with branches for the few jobs that collect details or run a tool.
 
+## Let the flow enforce what the prompt calls critical
+Prompts often say which rules break most ("the single most broken thing", "NEVER transfer before", "MUST collect"). Each one becomes structure, not more prompt text:
+- **A checklist before a step** ("before transferring, collect country, seats, headcount and email"): the details are collected in order, and the step after is reached by an equation edge on them (`exists`), never by a condition the model judges.
+- **A tool that must run** ("run the lookup before every transfer"): a function node on the way.
+- **A yes before acting** ("ask before you transfer"): a yes/no detail with equation edges (endings-and-transfers).
+- **A rule a check can decide** ("personal email domains are not accepted", "a minimum of two seats"): a code node that checks the value and sets a detail the next edge tests.
+- **The prompt came from another conversation-flow product** (its nodes and edges are in the export): keep its steps as a guide, but don't copy its prompt-judged edges one for one. Every edge that decides a transfer, a checklist or a tool call becomes an equation on a detail. On one such agent, a faithful copy passed 5 of 20 tests and the version with the rules enforced passed 11.
+
 ## 3. Build it
 Follow building-a-new-agent from its step 3 (the order that validates), with these habits:
 - Keep the author's words where they carry the brand or a legal line; otherwise rewrite rules as short plain statements.

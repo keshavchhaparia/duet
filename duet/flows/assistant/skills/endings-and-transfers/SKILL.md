@@ -23,6 +23,11 @@ description: How to design end and transfer nodes - fixed line vs prompted endin
 - `say`: what the caller hears before being transferred. Tell them who they are going to and that it may take a moment.
 - Collect what the person taking over needs before the transfer, but only if it doesn't delay an emergency. An emergency path collects the one or two critical details (the address), then transfers.
 
+## Asking before a transfer
+- When the caller should agree to be put through, the flow asks, not the model's judgement: a yes/no detail ("Shall I put you through?") collected by its own step, left by equation edges (`== yes` to the transfer, `== no` to a polite alternative).
+- Don't leave for a transfer by a prompt condition such as "the caller said yes". The model takes a yes to anything (an email read-back, "is that right?") as that yes. Rebuilding a sales line's agent with prompt conditions, it transferred without asking in 9 of 20 test calls; the same agent with a yes/no detail did so once. The linter names such edges.
+- A tool that must run before the transfer (find the account owner, check opening hours) is a function node on the way, never words in a condition ("the lookup has run"): the model cannot tell whether a tool ran.
+
 ## Before a handover
 - The rule `before_handoff` makes the reply just before a transfer, an ending or a fixed line acknowledge the caller and say what happens next, without asking anything.
 - Don't add "Is there anything else?" right before a transfer.

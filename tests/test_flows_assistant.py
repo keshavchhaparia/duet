@@ -157,6 +157,22 @@ def test_lint_names_a_retry_step_that_loops_back_without_asking():
     assert not [f for f in lint(returns(["item_id", "==", "I-2"])) if "loops without speaking" in f]
 
 
+def test_lint_names_a_transfer_or_tool_left_to_the_models_judgement():
+    def agent(condition_type: str, text: str = "", to: str = "sales") -> dict:
+        cond = {"type": condition_type, "text": text} if condition_type == "prompt" else \
+            {"type": "equation", "match": "all", "rules": [["ok", "==", "yes"]]}
+        return {"tools": [{"id": "find_owner"}], "nodes": [
+            {"id": "ask", "type": "conversation", "edges": [{"to": to, "condition": cond}]},
+            {"id": "sales", "type": "transfer"}, {"id": "next", "type": "conversation"}]}
+
+    judged = lint(agent("prompt", "the caller said yes to being put through"))
+    assert any("ask transfers to sales when the model judges" in f for f in judged)
+    assert not [f for f in lint(agent("equation")) if "model judges" in f]
+    named = lint(agent("prompt", "find_owner has run", to="next"))
+    assert any("names the tool find_owner" in f for f in named)
+    assert not [f for f in lint(agent("prompt", "the caller is happy", to="next")) if "model judges" in f or "names the tool" in f]
+
+
 def test_lint_reads_a_half_built_draft_without_failing():
     assert lint(blank_agent("x", "X")) == ["The agent has no nodes yet."]
     assert lint({"nodes": [{"id": "a", "edges": [None, {"condition": None}]}, "junk"], "tools": [None]})

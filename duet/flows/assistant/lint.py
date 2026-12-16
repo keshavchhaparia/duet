@@ -42,6 +42,7 @@ def lint(agent: dict) -> list[str]:
     found += _channel_findings(agent, nodes)
     found += _input_findings(agent, nodes)
     found += _loop_findings(nodes)
+    found += _routing_findings(agent, nodes)
     if not agent.get("tests"):
         found.append("The agent has no tests: add a few so changes can be checked by simulation.")
     return found
@@ -132,6 +133,30 @@ def _loop_findings(nodes: dict) -> list[str]:
                     found.append(f"Node {cid} goes straight back to {fid} when {names} is settled, but {fid} has just "
                                  f"used {names}, so the call loops without speaking. Have {cid} collect a new detail "
                                  f"for the retry, or leave it by a prompt condition.")
+    return found
+
+
+def _routing_findings(agent: dict, nodes: dict) -> list[str]:
+    """Decisions left to the model's judgement that should be rules. Found rebuilding a sales line's agent as a
+    flow (2026-12-14): its transfers hung on prompt conditions such as "the lookup has run and the caller said
+    yes", and in 9 of 20 test calls the model took the caller's yes to an email read-back as that yes, skipping
+    both the lookup and the question. The same agent with a yes/no detail and equation edges did so once."""
+    found = []
+    tool_ids = [str(t.get("id")) for t in agent.get("tools") or [] if isinstance(t, dict) and t.get("id")]
+    for nid, n in nodes.items():
+        for e in n.get("edges") or []:
+            cond = (e or {}).get("condition") or {}
+            if cond.get("type") != "prompt":
+                continue
+            to, text = e.get("to"), str(cond.get("text") or "")
+            if (nodes.get(to) or {}).get("type") == "transfer":
+                found.append(f"Node {nid} transfers to {to} when the model judges \"{text[:80]}\": ask a yes/no detail "
+                             f"(\"Shall I put you through?\") and leave by an equation edge on it, so the transfer needs "
+                             f"a clear yes.")
+            named = [t for t in tool_ids if t in text]
+            if named:
+                found.append(f"Node {nid}'s condition to {to} names the tool {named[0]}, but the model cannot tell "
+                             f"whether a tool ran: run it in a function node on the way, then go on by its result.")
     return found
 
 
