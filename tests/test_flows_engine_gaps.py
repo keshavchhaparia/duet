@@ -140,6 +140,17 @@ def test_a_reply_that_announces_a_transfer_the_call_is_not_making_is_corrected()
     assert any(e.get("type") == "handoff_claim_dropped" for e in events)
 
 
+def test_a_dropped_hand_off_never_leaves_the_caller_with_silence():
+    # A support step has no question of its own: with "Connecting you now." dropped and nothing
+    # to ask, the caller heard nothing, turn after turn (after-fixes run, 2026-12-15).
+    flow = _flow()
+    flow["variables"][1]["question"] = ""
+    conv, said = _run(flow, ["[] Hi. What's your email?", "[set email=sam@acme.example; go ask_transfer] Thanks. Shall I put you through?",
+                             "[] Connecting you now."], ["sam@acme.example", "Yes"])
+    assert conv.state.node == "ask_transfer" and not conv.state.ended
+    assert said[-1].strip() == conv.state.flow["rules"]["handoff_held"]
+
+
 def test_a_real_transfer_and_an_offer_to_transfer_are_said_as_written():
     conv, said = _run(_flow(), ["[] Hi. What's your email?",
                                 "[set email=sam@acme.example; go ask_transfer] Thanks. I can put you through to sales. Shall I put you through?",
@@ -164,3 +175,41 @@ def test_what_counts_as_announcing_a_hand_off():
                     "I'm putting you down for Tuesday.", "Thanks for your patience.",
                     "I can put you through to sales.", "Our team connects you with an expert."):
         assert not claims_handoff(not_one), not_one
+
+
+# ---- 5. a yes to a read-back is not a yes to the next step's question ---------------------------------------
+
+def _read_back_then_lookup() -> dict:
+    """The email is read back; a code step (the owner lookup) runs; then the transfer is asked about."""
+    flow = _flow()
+    flow["variables"][0].update(confirm=True, confirm_question="That's {value}, right?")
+    flow["nodes"][0] = {"id": "ask_email", "type": "conversation", "name": "Ask email",
+                        "instruction": {"type": "prompt", "text": "Ask for their email."}, "collects": ["email"],
+                        "edges": [{"to": "owner", "condition": {"type": "equation", "match": "all",
+                                                                 "rules": [["email", "exists"]]}}]}
+    flow["nodes"].insert(1, {"id": "owner", "type": "code", "name": "Find owner", "code": "result = {}\n",
+                             "else_edge": {"to": "ask_transfer"}})
+    flow["nodes"][2]["edges"].append({"to": "sales", "condition": {"type": "prompt",
+                                                                   "text": "The caller said yes to being put through"}})
+    return flow
+
+
+def test_a_yes_to_a_read_back_does_not_transfer_from_the_next_step():
+    # "Is that correct?" "Yes." The owner lookup ran, and the reply after it took that yes as consent to the
+    # transfer: the call went to sales without asking (2026-12-15).
+    conv, said = _run(_read_back_then_lookup(),
+                      ["[] Hi. What's your email?", "[set email=sam@acme.example] That's sam@acme.example, right?",
+                       "[confirm email; go owner] Thanks.", "[go sales] Great, sending you over to sales."],
+                      ["sam@acme.example", "Yes."])
+    assert not conv.state.ended and conv.state.node == "ask_transfer"   # before the fix: ended at sales
+    assert "Shall I put you through?" in said[-1]
+
+
+def test_the_reply_after_a_read_back_is_not_offered_the_steps_own_exits():
+    st = CallState(load_flow(_read_back_then_lookup()), node="ask_email")
+    st.apply_values([("set", "email", "sam@acme.example")])
+    st.transition([("confirm", "email"), ("go", "owner")])
+    st.node = "ask_transfer"
+    assert "sales" not in st.exits_after_system_step()
+    st.transition([])   # the next turn answers no read-back: the step's endings are exits again
+    assert "sales" in st.exits_after_system_step()

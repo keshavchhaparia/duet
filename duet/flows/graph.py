@@ -63,6 +63,8 @@ class CallState:
     submitted: set[str] = field(default_factory=set)
     entries: dict[str, int] = field(default_factory=dict)   # times each step was entered from elsewhere
     lookup_failed: bool = False                       # this turn's lookup failed or ran over budget
+    # The caller's last words answered a read-back ("Is that right?" "Yes."), so they answer nothing else.
+    answered_read_back: bool = False
     # The call's clock, fixed when it starts: built-in time values stay the same all call, so the
     # prompt does too (and stays cached).
     started: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
@@ -196,6 +198,8 @@ class CallState:
     def apply_values(self, ops: list[tuple]) -> set[str]:
         """Apply set/confirm/wrong. Returns the variables whose value changed or was rejected."""
         ops = [self.yes_answer(op) for op in ops]
+        self.answered_read_back = any(op[0] == "confirm" and op[1] in self.vars and self.vars[op[1]].status == HEARD
+                                      for op in ops)
         touched: set[str] = set()
         set_now = {op[1] for op in ops if op[0] == "set"}
         for op in ops:
@@ -451,11 +455,14 @@ class CallState:
     def exits_after_system_step(self) -> list[str]:
         """Where the reply after a system step may still move the call: an ending or hand-off this step
         leads to, or a global step. Its notes are otherwise already recorded, so a caller whose first
-        message held the whole request ("order 10482, that's all") was told goodbye and kept on the call."""
+        message held the whole request ("order 10482, that's all") was told goodbye and kept on the call.
+        Only the global steps when those words answered a read-back: a "Yes." to "Is that your email?" was
+        taken as a yes to the transfer the new step asks about, and the caller was put through unasked (2026-12-15)."""
         node = self.cur()
         if node["type"] in TERMINAL:
             return []
-        out = [e["to"] for _, e in edges_of(node) if self.nodes.get(e["to"], {}).get("type") in TERMINAL]
+        out = [] if self.answered_read_back else [
+            e["to"] for _, e in edges_of(node) if self.nodes.get(e["to"], {}).get("type") in TERMINAL]
         return list(dict.fromkeys(out + [g for g in self.globals() if g != self.node]))
 
 

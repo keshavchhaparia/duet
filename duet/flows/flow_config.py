@@ -29,7 +29,7 @@ the engine (``graph.py``) hard-codes no behaviour.
                                       the next appears once the last is answered (default true); a submitted
                                       text is at most max_chars long (default 500)
      "rules": {before_system_step, system_step_hint, before_handoff, read_back, say_back, in_step,
-               manner, after_system_step, tool_failed, beside_screen, point_at_screen, screen_grounding, app_events,
+               manner, after_system_step, tool_failed, handoff_held, beside_screen, point_at_screen, screen_grounding, app_events,
                components_chat, components_screen}
                                       how the agent speaks, rule by rule (defaults below)
      "safety_nets": {add_missing_read_back, add_missing_question, hold_words_before_fixed_line,
@@ -190,6 +190,9 @@ DEFAULTS = {
                 "rephrase or re-acknowledge anything you just said, and never say again that you are checking, "
                 "looking up or booking something: that part is done. Say what this step needs now (its "
                 "instructions above, using any results), then ask its question. Ask one thing at a time."),
+            # Said as written when drop_false_handoff dropped the whole reply and the step has no question of
+            # its own to ask instead: without it the caller heard nothing (2026-12-15).
+            "handoff_held": "Sorry, I can't put you through just yet. Could you tell me once more what you need?",
             # Shown when the latest system call (a function or code step) failed.
             "tool_failed": (
                 "It did not work, so there is no result: never say or suggest one (no times, no \"fully booked\", "

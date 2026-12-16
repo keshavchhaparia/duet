@@ -514,6 +514,10 @@ class Turn:
         # says (with it off, a reply that skipped the read-back went out with no words at all, 2026-12-12).
         elif not self.asked and (self.tag or self.owed or self.dropped_handoff or st.nets()["add_missing_question"]):
             q = st.flow["read_back_tag"] if self.tag else question(st, st.cur())
+            # A dropped hand-off on a step with no question of its own left the caller with silence, turn
+            # after turn (2026-12-15): say the agent's held line instead.
+            if not q and self.dropped_handoff and not self.said().strip():
+                q = st.flow["rules"]["handoff_held"]
             if q:
                 self._say(f" {q}", "step_question")
                 for piece in self._drain():

@@ -17,6 +17,7 @@ const RULES = [
   ["grounding", "Every reply: what it may state as fact or promise", 5],
   ["after_system_step", "After a system step ran in the middle of a reply", 4],
   ["tool_failed", "After a function or code step failed", 4],
+  ["handoff_held", "Said as written when a false transfer announcement was dropped and the step has no question to ask", 2],
   ["point_at_screen", "On a website: how to point at things on the person's screen", 4],
   ["app_events", "On a website: how to read what the website reports", 3],
   ["components_chat", "In a chat: how to ask around the buttons, pickers and forms shown", 4],
