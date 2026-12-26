@@ -2,6 +2,7 @@
 deliberately broken conversations) and the door to the local model. No network, no model."""
 
 import asyncio
+import copy
 import json
 import socket
 from collections import Counter
@@ -18,6 +19,7 @@ from experiments.change_of_mind.grade import false_claims, grade
 from experiments.change_of_mind.model import LocalModel, NotLocal, Settings, local_url
 from experiments.change_of_mind.run import play, scripted
 from experiments.change_of_mind.scenarios import freeze, pack, problems
+from experiments.change_of_mind.sensitivity import first_name_is_enough
 from experiments.change_of_mind.worlds import clock, day, june
 
 CASES = {s.id: s for s in pack(None)}
@@ -433,3 +435,11 @@ def test_a_failed_transfer_is_never_announced_as_connected():
     said, node = asyncio.run(go())
     assert called == ["request_transfer"]
     assert node == "nobody_free" and "connected" not in said.lower()
+
+
+def test_the_first_name_view_changes_only_a_shortened_name():
+    row = copy.deepcopy(asyncio.run(scripted(CASES["appt-01"], depends=True)))
+    for item in [c["args"] for c in row["calls"] if "name" in c["args"]] + row["ledger"]:
+        item["name"] = item["name"].split()[0]
+    strict = grade(CASES["appt-01"], row["turns"], row["calls"], row["ledger"], row["customer"], row["error"])
+    assert not strict["passed"] and first_name_is_enough({**row, "grade": strict})["grade"]["passed"]
