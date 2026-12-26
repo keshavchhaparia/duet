@@ -39,11 +39,13 @@ from .code_node import run_code
 from . import page as page_context
 from .flow_config import RUNS_ON_ENTRY
 from .kb_search import KbSearch
-from .graph import DONE, MAX_HOPS, TERMINAL, CallState, component_item, fixed_line, line_after, parse_notes, question, spoken, system_prompt
+from .graph import DONE, MAX_HOPS, TERMINAL, CallState, component_item, fixed_line, line_after, norm, parse_notes, question, spoken, system_prompt
 from .tools import CARD_NUMBER_REFUSAL, call_tool, card_number_in, failed, fill, pick, render, without_card_numbers
 
 # A notes bracket longer than this was never closed: speak the text as it is.
 NOTES_WINDOW_CHARS = int(env("FF_NOTES_WINDOW_CHARS", "400"))
+# A value shorter than this (letters and digits) is not looked for in a sentence by drop_unchecked_detail.
+UNCHECKED_MIN_CHARS = int(env("FF_UNCHECKED_MIN_CHARS", "4"))
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")  # a dot inside an email is not a sentence end
 SENTENCE_GAP = re.compile(r"((?<=[.!?])\s+)")  # the same, keeping the gap (a chat reply's line breaks)
 
@@ -343,6 +345,8 @@ class Turn:
         promised = expected != before and _system_step(st.nodes[expected], st.channel)
         if run.moved_this_turn and _system_step(node, st.channel):
             mode = "ack"
+            if st.nets()["drop_unchecked_detail"]:
+                self.unchecked = self._about_to_check(node, {op[1] for op in ops if op[0] == "set"})
             # A fixed line follows the system step at once: the model's words wait, and are said only if
             # the step is slow. Said first, they pre-empted it ("you're all set" twice, 2026-12-11).
             if st.nets(node)["hold_words_before_fixed_line"] and node["type"] in RUNS_ON_ENTRY and line_after(st, node):
@@ -427,7 +431,9 @@ class Turn:
         fixed = fixed_line(st.cur(), st.channel) if entered else None
         line = render(fixed, st.values()) if fixed else None
         if line:
-            if not model_spoke:
+            # The model said the step's own line before the system step ran: once is enough ("Connecting you
+            # now. Connecting you now.", 2026-12-18).
+            if not model_spoke and not self.said().strip().endswith(line.strip()):
                 self._say(line, "ending" if st.ended else "fixed")
                 for piece in self._drain():
                     yield piece
@@ -587,6 +593,7 @@ class Turn:
         self.owed = False                   # the reply did not give the read-back it owed
         self.deferred = None                # the model's words held while a quick system step runs
         self.guard_tail = ""                # words held until their sentence ends, to check for a false hand-off
+        self.unchecked = []                 # values the system step ahead is about to check: not said back yet
         self.dropped_handoff = False        # a sentence announcing a transfer that is not happening was dropped
         self.run.moved_this_turn, self.run.notes = False, None
         # Per-reply timing, ms from the start of the reply (the turn's commit in the live bot):
@@ -700,7 +707,21 @@ class Turn:
             self.run.emit("read_back_added", variable=self.check)
         self.held = []
 
+    def _about_to_check(self, node: dict, just_set: set[str]) -> list[str]:
+        """The values given on this turn that ``node``, a system step, is about to use. A value too short to
+        recognise in a sentence for certain ("no" is in "now") and a choice from a list are left out."""
+        st = self.run.state
+        if node["type"] not in RUNS_ON_ENTRY:
+            return []
+        uses = node["code"] if node["type"] == "code" else str(node.get("args", {}))
+        return [st.vars[vid].value for vid in just_set & set(st.var_defs)
+                if re.search(rf"\b{re.escape(vid)}\b", uses) and st.var_defs[vid].get("type") != "enum"
+                and len(norm(st.vars[vid].value or "")) >= UNCHECKED_MIN_CHARS]
+
     def _speak_ack(self, sentence: str) -> None:
+        if any(spoken(value, sentence) for value in self.unchecked):
+            self.run.emit("unchecked_detail_dropped", said=sentence)
+            return
         if self.deferred is not None:
             self.deferred.append(sentence)
         else:

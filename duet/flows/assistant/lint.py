@@ -10,10 +10,15 @@ The linter reads drafts the model is still building, so it never assumes a field
 
 from __future__ import annotations
 
+import re
+
 from duet.flows.flow_config import DEFAULTS, INPUT_COMPONENTS, RUNS_ON_ENTRY, TERMINAL
 from duet.flows.mocks import mock_spec
 
 EDGE_KEYS = ("else_edge", "always_edge", "failure_edge")
+# An instruction to say a detail back ("read it back"), and one not to.
+READ_BACK = re.compile(r"\bread(ing)?\b.{0,40}\bback\b", re.I)
+NEGATED = re.compile(r"\b(don['\u2019]t|do not|never|without|not)\b", re.I)
 
 
 def targets(node: dict) -> list[str]:
@@ -43,6 +48,7 @@ def lint(agent: dict) -> list[str]:
     found += _input_findings(agent, nodes)
     found += _loop_findings(nodes)
     found += _routing_findings(agent, nodes)
+    found += _early_read_back_findings(agent, nodes)
     if not agent.get("tests"):
         found.append("The agent has no tests: add a few so changes can be checked by simulation.")
     return found
@@ -157,6 +163,26 @@ def _routing_findings(agent: dict, nodes: dict) -> list[str]:
             if named:
                 found.append(f"Node {nid}'s condition to {to} names the tool {named[0]}, but the model cannot tell "
                              f"whether a tool ran: run it in a function node on the way, then go on by its result.")
+    return found
+
+
+def _early_read_back_findings(agent: dict, nodes: dict) -> list[str]:
+    """A step told to read a detail back although a system step checks it next. A personal email was spelled back
+    as if accepted, and only then rejected by the check (strict sales flow, 3 of 6 test calls, 2026-12-18). A detail marked confirm is fine: the engine holds the call in the step until it is confirmed."""
+    found = []
+    confirmed = {v.get("id") for v in agent.get("variables") or [] if isinstance(v, dict) and v.get("confirm")}
+    for nid, n in nodes.items():
+        if not _conversation(n) or not n.get("collects") or confirmed & set(n["collects"]):
+            continue
+        instruction = n.get("instruction")
+        text = str(instruction.get("text") or "") if isinstance(instruction, dict) else str(instruction or "")
+        told = any(READ_BACK.search(s) and not NEGATED.search(s) for s in re.split(r"(?<=[.!?;:])\s+", text))
+        ways_on = [*(n.get("edges") or []), n.get("else_edge")]
+        checks = [e["to"] for e in ways_on if isinstance(e, dict)
+                  and (nodes.get(e.get("to")) or {}).get("type") in RUNS_ON_ENTRY]
+        if told and checks:
+            found.append(f"Node {nid} is told to read a detail back, but {checks[0]} runs on it next and may reject "
+                         f"it: take the read-back out of {nid}, and mark the checked value for read-back instead.")
     return found
 
 

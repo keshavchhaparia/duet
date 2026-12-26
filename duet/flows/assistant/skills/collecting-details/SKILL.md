@@ -38,6 +38,14 @@ Don't add a second variable for something the agent can work out from the first,
 - Use an **extract** node when the flow must have details settled before it routes (for example, before booking). It adds no model call. It follows its equations once the listed variables are settled, and its else transition otherwise.
 - Corrections are automatic. If the caller fixes an earlier detail, the engine goes back to the node that collects it. No back transitions are needed.
 
+## Details the system must check
+
+When a code or function node checks a detail (a company email, an order number), collect it in one step, check it in the next, and only then read it back:
+
+- Don't tell the collecting step to read it back. The check may reject it, and the caller has just heard it accepted.
+- Have the check set a second detail with the accepted value, and mark that one `confirm`. The engine reads it back.
+- The engine drops a sentence that repeats the detail before the check runs (`drop_unchecked_detail`). Fix the wording anyway: the setting is a safety net.
+
 ## Don't
 - Don't collect what the flow does not use. Every extra question is friction.
 - Don't make the agent confirm everything at the end in one long summary.

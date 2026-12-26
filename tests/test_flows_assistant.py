@@ -173,6 +173,20 @@ def test_lint_names_a_transfer_or_tool_left_to_the_models_judgement():
     assert not [f for f in lint(agent("prompt", "the caller is happy", to="next")) if "model judges" in f or "names the tool" in f]
 
 
+def test_lint_names_a_read_back_asked_for_before_the_check():
+    def findings(text, to="check", confirm=False):
+        return [f for f in lint({"variables": [{"id": "email", "confirm": confirm}], "nodes": [
+            {"id": "ask", "type": "conversation", "collects": ["email"], "else_edge": {"to": to},
+             "instruction": {"type": "prompt", "text": text}},
+            {"id": "check", "type": "code"}, {"id": "next", "type": "conversation"}]}) if "read a detail back" in f]
+
+    assert findings("Ask for the email and read it back letter by letter.")
+    assert not findings("Ask for the email. Don't read it back here.")
+    assert not findings("Ask for the email and read it back.", to="next")
+    assert not findings("Ask for the email and read it back.", confirm=True)  # held here until confirmed
+    assert not findings("Ask for the email.")
+
+
 def test_lint_reads_a_half_built_draft_without_failing():
     assert lint(blank_agent("x", "X")) == ["The agent has no nodes yet."]
     assert lint({"nodes": [{"id": "a", "edges": [None, {"condition": None}]}, "junk"], "tools": [None]})

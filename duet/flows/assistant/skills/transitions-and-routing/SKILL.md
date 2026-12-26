@@ -27,6 +27,8 @@ description: How to connect nodes - prompt vs equation conditions, else and alwa
 - **go_back_when** makes a global an aside. After it, the call returns to where it was: when the model says to go back, or by code once the caller gives or confirms a detail there. Use it for short detours (a question about opening hours mid-booking). Leave it empty when the global ends or redirects the call. If set, it needs text.
 - Keep global conditions specific. "Caller has a question" would fire constantly.
 
+Word a global condition the way callers behave, not as a count. "Asks for the second time" was missed when the caller answered a question and asked again in the same sentence. Say what they did, give an example in their words, and say that it applies even alongside an answer.
+
 ## Logic split
 Routes on values alone with no speech (by plan, region, time of day). Equations only, plus else.
 

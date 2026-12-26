@@ -28,6 +28,7 @@ const NETS = [
   ["add_missing_question", "Add the step's question when a reply asked nothing"],
   ["hold_words_before_fixed_line", "Hold the model's words while a quick step runs before a set line (said only if it is slow)"],
   ["drop_false_handoff", "Drop a sentence that announces a transfer when the call is not being transferred, and ask the step's question"],
+  ["drop_unchecked_detail", "Drop a sentence that repeats a detail the next step is about to check (the check may reject it)"],
 ];
 const METHODS = ["POST", "GET", "PUT", "PATCH", "DELETE"];
 

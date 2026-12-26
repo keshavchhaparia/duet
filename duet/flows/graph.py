@@ -480,7 +480,9 @@ def spoken(value: str, said: str) -> bool:
     """Whether ``said`` says ``value`` aloud: case, spacing and punctuation aside, an email read out as
     "name at domain dot com", and digits read out as words ("two zero four", "double seven"): a serial
     read back that way was not recognised, and the engine asked for it again (2026-12-12)."""
-    words = re.sub(r"\s+at\s+", "@", re.sub(r"\s+dot\s+", ".", str(said).lower()))
+    # Spelled out, the words stand between dashes or commas as often as spaces: "a - dot - b, at, c".
+    gap = r"[\s,\u2013\u2014-]+"
+    words = re.sub(f"{gap}at{gap}", "@", re.sub(f"{gap}dot{gap}", ".", str(said).lower()))
     v = norm(value).rstrip(".")
     if not v:
         return False

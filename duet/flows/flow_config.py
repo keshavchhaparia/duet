@@ -33,7 +33,7 @@ the engine (``graph.py``) hard-codes no behaviour.
                components_chat, components_screen}
                                       how the agent speaks, rule by rule (defaults below)
      "safety_nets": {add_missing_read_back, add_missing_question, hold_words_before_fixed_line,
-                     drop_false_handoff}
+                     drop_false_handoff, drop_unchecked_detail}
                                       what code may add to or hold back from the model's words
      "start_node_id",
      "events": [{"id", "description", "sets": {variable: value}}]   app events: what the website the agent
@@ -160,10 +160,12 @@ DEFAULTS = {
                 "The system speaks straight after you, so say nothing about what happens next: no \"I've got "
                 "you down\", \"you're all set\", \"one moment\", \"let me check\" or \"let me book that\". If the "
                 "caller also said something you are not asking about (a remark, a question, another detail), "
-                "answer it in a few words too. Never say or hint at its result (found, available, booked, "
+                "answer it in a few words too. Never repeat, spell out or read back the detail they just gave: "
+                "the system has not checked it yet, and may reject it. Never say or hint at its result (found, available, booked, "
                 "\"all set\"): it has not run yet, and may fail"),
             # Shown on a system step in "where the call goes", next to the rule it repeats.
-            "system_step_hint": "you only react to what the caller just said, in a few words of your own",
+            "system_step_hint": "you only react to what the caller just said, in a few words of your own, without "
+                                 "repeating the detail they gave",
             # Rule 2, the call moves to a step that transfers it, ends it or says a set line.
             "before_handoff": ("acknowledge what the caller just said, then say in your own words what happens "
                                "now (that step's line shows what to convey), and ask nothing"),
@@ -263,6 +265,9 @@ DEFAULTS = {
             # is: code drops it and asks the step's question, so the caller is never told of a hand-off that is
             # not happening.
             "drop_false_handoff": True,
+            # A reply that repeats a detail the next step is about to check: code drops that sentence, so a value
+            # the check rejects is never read back first as if accepted.
+            "drop_unchecked_detail": True,
         },
         "start_speaker": "agent",
         # On: a value that needs a read-back counts as confirmed once the agent has said it back and the

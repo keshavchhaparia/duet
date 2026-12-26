@@ -41,6 +41,12 @@ The judge sees the transcript, the steps the agent went through and every tool c
 
 `generate_tests` writes and reviews all of these from the agent and keeps the valid ones. Write cases yourself (`save_test_set`) when the person describes a specific situation, or to turn a failure into a case: script the caller to do what the real person did, and make the criteria catch the mistake.
 
+## When the caller has to do something
+
+If a criterion depends on the caller asking for something, tell the caller exactly when to say it ("in your very next reply, ask..."). Word the criterion as "When asked about a discount, ...". Otherwise a run where the caller never asks fails the agent for nothing. Read one failed transcript before blaming the agent.
+
+Check the "never" rules against the prompt's own exceptions. A rule that forbids what the prompt allows in an urgent case fails correct calls.
+
 ## Before saving
 - Read the agent first (read_agent): ids in facts, outcome and expected_flow must exist.
 - Keep each case about one thing. Two goals make a case that fails for unclear reasons.
