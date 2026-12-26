@@ -12,7 +12,7 @@ from pathlib import Path
 
 GROUND, INK, SOFT, QUIET, LINE = "#f7f4ee", "#15140f", "#4a4740", "#6b685e", "#ddd8ce"
 GOOD, NEITHER, BAD = "#00857a", "#c9c2b3", "#a24a26"
-NAMES = {"P": "One prompt", "R": "Duet, routing in its own request", "D": "Duet as it was", "F": "Duet with the fix"}
+NAMES = {"P": "One prompt", "R": "Duet, routing in its own request", "PN": "One prompt, native tool calls", "D": "Duet as it was", "F": "Duet with the fix"}
 WIDTH, LEFT, RIGHT = 860, 270, 60
 
 

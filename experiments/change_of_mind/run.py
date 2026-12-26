@@ -29,6 +29,11 @@ REPO = Path(__file__).resolve().parents[2]
 ARMS = ("P", "R", "D", "F")
 
 
+def label(name: str, p_style: str) -> str:
+    """The name a row is saved under: the prompt-only arm with native tool calls is its own arm."""
+    return "PN" if (name, p_style) == ("P", "native") else name
+
+
 def build(name: str, s: Scenario, world, model: LocalModel, p_style: str = "text"):
     if name == "P":
         return PromptArm(s.workflow, world, model, p_style)
@@ -96,7 +101,7 @@ async def trial(s: Scenario, name: str, seed: int, settings: Settings, p_style: 
         out = await play(s, build(name, s, world, model, p_style), world, requests=model.requests)
     finally:
         await model.close()
-    return {"arm": name, "decisions": "model", "seed": seed, "wall_s": round(time.perf_counter() - t0, 1), **out, "requests": model.requests}
+    return {"arm": label(name, p_style), "decisions": "model", "seed": seed, "wall_s": round(time.perf_counter() - t0, 1), **out, "requests": model.requests}
 
 
 def commit() -> str:
@@ -140,12 +145,12 @@ async def run_model(args) -> None:
                 return
             heard: dict = {}   # shared by this block's designs only
             for name in names:
-                if (s.id, name, rep) in done:
+                if (s.id, label(name, args.p_style), rep) in done:
                     continue
                 row = await trial(s, name, rep, settings, args.p_style, heard)
                 append(out, {"finished": datetime.now(timezone.utc).isoformat(), **row})
                 g = row["grade"]
-                print(f"rep {rep} {i + 1}/{len(order)} {s.id} {name} {'PASS' if g['passed'] else 'fail'} {row['wall_s']}s "
+                print(f"rep {rep} {i + 1}/{len(order)} {s.id} {row['arm']} {'PASS' if g['passed'] else 'fail'} {row['wall_s']}s "
                       f"{len(row['requests'])} req {'; '.join(g['reasons'])}", flush=True)
 
 
