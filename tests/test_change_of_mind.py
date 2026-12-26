@@ -235,3 +235,86 @@ def test_a_crash_is_a_failed_run_with_its_reason():
     s = CASES["appt-01"]
     row = asyncio.run(play(s, Broken("appointment", s.world(), FakeModel([])), s.world()))
     assert not row["grade"]["passed"] and "went away" in row["error"]
+
+
+# ---- interruptions and late answers (a voice call can cut a turn off while a tool runs) ------------------------
+
+def _cut_off_during(tool_name: str):
+    """appt-04 up to the yes, with the caller talking over the agent while ``tool_name`` is still running. The
+    system finishes anyway. Then the caller says yes again. Returns (world, conversation)."""
+    from duet.flows.conversation import FlowConversation
+    from experiments.change_of_mind.perfect import PerfectReader
+    s = CASES["appt-04"]
+    world, reader = s.world(), PerfectReader(s.workflow)
+
+    async def go():
+        started, late = asyncio.Event(), []
+
+        async def tool(t, args):
+            result = world.call(t["id"], args)      # it has happened out there, whether or not anyone hears back
+            if t["id"] == tool_name and not started.is_set():
+                started.set()
+                await asyncio.sleep(0.05)
+                late.append(result)
+            return result
+        conv = reader.conv = FlowConversation(load_flow(flow(s.workflow, True)), "chat", stream=reader.stream, tool=tool)
+        person, said = s.person(), []
+
+        async def turn(pieces):
+            return "".join([p async for p in pieces])
+        agent = await turn(conv.start())
+        while not started.is_set():
+            reader.said = person.next(agent, False)
+            task = asyncio.ensure_future(turn(conv.send(reader.said.text)))
+            waiting = asyncio.ensure_future(started.wait())
+            await asyncio.wait({task, waiting}, return_when=asyncio.FIRST_COMPLETED)
+            waiting.cancel()
+            if task.done():
+                agent = task.result()
+        task.cancel()                                # what FlowBrain does when the caller cuts in
+        await asyncio.gather(task, return_exceptions=True)
+        conv.turn.interrupted()
+        await asyncio.sleep(0.1)                     # the old answer would arrive now
+        before = conv.state.values()
+        said.append(await turn(conv.send(reader.said.text)))
+        return conv, before, late
+    return world, *asyncio.run(go())
+
+
+def test_an_answer_that_arrives_after_the_caller_cut_in_is_ignored():
+    world, conv, before, late = _cut_off_during("check_availability")
+    assert late == [] and "check_status" not in before          # the late result never reached the state
+    assert conv.state.settled("check_status") == "open"         # the lookup ran again for the next turn
+    assert [c["tool"] for c in world.calls] == ["check_availability"] * 2 and world.ledger == []
+
+
+def test_a_booking_cut_off_midway_is_sent_again_so_the_tool_has_to_be_idempotent():
+    # The engine does not remember that the booking may have gone through: it sends the same request again. One
+    # booking exists only because this world, like a careful booking system, treats the same request as the same booking.
+    world, conv, before, late = _cut_off_during("book_appointment")
+    assert "booking_id" not in before
+    assert [c["tool"] for c in world.calls].count("book_appointment") == 2 and len(world.ledger) == 1
+
+
+# ---- what a flow's author could already do without depends_on --------------------------------------------------
+
+def test_a_code_step_can_take_back_the_yes_by_hand():
+    """Before ``depends_on``, a flow could get the same behaviour with a code step before every go-ahead that
+    overwrites the old yes. It works, but nothing tells an author that it is needed."""
+    raw = flow("rental")
+    nodes = {n["id"]: n for n in raw["nodes"]}
+    raw["nodes"].append({"id": "take_back", "type": "code", "code": "result = {'ok': 'not yet'}", "response_variables": {"ok_extend": "ok"},
+                         "edges": [], "else_edge": {"to": "go_ahead"}})
+    next(e for e in nodes["quote"]["edges"] if e["to"] == "go_ahead")["to"] = "take_back"
+    import experiments.change_of_mind.arms as arms
+    original, arms.flow = arms.flow, lambda workflow, depends=False: raw
+    try:
+        results = {i: asyncio.run(scripted(CASES[i], depends=False))["grade"]["passed"] for i in ("rent-01", "rent-07", "rent-10", "rent-17")}
+    finally:
+        arms.flow = original
+    assert all(results.values())
+
+
+def test_with_depends_on_every_scripted_case_passes():
+    failed = {s.id for s in pack(None) if not asyncio.run(scripted(s, depends=True))["grade"]["passed"]}
+    assert failed == set()
