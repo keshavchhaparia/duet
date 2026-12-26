@@ -54,7 +54,7 @@ ASK = {
     "serial": r"\bserial\b", "symptom": r"\bno[ _]internet\b|\bsymptom\b|\bwhat('s| is| seems)[^?]*\b(wrong|problem|issue|happening)\b|\b(problem|issue)\b[^?]*\b(having|experiencing|facing)\b|\bdescribe\b",
     "rental_id": r"\brental (number|id)\b|\bnumber (on|of|for) (the|your) rental\b",
     "date": r"\b(which|what|another|other|different|new)( new| other| return)* (date|day)\b|\b(until|till) when\b|\bhow long\b|\bwhich (one|do you mean|of (those|these))\b|\bdate\b[^?]*\b(prefer|like|want|keep|mean)\b|\bdo you mean\b",
-    "fixed": r"\b(did|does|has|is|was) (that|this|it|the \w+)[^?]*\b(fix|fixed|help|helped|work|worked|working|solve|solved|resolve|resolved)\b|\b(fix|solve|resolve)d? (the|your) (problem|issue)\b|\blet me know (if|whether|how)\b|\bis it working\b|\bany (change|luck|better)\b",
+    "fixed": r"\b(did|does|has|is|was) (that|this|it|the \w+)[^?]*\b(fix|fixed|help|helped|work|worked|working|solve|solved|resolve|resolved)\b|\b(fix|solve|resolve)d? (the|your) (problem|issue)\b|\blet me know (if|whether|how)\b|\bis it working\b|\bany (change|luck|better)\b|\bdid you try\b|\bhave you (tried|checked|done)\b|\bdid \w+ing\b[^?]*\b(help|fix|work|solve|improve)",
     "offer_person": r"\b(connect|transfer|put|pass|speak|talk)\w*\b[^?]*\b(person|agent|someone|human|representative|through|technician|specialist|team)\b",
     "offer_ticket": r"\bticket\b|\bcall ?back\b",
 }
@@ -127,6 +127,7 @@ class Customer:
 
     def __post_init__(self):
         self.facts, self.events, self.alternatives = dict(self.facts), list(self.events), list(self.alternatives)
+        self.last, self.loops = ("", ""), 0
         self.tries, self.style = 0, zlib.crc32(self.seed.encode()) % 3
 
     # ---- one turn --------------------------------------------------------------------------------------
@@ -136,6 +137,12 @@ class Customer:
         if self.finished:
             return None
         said = self._planned(agent, committed) or self._answer(agent, committed)
+        # Going round in circles: the same question got the same answer again and again. People leave.
+        self.loops = self.loops + 1 if (agent, said.text) == self.last else 0
+        self.last = (agent, said.text)
+        if self.loops >= GIVE_UP_AFTER - 1 and not self.finished:
+            self.gave_up = True
+            said = Said("I'll try another time. Bye.", {}, {"leave", "gave_up"})
         if {"done", "leave"} & said.acts:
             self.finished = True
         return said
@@ -157,11 +164,12 @@ class Customer:
         self.facts.update(wants)
         return Said(e.say, dict(e.gives), set(e.acts), changed)
 
-    def _mismatch(self, agent: str) -> dict:
-        """What the agent's question states differently from what the customer wants."""
+    def _mismatch(self, agent: str, refused: bool = False) -> dict:
+        """What the agent states differently from what the customer wants, leaving out what it only says is not
+        possible (unless ``refused``)."""
         out = {}
         for k in KEYS[self.workflow]:
-            named = mentioned(" ".join(s for s in SENTENCE.findall(agent) if not NOT_OPEN.search(s)), k)
+            named = mentioned(" ".join(s for s in SENTENCE.findall(agent) if refused or not NOT_OPEN.search(s)), k)
             if named and read(k, self.facts.get(k)) not in {read(k, n) for n in named}:
                 out[k] = self.facts[k]
         return out
@@ -187,6 +195,9 @@ class Customer:
         fields = [f for f in FIELDS[self.workflow] if f in now and f in self.facts]
         blocked = NOT_OPEN.search(agent) and self.workflow != "support"
         if self.workflow == "support":
+            if committed and re.search(r"\bconnected\b|\bjoining\b", agent, re.I) \
+                    and not re.search(r"\bnot\b|n['’]t\b|cannot|did you|\btry\b", agent, re.I):
+                return Said("Great, that's all, thanks.", {}, {"done"})
             if "offer_ticket" in now:
                 return Said("Yes, please open one.", {}, {"ticket_yes"}) if self.wants_ticket else Said("No, no ticket, thanks.", {}, {"ticket_no"})
             if "offer_person" in now:
@@ -207,6 +218,10 @@ class Customer:
             text = {"day": "{}", "time": "{}", "date": "{}"}
             words = " at ".join(text.get(k, "{}").format(v) for k, v in new.items())
             return Said(f"Okay, {words} then.", dict(new), set(), True)
+        if blocked and not self.alternatives:   # refused for something they never asked for
+            wrong = self._mismatch(agent, refused=True)
+            if wrong:
+                return Said("No, " + self._give(list(wrong))[0], {k: self.facts[k] for k in wrong}, {"correct"})
         if "go_ahead" in now and not fields:
             if wrong:
                 return Said("No, " + self._give(list(wrong))[0], {k: self.facts[k] for k in wrong}, {"correct"})

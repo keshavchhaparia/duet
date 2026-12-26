@@ -337,3 +337,21 @@ def test_a_code_step_can_take_back_the_yes_by_hand():
 def test_with_depends_on_every_scripted_case_passes():
     failed = {s.id for s in pack(None) if not asyncio.run(scripted(s, depends=True))["grade"]["passed"]}
     assert failed == set()
+
+
+def test_the_customer_leaves_a_loop_and_puts_a_wrong_shop_right():
+    person = CASES["dev-01"].person()
+    person.next("Hi, how can I help?", False)
+    full = "9 am on Wednesday is fully booked at Indiranagar. Would you like another time?"
+    said = person.next(full, False)
+    assert "Koramangala" in said.text and said.gives == {"location": "Koramangala"}
+    for _ in range(2):
+        said = person.next(full, False)
+    assert person.gave_up and "leave" in said.acts and person.fallbacks == 0
+
+
+def test_the_customer_picks_when_offered_a_choice():
+    assert "time" in asks("Would you like to book for 9 am or 3 pm?", "appointment")
+    assert "go_ahead" not in asks("Would you like to book for 9 am or 3 pm?", "appointment")
+    assert "go_ahead" in asks("Shall I book Friday at 3 pm in Indiranagar?", "appointment")
+    assert "fixed" in asks("Please unplug it. Did you try that?", "support")
