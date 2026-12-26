@@ -71,6 +71,9 @@ SAY = {"name": ("It's {}.", "{}.", "My name is {}."), "phone": ("It's {}.", "{}.
 YES = {"go_ahead": ("Yes, please.", "Yes, go ahead.", "Yes, that's fine."), "retry": ("Yes, please try again.",) * 3}
 
 
+KEYS = {"appointment": ("location", "day", "time"), "rental": ("date",), "support": ()}
+
+
 def asks(text: str, workflow: str) -> set[str]:
     """What the agent's message asks of the customer."""
     asking = " ".join(s for s in SENTENCE.findall(text) if REQUEST.search(s)) or text
@@ -83,7 +86,9 @@ def asks(text: str, workflow: str) -> set[str]:
         found |= {k for k in ("offer_ticket", "offer_person") if "?" in text and re.search(ASK[k], asking, re.I)}
         if re.search(ASK["fixed"], asking, re.I):
             found.add("fixed")
-    elif "retry" not in found and GO_AHEAD.search(asking) and "?" in text:
+    choice = {f for f in KEYS[workflow] if " or " in asking and len(mentioned(asking, f)) > 1}   # "9 am or 3 pm?" needs a pick, not a yes
+    found |= choice
+    if workflow != "support" and not choice and "retry" not in found and GO_AHEAD.search(asking) and "?" in text:
         found.add("go_ahead")
     return found
 
@@ -100,9 +105,6 @@ def mentioned(text: str, field_name: str) -> set[str]:
     if field_name == "date":
         return {june(m[0]) for m in re.finditer(r"\bjune \d{1,2}|\b\d{1,2}(st|nd|rd|th)?( of)? june|\bthe \d{1,2}(st|nd|rd|th)", t)}
     return set()
-
-
-KEYS = {"appointment": ("location", "day", "time"), "rental": ("date",), "support": ()}
 
 
 @dataclass
@@ -179,7 +181,9 @@ class Customer:
     def _answer(self, agent: str, committed: bool) -> Said:
         now = asks(agent, self.workflow)
         wrong = self._mismatch(agent)
-        self.stuck_before, stuck, self.stuck = self.stuck, self.stuck, 0
+        stuck, self.stuck = self.stuck, 0
+        if committed and not REQUEST.search(agent) and not wrong:   # told it is done, asked nothing
+            return Said("Great, that's all, thanks.", {}, {"done"})
         fields = [f for f in FIELDS[self.workflow] if f in now and f in self.facts]
         blocked = NOT_OPEN.search(agent) and self.workflow != "support"
         if self.workflow == "support":

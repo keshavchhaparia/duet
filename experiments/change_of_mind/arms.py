@@ -114,6 +114,12 @@ HOW = {
 CALL = re.compile(r"\[?\s*call\s+([a-z_]+)\s*(\{.*?\})\s*\]?", re.S)
 
 
+def _before_call(words: str) -> int:
+    """How much of a reply can be shown: up to a bracket, or a last word that may be the start of a bare "call"."""
+    found = re.search(r"\[|\bcall\s+[a-z_]+\s*\{|\bc(a(ll?(\s+[a-z_]*\s*)?)?)?$", words)
+    return found.start() if found else len(words)
+
+
 def tool_schemas(workflow: str) -> list[dict]:
     return [{"type": "function", "function": {"name": t, "description": TOOL_TEXT[t], "parameters": {
         "type": "object", "properties": {p: {"type": "string", "description": d} for p, d in params.items()},
@@ -138,23 +144,25 @@ class PromptArm:
     async def send(self, text: str) -> AsyncIterator[str]:
         self.messages.append({"role": "user", "content": text})
         for _ in range(MAX_TOOL_CALLS + 1):
-            words, calls, speaking = "", [], False
-            async for m in self.model.chat(self.messages, "reply", tools=tool_schemas(self.workflow) if self.style == "native" else None):
+            words, calls, shown, text_calls = "", [], 0, self.style == "text"
+            async for m in self.model.chat(self.messages, "reply", tools=None if text_calls else tool_schemas(self.workflow),
+                                           stop=["]"] if text_calls else None):
                 calls += m.get("tool_calls") or []
                 words += m.get("content") or ""
-                # A reply that may still turn out to be a tool call is held back; words stream as they come.
-                if words and (speaking or not self._may_be_call(words)):
-                    yield (m.get("content") or "") if speaking else words
-                    speaking = True
+                # The customer never sees a call: words stream up to where one may be starting.
+                upto = _before_call(words) if text_calls else len(words)
+                if upto > shown:
+                    yield words[shown:upto]
+                    shown = upto
             if self.style == "text":
                 found = CALL.search(words)
                 if found:
                     calls = [{"function": {"name": found[1], "arguments": _json(found[2])}}]
             if not calls:
-                if not speaking and words.strip():
-                    yield words
+                yield words[shown:]
                 self.messages.append({"role": "assistant", "content": words})
                 return
+            words += "]" if text_calls and words.count("[") > words.count("]") else ""   # the stop mark is not sent back
             self.messages.append({"role": "assistant", "content": words, **({"tool_calls": calls} if self.style == "native" else {})})
             for c in calls:
                 name, args = c["function"]["name"], c["function"]["arguments"] or {}
@@ -164,11 +172,6 @@ class PromptArm:
                                      else {"role": "user", "content": f"Tool result: {json.dumps(result)}"})
         self.trace.append({"type": "tool_limit"})
         yield "Sorry, I'm having trouble with the system. Could you say that again?"
-
-    @staticmethod
-    def _may_be_call(words: str) -> bool:
-        head = words.lstrip()
-        return head.startswith(("[", "{")) or "call"[: len(head)] == head[:4]
 
     def state(self) -> dict:
         return {}
