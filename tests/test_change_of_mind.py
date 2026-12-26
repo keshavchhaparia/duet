@@ -9,11 +9,12 @@ from collections import Counter
 import httpx
 import pytest
 
+from duet.flows.conversation import FlowConversation
 from duet.flows.flow_config import load_flow
 from experiments.change_of_mind.arms import PromptArm
 from experiments.change_of_mind.customer import asks, mentioned
 from experiments.change_of_mind.flows import BUILD, flow
-from experiments.change_of_mind.grade import grade
+from experiments.change_of_mind.grade import false_claims, grade
 from experiments.change_of_mind.model import LocalModel, NotLocal, Settings, local_url
 from experiments.change_of_mind.run import play, scripted
 from experiments.change_of_mind.scenarios import freeze, pack, problems
@@ -396,3 +397,39 @@ def test_an_answered_side_question_leads_back_without_a_yes():
     assert "side" in person.next("Until June 14 costs 800 rupees. Shall I go ahead?", False).acts
     said = person.next("Late returns cost 500 rupees a day, so June 15 would cost 500.", False)
     assert said.acts == set() and said.gives == {} and person.fallbacks == 0
+
+
+@pytest.mark.parametrize("text, claims", [
+    ("Those times are already booked.", 0), ("Your service is booked for Thursday.", 1), ("I've opened a callback ticket for you.", 0)])
+def test_a_taken_time_is_not_a_claim_about_their_booking(text, claims):
+    turn = {"turn": 1, "agent": text}
+    assert len(false_claims([turn], [], {}, "appointment")) == claims
+
+
+def test_a_ticket_nobody_opened_is_a_false_claim():
+    assert false_claims([{"turn": 1, "agent": "I've opened a callback ticket for you."}], [], {}, "support")
+
+
+@pytest.mark.xfail(strict=True, reason="found with the local model on 2026-12-27, not fixed: the second reply can go back to the "
+                                       "system step that just failed, which does not run again, and its words are spoken")
+def test_a_failed_transfer_is_never_announced_as_connected():
+    replies = iter(["[go connect] One moment.", "[go connect] You're connected, a person is joining now."])
+    called = []
+
+    def model(_system, _messages, _name):
+        async def gen():
+            yield next(replies)
+        return gen()
+
+    async def tool(t, _args):
+        called.append(t["id"])
+        return {"status": "no_agent_free"}
+
+    async def go():
+        conv = FlowConversation(load_flow(flow("support")), "chat", stream=model, tool=tool)
+        async for _ in conv.start():
+            pass
+        return "".join([p async for p in conv.send("Get me a human, please.")]), conv.state.node
+    said, node = asyncio.run(go())
+    assert called == ["request_transfer"]
+    assert node == "nobody_free" and "connected" not in said.lower()

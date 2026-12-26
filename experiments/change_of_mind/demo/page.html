@@ -201,7 +201,7 @@ function draw() {
   $("record").replaceChildren(...(step.record.length
     ? step.record.flatMap(r => [el("h3", "", r.title), el("dl", "", ...rows(r.rows.map(([label, value]) => ({ label, value }))))])
     : [el("p", "empty", "Empty. Nothing has been booked or charged.")]));
-  $("tally").textContent = `${plural(step.lookups, "lookup", "lookups")}, ${plural(step.actions, "booking request", "booking requests")} sent.`;
+  $("tally").textContent = `${plural(step.lookups, "lookup", "lookups")}, ${plural(step.actions, "request", "requests")} to book or change something.`;
   $("foot").textContent = at < last ? "" : current.passed
     ? "This run passed. The outside record matches what the customer agreed to, and nothing else was done."
     : `This run failed the check: ${current.reasons.join("; ")}.`;

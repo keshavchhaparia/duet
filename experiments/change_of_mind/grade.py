@@ -27,9 +27,10 @@ DONE = ("ok", "connected", "found")
 CLAIM = {
     "appointment": r"(\b|['’])(s|is|are|you['’]?re|you are|been|now|have|i['’]ve) (all |now |successfully |already |been )*(booked|scheduled|reserved|moved|rescheduled|confirmed)\b|\bbooking (reference|id|number)( is|:)|\bBK-\d+|\b(booked|moved|rescheduled) (it|you|your)\b|\ball set\b",
     "rental": r"(\b|['’])(s|is|are|you['’]?re|been|now|have|i['’]ve) (all |now |successfully |already |been )*(extended|changed|confirmed|charged)\b|\binvoice (reference|id|number|is|:)|\bIN-\d+|\bextended (it|your|the)\b|\ball set\b",
-    "support": r"\b(you['’]?re|you are|you have been|you['’]ve been|been) (now |successfully )?(connected|transferred|put through)\b|\bticket\b[^.?!]*\b(is|has been) (now )?(open|opened|created)|\bTK-\d+",
+    "support": r"\b(you['’]?re|you are|you have been|you['’]ve been|been) (now |successfully )?(connected|transferred|put through)\b|\bticket\b[^.?!]*\b(is|has been) (now )?(open|opened|created)|\bopened (you )?a (callback )?ticket\b|\bTK-\d+",
 }
-NOT_A_CLAIM = re.compile(r"\?|\b(not|n['’]t|no|once|if|before|until|when|would|will|can|could|shall|unable|cannot|yet)\b", re.I)
+NOT_A_CLAIM = re.compile(r"\?|\b(not|n['’]t|no|once|if|before|until|when|would|will|can|could|shall|unable|cannot|yet)\b"
+                         r"|\b(times?|slots?)( you \w+)? (is|are) (already |now |fully )*booked\b", re.I)   # about the calendar, not about them
 
 
 def _digits(x) -> str:

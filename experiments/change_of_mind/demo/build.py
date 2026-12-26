@@ -58,7 +58,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--scripted", nargs=2, required=True, metavar=("BEFORE", "AFTER"))
     p.add_argument("--model", default="", help="a saved model run")
-    p.add_argument("--model-cases", default="", help="JSON list of [id, title, line, arm, scenario, seed]")
+    p.add_argument("--model-cases", default="", help="JSON list of [id, title, line, arm, scenario, seed, arm to show beside a mistake or null]")
     p.add_argument("--out", required=True)
     args = p.parse_args()
     before, after = (load(Path(f)) for f in args.scripted)
@@ -67,7 +67,8 @@ def main() -> None:
              for cid, title, line, arm, sid, right in SCRIPTED_CASES]
     if args.model:
         runs = load(Path(args.model))
-        cases += [case(cid, title, line, runs[arm, sid, seed], "model") for cid, title, line, arm, sid, seed in json.loads(Path(args.model_cases).read_text())]
+        cases += [case(cid, title, line, runs[arm, sid, seed], "model", runs[right, sid, seed] if right else None)
+                  for cid, title, line, arm, sid, seed, right in json.loads(Path(args.model_cases).read_text())]
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(page(cases))
     print(f"{args.out}: {len(cases)} cases")
