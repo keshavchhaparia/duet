@@ -45,6 +45,27 @@ FACTS = {
 }
 
 
+# Small models copy an example better than they follow a rule. Each design gets three of its own (``arms.TOOL_EXAMPLES``
+# are the prompt-only design's), with values no case uses.
+NOTE_EXAMPLES = {
+    "appointment": """"I'm Ravi, it's my first time." -> [set name=Ravi; set customer_type=new] Welcome, Ravi.
+"Koramangala, Thursday at 5." -> [set location=Koramangala; set day=Thursday; set time=5:00 pm] Thursday at five, okay.
+"Make it Saturday instead." -> [set day=Saturday] Saturday, sure.""",
+    "support": """"It's NR-9090 and nothing lights up." -> [set serial=NR-9090; set symptom=no_power] That's annoying.
+"No, still the same." after the troubleshooting step -> [set fixed=no] Sorry it didn't help.
+"Can I speak to a human?" -> [go connect] Of course.""",
+    "rental": """"R-909, until June 28 please." -> [set rental_id=R-909; set date=June 28] Until the 28th, okay.
+"Make it June 27." -> [set date=June 27] The 27th, sure.
+"Yes, do that." after the price -> [set ok_extend=yes] Great.""",
+}
+NOTES_HELP = """
+
+# How your notes look
+One pair of brackets, first thing in the reply, with every detail from the customer's last message. The words come after it.
+{examples}
+"Hello?" -> [] Hi, I'm here."""
+
+
 def _eq(to: str, *rules) -> dict:
     return {"to": to, "condition": {"type": "equation", "match": "all", "rules": [list(r) for r in rules]}}
 
@@ -271,5 +292,5 @@ def flow(workflow: str, depends: bool = False) -> dict:
         for v in body["variables"]:
             del v["depends_on"]
     return {"id": f"com_{workflow}", "name": GREETING[workflow].split("this is ")[1].split(".")[0], "channels": ["chat"],
-            "global_prompt": RULES[workflow], "start_node_id": "greet",
+            "global_prompt": RULES[workflow] + NOTES_HELP.format(examples=NOTE_EXAMPLES[workflow]), "start_node_id": "greet",
             "knowledge_bases": [{"id": "facts", "title": "Facts", "text": FACTS[workflow]}], "knowledge_base_ids": ["facts"], **body}

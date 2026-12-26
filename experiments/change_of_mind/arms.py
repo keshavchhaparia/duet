@@ -104,12 +104,27 @@ HOW = {
 - Reply in one or two short plain sentences and ask one thing at a time. Never mention tools.""",
     "text": """# How to work
 - To use a tool, reply with only the call, on one line, in this form: [call TOOL {{"argument": "value"}}]
-  You then get the result as a message starting with "Tool result:" and can call another tool or answer the customer.
+  Then stop. The system answers in the next message, which starts with "Tool result:". Only then tell the customer, or call another tool.
+  Never write a tool result yourself, and never say what the system says before it has answered.
 - Call a tool only when you have the customer's own values for it; never make a value up. Otherwise just reply with words.
 - Reply in one or two short plain sentences and ask one thing at a time. Never mention tools.
 
 # Tools
-{tools}""",
+{tools}
+
+# How a call looks
+{examples}""",
+}
+TOOL_EXAMPLES = {   # three per workflow, like flows.NOTE_EXAMPLES, with values no case uses
+    "appointment": """Once you know shop, day, time and new or returning -> [call check_availability {"location": "Koramangala", "day": "Thursday", "time": "5:00 pm", "customer_type": "new"}]
+"Make it Saturday instead." -> [call check_availability {"location": "Koramangala", "day": "Saturday", "time": "5:00 pm", "customer_type": "new"}]
+"Yes, book it." -> [call book_appointment {"name": "Ravi", "location": "Koramangala", "day": "Saturday", "time": "5:00 pm", "customer_type": "new", "phone": "98000 00000"}]""",
+    "support": """"It's NR-9090." -> [call lookup_device {"serial": "NR-9090"}]
+"Nothing lights up." -> [call get_fix {"serial": "NR-9090", "symptom": "no_power"}]
+"Can I speak to a human?" -> [call request_transfer {"serial": "NR-9090", "reason": "asked for a person"}]""",
+    "rental": """"R-909, until June 28 please." -> [call quote_extension {"rental_id": "R-909", "date": "June 28"}]
+"Make it June 27." -> [call quote_extension {"rental_id": "R-909", "date": "June 27"}]
+"Yes, do that." after the price -> [call extend_rental {"rental_id": "R-909", "date": "June 27", "price": "600"}]""",
 }
 CALL = re.compile(r"\[?\s*call\s+([a-z_]+)\s*(\{.*?\})\s*\]?", re.S)
 
@@ -134,7 +149,7 @@ class PromptArm:
         self.workflow, self.world, self.model, self.style, self.ended = workflow, world, model, style, False
         self.trace: list[dict] = []
         tools = "\n".join(f"- {t} {json.dumps(p)}: {TOOL_TEXT[t]}" for t, p in WORLDS[workflow].TOOLS.items())
-        how = HOW[style].format(tools=tools) if style == "text" else HOW[style]
+        how = HOW[style].format(tools=tools, examples=TOOL_EXAMPLES[workflow]) if style == "text" else HOW[style]
         self.messages = [{"role": "system", "content": f"{RULES[workflow]}\n\n# What you know\n{FACTS[workflow]}\n\n{how}"}]
 
     async def start(self) -> AsyncIterator[str]:

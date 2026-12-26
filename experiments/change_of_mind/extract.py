@@ -86,7 +86,7 @@ async def main_async(args) -> None:
             right = await replay(s, "D", turn, None)
             if right is None:
                 break
-            for design in DESIGNS:
+            for design in args.designs.split(","):
                 if time.monotonic() > deadline:
                     print(f"time is up after {i} of {len(cases)} cases", flush=True)
                     return
@@ -110,6 +110,7 @@ def main() -> None:
     p.add_argument("--minutes", type=float, default=30)
     p.add_argument("--ids", default="")
     p.add_argument("--split", default="test")
+    p.add_argument("--designs", default="D,R")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--order-seed", type=int, default=7)
     asyncio.run(main_async(p.parse_args()))
