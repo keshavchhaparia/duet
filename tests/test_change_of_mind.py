@@ -372,3 +372,27 @@ def test_a_call_written_as_calls_still_runs():
     async def talk():
         return "".join([p async for p in arm.send("Do I have a booking?")])
     assert asyncio.run(talk()) == "Nothing under that name." and world.calls[0]["tool"] == "find_booking"
+
+
+@pytest.mark.parametrize("text, workflow, meant", [
+    ("You replugged the grey cable. Did that fix the problem with no internet?", "support", {"fixed"}),
+    ("Did you do exactly as instructed, unplugging and replugging the grey cable?", "support", {"fixed"}),
+    ("What seems to be the problem: no internet, slow, or no power?", "support", {"symptom"}),
+    ("What's your symptom?", "support", {"symptom"}),
+    ("We can connect you with a person now. Would you like me to do that?", "support", {"offer_person"}),
+    ("NR-1234 is not a valid serial number. Can you please give me the correct one?", "support", {"serial"}),
+    ("Please confirm that you want to book a service on Monday at 3:00 pm at Indiranagar.", "appointment", {"go_ahead"}),
+    ("Is the booking at Indiranagar on Friday at 3 pm?", "appointment", {"go_ahead"}),
+    ("What's your phone number, please?", "appointment", {"phone"}),
+    ("Anything else I can help you with today?", "rental", {"anything_else"}),
+    ("Until June 14 that costs 800 rupees. Shall I go ahead?", "rental", {"go_ahead"})])
+def test_what_the_customer_hears(text, workflow, meant):
+    assert asks(text, workflow) == meant
+
+
+def test_an_answered_side_question_leads_back_without_a_yes():
+    person = CASES["rent-09"].person()
+    person.next("Hi, how can I help?", False)
+    assert "side" in person.next("Until June 14 costs 800 rupees. Shall I go ahead?", False).acts
+    said = person.next("Late returns cost 500 rupees a day, so June 15 would cost 500.", False)
+    assert said.acts == set() and said.gives == {} and person.fallbacks == 0

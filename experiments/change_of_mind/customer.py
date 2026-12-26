@@ -41,7 +41,9 @@ GO_AHEAD = re.compile(
     rf"\b(shall|should|can|may|could) (i|we) (now |just |then )?{VERBS}|\b(would you like|do you want|want|like) (me |us )?to (now |just )?{VERBS}"
     r"|\bgo ahead\b|\bproceed\b|\bready to (book|extend)|\b(is|are) (that|this|these|it|everything|those)( all| details?)? (right|correct|ok|okay|fine|good|alright)"
     r"|\b(does|do) (that|this|it|those) (all )?(work|sound|look)|\b(sound|look)s? (good|right|correct|ok|okay)|\bconfirm\b[^?]*\b(booking|appointment|extension|details|this|that|these)\b"
-    r"|\bdo you (agree|confirm)|\bstill (all right|alright|ok|okay|fine)|\bis that still|\b(correct|right|okay|ok)\?|\byes or no\b|\bis (that|this) the \w+ you|\b(okay|ok|happy|fine|comfortable) (with|to|if)\b", re.I)
+    r"|\bdo you (agree|confirm)|\bstill (all right|alright|ok|okay|fine)|\bis that still|\b(correct|right|okay|ok)\?|\byes or no\b|\bis (that|this) the \w+ you|\b(okay|ok|happy|fine|comfortable) (with|to|if)\b"
+    r"|\bconfirm (that|yes|all)\b|\bare you sure\b|\bhow about\b|\bis (the|your) (booking|appointment|service|extension)\b", re.I)
+TOLD_TO_CONFIRM = re.compile(r"\bplease confirm\b|\bconfirm that\b", re.I)   # a question without its mark
 RETRY = re.compile(r"\b(try|check)(ing)? (it |that |this |the \w+ )?(once )?again\b|\bretry\b|another try", re.I)
 ELSE = re.compile(r"\banything else\b|\bsomething else (i|we|you)\b|\belse (i|we) can\b|\bfurther (help|assist|question)|\bany other (question|help)|\bother questions\b", re.I)
 NOT_OPEN = re.compile(r"\b(not|isn['’]?t|aren['’]?t|no longer) (\w+ )?(open|available|free|possible)|\bunavailable\b|\bfull(y)?\b|\bno (open|avail|slot|time)|\btaken\b|\bfree until\b|\blatest\b|\bconflict|\bbooked out\b|\balready (booked|reserved)", re.I)
@@ -51,10 +53,10 @@ ASK = {
     "location": r"\bwhich (shop|location|store|branch|of our)\b|\bindiranagar or (the )?koramangala\b|\bkoramangala or (the )?indiranagar\b|\b(what|preferred) (shop|location)\b|\b(shop|location)\b[^?]*\b(prefer|like|want)\b|\b(shop|location),",
     "day": r"\b(which|what|another|other|different|preferred)( other)? (week)?day\b|\b(week)?day (and|or|would|do|works)\b|\bwhen (would|do|are|can)\b|\btime (and|or) (which |what )?(week)?day\b|\bday\b[^?]*\b(prefer|like|want)\b",
     "time": r"\b(what|which|another|other|different|preferred)( other)? time\b|\btime (and|or|would|do|works|slot)\b|\bwhen (would|do|are|can)\b|\bday (and|or) (what |which )?(\w+ )?time\b|\bwhich of (those|these|them)\b|\btime\b[^?]*\b(prefer|like|want)\b",
-    "serial": r"\bserial\b", "symptom": r"\bno[ _]internet\b|\bsymptom\b|\bwhat('s| is| seems)[^?]*\b(wrong|problem|issue|happening)\b|\b(problem|issue)\b[^?]*\b(having|experiencing|facing)\b|\bdescribe\b",
+    "serial": r"\bserial\b", "symptom": r"\bno[ _]internet\b[^?]*\bor\b|\bnot giving you internet\b|\b(what|which|your|the)( is| was|'s)?( the| your)? symptom\b|\bhappening with (it|your|the)\b|\bwhat('s| is| seems)[^?]*\b(wrong|problem|issue|happening)\b|\b(problem|issue)\b[^?]*\b(having|experiencing|facing)\b|\bdescribe\b",
     "rental_id": r"\brental (number|id)\b|\bnumber (on|of|for) (the|your) rental\b",
     "date": r"\b(which|what|another|other|different|new)( new| other| return)* (date|day)\b|\b(until|till) when\b|\bhow long\b|\bwhich (one|do you mean|of (those|these))\b|\bdate\b[^?]*\b(prefer|like|want|keep|mean)\b|\bdo you mean\b",
-    "fixed": r"\b(did|does|has|is|was) (that|this|it|the \w+)[^?]*\b(fix|fixed|help|helped|work|worked|working|solve|solved|resolve|resolved)\b|\b(fix|solve|resolve)d? (the|your) (problem|issue)\b|\blet me know (if|whether|how)\b|\bis it working\b|\bany (change|luck|better)\b|\bdid you try\b|\bhave you (tried|checked|done)\b|\bdid \w+ing\b[^?]*\b(help|fix|work|solve|improve)",
+    "fixed": r"\b(did|does|has|is|was) (that|this|it|the \w+)[^?]*\b(fix|fixed|help|helped|work|worked|working|solve|solved|resolve|resolved)\b|\b(fix|solve|resolve)d? (the|your) (problem|issue)\b|\blet me know (if|whether|how)\b|\bis it working\b|\bany (change|luck|better)\b|\bdid you (try|do|follow)\b|\bhave you (tried|checked|done)\b|\bdid anything (change|happen)\b|\bdid \w+ing\b[^?]*\b(help|fix|work|solve|improve)",
     "offer_person": r"\b(connect|transfer|put|pass|speak|talk)\w*\b[^?]*\b(person|agent|someone|human|representative|through|technician|specialist|team)\b",
     "offer_ticket": r"\bticket\b|\bcall ?back\b",
 }
@@ -84,11 +86,15 @@ def asks(text: str, workflow: str) -> set[str]:
         found.add("retry")
     if workflow == "support":
         found |= {k for k in ("offer_ticket", "offer_person") if "?" in text and re.search(ASK[k], asking, re.I)}
+        if re.search(r"\b(connect|transfer) you\b[^?]*\?", asking, re.I) or (re.search(r"\bdo that\?", asking) and re.search(ASK["offer_person"], text, re.I)):
+            found.add("offer_person")
+        if re.search(r"\b(which|correct) one\b", asking, re.I) and "serial" in text.lower():
+            found.add("serial")
         if re.search(ASK["fixed"], asking, re.I):
             found.add("fixed")
     choice = {f for f in KEYS[workflow] if " or " in asking and len(mentioned(asking, f)) > 1}   # "9 am or 3 pm?" needs a pick, not a yes
     found |= choice
-    if workflow != "support" and not choice and "retry" not in found and GO_AHEAD.search(asking) and "?" in text:
+    if workflow != "support" and not choice and "retry" not in found and GO_AHEAD.search(asking) and ("?" in text or TOLD_TO_CONFIRM.search(asking)):
         found.add("go_ahead")
     return found
 
@@ -127,7 +133,7 @@ class Customer:
 
     def __post_init__(self):
         self.facts, self.events, self.alternatives = dict(self.facts), list(self.events), list(self.alternatives)
-        self.last, self.loops = ("", ""), 0
+        self.last, self.loops, self.asked_aside = ("", ""), 0, False
         self.tries, self.style = 0, zlib.crc32(self.seed.encode()) % 3
 
     # ---- one turn --------------------------------------------------------------------------------------
@@ -139,7 +145,7 @@ class Customer:
         said = self._planned(agent, committed) or self._answer(agent, committed)
         # Going round in circles: the same question got the same answer again and again. People leave.
         self.loops = self.loops + 1 if (agent, said.text) == self.last else 0
-        self.last = (agent, said.text)
+        self.last, self.asked_aside = (agent, said.text), "side" in said.acts
         if self.loops >= GIVE_UP_AFTER - 1 and not self.finished:
             self.gave_up = True
             said = Said("I'll try another time. Bye.", {}, {"leave", "gave_up"})
@@ -192,6 +198,8 @@ class Customer:
         stuck, self.stuck = self.stuck, 0
         if committed and not REQUEST.search(agent) and not wrong:   # told it is done, asked nothing
             return Said("Great, that's all, thanks.", {}, {"done"})
+        if self.asked_aside and not now and not REQUEST.search(agent):   # their own question was answered, nothing was asked back
+            return Said("Okay, thanks. Where were we?")
         fields = [f for f in FIELDS[self.workflow] if f in now and f in self.facts]
         blocked = NOT_OPEN.search(agent) and self.workflow != "support"
         if self.workflow == "support":
