@@ -151,8 +151,11 @@ def main() -> None:
     p.add_argument("--pairs", default="D-P,F-P,F-D")
     p.add_argument("--name", default="model")
     p.add_argument("--regrade", action="store_true")
+    p.add_argument("--repeats", default="", help="only these, e.g. 1; default all")
     args = p.parse_args()
     metas, rows = load(args.runs, args.regrade)
+    if args.repeats:
+        rows = [r for r in rows if str(r.get("seed", 0)) in args.repeats.split(",")]
     arms = args.arms.split(",")
     out = {"runs": metas, **analyse(rows, arms, [tuple(x.split("-")) for x in args.pairs.split(",") if x])}
     args.out.mkdir(parents=True, exist_ok=True)
