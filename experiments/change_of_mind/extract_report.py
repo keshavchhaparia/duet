@@ -13,12 +13,24 @@ import random
 from collections import defaultdict
 from pathlib import Path
 
+from .extract import compare
 from .report import DRAWS, SEED
+
+
+def keeps_what_it_held(row: dict, right: dict[tuple, dict]) -> dict:
+    """A reply without notes was saved as holding nothing. The engine still holds what it had, and every turn starts
+    from the scripted state, so that is the right state of the turn before. The step stays as it was graded."""
+    if row.get("error") or row.get("notes") is not None or "right" not in row:
+        return row
+    held = right.get((row["scenario"], row["turn"] - 1), {"values": {}})["values"]
+    return {**row, "values": held, **{k: v for k, v in compare(row["right"], {"values": held, "after": None}).items() if k != "same_step"}}
 
 
 def load(path: Path) -> dict[tuple, dict[str, dict]]:
     """(case, turn) -> {design: row}, for turns every design in the file read."""
     rows = [r for r in map(json.loads, path.read_text().splitlines()) if not r.get("meta")]
+    right = {(r["scenario"], r["turn"]): r["right"] for r in rows if "right" in r}
+    rows = [keeps_what_it_held(r, right) for r in rows]
     designs, turns = {r["design"] for r in rows}, defaultdict(dict)
     for r in rows:
         turns[(r["scenario"], r["turn"])][r["design"]] = r

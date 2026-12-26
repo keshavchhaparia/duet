@@ -64,3 +64,14 @@ def test_a_turn_one_design_did_not_reach_is_left_out(tmp_path):
     path = tmp_path / "x.jsonl"
     path.write_text("\n".join(json.dumps(r) for r in rows))
     assert list(load(path)) == [("a", 1)]
+
+
+def test_a_reply_without_notes_keeps_what_was_held(tmp_path):
+    before = {"values": {"day": "Friday"}, "after": "check"}
+    rows = [{"scenario": "a", "turn": 1, "design": "D", "notes": "[set day=Friday]", "right": before, "same_values": True, "same_step": True, "error": None},
+            {"scenario": "a", "turn": 2, "design": "D", "notes": None, "right": {**before, "after": "faq"}, "values": {}, "missing": ["day"],
+             "wrong": [], "extra": [], "same_values": False, "same_step": False, "error": None}]
+    path = tmp_path / "x.jsonl"
+    path.write_text("\n".join(json.dumps(r) for r in rows))
+    row = load(path)[("a", 2)]["D"]
+    assert row["same_values"] and row["missing"] == [] and not row["same_step"]
