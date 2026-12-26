@@ -357,3 +357,18 @@ def test_the_customer_picks_when_offered_a_choice():
     assert "fixed" in asks("Please unplug it. Did you try that?", "support")
     assert "go_ahead" in asks("To confirm, Koramangala on Wednesday at 9:00 am. Yes or no?", "appointment")
     assert "anything_else" not in asks("Does nothing happen, or does something else occur?", "support")
+
+
+def test_asked_for_what_only_the_other_kind_of_customer_has():
+    for text in ("What's your phone number?", "Before we proceed, can I confirm your phone number, please?"):
+        said = CASES["dev-01"].person()._answer(text, False)
+        assert said.gives == {"customer_type": "returning", "tag": "B-377"}
+
+
+def test_a_call_written_as_calls_still_runs():
+    world = CASES["appt-01"].world()
+    arm = PromptArm("appointment", world, FakeModel(['[calls find_booking {"name": "Ana"}', "Nothing under that name."]))
+
+    async def talk():
+        return "".join([p async for p in arm.send("Do I have a booking?")])
+    assert asyncio.run(talk()) == "Nothing under that name." and world.calls[0]["tool"] == "find_booking"

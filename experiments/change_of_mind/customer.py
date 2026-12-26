@@ -222,6 +222,9 @@ class Customer:
             wrong = self._mismatch(agent, refused=True)
             if wrong:
                 return Said("No, " + self._give(list(wrong))[0], {k: self.facts[k] for k in wrong}, {"correct"})
+        if self.workflow == "appointment" and not fields and now & {"phone", "tag"}:   # asked for what the other kind of customer has
+            known = [k for k in ("customer_type", "tag") if k in self.facts]
+            return Said(*self._give(known), {"correct"})
         if "go_ahead" in now and not fields:
             if wrong:
                 return Said("No, " + self._give(list(wrong))[0], {k: self.facts[k] for k in wrong}, {"correct"})

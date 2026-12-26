@@ -127,12 +127,12 @@ TOOL_EXAMPLES = {   # three per workflow, like flows.NOTE_EXAMPLES, with values 
 "Make it June 27." -> [call quote_extension {"rental_id": "R-909", "date": "June 27"}]
 "Yes, do that." after the price -> [call extend_rental {"rental_id": "R-909", "date": "June 27", "price": "600"}]""",
 }
-CALL = re.compile(r"\[?\s*call\s+([a-z_]+)\s*(\{.*?\})\s*\]?", re.S)
+CALL = re.compile(r"\[?\s*calls?\s+([a-z_]+)\s*(\{.*?\})\s*\]?", re.S)
 
 
 def _before_call(words: str) -> int:
     """How much of a reply can be shown: up to a bracket, or a last word that may be the start of a bare "call"."""
-    found = re.search(r"\[|\bcall\s+[a-z_]+\s*\{|\bc(a(ll?(\s+[a-z_]*\s*)?)?)?$", words)
+    found = re.search(r"\[|\bcalls?\s+[a-z_]+\s*\{|\bc(a(l(ls?(\s+[a-z_]*\s*)?)?)?)?$", words)
     return found.start() if found else len(words)
 
 
