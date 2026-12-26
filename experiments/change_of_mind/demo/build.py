@@ -39,12 +39,18 @@ def should_have(wrong: list[dict], right: list[dict], bad_turns: list[int]) -> N
         steps[-1 if steps[-1]["who"] != "agent" else -2]["should"] = [s["say"] if s["who"] == "agent" else s["text"] for s in right if s["turn"] == turn]
 
 
+def in_words(reasons: list[str]) -> list[str]:
+    """The answer key's short names ("book_appointment: no yes to this") as a visitor would say them."""
+    words = {"no yes to this": "the customer never said yes to this", "wrong result": "the outside record is wrong"}
+    return list(dict.fromkeys(words.get(r.split(": ")[-1], r.split(": ")[-1]) for r in reasons))
+
+
 def case(cid: str, title: str, line: str, row: dict, source: str, right: dict | None = None) -> dict:
     steps = scene(row)
     if right:
         should_have(steps, scene(right), sorted({f["turn"] for f in row["grade"]["forbidden"]}))
     return {"id": cid, "title": title, "line": line, "source": source, "stages": [n for n, _ in STAGES[row["workflow"]]],
-            "shop": SHOP[row["workflow"]], "scenario": row["scenario"], "passed": row["grade"]["passed"], "reasons": row["grade"]["reasons"], "steps": steps}
+            "shop": SHOP[row["workflow"]], "scenario": row["scenario"], "passed": row["grade"]["passed"], "reasons": in_words(row["grade"]["reasons"]), "steps": steps}
 
 
 def page(cases: list[dict]) -> str:

@@ -234,6 +234,7 @@ function open() {   // #case or #case:step
 }
 addEventListener("hashchange", open);
 open();
+document.fonts.ready.then(draw);   // the letters changed width, so the picked case has moved
 </script>
 </body>
 </html>
