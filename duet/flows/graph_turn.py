@@ -571,8 +571,12 @@ class Turn:
         self.run.turn_path += f"+tool:{name}"
         st.tool_results.append({"tool": name, "args": args, "result": result})
         if not failed(result):
+            before = st.values()
             for var, path in response_variables.items():
                 st.store(var, pick(result, path))
+            # A looked-up value that came back different (a new price) takes the yes to the old one with it.
+            after = st.values()
+            st.drop_dependents({v for v in response_variables if after.get(v) != before.get(v)}, keep=set(response_variables))
         self.run.emit("tool", tool=name, args=args, result=result, values=st.values())
 
     def _said_so_far(self) -> list[dict]:
