@@ -28,7 +28,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .cases button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
 .source { font: 400 var(--small)/1.5 var(--mono); color: var(--soft); margin-top: 12px; }
 
-.route { position: relative; margin: 32px 0 0; padding-top: 44px; }
+.route { position: relative; margin: 32px 0 0; padding-top: 60px; }
 .route ol { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; list-style: none; padding: 0; }
 .route li { position: relative; text-align: center; color: var(--quiet); padding-top: 24px; }
 .route li::before { content: ""; position: absolute; top: 4px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%;
@@ -37,16 +37,16 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .route li:last-child::after { display: none; }
 .route li[aria-current] { color: var(--ink); font-weight: 500; }
 .route li[aria-current]::before { background: var(--ink); border-color: var(--ink); }
-.route svg { position: absolute; left: 0; top: 0; width: 100%; height: 48px; overflow: visible; pointer-events: none; }
+.route svg { position: absolute; left: 0; top: 0; width: 100%; height: 60px; overflow: visible; pointer-events: none; }
 .route path { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.route .back { position: absolute; top: 0; transform: translate(-50%, -14px); background: var(--ground); padding: 0 8px; font-size: var(--body); }
+.route .back { position: absolute; top: 0; transform: translateX(-50%); }
 
 .now { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 40px; align-items: start; margin-top: 32px; min-height: 132px; }
 .now p { max-width: 62ch; text-wrap: pretty; }
 .now p:empty { display: none; }
 .now .said, .now .said:empty ~ #text { font-size: var(--lead); line-height: 1.35; margin-bottom: 8px; }
 .now .wrote { font: 400 var(--small)/1.5 var(--mono); color: var(--quiet); margin-bottom: 4px; overflow-wrap: anywhere; }
-.controls { display: flex; align-items: center; gap: 8px; }
+.controls { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .controls button { min-height: 44px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 3px; }
 .controls .next { background: var(--ink); color: var(--ground); border-color: var(--ink); }
 .controls button[aria-disabled="true"] { opacity: .4; cursor: default; }
@@ -133,7 +133,7 @@ footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px;
 const CASES = JSON.parse(document.getElementById("data").textContent);
 const $ = id => document.getElementById(id);
 const SOURCE = {
-  scripted: "Recorded from the real engine. The customer and the model's notes were scripted.",
+  scripted: "Recorded from the real engine. The customer and the model’s notes were scripted.",
   model: "Recorded from the real engine with a small local model (llama3.1:8b). The customer was scripted.",
 };
 const WHO = { agent: "Agent", customer: "Customer" };
@@ -158,11 +158,10 @@ function drawRoute(step) {
   $("route").replaceChildren(list);
   if (step.back_from === null) return;
   const a = x(step.back_from), b = x(step.stage);
-  const svg = `<svg viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden="true"><path d="M${a} 44 C${a} 4 ${b} 4 ${b} 44"/></svg>`;
+  const svg = `<svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M${a} 60 C${a} 20 ${b} 20 ${b} 60"/></svg>`;
   $("route").insertAdjacentHTML("afterbegin", svg);
   const label = el("span", "back", "went back");
   label.style.left = `${(a + b) / 2}%`;
-  label.style.top = "14px";
   $("route").append(label);
 }
 
@@ -180,7 +179,7 @@ function draw() {
   }
   $("source").textContent = `${current.line} ${SOURCE[current.source]}`;
   drawRoute(step);
-  $("wrote").textContent = step.code ? `The model wrote ${step.code}` : "";
+  $("wrote").textContent = step.code ? `${current.source === "model" ? "The model wrote" : "Scripted notes:"} ${step.code}` : "";
   $("said").textContent = step.say ? `${WHO[step.who]}: “${step.say}”` : "";
   $("text").textContent = step.text;
   $("count").textContent = `Step ${at + 1} of ${last + 1}`;
@@ -228,9 +227,13 @@ addEventListener("keydown", e => {
   else return;
   e.preventDefault();
 });
-const [hash, step] = location.hash.slice(1).split(":");
-pick(hash);
-if (step) go(Number(step) - 1);
+function open() {   // #case or #case:step
+  const [id, step] = location.hash.slice(1).split(":");
+  pick(id);
+  if (step) go(Number(step) - 1);
+}
+addEventListener("hashchange", open);
+open();
 </script>
 </body>
 </html>

@@ -18,9 +18,9 @@ LABELS = {
     "due": "Due back", "quote_status": "Price check said", "price": "Price", "latest_date": "Free until", "ok_extend": "Go-ahead",
     "extend_status": "Rental system said", "invoice_id": "Invoice"}
 # The same values inside a sentence.
-SPOKEN = {"check_status": "the calendar's answer", "open_times": "the open times", "ok_book": "the yes", "ok_extend": "the yes",
-          "quote_status": "the price check", "rental_status": "the rental search", "book_status": "the booking system's answer",
-          "extend_status": "the rental system's answer", "customer_type": "new or returning"}
+SPOKEN = {"check_status": "the calendar’s answer", "open_times": "the open times", "ok_book": "the yes", "ok_extend": "the yes",
+          "quote_status": "the price check", "rental_status": "the rental search", "book_status": "the booking system’s answer",
+          "extend_status": "the rental system’s answer", "customer_type": "new or returning"}
 STAGES = {
     "appointment": [("Details", {"greet", "visit", "ask_phone", "ask_tag", "when"}), ("Calendar", {"check", "not_open"}),
                     ("Go-ahead", {"go_ahead"}), ("Book", {"new_or_move", "book", "move", "find", "not_confirmed"}),
@@ -28,7 +28,7 @@ STAGES = {
     "rental": [("Details", {"greet", "ask_rental", "find_rental", "unknown_rental", "ask_date"}), ("Price", {"quote", "conflict", "bad_date"}),
                ("Go-ahead", {"go_ahead", "price_moved"}), ("Extend", {"new_or_change", "extend", "change", "find", "not_confirmed"}),
                ("Done", {"extended", "goodbye"})]}
-SHOP = {"appointment": "The shop's own booking list", "rental": "The rental desk's own list"}
+SHOP = {"appointment": "The shop’s own booking list", "rental": "The rental desk’s own list"}
 RECORD_LABELS = {**LABELS, "id": "Reference", "kind": "Kind"}
 STATUS_WORDS = {"open": "open", "time_not_open": "not open", "ok": "ok", "found": "found", "conflict": "taken"}
 
