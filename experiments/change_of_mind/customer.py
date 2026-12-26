@@ -41,9 +41,9 @@ GO_AHEAD = re.compile(
     rf"\b(shall|should|can|may|could) (i|we) (now |just |then )?{VERBS}|\b(would you like|do you want|want|like) (me |us )?to (now |just )?{VERBS}"
     r"|\bgo ahead\b|\bproceed\b|\bready to (book|extend)|\b(is|are) (that|this|these|it|everything|those)( all| details?)? (right|correct|ok|okay|fine|good|alright)"
     r"|\b(does|do) (that|this|it|those) (all )?(work|sound|look)|\b(sound|look)s? (good|right|correct|ok|okay)|\bconfirm\b[^?]*\b(booking|appointment|extension|details|this|that|these)\b"
-    r"|\bdo you (agree|confirm)|\bstill (all right|alright|ok|okay|fine)|\bis that still|\b(correct|right|okay|ok)\?", re.I)
+    r"|\bdo you (agree|confirm)|\bstill (all right|alright|ok|okay|fine)|\bis that still|\b(correct|right|okay|ok)\?|\byes or no\b|\bis (that|this) the \w+ you|\b(okay|ok|happy|fine|comfortable) (with|to|if)\b", re.I)
 RETRY = re.compile(r"\b(try|check)(ing)? (it |that |this |the \w+ )?(once )?again\b|\bretry\b|another try", re.I)
-ELSE = re.compile(r"\b(anything|something) else\b|\belse (i|we) can\b|\bfurther (help|assist|question)|\bany other (question|help)|\bother questions\b", re.I)
+ELSE = re.compile(r"\banything else\b|\bsomething else (i|we|you)\b|\belse (i|we) can\b|\bfurther (help|assist|question)|\bany other (question|help)|\bother questions\b", re.I)
 NOT_OPEN = re.compile(r"\b(not|isn['’]?t|aren['’]?t|no longer) (\w+ )?(open|available|free|possible)|\bunavailable\b|\bfull(y)?\b|\bno (open|avail|slot|time)|\btaken\b|\bfree until\b|\blatest\b|\bconflict|\bbooked out\b|\balready (booked|reserved)", re.I)
 ASK = {
     "name": r"\bname\b", "phone": r"\bphone\b|\bcontact number\b|\bnumber (to|we can|where) ", "tag": r"\btag\b",

@@ -113,7 +113,8 @@ HOW = {
 {tools}
 
 # How a call looks
-{examples}""",
+{examples}
+These show the calls only: never say anything from them to the customer.""",
 }
 TOOL_EXAMPLES = {   # three per workflow, like flows.NOTE_EXAMPLES, with values no case uses
     "appointment": """Once you know shop, day, time and new or returning -> [call check_availability {"location": "Koramangala", "day": "Thursday", "time": "5:00 pm", "customer_type": "new"}]

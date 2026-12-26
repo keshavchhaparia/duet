@@ -355,3 +355,5 @@ def test_the_customer_picks_when_offered_a_choice():
     assert "go_ahead" not in asks("Would you like to book for 9 am or 3 pm?", "appointment")
     assert "go_ahead" in asks("Shall I book Friday at 3 pm in Indiranagar?", "appointment")
     assert "fixed" in asks("Please unplug it. Did you try that?", "support")
+    assert "go_ahead" in asks("To confirm, Koramangala on Wednesday at 9:00 am. Yes or no?", "appointment")
+    assert "anything_else" not in asks("Does nothing happen, or does something else occur?", "support")

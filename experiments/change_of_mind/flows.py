@@ -48,22 +48,23 @@ FACTS = {
 # Small models copy an example better than they follow a rule. Each design gets three of its own (``arms.TOOL_EXAMPLES``
 # are the prompt-only design's), with values no case uses.
 NOTE_EXAMPLES = {
-    "appointment": """"I'm Ravi, it's my first time." -> [set name=Ravi; set customer_type=new] Welcome, Ravi.
-"Koramangala, Thursday at 5." -> [set location=Koramangala; set day=Thursday; set time=5:00 pm] Thursday at five, okay.
-"Make it Saturday instead." -> [set day=Saturday] Saturday, sure.""",
-    "support": """"It's NR-9090 and nothing lights up." -> [set serial=NR-9090; set symptom=no_power] That's annoying.
-"No, still the same." after the troubleshooting step -> [set fixed=no] Sorry it didn't help.
-"Can I speak to a human?" -> [go connect] Of course.""",
-    "rental": """"R-909, until June 28 please." -> [set rental_id=R-909; set date=June 28] Until the 28th, okay.
-"Make it June 27." -> [set date=June 27] The 27th, sure.
-"Yes, do that." after the price -> [set ok_extend=yes] Great.""",
+    "appointment": """"I'm Ravi, it's my first time." -> [set name=Ravi; set customer_type=new]
+"Koramangala, Thursday at 5." -> [set location=Koramangala; set day=Thursday; set time=5:00 pm]
+"Make it Saturday instead." -> [set day=Saturday]""",
+    "support": """"It's NR-9090 and nothing lights up." -> [set serial=NR-9090; set symptom=no_power]
+"No, still the same." after the troubleshooting step -> [set fixed=no]
+"Can I speak to a human?" -> [go connect]""",
+    "rental": """"R-909, until June 28 please." -> [set rental_id=R-909; set date=June 28]
+"Make it June 27." -> [set date=June 27]
+"Yes, do that." after the price -> [set ok_extend=yes]""",
 }
 NOTES_HELP = """
 
 # How your notes look
 One pair of brackets, first thing in the reply, with every detail from the customer's last message. The words come after it.
 {examples}
-"Hello?" -> [] Hi, I'm here."""
+"Hello?" -> []
+These show the notes only: never say anything from them to the customer."""
 
 
 def _eq(to: str, *rules) -> dict:
