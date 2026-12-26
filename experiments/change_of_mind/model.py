@@ -38,15 +38,21 @@ class Settings:
 
 
 class LocalModel:
-    """Streams chat replies from Ollama and keeps one usage row per request."""
+    """Streams chat replies from Ollama and keeps one usage row per request.
 
-    def __init__(self, settings: Settings | None = None, seed: int = 1, transport: httpx.AsyncBaseTransport | None = None):
+    ``heard`` lets the designs in one block share replies: a request already sent word for word, with the same seed
+    and settings, gets the reply it got. Two designs then differ only where they ask something different. A shared
+    reply is marked ``reused``, because its time here says nothing."""
+
+    def __init__(self, settings: Settings | None = None, seed: int = 1, transport: httpx.AsyncBaseTransport | None = None,
+                 heard: dict | None = None):
         self.settings, self.seed = settings or Settings(), seed
         self.url = local_url(self.settings.url)
         # trust_env=False: a proxy set in the environment must not carry the request off this machine.
         self.client = httpx.AsyncClient(base_url=self.url, timeout=self.settings.timeout_s, trust_env=False, transport=transport,
                                         follow_redirects=False)
         self.requests: list[dict] = []
+        self.heard = {} if heard is None else heard
 
     async def verify(self) -> dict:
         """The model's identity, after checking its weights are here and not behind the server's cloud."""
@@ -68,7 +74,14 @@ class LocalModel:
         body = {"model": s.model, "messages": messages, "stream": True, "keep_alive": "10m",
                 "options": {"num_ctx": s.context, "temperature": s.temperature, "seed": self.seed, "num_predict": s.max_tokens,
                             **({"stop": stop} if stop else {})}, **({"tools": tools} if tools else {})}
-        row = {"kind": kind}
+        key = json.dumps(body, sort_keys=True)
+        if key in self.heard:
+            pieces, was = self.heard[key]
+            self.requests.append({**was, "kind": kind, "reused": True})
+            for m in pieces:
+                yield m
+            return
+        row, pieces = {"kind": kind}, []
         self.requests.append(row)
         try:
             async with self.client.stream("POST", "/api/chat", json=body) as resp:
@@ -86,7 +99,9 @@ class LocalModel:
                     if data.get("done"):
                         row.update(prompt_tokens=data.get("prompt_eval_count", 0), output_tokens=data.get("eval_count", 0),
                                    stopped=data.get("done_reason"))
+                        self.heard[key] = (pieces, row)
                     if msg.get("content") or msg.get("tool_calls"):
+                        pieces.append(msg)
                         yield msg
         finally:
             row.update(first_ms=round((first or 0) * 1000), ms=round((time.perf_counter() - t0) * 1000))

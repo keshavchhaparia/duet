@@ -67,6 +67,7 @@ def paired(b: dict, x: str, y: str, value) -> dict:
 def summary(rows: list[dict]) -> dict:
     g = [r["grade"] for r in rows]
     turns = [t for r in rows for t in r["turns"] if "ms" in t]
+    timed = [t for t in turns if not t.get("reused")]   # a shared reply came back at once
     reqs = [q for r in rows for q in r.get("requests", [])]
     recovery = [x for y in g for x in y["recovery"]]
     n = len(rows)
@@ -80,12 +81,12 @@ def summary(rows: list[dict]) -> dict:
         "recovery_turns_mean": round(stats.mean([x for x in recovery if x]), 2) if any(recovery) else None,
         "errors": sum(bool(r["error"]) for r in rows), "out_of_turns": sum(r["out_of_turns"] for r in rows),
         "customer_gave_up": sum(x["customer_gave_up"] for x in g), "customer_fallback_turns": sum(x["customer_fallbacks"] for x in g),
-        "customer_turns": len(turns), "requests": len(reqs), "requests_per_turn": round(len(reqs) / len(turns), 2) if turns and reqs else None,
+        "customer_turns": len(turns), "turns_timed": len(timed), "requests": len(reqs), "requests_reused": sum(bool(q.get("reused")) for q in reqs), "requests_per_turn": round(len(reqs) / len(turns), 2) if turns and reqs else None,
         "prompt_tokens_per_request": round(stats.mean(q.get("prompt_tokens", 0) for q in reqs)) if reqs else None,
         "output_tokens_per_request": round(stats.mean(q.get("output_tokens", 0) for q in reqs)) if reqs else None,
         "largest_prompt": max((q.get("prompt_tokens", 0) for q in reqs), default=None),
-        "first_words_ms_p50": pct([t["first_ms"] for t in turns if t.get("first_ms")], .5), "first_words_ms_p90": pct([t["first_ms"] for t in turns if t.get("first_ms")], .9),
-        "turn_ms_p50": pct([t["ms"] for t in turns], .5), "turn_ms_p90": pct([t["ms"] for t in turns], .9),
+        "first_words_ms_p50": pct([t["first_ms"] for t in timed if t.get("first_ms")], .5), "first_words_ms_p90": pct([t["first_ms"] for t in timed if t.get("first_ms")], .9),
+        "turn_ms_p50": pct([t["ms"] for t in timed], .5), "turn_ms_p90": pct([t["ms"] for t in timed], .9),
         "reasons": dict(Counter(x for y in g for x in y["reasons"]).most_common()),
     }
 

@@ -2,6 +2,7 @@
 deliberately broken conversations) and the door to the local model. No network, no model."""
 
 import asyncio
+import json
 import socket
 from collections import Counter
 
@@ -201,6 +202,24 @@ def test_a_model_the_local_server_would_send_away_is_refused():
     for model in (_server({"remote_host": "https://ollama.com"}), _server({}, size=400)):
         with pytest.raises(NotLocal):
             asyncio.run(model.verify())
+
+
+def test_designs_in_one_block_share_a_reply_only_for_the_same_request():
+    sent = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        lines = [{"message": {"content": f"reply {len(sent)}"}}, {"done": True, "prompt_eval_count": 7, "eval_count": 2, "done_reason": "stop"}]
+        return httpx.Response(200, text="\n".join(map(json.dumps, lines)))
+    heard: dict = {}
+
+    async def ask(model: LocalModel, text: str) -> str:
+        return "".join([m["content"] async for m in model.chat([{"role": "user", "content": text}], "reply")])
+    first, second, other_seed = (LocalModel(Settings(model="m"), seed, httpx.MockTransport(answer), heard) for seed in (1, 1, 2))
+    assert asyncio.run(ask(first, "a")) == asyncio.run(ask(second, "a")) == "reply 1"
+    assert asyncio.run(ask(second, "b")) == "reply 2" and asyncio.run(ask(other_seed, "a")) == "reply 3"
+    assert len(sent) == 3 and [q.get("reused", False) for q in second.requests] == [True, False]
+    assert second.requests[0]["prompt_tokens"] == 7
 
 
 class FakeModel:

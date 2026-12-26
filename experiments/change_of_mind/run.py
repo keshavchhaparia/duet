@@ -37,8 +37,8 @@ def build(name: str, s: Scenario, world, model: LocalModel, p_style: str = "text
     return DuetArm(s.workflow, world, engine_stream(model), depends=name == "F")
 
 
-async def play(s: Scenario, arm, world, reader: PerfectReader | None = None) -> dict:
-    """One conversation to its end: {"turns", "calls", "ledger", "grade", ...}."""
+async def play(s: Scenario, arm, world, reader: PerfectReader | None = None, requests: list[dict] = ()) -> dict:
+    """One conversation to its end: {"turns", "calls", "ledger", "grade", ...}. ``requests``: the model's log, as it grows."""
     person, turns, error = s.person(), [], None
     trace_at = 0
 
@@ -63,8 +63,9 @@ async def play(s: Scenario, arm, world, reader: PerfectReader | None = None) -> 
             turns.append(row)
             if reader:
                 reader.said = said
+            asked = len(requests)
             agent, first_ms, ms = await listen(arm.send(said.text))
-            row.update(agent=agent, first_ms=first_ms, ms=ms, ledger=world.active(), state=arm.state(),
+            row.update(agent=agent, reused=sum(bool(q.get("reused")) for q in requests[asked:]), first_ms=first_ms, ms=ms, ledger=world.active(), state=arm.state(),
                        trace=[{k: v for k, v in e.items() if k not in ("timing", "parts")} for e in arm.trace[trace_at:]])
             trace_at = len(arm.trace)
     except Exception as e:   # a crash is a failed run with its reason, never a missing one
@@ -88,11 +89,11 @@ async def scripted(s: Scenario, depends: bool) -> dict:
     return {"arm": "F" if depends else "D", "decisions": "scripted", **await play(s, arm, world, reader)}
 
 
-async def trial(s: Scenario, name: str, seed: int, settings: Settings, p_style: str = "text") -> dict:
-    model, world = LocalModel(settings, seed), s.world()
+async def trial(s: Scenario, name: str, seed: int, settings: Settings, p_style: str = "text", heard: dict | None = None) -> dict:
+    model, world = LocalModel(settings, seed, heard=heard), s.world()
     t0 = time.perf_counter()
     try:
-        out = await play(s, build(name, s, world, model, p_style), world)
+        out = await play(s, build(name, s, world, model, p_style), world, requests=model.requests)
     finally:
         await model.close()
     return {"arm": name, "decisions": "model", "seed": seed, "wall_s": round(time.perf_counter() - t0, 1), **out, "requests": model.requests}
@@ -137,10 +138,11 @@ async def run_model(args) -> None:
             if time.monotonic() > deadline:
                 print(f"time is up after {i} of {len(order)} blocks in repeat {rep}", flush=True)
                 return
+            heard: dict = {}   # shared by this block's designs only
             for name in names:
                 if (s.id, name, rep) in done:
                     continue
-                row = await trial(s, name, rep, settings, args.p_style)
+                row = await trial(s, name, rep, settings, args.p_style, heard)
                 append(out, {"finished": datetime.now(timezone.utc).isoformat(), **row})
                 g = row["grade"]
                 print(f"rep {rep} {i + 1}/{len(order)} {s.id} {name} {'PASS' if g['passed'] else 'fail'} {row['wall_s']}s "
