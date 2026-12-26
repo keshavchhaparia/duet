@@ -31,6 +31,7 @@ extract:    ## runs the local model again on fixed transcripts
 
 reproduce:  ## every table again from the saved conversations, graded again; no model
 	$(COM).report $(OUT)/model*.jsonl --out $(OUT) --arms $(ARMS) --regrade
+	test ! -f $(OUT)/extract.jsonl || $(COM).extract_report $(OUT)/extract.jsonl --out $(OUT)
 
 report: reproduce
 

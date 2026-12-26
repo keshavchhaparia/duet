@@ -1,8 +1,10 @@
 """Fixed transcripts: both designs are asked about the same turn from the same state."""
 
 import asyncio
+import json
 
 from experiments.change_of_mind.extract import compare, replay, stated
+from experiments.change_of_mind.extract_report import analyse, load
 from experiments.change_of_mind.scenarios import pack
 
 CASES = {s.id: s for s in pack(None)}
@@ -43,3 +45,22 @@ def test_the_two_designs_agree_when_the_reading_is_the_same():
 
 def test_values_a_tool_returned_are_not_scored():
     assert stated("appointment") == {"name", "customer_type", "phone", "tag", "location", "day", "time", "ok_book"}
+
+
+def test_the_table_counts_only_turns_both_designs_read():
+    def row(case, turn, design, right):
+        return {"scenario": case, "turn": turn, "design": design, "same_values": right, "same_step": right, "notes": "[]",
+                "missing": [] if right else ["day"], "wrong": [], "extra": [], "error": None}
+    turns = {("a", 1): {"D": row("a", 1, "D", True), "R": row("a", 1, "R", False)},
+             ("b", 1): {"D": row("b", 1, "D", False), "R": row("b", 1, "R", False)}}
+    a = analyse(turns)
+    assert a["designs"]["D"]["values_right"] == 1 and a["designs"]["R"]["turns_with_missing"] == 2
+    assert a["R_minus_D_same_values"]["difference"] == -.5 and a["R_minus_D_same_values"]["only_D_right"] == 1
+
+
+def test_a_turn_one_design_did_not_reach_is_left_out(tmp_path):
+    rows = [{"meta": True}, {"scenario": "a", "turn": 1, "design": "D"}, {"scenario": "a", "turn": 1, "design": "R"},
+            {"scenario": "a", "turn": 2, "design": "D"}]
+    path = tmp_path / "x.jsonl"
+    path.write_text("\n".join(json.dumps(r) for r in rows))
+    assert list(load(path)) == [("a", 1)]
