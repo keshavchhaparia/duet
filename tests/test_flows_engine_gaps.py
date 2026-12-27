@@ -169,11 +169,16 @@ def test_the_guard_can_be_turned_off():
 def test_what_counts_as_announcing_a_hand_off():
     for claim in ("Connecting you now.", "Let me transfer you to sales.", "I'm putting you through.",
                   "You're being transferred.", "I'll pass you over to the team.", "I’ll connect you with sales.",
-                  "Transferring you to support now."):
+                  "Transferring you to support now.", "You're connected, a person is joining now.",
+                  "You’re connected to a person now.", "You're already connected to our support team.",
+                  "You have been transferred to an agent."):
         assert claims_handoff(claim), claim
     for not_one in ("Shall I put you through?", "I'll connect you once I have your email.",
                     "I'm putting you down for Tuesday.", "Thanks for your patience.",
-                    "I can put you through to sales.", "Our team connects you with an expert."):
+                    "I can put you through to sales.", "Our team connects you with an expert.",
+                    "Great, you're connected to the internet now.", "You're connected.", "You are not connected yet.",
+                    "Nobody is free right now, so you are not connected to a person.",
+                    "Are you connected to a person?"):
         assert not claims_handoff(not_one), not_one
 
 
@@ -203,6 +208,16 @@ def test_a_yes_to_a_read_back_does_not_transfer_from_the_next_step():
                       ["sam@acme.example", "Yes."])
     assert not conv.state.ended and conv.state.node == "ask_transfer"   # before the fix: ended at sales
     assert "Shall I put you through?" in said[-1]
+
+
+def test_the_reply_after_a_system_step_is_not_offered_another_system_step():
+    # That reply cannot run it, so the call would sit in a step that never ran.
+    flow = _read_back_then_lookup()
+    flow["nodes"][1]["global"] = {"condition": "The caller asks who owns their account"}
+    assert flow["nodes"][1]["type"] == "code"
+    st = CallState(load_flow(flow), node="ask_transfer")
+    exits = st.exits_after_system_step()
+    assert "owner" not in exits and "sales" in exits
 
 
 def test_the_reply_after_a_read_back_is_not_offered_the_steps_own_exits():

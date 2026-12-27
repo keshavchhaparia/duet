@@ -484,6 +484,8 @@ class CallState:
         """Where the reply after a system step may still move the call: an ending or hand-off this step
         leads to, or a global step. Its notes are otherwise already recorded, so a caller whose first
         message held the whole request ("order 10482, that's all") was told goodbye and kept on the call.
+        Never a step where the system runs something: this reply cannot run it, so its words would announce what
+        did not happen ("You're connected" after a failed transfer, found with a local model on 2026-12-27).
         Only the global steps when those words answered a read-back: a "Yes." to "Is that your email?" was
         taken as a yes to the transfer the new step asks about, and the caller was put through unasked (2026-12-15)."""
         node = self.cur()
@@ -491,7 +493,8 @@ class CallState:
             return []
         out = [] if self.answered_read_back else [
             e["to"] for _, e in edges_of(node) if self.nodes.get(e["to"], {}).get("type") in TERMINAL]
-        return list(dict.fromkeys(out + [g for g in self.globals() if g != self.node]))
+        return list(dict.fromkeys(out + [g for g in self.globals()
+                                         if g != self.node and self.nodes[g]["type"] not in RUNS_ON_ENTRY]))
 
 
 def norm(text: str) -> str:

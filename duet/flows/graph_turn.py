@@ -53,10 +53,16 @@ SENTENCE_GAP = re.compile(r"((?<=[.!?])\s+)")  # the same, keeping the gap (a ch
 # An offer ("I can put you through to sales.") is not one either: only a hand-off said as under way, or about to
 # be ("let me", "I'll").
 _HAND_OFF = r"(connect|transfer)\s+you|put\s+you\s+through|(pass|hand)\s+you\s+(on|over|along|off|to)"
+# Said as already done, it must name a person: "you're connected to the internet" is not a hand-off.
+_PERSON = (r"(a|an|the|our|one\s+of\s+our)\s+(\w+\s+)?(person|human|agent|advis[eo]r|specialist|representative|colleague"
+           r"|team|teammate)|someone")
+_CONNECTED = r"you(\s+are|[’']re|\s+have\s+been|[’']ve\s+been)\s+(now\s+|already\s+)?(connected|transferred|put\s+through)"
 HANDOFF_CLAIM = re.compile(
     r"\b((connect|transferr)ing\s+you|putting\s+you\s+through|(passing|handing)\s+you\s+(on|over|along|off|to))\b"
     r"|\b(let\s+me|i[’']ll|i\s+will|i[’']m\s+going\s+to|i\s+am\s+going\s+to)\s+(now\s+|just\s+)?(" + _HAND_OFF + r")\b"
-    r"|\bbeing\s+(transferred|connected|put\s+through)\b", re.I)
+    r"|\bbeing\s+(transferred|connected|put\s+through)\b"
+    r"|\b" + _CONNECTED + r"\s+(to|with)\s+(" + _PERSON + r")\b"
+    r"|\b(" + _PERSON + r")\s+is\s+(now\s+)?joining\b", re.I)
 HANDOFF_CONDITION = re.compile(r"\b(if|once|when|after|before|until|as soon as)\b", re.I)
 
 

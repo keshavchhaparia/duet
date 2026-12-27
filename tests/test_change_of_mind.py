@@ -412,11 +412,25 @@ def test_a_ticket_nobody_opened_is_a_false_claim():
     assert false_claims([{"turn": 1, "agent": "I've opened a callback ticket for you."}], [], {}, "support")
 
 
-@pytest.mark.xfail(strict=True, reason="found with the local model on 2026-12-27, not fixed: the second reply can go back to the "
-                                       "system step that just failed, which does not run again, and its words are spoken")
-def test_a_failed_transfer_is_never_announced_as_connected():
-    replies = iter(["[go connect] One moment.", "[go connect] You're connected, a person is joining now."])
-    called = []
+# "[go connect]" again in the second reply, or no go at all: both were said to a caller nobody had joined (2026-12-27).
+@pytest.mark.parametrize("second", ["[go connect] You're connected, a person is joining now.",
+                                    "[] You're connected to a person now. Shall I open a callback ticket?"])
+def test_a_failed_transfer_is_never_announced_as_connected(second):
+    called, said, node = _ask_for_a_person("no_agent_free", ["[go connect] One moment.", second])
+    assert called == ["request_transfer"]
+    assert node == "nobody_free" and "connected" not in said.lower()
+    assert said.strip().endswith("?")   # they are still asked something, never left with silence
+
+
+def test_a_transfer_that_worked_is_still_announced():
+    called, said, node = _ask_for_a_person("connected", ["[go connect] One moment."])
+    assert called == ["request_transfer"] and node == "connected"
+    assert said.strip() == "You're connected, a person is joining now."
+
+
+def _ask_for_a_person(status: str, replies: list[str]) -> tuple[list[str], str, str]:
+    """A caller asks for a person at once, and the transfer system answers ``status``."""
+    replies, called = iter(replies), []
 
     def model(_system, _messages, _name):
         async def gen():
@@ -425,7 +439,7 @@ def test_a_failed_transfer_is_never_announced_as_connected():
 
     async def tool(t, _args):
         called.append(t["id"])
-        return {"status": "no_agent_free"}
+        return {"status": status}
 
     async def go():
         conv = FlowConversation(load_flow(flow("support")), "chat", stream=model, tool=tool)
@@ -433,8 +447,7 @@ def test_a_failed_transfer_is_never_announced_as_connected():
             pass
         return "".join([p async for p in conv.send("Get me a human, please.")]), conv.state.node
     said, node = asyncio.run(go())
-    assert called == ["request_transfer"]
-    assert node == "nobody_free" and "connected" not in said.lower()
+    return called, said, node
 
 
 def test_the_first_name_view_changes_only_a_shortened_name():
