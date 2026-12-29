@@ -77,6 +77,11 @@ class CallState:
     def __post_init__(self):
         self.nodes = {n["id"]: n for n in self.flow["nodes"]}
         self.var_defs = {v["id"]: v for v in self.flow["variables"]}
+        # What to drop when a detail changes: detail -> the values given or looked up for it (``depends_on``).
+        self.dependents: dict[str, list[str]] = {}
+        for vid, d in self.var_defs.items():
+            for source in d["depends_on"]:
+                self.dependents.setdefault(source, []).append(vid)
         # Variables a tool fills: the model reads them but never writes them.
         self.system_vars = {v for t in self.flow["tools"] for v in t["response_variables"]}
         for vid in self.var_defs:
@@ -190,9 +195,7 @@ class CallState:
             return op
         if op[1] not in self.awaited(self.cur()):
             return op
-        d = self.var_defs[op[1]]
-        yes = ("true" if d["type"] == "boolean" else
-               next((o for o in d["options"] if norm(o) == "yes"), None) if d["type"] == "enum" else None)
+        yes = self.yes_no(op[1])
         return ("set", op[1], yes) if yes else op
 
     def apply_values(self, ops: list[tuple]) -> set[str]:
@@ -221,7 +224,30 @@ class CallState:
             elif kind == "wrong" and vid not in set_now:  # "wrong X" next to "set X=.." means replace
                 self.vars[vid] = Var()
                 touched.add(vid)
-        return touched
+        # A detail given in the same message as the change is about the new value ("Monday at 10") and stays. A yes
+        # or no there answers what was asked before it ("yes, but make it Monday") and goes.
+        return touched - self.drop_dependents(touched, keep={v for v in set_now & set(self.vars) if not self.yes_no(v)})
+
+    def drop_dependents(self, changed: set[str], keep: set[str] = frozenset()) -> set[str]:
+        """Clear every value that was given or looked up for a detail that has just changed (``depends_on``), and
+        what depends on those in turn. Kept, they decided for the new value: a yes to Friday booked Monday unasked
+        (change-of-mind scenarios, 2026-12-26). ``keep``: values that came with the change. Returns what was cleared."""
+        dropped, todo = set(), list(changed)
+        while todo:
+            for vid in self.dependents.get(todo.pop(), []):
+                if vid in keep or self.vars[vid].status == EMPTY:
+                    continue
+                self.vars[vid] = Var()
+                dropped.add(vid)
+                todo.append(vid)
+        return dropped
+
+    def yes_no(self, vid: str) -> str | None:
+        """How a yes to this detail is written ("yes", "true"), or None when it is not a yes/no detail."""
+        d = self.var_defs[vid]
+        if d["type"] == "boolean":
+            return "true"
+        return next((o for o in d["options"] if norm(o) == "yes"), None) if d["type"] == "enum" else None
 
     def start(self, given: dict | None = None) -> list[str]:
         """Values known when the call starts: each variable's start_value, then the call's own
@@ -276,7 +302,7 @@ class CallState:
     def submit(self, values: dict) -> list[str]:
         """Values the caller picked or typed into a component: settled at once, no model call, no read-back.
         Returns the names that are not variables of this agent (ignored)."""
-        unknown = []
+        unknown, before = [], self.values()
         for vid, value in values.items():
             d = self.var_defs.get(vid)
             if d is None or vid in self.system_vars or not str(value).strip():
@@ -289,6 +315,8 @@ class CallState:
                     continue
                 value = match
             self.vars[vid] = Var(str(value), DONE)
+        given = set(values) - set(unknown)
+        self.drop_dependents({v for v in given if norm(self.vars[v].value) != norm(before.get(v) or "")}, keep=given)
         return unknown
 
     def store(self, vid: str, value) -> None:
@@ -456,6 +484,8 @@ class CallState:
         """Where the reply after a system step may still move the call: an ending or hand-off this step
         leads to, or a global step. Its notes are otherwise already recorded, so a caller whose first
         message held the whole request ("order 10482, that's all") was told goodbye and kept on the call.
+        Never a step where the system runs something: this reply cannot run it, so its words would announce what
+        did not happen ("You're connected" after a failed transfer, found with a local model on 2026-12-27).
         Only the global steps when those words answered a read-back: a "Yes." to "Is that your email?" was
         taken as a yes to the transfer the new step asks about, and the caller was put through unasked (2026-12-15)."""
         node = self.cur()
@@ -463,7 +493,8 @@ class CallState:
             return []
         out = [] if self.answered_read_back else [
             e["to"] for _, e in edges_of(node) if self.nodes.get(e["to"], {}).get("type") in TERMINAL]
-        return list(dict.fromkeys(out + [g for g in self.globals() if g != self.node]))
+        return list(dict.fromkeys(out + [g for g in self.globals()
+                                         if g != self.node and self.nodes[g]["type"] not in RUNS_ON_ENTRY]))
 
 
 def norm(text: str) -> str:

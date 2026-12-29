@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:">
+<link rel="icon" href="data:,">
+<title>I changed my mind. What did the agent forget?</title>
+<style>
+/*FONTS*/
+:root {
+  --ground: #f7f4ee; --ink: #15140f; --soft: #4a4740; --quiet: #6b685e; --line: #ddd8ce; --edge: #8a8578;
+  --teal: #0f6b66; --rust: #a24a26; --rust-wash: #f4e6dc;
+  --small: 13px; --body: 17px; --lead: 23px; --title: clamp(32px, 4.4vw, 52px);
+  --serif: Newsreader, Georgia, serif; --mono: "DM Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--ground); color: var(--ink); font: 400 var(--body)/1.5 var(--serif); padding: 40px 24px 56px; }
+main { max-width: 1160px; margin: 0 auto; }
+h1 { font-weight: 300; font-size: var(--title); line-height: 1.08; letter-spacing: -.015em; max-width: 17em; }
+h2 { font-weight: 500; font-size: var(--body); padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+.lede { color: var(--soft); max-width: 62ch; margin-top: 12px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 2px; }
+
+.cases { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 32px 0 0; border-bottom: 1px solid var(--line); }
+.cases button { padding: 10px 0; color: var(--quiet); border-bottom: 2px solid transparent; margin-bottom: -1px; text-align: left; }
+.cases button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.source { font: 400 var(--small)/1.5 var(--mono); color: var(--soft); margin-top: 12px; }
+
+.route { position: relative; margin: 32px 0 0; padding-top: 60px; }
+.route ol { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; list-style: none; padding: 0; }
+.route li { position: relative; text-align: center; color: var(--quiet); padding-top: 24px; }
+.route li::before { content: ""; position: absolute; top: 4px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%;
+  border: 1.5px solid var(--edge); background: var(--ground); z-index: 1; }
+.route li::after { content: ""; position: absolute; top: 11px; left: 50%; width: 100%; height: 1px; background: var(--edge); }
+.route li:last-child::after { display: none; }
+.route li[aria-current] { color: var(--ink); font-weight: 500; }
+.route li[aria-current]::before { background: var(--ink); border-color: var(--ink); }
+.route svg { position: absolute; left: 0; top: 0; width: 100%; height: 60px; overflow: visible; pointer-events: none; }
+.route path { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.route .back { position: absolute; top: 0; transform: translateX(-50%); }
+
+.now { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 40px; align-items: start; margin-top: 32px; min-height: 132px; }
+.now p { max-width: 62ch; text-wrap: pretty; }
+.now p:empty { display: none; }
+.now .said, .now .said:empty ~ #text { font-size: var(--lead); line-height: 1.35; margin-bottom: 8px; }
+.now .wrote { font: 400 var(--small)/1.5 var(--mono); color: var(--quiet); margin-bottom: 4px; overflow-wrap: anywhere; }
+.controls { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.controls button { min-height: 44px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 3px; }
+.controls .next { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+.controls button[aria-disabled="true"] { opacity: .4; cursor: default; }
+.controls .reset { border-color: transparent; padding: 0 8px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge); }
+.count { font-variant-numeric: tabular-nums; color: var(--quiet); white-space: nowrap; margin-right: 8px; }
+@media (hover: hover) { .cases button:hover { color: var(--ink); } .controls button:hover { border-color: var(--ink); } }
+.controls button:active { transform: scale(.97); }
+
+.beside { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 24px; padding: 20px 24px; background: var(--rust-wash); border-radius: 3px; }
+.beside h2 { border: 0; padding: 0 0 4px; }
+.beside .happened h2 { color: var(--rust); } .beside .should h2 { color: var(--teal); }
+.beside li + li { margin-top: 6px; } .beside ol { padding-left: 1.2em; }
+
+.panes { display: grid; grid-template-columns: 1.1fr 1.15fr .9fr; gap: 40px; margin-top: 40px; align-items: start; }
+.talk { list-style: none; padding: 0; }
+.talk li { padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--soft); }
+.talk li b { display: block; font-weight: 500; font-size: var(--small); color: var(--quiet); }
+.talk li.latest { color: var(--ink); }
+.talk .customer { font-style: normal; }
+dl > div { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 2px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+dt { color: var(--quiet); }
+dd .note { display: block; font-size: var(--small); color: var(--quiet); }
+.dropped dd > span:first-child { text-decoration: line-through; color: var(--quiet); }
+.new .note, .changed .note { color: var(--teal); }
+.stale dd > span, .stale .note { color: var(--rust); }
+.stale .note { font-weight: 500; }
+.empty { color: var(--quiet); padding: 10px 0; }
+.record h3 { font: 400 var(--body)/1.5 var(--mono); padding: 10px 0 4px; }
+.record dl > div { grid-template-columns: 6em minmax(0, 1fr); }
+.tally { color: var(--soft); padding-top: 12px; }
+footer:empty { display: none; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--soft); max-width: 70ch; }
+
+@media (max-width: 800px) {
+  body { padding: 24px 16px 104px; }
+  .cases { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; }
+  .cases button { white-space: nowrap; min-height: 44px; }
+  .now { grid-template-columns: 1fr; min-height: 0; }
+  .controls { position: fixed; inset: auto 0 0 0; background: var(--ground); border-top: 1px solid var(--line); padding: 10px 16px; z-index: 2; }
+  .controls .next { margin-left: auto; }
+  .controls .reset { order: -1; }
+  .beside, .panes { grid-template-columns: 1fr; gap: 24px; }
+  .beside { padding: 16px; }
+  .panes { gap: 36px; }
+  .route li { font-size: 15px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .controls button { transition: transform 120ms cubic-bezier(.23, 1, .32, 1); }
+}
+@media (prefers-reduced-motion: reduce) { .controls button:active { transform: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>I changed my mind. What did the agent forget?</h1>
+  <p class="lede">Step through a recorded conversation and watch what the agent keeps, what it lets go, and what really got booked. The shop, the people and the bookings are made up.</p>
+
+  <div class="cases" role="group" aria-label="Pick a conversation" id="cases"></div>
+  <p class="source" id="source"></p>
+
+  <div class="route" id="route"></div>
+
+  <section class="now" aria-label="This step">
+    <div role="status"><p class="said" id="said"></p><p class="wrote" id="wrote"></p><p id="text"></p></div>
+    <div class="controls">
+      <span class="count" id="count"></span>
+      <button class="reset" id="reset">Start over</button>
+      <button class="prev" id="prev">Back</button>
+      <button class="next" id="next">Next</button>
+    </div>
+  </section>
+  <div id="beside"></div>
+
+  <div class="panes">
+    <section><h2>The conversation</h2><ol class="talk" id="talk"></ol></section>
+    <section class="held"><h2>What the agent holds</h2><dl id="held"></dl></section>
+    <section class="record"><h2 id="shop"></h2><div id="record"></div><p class="tally" id="tally"></p></section>
+  </div>
+
+  <footer id="foot"></footer>
+</main>
+<script id="data" type="application/json">/*CASES*/</script>
+<script>
+const CASES = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const SOURCE = {
+  scripted: "Recorded from the real engine. The customer and the model’s notes were scripted.",
+  model: "Recorded from the real engine with a small local model (llama3.1:8b). The customer was scripted.",
+};
+const WHO = { agent: "Agent", customer: "Customer" };
+let current = CASES[0], at = 0;
+
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function drawRoute(step) {
+  const n = current.stages.length, x = i => (i + .5) / n * 100;
+  const list = el("ol");
+  current.stages.forEach((name, i) => {
+    const li = el("li", "", name);
+    if (i === step.stage) li.setAttribute("aria-current", "step");
+    list.append(li);
+  });
+  $("route").replaceChildren(list);
+  if (step.back_from === null) return;
+  const a = x(step.back_from), b = x(step.stage);
+  const svg = `<svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M${a} 60 C${a} 20 ${b} 20 ${b} 60"/></svg>`;
+  $("route").insertAdjacentHTML("afterbegin", svg);
+  const label = el("span", "back", "went back");
+  label.style.left = `${(a + b) / 2}%`;
+  $("route").append(label);
+}
+
+function rows(items) {
+  return items.map(r => el("div", r.state || "", el("dt", "", r.label),
+    el("dd", "", el("span", "", r.value), ...(r.note ? [el("span", "note", r.note)] : []))));
+}
+
+function draw() {
+  const step = current.steps[at], last = current.steps.length - 1;
+  for (const b of $("cases").children) {
+    const picked = b.dataset.id === current.id;
+    b.setAttribute("aria-pressed", picked);
+    if (picked) $("cases").scrollLeft = b.offsetLeft - $("cases").offsetLeft - 16;   // on a phone the row scrolls
+  }
+  $("source").textContent = `${current.line} ${SOURCE[current.source]}`;
+  drawRoute(step);
+  $("wrote").textContent = step.code ? `${current.source === "model" ? "The model wrote" : "Scripted notes:"} ${step.code}` : "";
+  $("said").textContent = step.say ? `${WHO[step.who]}: “${step.say}”` : "";
+  $("text").textContent = step.text;
+  $("count").textContent = `Step ${at + 1} of ${last + 1}`;
+  $("prev").setAttribute("aria-disabled", at === 0);
+  $("next").setAttribute("aria-disabled", at === last);
+
+  const beside = $("beside");
+  beside.replaceChildren();
+  if (step.should) {
+    const did = current.steps.filter((s, i) => s.turn === step.turn && i <= at).map(s => s.text);
+    const list = (title, name, items) => el("section", name, el("h2", "", title), el("ol", "", ...items.map(t => el("li", "", t))));
+    beside.append(el("div", "beside", list("What happened", "happened", did), list("What should have happened", "should", step.should)));
+  }
+
+  const said = current.steps.slice(0, at + 1).filter(s => s.say);
+  $("talk").replaceChildren(...said.map((s, i) => el("li", `${s.who} ${i === said.length - 1 ? "latest" : ""}`, el("b", "", WHO[s.who]), s.say)));
+  $("held").replaceChildren(...(step.held.length ? rows(step.held) : [el("div", "empty", "Nothing yet.")]));
+  $("shop").textContent = current.shop;
+  $("record").replaceChildren(...(step.record.length
+    ? step.record.flatMap(r => [el("h3", "", r.title), el("dl", "", ...rows(r.rows.map(([label, value]) => ({ label, value }))))])
+    : [el("p", "empty", "Empty. Nothing has been booked or charged.")]));
+  $("tally").textContent = `${plural(step.lookups, "lookup", "lookups")}, ${plural(step.actions, "request", "requests")} to book or change something.`;
+  $("foot").textContent = at < last ? "" : current.passed
+    ? "This run passed. The outside record matches what the customer agreed to, and nothing else was done."
+    : `This run failed the check: ${current.reasons.join("; ")}.`;
+}
+
+function go(to) { at = Math.max(0, Math.min(current.steps.length - 1, to)); draw(); }
+function pick(id) { current = CASES.find(c => c.id === id) || CASES[0]; go(0); }
+
+for (const c of CASES) {
+  const b = el("button", "", c.title);
+  b.dataset.id = c.id;
+  b.onclick = () => { history.replaceState(null, "", `#${c.id}`); pick(c.id); };
+  $("cases").append(b);
+}
+$("next").onclick = () => go(at + 1);
+$("prev").onclick = () => go(at - 1);
+$("reset").onclick = () => go(0);
+addEventListener("keydown", e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "ArrowRight") go(at + 1);
+  else if (e.key === "ArrowLeft") go(at - 1);
+  else if (e.key === "Home") go(0);
+  else return;
+  e.preventDefault();
+});
+function open() {   // #case or #case:step
+  const [id, step] = location.hash.slice(1).split(":");
+  pick(id);
+  if (step) go(Number(step) - 1);
+}
+addEventListener("hashchange", open);
+open();
+document.fonts.ready.then(draw);   // the letters changed width, so the picked case has moved
+</script>
+</body>
+</html>

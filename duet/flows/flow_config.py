@@ -45,7 +45,10 @@ the engine (``graph.py``) hard-codes no behaviour.
                                       dialog open is a page of its own (page.page_key)
      "variables": [{"id", "description", "type": "text"|"number"|"enum"|"boolean",
                     "options": [..] (enum), "question", "confirm": bool, "start_value",
-                    "confirm_question": "... {value} ..."}],
+                    "confirm_question": "... {value} ...",
+                    "depends_on": [variable ids]}],   what this value was given or looked up for: when one of those
+                                      changes, this value is dropped and asked for or looked up again (a yes to
+                                      Friday is not a yes to Monday). Default none: a value outlives any change.
      "knowledge_bases": [{"id", "title", "text", "quarry_kb_id"}],   quarry_kb_id: its collection in Quarry
      "knowledge_base_ids": [..],      used by every node
      "knowledge_lookup": "whole"|"search"   for a base that has both text and a quarry_kb_id: whole puts
@@ -289,6 +292,7 @@ DEFAULTS = {
     "event": {"description": "", "sets": {}},
     "variable": {"type": "text", "options": None, "question": "", "confirm": False,
                  "confirm_question": "Just to confirm, is it {value}?",
+                 "depends_on": [],
                  # Known before the call starts (dynamic variables, e.g. from a caller id or a CRM): settled, never asked for.
                  # A call's own start values (its request's "values") replace these.
                  "start_value": ""},
@@ -344,6 +348,21 @@ def _site_page_errors(pages) -> list[str]:
             errors.append(f"site page {page_context.page_key(cleaned)}: duplicate page (same path and dialog)")
         else:
             seen.add(page_context.page_key(cleaned))
+    return errors
+
+
+def _depends_on_errors(variables: dict) -> list[str]:
+    """What each variable depends on: a list of other variables of this flow."""
+    errors = []
+    for vid, v in variables.items():
+        if not isinstance(v["depends_on"], list):
+            errors.append(f"variable {vid}: depends_on must be a list of variable ids")
+            continue
+        for source in v["depends_on"]:
+            if source == vid:
+                errors.append(f"variable {vid}: depends_on names itself")
+            elif source not in variables:
+                errors.append(f"variable {vid}: depends_on names unknown variable '{source}'")
     return errors
 
 
@@ -526,6 +545,7 @@ def validate(cfg: dict) -> list[str]:
         if v["confirm"] and "{value}" not in v["confirm_question"]:
             errors.append(f"{where}: confirm_question must contain {{value}}")
         variables[v.get("id", "")] = v
+    errors += _depends_on_errors(variables)
 
     errors += _event_errors(cfg["events"], variables)
     errors += _site_page_errors(cfg["site_pages"])
