@@ -35,7 +35,7 @@ import copy
 from .flow_config import ID_RE, TERMINAL, VAR_TYPES, ConfigError, validate, with_defaults
 
 STEP = "main"                      # the compiled flow's one step
-RECORD, POINT = "record_details", "point_at"    # tools every prompt agent may have (prompt_turn.py)
+RECORD, POINT, ANSWER = "record_details", "point_at", "their_answer"    # tools every prompt agent may have (prompt_turn.py)
 COMPILED = ("nodes", "start_node_id", "variables", "global_prompt", "start_speaker", "knowledge_base_ids")
 
 DEFAULT_ENDING = {"id": "end_call", "type": "end", "when": "the person's request is dealt with, or they want to finish",
@@ -129,7 +129,7 @@ def _id_error(what: str, given, taken: set) -> str | None:
         return f"{what}: use small letters, numbers and underscores for its id, like book_repair."
     if given in taken:
         return f"{what}: another tool or ending is already called '{given}'. Give this one its own id."
-    if given in (RECORD, POINT, STEP):
+    if given in (RECORD, POINT, ANSWER, STEP):
         return f"{what}: '{given}' is a name Duet uses itself. Pick another id."
     return None
 

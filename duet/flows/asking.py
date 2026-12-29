@@ -9,8 +9,8 @@ parking?") the question is asked again, because a yes by then may be to somethin
 
 Code knows whether the question was asked, heard to its end and answered since (``agree``). Whether that answer means
 yes is the model's judgement, and it says so in one way: a prompt agent's model calls the tool again with the same
-arguments, and a flow's model notes it like any other detail, ``set TOOL=yes`` (or ``no``, or ``open`` when they said
-something else). When its notes say nothing of the kind, it is asked for them once more. No words are matched.
+arguments (and notes anything else with ``their_answer``), and a flow's model notes it like any other detail, ``set
+TOOL=yes`` (or ``no``, or ``open`` when they said something else). When its notes say nothing of the kind, it is asked for them once more. No words are matched.
 
 The question is the tool's ``question`` ("Shall I book {{service}} for {{day}}?", its own arguments in it), or one made
 from the arguments when it has none, or when one it names was left out.
@@ -31,20 +31,32 @@ APP_EVENT = "App event:"                # how conversation.event writes what the
 SENTENCES = re.compile(r"(?<=[.!?\u0964\u3002\uff01\uff1f])\s*")
 
 
-def wording(tool: dict, args: dict, rule: str) -> str:
-    """The question for a call with these arguments. ``rule``: the agent's ``rules.ask_first``, for a tool with none."""
-    given = {name: str(value) for name, value in plain(args).items() if str(value).strip()}
+def _given(args: dict) -> dict:
+    return {name: str(value) for name, value in plain(args).items() if str(value).strip()}
+
+
+def line_for(tool: dict, args: dict, rule: str, show=lambda name, value: value) -> str:
+    """The question for a call with these arguments, not filled in when it is the tool's own. ``rule``: the agent's
+    ``rules.ask_first``, for a tool with none. ``show``: how an argument appears in a question made from them."""
+    given = _given(args)
     if tool["question"].strip() and all(name in given for name in TEMPLATE.findall(tool["question"])):
-        return render(tool["question"], given).strip()
-    details = ", ".join(f"{name.replace('_', ' ')} {value}" for name, value in given.items())
+        return tool["question"].strip()
+    details = ", ".join(f"{name.replace('_', ' ')} {show(name, value)}" for name, value in given.items())
     request = tool["id"].replace("_", " ").capitalize() + (f": {details}" if details else "")
     return rule.replace("{request}", request)
+
+
+def wording(tool: dict, args: dict, rule: str) -> str:
+    """The question as it is asked."""
+    line = line_for(tool, args, rule)
+    return render(line, _given(args)).strip() if line == tool["question"].strip() else line
 
 
 class Questions:
     """What one conversation has asked before sending. ``open``: tool -> {"args", "asked_at", "yes", ...}, the last
     question of each tool until it is sent; ``asked_at`` counts the person's turns by then, None while it has not been
-    heard. ``no_at``: the turn they said no in, None while they have not. The question is kept then, so that it is not
+    heard. ``line``: the question in the person's language, with its arguments still to be filled in, None for the agent's
+    own. ``no_at``: the turn they said no in, None while they have not. The question is kept then, so that it is not
     asked again until something in it changes or they ask for it. What else ``wait`` is given is kept with it."""
 
     def __init__(self, agent: dict):
@@ -68,7 +80,14 @@ class Questions:
         return wording(self.tools[tool_id], args, self.rule)
 
     def text(self, tool_id: str) -> str:
-        return self.words(tool_id, self.open[tool_id]["args"])
+        q = self.open[tool_id]
+        return render(q["line"], _given(q["args"])).strip() if q.get("line") else self.words(tool_id, q["args"])
+
+    def template(self, tool_id: str, args: dict) -> str | None:
+        """The question with {{name}} where each argument goes, to be translated without them. None when it cannot be
+        written so (an argument whose name is not one a template can hold)."""
+        line = line_for(self.tools[tool_id], args, self.rule, lambda name, value: "{{" + name + "}}")
+        return line if render(line, _given(args)).strip() == self.words(tool_id, args) else None
 
     def asked(self) -> None:
         """The question of this reply is out."""
@@ -87,6 +106,15 @@ class Questions:
         """Whether the person heard the question and has spoken since, about it or not."""
         at = self.open.get(tool_id, {}).get("asked_at")
         return at is not None and self.turns > at
+
+    def unsettled(self) -> str | None:
+        """The tool whose question they heard last, when they have spoken since and neither a yes nor a no came of it."""
+        left = [t for t, q in self.open.items() if self.passed(t) and not q["yes"] and not self.declined(t)]
+        return max(left, key=lambda t: self.open[t]["asked_at"], default=None)
+
+    def ask_again(self, tool_id: str) -> None:
+        """They said something else, which was answered: the same question ends this reply too."""
+        self.wait(tool_id, self.open[tool_id]["args"], line=self.open[tool_id].get("line"))
 
     def agree(self, tool_id: str, args: dict) -> bool:
         """The model says the person agreed to this call. It counts only as an answer to its own question."""
@@ -154,12 +182,13 @@ class Questions:
         if self.now in self.open and letters(self.text(self.now)) not in letters(heard):
             self._not_asked()
 
-    def repeats(self, sentence: str) -> bool:
-        """Whether a sentence of the model says what the question right after it says: a part of the question, or the
-        request it names and more."""
-        if self.now is None:
+    def repeats(self, sentence: str, tool_id: str | None = None) -> bool:
+        """Whether a sentence of the model says what the question right after it says (or this tool's open one): a part
+        of the question, or the request it names and more."""
+        tool_id = tool_id or self.now
+        if tool_id is None:
             return False
-        asked, values = self.text(self.now), [str(v) for v in self.open[self.now]["args"].values()]
+        asked, values = self.text(tool_id), [str(v) for v in self.open[tool_id]["args"].values()]
         requests = [s for s in SENTENCES.split(asked) if any(says(s, v) for v in values)]
         return says(asked, sentence) or any(says(sentence, s) for s in requests)
 

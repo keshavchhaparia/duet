@@ -49,10 +49,10 @@ from .flow_config import is_searched, llm_options
 from .graph import _num, CallState, app_events_text, ground_rules, knowledge_text, prompt_text, today_text
 from .graph_turn import SENTENCE_GAP, CallRun, claims_handoff
 from .history import keep_photos
-from .model import OPENING_INPUT, WORKING, _responses_message, guarded_reply, reply_client, whole_items
-from .prompt_config import POINT, RECORD
+from .model import LOST_AFTER, OPENING_INPUT, PATIENCE_S, WORKING, _responses_message, guarded_reply, reply_client, whole_items
+from .prompt_config import ANSWER, POINT, RECORD
 from .tool_runs import ToolRuns, plain
-from .tools import CARD_NUMBER_REFUSAL, cannot_take, card_number_in, failed, is_optional, log_details, pick, render, without_card_numbers
+from .tools import CARD_NUMBER_REFUSAL, TEMPLATE, cannot_take, card_number_in, failed, is_optional, log_details, pick, render, without_card_numbers
 
 
 @dataclass(frozen=True)
@@ -89,10 +89,29 @@ HOW_IT_WORKS = """# How this conversation works
 - Some tools ask the person a question before anything is sent. Call such a tool as soon as you have what it needs:
   the question is asked for you, so never ask them yourself whether to go ahead. Once they clearly say yes, call the
   tool again with exactly the same arguments. If they say no or change something, do not.
+- You can do only what your tools do. Never offer or promise anything else, such as asking a colleague, calling back or
+  sending something. When you do not know, say so.
 - Give a tool a date, a name or any other value in the words the person used ("June 12" stays "June 12"), unless its
   description asks for another form.
 - To finish or to pass the person on, call that tool. Its last words are said for you: do not say goodbye or announce
   it yourself."""
+
+NO, SOMETHING_ELSE = "no", "something_else"
+JUST_ASKED = """They were asked for you: "{question}" and have replied since. Do what fits their last message:
+- they clearly said yes: call {tool} again with exactly the same arguments.
+- they changed a detail or added something to it, also beside a yes: call {tool} with that in it.
+- they said no, or want to leave it: call their_answer with "no", and say briefly that nothing was sent.
+- neither yet, and nothing in the request changes: they asked or said something else. Answer that, and call their_answer with "something_else" in the same
+  reply. The question is asked again after your words, so never ask it yourself."""
+NOTED = {NO: "Nothing was sent, and they are not asked about it again.",
+         SOMETHING_ELSE: "Answer what they said, if you have not yet. The question is asked again after your words."}
+# An optional argument of what makes code say a line of its own.
+LANGUAGE = "their_language"
+IN_LANGUAGE = 'Leave out when the person speaks the language of this line, which is said for you: "{line}" Otherwise: the ' \
+              "language they speak, such as Spanish."
+TRANSLATE = """You translate one line that a service says to a person. Reply with the translation only, as one natural spoken
+line. Copy every {{name}} exactly as it is, once each, wherever it belongs in the sentence: a value goes there later."""
+MAX_TRANSLATED = 500        # lines kept, so that the next conversation in a language does not wait for them
 
 POINT_AT = ("To show them where something on their page is, call point_at with its ref (such as e5) while you tell them "
             "about it. Use only refs listed here, and never say a ref in your words.")
@@ -100,7 +119,8 @@ POINT_AT = ("To show them where something on their page is, call point_at with i
 ASKS_FIRST = ("Call it as soon as you have what it needs. Nothing is sent yet: the person is asked for you whether to go ahead, "
               "so never ask them that yourself.")
 DONE = ("Unless this result says otherwise, it is done. If they ask for something more, a new request must hold only what is "
-        "new, never this again.")
+        "new, never this again. If they had already asked for another thing that is not done yet, call the tool for it now, "
+        "without asking them about it yourself.")
 ENDING_NOT_READY = {"error": "not done yet: read the other results first, then call this again if it still fits."}
 EARLIER_ONE_FIRST = {"error": "not sent: your earlier call of this tool, with other details, has no answer yet. Tell them you "
                               "are waiting for it, and call this again once its result is shown to you."}
@@ -109,7 +129,9 @@ STILL_OPEN = ("not ended yet: they were asked \"{question}\" and nothing was sen
 # A check, not a refusal: worded as an error, the model once took it to mean the addition needed no booking.
 NOT_AGAIN = ("Nothing is wrong, this is only a check. {done} went through already and still stands. What they ask for now is "
              "not in it, so it still needs this call: make it again right away, without asking them yourself. Leave out "
-             "whatever already went through. If nothing in it did, make the same call.")
+             "whatever already went through. If nothing in it did, make the same call. But if they want the earlier one "
+             "changed, this call does not change it: it stays, and they would have both. Change or cancel it with a tool that "
+             "does that, or tell them that you cannot.")
 ASK_BY_CALLING = ("If you now have what {tools} needs, call it straight away: the person is then asked whether to go ahead. "
                   "Asking them yourself first makes them answer the same thing twice. If something is still missing, ask "
                   "only for that.")
@@ -149,10 +171,16 @@ def tool_list(agent: dict, page: dict | None) -> list[dict]:
     """The agent's tools, its endings and what every agent can do, as function tools."""
     anything = {"type": ["string", "number", "boolean"]}   # a flow's parameters have a name and a description, no type
     out = [_function(t["id"], f"{t['description']} {ASKS_FIRST}" if t["ask_first"] else t["description"],
-                     {p: {**anything, "description": d} for p, d in t["parameters"].items()},
+                     {**(_language(t["question"] or agent["rules"]["ask_first"]) if t["ask_first"] else {}),
+                      **{p: {**anything, "description": d} for p, d in t["parameters"].items()}},
                      [p for p, d in t["parameters"].items() if not is_optional(d)]) for t in agent["tools"]]
     does = {"end": "Ends the conversation.", "transfer": "Passes the person on to someone who can take over."}
-    out += [_function(e["id"], f"{does[e['type']]} Use it when {e['when']}.", {}, []) for e in agent["endings"]]
+    out += [_function(e["id"], f"{does[e['type']]} Use it when {e['when']}.", _language(e["say"]), []) for e in agent["endings"]]
+    if any(t["ask_first"] for t in agent["tools"]):
+        out.append(_function(ANSWER, "Notes what they answered when they were asked whether to go ahead and it was not a "
+                                     "clear yes. They never see this.",
+                             {"answer": {"type": "string", "enum": [NO, SOMETHING_ELSE], "description": "no: they do not "
+                                         "want it. something_else: they asked or said something that changes nothing in it"}}, ["answer"]))
     if recorded := [d for d in agent["variables"] if d["id"] in {x["id"] for x in agent["details"]}]:
         out.append(_function(RECORD, "Notes down what the person told you, as soon as you know it or it changes. "
                                      "Say your reply in the same turn: they never see this.",
@@ -161,6 +189,10 @@ def tool_list(agent: dict, page: dict | None) -> list[dict]:
         out.append(_function(POINT, "Puts a ring around something on the page the person has open.",
                              {"ref": {"type": "string", "description": "its ref, such as e5"}}, ["ref"]))
     return out
+
+
+def _language(line: str) -> dict:
+    return {LANGUAGE: {"type": "string", "description": IN_LANGUAGE.format(line=line)}} if line.strip() else {}
 
 
 def _function(name: str, description: str, properties: dict, required: list[str]) -> dict:
@@ -194,6 +226,9 @@ def input_items(messages: list[dict], photos_kept: int) -> list[dict]:
     return out
 
 
+_translated: dict[tuple[str, str], str] = {}
+
+
 # ---- the reply ---------------------------------------------------------------------------------------
 
 class PromptTurn:
@@ -219,6 +254,8 @@ class PromptTurn:
         self.parts: list[dict] = []
         self.ended = None
         self.checked: set[str] = set()      # tools whose earlier requests the model was reminded of in this reply
+        self.again = ""                     # the tool whose question is asked again once they were answered
+        self.leaving: dict | None = None    # the ending held back to check an open question
         self.tail, self.held = "", []       # an unfinished sentence; sentences kept back until the calls are known
         self.t0, self.timing = time.perf_counter(), {"model_calls": 0}
 
@@ -256,6 +293,11 @@ class PromptTurn:
                 self.run.emit("tool_limit", rounds=self.agent["tool_rounds"])
                 calls = []
             ending, unread = await self._carry_out(calls)
+            if self.leaving and not calls and not any(s.strip().endswith("?") for s in self.held):
+                ending = self.leaving       # it looked again, did nothing more and asked nothing: it meant to end
+            if self.again == self.questions.unsettled() and not (ending or unread or self.questions.now) and (
+                    self.said() or self.held):
+                self.questions.ask_again(self.again)
             claims = [s.strip() for s in self.held if claims_handoff(s)] if not ending else []
             had_claimed, claimed = claimed, claims[-1] if claims else ""
             another = unread or bool(claimed and not had_claimed)   # request, which may end with code's question
@@ -317,6 +359,8 @@ class PromptTurn:
         if self.shortened and st.values():
             now.append("# Written down so far\n" + "\n".join(
                 f"- {st.var_defs[k]['description']}: {v}" for k, v in st.values().items()))
+        if asked := self.questions.unsettled() if self.questions.now is None and not self.again else None:
+            now.append(JUST_ASKED.format(question=self.questions.text(asked), tool=asked))
         asks_first = [t["id"] for t in self.agent["tools"] if t["ask_first"]]
         just_read = {c["name"] for c in self.steps[-1].get("calls", [])} & set(self.tools) if self.steps else set()
         if asks_first and just_read and just_read.isdisjoint(asks_first):     # after a lookup; never after a booking
@@ -347,7 +391,8 @@ class PromptTurn:
 
     def _doubtful(self, sentence: str) -> bool:
         asks = sentence.strip().endswith("?") and any(t["ask_first"] for t in self.agent["tools"])
-        return asks or claims_handoff(sentence)
+        open_ = self.questions.unsettled()      # its question may be about to follow
+        return asks or claims_handoff(sentence) or bool(open_ and self.questions.repeats(sentence, open_))
 
     def _say(self, text: str, source: str = "llm") -> str:
         """Record ``text`` as said and return it, spaced from what came before."""
@@ -370,13 +415,16 @@ class PromptTurn:
         made = [{"id": c.id, "name": c.name, "args": c.args or "{}", "read": "", "sent": False} for c in calls]
         self.steps.append({"calls": made})
         unread, endings, running, to_ask = False, [], {}, []
-        for call in made:
+        for call in sorted(made, key=lambda c: c["name"] != ANSWER):    # first: an ending beside a no may happen
             args, refusal = self._read_args(call)
+            language = str(args.pop(LANGUAGE, "")) if self._speaks(call["name"]) else ""
             if refusal:
                 self._result(call, refusal)
                 unread = True
             elif call["name"] in self.endings:
-                endings.append(call)
+                endings.append((call, language))
+            elif call["name"] == ANSWER:
+                unread |= self._answered(call, args)
             elif call["name"] == RECORD:
                 unread |= self._record(call, args)
             elif call["name"] == POINT:
@@ -388,7 +436,7 @@ class PromptTurn:
                 self._result(call, EARLIER_ONE_FIRST)
                 unread = True
             elif not self.questions.agree(call["name"], args):      # the very same call again, once answered, is the yes
-                to_ask.append((call, args))
+                to_ask.append((call, args, language))
             else:
                 # The same call twice in one request is one call.
                 running.setdefault(_same(call["name"], args), (args, []))[1].append(call)
@@ -396,21 +444,23 @@ class PromptTurn:
         await asyncio.gather(*(self._send(same, args) for args, same in running.values()))
         # Last, because a call that goes out settles its own tool's question.
         changed = any(self.tools[same[0]["name"]]["changes"] for _, same in running.values())
-        for call, args in to_ask:
+        for call, args, language in to_ask:
             if changed:
                 self._result(call, {"error": "not sent: first tell the person how the other call went. Then call this again."})
             else:
-                self._ask(call, args)
+                await self._ask(call, args, language)
         chosen = None
-        for call in endings:
+        for call, language in endings:
             if unread or chosen:
                 self._result(call, ENDING_NOT_READY)
                 unread = unread or not chosen
-            elif left := self._left_open():
-                self._result(call, left)
-                unread = True
             else:
-                chosen = {**self.endings[call["name"]], "call": call}
+                ending = {**self.endings[call["name"]], "call": call, "language": language}
+                if left := self._left_open():
+                    self._result(call, left)
+                    self.leaving, unread = ending, True
+                else:
+                    chosen = ending
         return chosen, unread
 
     def _read_args(self, call: dict) -> tuple[dict, dict | None]:
@@ -435,7 +485,50 @@ class PromptTurn:
         problems = [wrong] * bool(wrong) + [f"'{k}' is missing: ask the person if you do not know it" for k in missing]
         return args, {"error": f"not sent: {'; '.join(problems)}."} if problems else None
 
-    def _ask(self, call: dict, args: dict) -> None:
+    def _speaks(self, name: str) -> bool:
+        """Whether a call of this makes code say a line, so that its language is asked for. A tool with an argument of
+        that name keeps it."""
+        tool = self.tools.get(name)
+        return name in self.endings or bool(tool and tool["ask_first"] and LANGUAGE not in tool["parameters"])
+
+    def _answered(self, call: dict, args: dict) -> bool:
+        """Note an answer that was not a yes; True when the model has to know that it could not be."""
+        what, tool_id = args["answer"], self.questions.unsettled()
+        if what not in NOTED or not tool_id:
+            self._result(call, {"error": "nothing they were asked is waiting for an answer." if what in NOTED
+                                else f"answer must be one of: {', '.join(NOTED)}."})
+            return True
+        if what == NO:
+            self.questions.decline(tool_id)
+        else:
+            self.again = tool_id
+        self._result(call, {"noted": what, "note": NOTED[what]})
+        return False
+
+    async def _in_language(self, line: str, language: str) -> str:
+        """A line of the agent's in the person's language, its {{names}} kept: what is filled in there is never sent to
+        be translated. The line as it is when that fails, because any words are better than none."""
+        key = (language.strip().lower(), line)
+        if not key[0] or not line.strip():
+            return line
+        if key not in _translated:
+            asked = [{"role": "user", "content": f"Language: {language.strip()[:40]}\nLine: {line}"}]
+            try:
+                async with asyncio.timeout(LOST_AFTER * PATIENCE_S), aclosing(
+                        self.stream(Request(TRANSLATE, asked, [], self.run.model(), may_call=False))) as stream:
+                    said = "".join([t async for t in stream if isinstance(t, str)]).strip()
+            except Exception as exc:
+                logs.raised("[PROMPT] translating a line", exc, log_details())
+                return line
+            if not said or sorted(TEMPLATE.findall(said)) != sorted(TEMPLATE.findall(line)):
+                logger.warning("[PROMPT] a translated line lost or gained a detail; said as it was written")
+                return line
+            if len(_translated) >= MAX_TRANSLATED:
+                _translated.clear()
+            _translated[key] = said
+        return _translated[key]
+
+    async def _ask(self, call: dict, args: dict, language: str) -> None:
         """Hold the call back and have code ask its tool's question at the end of this reply."""
         tool = self.tools[call["name"]]
         if self.questions.now:              # one question at a time
@@ -446,18 +539,20 @@ class PromptTurn:
             self.checked.add(tool["id"])
             self._result(call, {"sent": False, "check": NOT_AGAIN.format(done=json.dumps(done, ensure_ascii=False))})
             return
-        self.questions.wait(tool["id"], args)
+        template = self.questions.template(tool["id"], args) if language else None
+        line = await self._in_language(template, language) if template else None
+        self.questions.wait(tool["id"], args, line=line)
         self._result(call, {"sent": False, "asked": self.questions.text(tool["id"]),
                             "note": "If they say yes, call this again with exactly the same arguments."})
 
     def _left_open(self) -> dict | None:
         """Why the conversation should not end yet: a question that was answered, with no call since. Said once for each
         question, so a model that means to end does. The person who said yes would leave believing it was done."""
-        for tool_id, waiting in self.questions.open.items():
-            if self.questions.passed(tool_id) and not waiting["yes"] and not waiting.get("reminded"):
-                waiting["reminded"] = True
-                return {"error": STILL_OPEN.format(question=self.questions.text(tool_id))}
-        return None
+        tool_id = self.questions.unsettled()
+        if tool_id is None or self.questions.open[tool_id].get("reminded"):
+            return None
+        self.questions.open[tool_id]["reminded"] = True
+        return {"error": STILL_OPEN.format(question=self.questions.text(tool_id))}
 
     async def _send(self, calls: list[dict], args: dict) -> None:
         tool, t0 = self.tools[calls[0]["name"]], time.perf_counter()
@@ -531,7 +626,7 @@ class PromptTurn:
         """Say the ending's line, then end. In that order: cut off while the line is being said, the conversation goes
         on, as it would between people."""
         st = self.run.state
-        line = render(ending["say"], st.values()).strip()
+        line = render(await self._in_language(ending["say"], ending["language"]), st.values()).strip()
         if not self.said().endswith(line):
             yield self._say(line, "ending")
         self._result(ending["call"], {"ok": True})
@@ -570,8 +665,9 @@ def responses_stream(agent: dict, cache_key: str = "", on_event: Callable[[dict]
     def stream(request: Request) -> AsyncIterator[str | Call]:
         async def open_(model: str):
             resp = await client.responses.create(
-                model=model, instructions=request.system, input=request.input, tools=request.tools, stream=True,
-                tool_choice="auto" if request.may_call else "none", prompt_cache_key=cache_key, **options(model))
+                model=model, instructions=request.system, input=request.input, stream=True, prompt_cache_key=cache_key,
+                **({"tools": request.tools, "tool_choice": "auto" if request.may_call else "none"} if request.tools else {}),
+                **options(model))
             async with aclosing(whole_items(resp)) as events:
                 async for ev in events:
                     if ev.type == "response.output_text.delta" and ev.delta:

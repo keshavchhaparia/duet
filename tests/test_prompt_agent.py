@@ -483,7 +483,7 @@ async def test_the_openai_request_and_what_is_read_from_its_stream():
 
     client = NS(responses=NS(create=create))
     stream = responses_stream(agents.load_agent(SHOP), "conv-1", client=client)
-    got = [i async for i in stream(Request("sys", [{"role": "user", "content": "Hi"}], [], "gpt-4.1", may_call=False))]
+    got = [i async for i in stream(Request("sys", [{"role": "user", "content": "Hi"}], [{"name": "x"}], "gpt-4.1", may_call=False))]
     assert got == ["Hi", Call("c1", "x", "{}")] and sent["closed"]
     assert sent["tool_choice"] == "none" and sent["instructions"] == "sys" and sent["prompt_cache_key"] == "conv-1"
 
@@ -753,7 +753,7 @@ async def test_after_a_lookup_the_model_is_reminded_not_to_ask_before_the_questi
     assert reminder["role"] == "developer" and "book_repair" in reminder["content"]
     assert "book_repair" not in str(model.requests[0].input), "only once it has read a result"
     await say(conv, "Hm")
-    assert "developer" not in [i.get("role") for i in model.requests[2].input], "and never kept in the history"
+    assert reminder["content"] not in str(model.requests[2].input), "and never kept in the history"
 
 
 async def test_after_a_booking_nothing_urges_the_model_to_book():
@@ -810,3 +810,170 @@ async def test_a_booking_cut_off_by_a_killed_server_is_not_called_undone():
     back = agents.restore(conv.agent, saved, stream=model)
     assert await say(back, "Bye") == "Thanks. Goodbye."
     assert "unknown" in str(model.requests[0].input)
+
+
+# ---- what they answered, when it is not a yes ---------------------------------------------------------------
+
+def answer(what, id="ans"):
+    return call("their_answer", {"answer": what}, id=id)
+
+
+async def test_a_question_in_between_is_answered_and_then_code_asks_again_so_one_yes_books():
+    """Seen live: "anything vegan?" was answered with the model's own "shall I book it?", the yes to that did not count,
+    and they were asked once more and left with nothing booked."""
+    conv, model, tools, _ = talk([call("book_repair", BOOK)], ["We open at nine. Would you like me to book it?", answer("something_else")],
+                                 [call("book_repair", BOOK)], ["Booked."])
+    await say(conv, "Book it")
+    assert await say(conv, "When do you open?") == f"We open at nine. {ASKED}"
+    assert await say(conv, "Great, yes") == "Booked." and tools.calls == [("book_repair", BOOK)]
+
+
+async def test_an_answer_noted_with_no_words_is_followed_by_the_words_and_then_the_question():
+    conv, model, _, _ = talk([call("book_repair", BOOK)], [answer("something_else")], ["We open at nine."])
+    await say(conv, "Book it")
+    assert await say(conv, "When do you open?") == f"We open at nine. {ASKED}" and len(model.requests) == 3
+
+
+async def test_the_question_waits_until_what_they_asked_was_looked_up():
+    conv, _, _, _ = talk([call("book_repair", BOOK)], [answer("something_else"), call("find_slots", {"day": "Friday"})], ["Friday has ten."])
+    await say(conv, "Book it")
+    assert await say(conv, "What about Friday?") == f"Friday has ten. {ASKED}"
+
+
+async def test_a_yes_with_a_question_beside_it_is_still_a_yes():
+    conv, _, tools, _ = talk([call("book_repair", BOOK)], [answer("something_else"), call("book_repair", BOOK)], ["Booked. We open at nine."])
+    await say(conv, "Book it")
+    assert await say(conv, "Yes, and when do you open?") == "Booked. We open at nine." and len(tools.calls) == 1
+
+
+async def test_new_details_beside_an_answer_are_the_ones_asked_about():
+    conv, _, tools, _ = talk([call("book_repair", BOOK)], [answer("something_else"), call("book_repair", {**BOOK, "day": "Friday"})])
+    await say(conv, "Book it")
+    assert await say(conv, "Friday then") == "Shall I book a new screen for Friday?" and tools.calls == []
+
+
+async def test_after_a_no_the_goodbye_ends_at_once_and_nothing_is_asked_again():
+    conv, model, tools, _ = talk([call("book_repair", BOOK)], ["No problem.", answer("no")], [call("end_call")])
+    await say(conv, "Book it")
+    assert await say(conv, "No, leave it") == "No problem."
+    assert await say(conv, "Bye") == "Thanks. Goodbye." and conv.ended and tools.calls == [] and len(model.requests) == 3
+
+
+async def test_a_no_and_a_goodbye_in_one_breath():
+    conv, _, _, _ = talk([call("book_repair", BOOK)], [call("end_call"), answer("no")])
+    await say(conv, "Book it")
+    assert await say(conv, "No, bye") == "Thanks. Goodbye." and conv.ended
+
+
+async def test_they_can_ask_for_it_again_after_a_no():
+    conv, _, tools, _ = talk([call("book_repair", BOOK)], ["Fine.", answer("no")], [call("book_repair", BOOK)],
+                             [call("book_repair", BOOK)], ["Booked."])
+    await say(conv, "Book it")
+    await say(conv, "No")
+    assert await say(conv, "Actually, do it") == ASKED and tools.calls == []
+    assert await say(conv, "Yes") == "Booked."
+
+
+async def test_the_model_is_told_how_to_note_the_answer_only_when_it_has_just_been_asked():
+    conv, model, _, _ = talk([call("book_repair", BOOK)], ["Fine.", answer("no")], ["Hello."])
+    for text in ("Book it", "No", "Hi"):
+        await say(conv, text)
+    told = [[i["content"] for i in r.input if i.get("role") == "developer"] for r in model.requests]
+    assert told[0] == told[2] == [] and ASKED in told[1][0] and "their_answer" in told[1][0]
+
+
+async def test_an_agent_that_never_asks_first_has_no_such_tool():
+    conv, model, _, _ = talk(["Hello."], agent={**SHOP, "tools": SHOP["tools"][:1]})
+    await say(conv, "Hi")
+    assert "their_answer" not in [t["name"] for t in model.requests[0].tools]
+
+
+async def test_an_ending_held_once_happens_when_the_model_only_says_goodbye():
+    """Seen live: held to check the open question, the model said "take care" and the call stayed open."""
+    conv, _, _, _ = talk([call("book_repair", BOOK)], ["All right."], [call("end_call")], ["Nothing was booked."])
+    for text in ("Book it", "Leave it"):
+        await say(conv, text)
+    assert await say(conv, "Bye") == "Nothing was booked. Thanks. Goodbye." and conv.ended
+
+
+async def test_an_ending_held_once_does_not_happen_over_a_question():
+    conv, _, _, _ = talk([call("book_repair", BOOK)], ["All right."], [call("end_call")], ["Did you want that booked?"])
+    for text in ("Book it", "Hm"):
+        await say(conv, text)
+    assert await say(conv, "Bye") == "Did you want that booked?" and not conv.ended
+
+
+# ---- fixed lines in the person's language ---------------------------------------------------------------------
+
+SPANISH = {"their_language": "Spanish"}
+
+
+async def test_the_question_is_asked_in_their_language_with_exactly_what_is_sent():
+    conv, model, tools, _ = talk([call("book_repair", {**BOOK, **SPANISH})], ["¿Reservo {{service}} para {{day}}?"],
+                                 [call("book_repair", {**BOOK, **SPANISH})], ["Reservado."], [call("end_call", SPANISH)], ["Gracias, adiós."])
+    assert await say(conv, "Hola") == "¿Reservo a new screen para Monday?"
+    assert "a new screen" not in str(model.requests[1].input), "only the line is translated, never what is sent"
+    assert await say(conv, "sí") == "Reservado." and tools.calls == [("book_repair", BOOK)]
+    assert await say(conv, "adiós") == "Gracias, adiós." and conv.ended
+
+
+async def test_a_question_made_from_the_arguments_is_translated_too_and_only_once():
+    plain_shop = {**SHOP, "tools": [SHOP["tools"][0], {**SHOP["tools"][1], "question": ""}]}
+    line = "Reservar: servicio {{service}}, día {{day}}. ¿Sigo?"
+    first = [call("book_repair", {**BOOK, "their_language": "Catalan"})]
+    conv, model, _, _ = talk(first, [line], agent=plain_shop)
+    assert await say(conv, "Hola") == "Reservar: servicio a new screen, día Monday. ¿Sigo?"
+    again, model, _, _ = talk(first, agent=plain_shop)
+    assert await say(again, "Hola") == "Reservar: servicio a new screen, día Monday. ¿Sigo?" and len(model.requests) == 1
+
+
+@pytest.mark.parametrize("n, bad", list(enumerate(["¿Reservo para {{day}}?", "", "¿{{service}} {{day}} {{price}}?", RuntimeError("down")])))
+async def test_a_translation_that_lost_a_detail_or_failed_is_not_used(n, bad):
+    conv, _, _, _ = talk([call("book_repair", {**BOOK, "their_language": f"Language {n}"})], [bad])
+    assert await say(conv, "Hola") == ASKED
+
+
+async def test_the_question_asked_again_keeps_their_language_after_a_restore():
+    conv, _, _, _ = talk([call("book_repair", {**BOOK, "their_language": "Galician"})], ["¿Reservo {{service}} o {{day}}?"])
+    await say(conv, "Ola")
+    back = agents.restore(conv.agent, json.loads(json.dumps(conv.snapshot())), stream=Model(["Ás nove.", answer("something_else")]))
+    assert await say(back, "Cando abren?") == "Ás nove. ¿Reservo a new screen o Monday?"
+
+
+async def test_the_model_is_told_not_to_offer_what_it_has_no_tool_for():
+    conv, model, _, _ = talk(["Hello."])
+    await say(conv, "Hi")
+    assert "Never offer" in model.requests[0].system
+
+
+# ---- seen in the second live round ------------------------------------------------------------------------------
+
+async def test_the_model_saying_the_details_of_the_question_that_follows_is_not_heard_twice():
+    shop = {**SHOP, "tools": [SHOP["tools"][0], {**SHOP["tools"][1], "question": ""}]}
+    line = "Book repair: service a new screen, day Monday."
+    conv, _, _, _ = talk([call("book_repair", BOOK)], [f"At nine.\n\n{line} ", answer("something_else")], agent=shop)
+    asked = await say(conv, "Book it")
+    assert line in asked and await say(conv, "When do you open?") == f"At nine. {asked}"
+
+
+async def test_the_details_are_said_when_no_question_follows():
+    shop = {**SHOP, "tools": [SHOP["tools"][0], {**SHOP["tools"][1], "question": ""}]}
+    line = "Book repair: service a new screen, day Monday."
+    conv, _, _, _ = talk([call("book_repair", BOOK)], [line], agent=shop)
+    await say(conv, "Book it")
+    assert await say(conv, "What was it again?") == line
+
+
+async def test_the_check_before_a_second_booking_says_that_the_first_is_not_replaced():
+    conv, model, _, _ = talk([call("book_repair", BOOK)], [call("book_repair", BOOK)], ["Booked."],
+                             [call("book_repair", {**BOOK, "day": "Friday"})], ["One moment."])
+    for text in ("Book it", "Yes", "Make that Friday"):
+        await say(conv, text)
+    assert "does not change it" in outputs(model.requests[-1])[-1]["check"]
+
+
+async def test_after_a_booking_the_model_is_told_to_go_on_with_what_else_they_asked_for():
+    conv, model, _, _ = talk([call("book_repair", BOOK)], [call("book_repair", BOOK)], ["Booked."])
+    for text in ("Two repairs please", "Yes"):
+        await say(conv, text)
+    assert "already asked for" in [i["output"] for i in model.requests[-1].input if i.get("type") == "function_call_output"][-1]
