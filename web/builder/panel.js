@@ -1,7 +1,8 @@
-// The right-hand panel: what the rail picked (settings, the assistant, talk, tests, versions, website), or a
-// "coming soon" note. Its width follows what it holds (builder.css: .wide, .wider), and animates between them.
+// The right-hand panel: what the rail picked (settings, the assistant, talk, tests, versions, website,
+// calls). Its width follows what it holds (builder.css: .wide, .wider), and animates between them.
 import { renderAssistant } from "./assistant_panel.js";
-import { $, fill, h, icon } from "./dom.js";
+import { leaveCalls, renderCalls } from "./calls_panel.js";
+import { $, fill, h } from "./dom.js";
 import { renderGlobal } from "./global_panel.js";
 import { renderTalk } from "./talk_panel.js";
 import { renderEdgeSettings, renderNodeSettings } from "./node_panel.js";
@@ -10,18 +11,15 @@ import { renderTests } from "./tests_panel.js";
 import { renderVersions } from "./versions_panel.js";
 import { renderWebsite } from "./website_panel.js";
 
-const COMING_SOON = {
-  calls: ["Calls", "list", "Past conversations with this agent, with their path on the canvas. Coming soon."],
-};
-
 let root = null;
 export function mountPanel(el) { root = el; }
 
 export function renderPanel() {
   if (!root || state.workspace) return;   // the workspace draws its own tabs (workspace.js)
+  if (!state.flow || state.mode !== "calls") leaveCalls();
   if (!state.flow) { renderHomePanel(); return; }
   const scroll = $(".panel-body", root)?.scrollTop || 0;
-  root.classList.toggle("wide", ["sim", "assistant", "talk"].includes(state.mode));
+  root.classList.toggle("wide", ["sim", "assistant", "talk", "calls"].includes(state.mode));
   root.classList.toggle("wider", state.mode === "sim");
   const body = h("div", { class: "panel-body" });
   const rerender = () => renderPanel();
@@ -47,11 +45,7 @@ export function renderPanel() {
     else if (state.mode === "talk") renderTalk(body, rerender);
     else if (state.mode === "versions") renderVersions(body);
     else if (state.mode === "website") renderWebsite(body, rerender);
-    else {
-      const [title, iconName, text] = COMING_SOON[state.mode];
-      body.append(h("div", { class: "panel-head" }, h("span", { class: "type-icon" }, icon(iconName)), h("h2", {}, title)),
-        h("div", { class: "empty" }, h("p", {}, text)));
-    }
+    else if (state.mode === "calls") renderCalls(body, rerender);
   }
   body.scrollTop = scroll;
 }

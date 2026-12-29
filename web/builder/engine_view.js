@@ -1,4 +1,5 @@
-// What the engine did during a call made in the builder, from the events a watched call sends (voice/watch.py):
+// What the engine did during a conversation, from its events (duet/flows/watched.py): live, as a call made in the builder
+// sends them, or from a saved conversation (``replay``):
 // where the call is, what it knows, what it waits for, and a line in plain words for each thing that happened.
 import { h } from "./dom.js";
 
@@ -27,6 +28,7 @@ export function follow(at, e, nameOf = (id) => id) {
     not_sent: () => `Held back ${e.tool}: ${e.why}`,
     kb_lookup: () => `Looked up "${e.query}": ${e.outcome}`,
     interrupted: () => "You cut in",
+    quiet: () => `Nothing heard for ${e.seconds} s`,
     model_slow: () => "The model is slow, so a second one was asked too",
     model_failed: () => "The model failed, so another was tried",
     agent: () => (e.first_text_ms == null ? "" : `First words written after ${seconds(e.first_text_ms)}`),
@@ -35,6 +37,19 @@ export function follow(at, e, nameOf = (id) => id) {
   // What a tool answered comes before what was noted from it; anything else is said after what it noted.
   lines.push(...(e.event === "tool" ? [what, ...noted] : [...noted, what]).filter(Boolean));
   if (e.event === "ended") at.ended = true;
+  return lines;
+}
+
+/** A saved conversation's messages as the lines to show, in order: {role, text, at}, ``at`` being where it stood then. */
+export function replay(messages, nameOf) {
+  const at = nowhere(), lines = [];
+  for (const m of messages) {
+    const texts = m.role === "engine" ? follow(at, { ...m.data, event: m.kind }, nameOf)
+      : m.role === "tool" ? follow(at, { event: "tool", tool: m.kind, args: m.data.arguments, result: m.data.result, values: at.values }, nameOf)
+        : [m.text || `(${m.kind})`];
+    const role = m.role === "tool" ? "engine" : m.role;
+    for (const text of texts) lines.push({ role, text, at: structuredClone(at) });
+  }
   return lines;
 }
 

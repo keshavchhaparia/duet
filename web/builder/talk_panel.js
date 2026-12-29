@@ -9,9 +9,9 @@ import { problem, suite } from "./api.js";
 import { add, h, icon } from "./dom.js";
 import { save } from "./edit.js";
 import { engineNow, follow, nowhere } from "./engine_view.js";
-import { emit, isPrompt, nodeById, state } from "./state.js";
+import { isPrompt, nodeById, state } from "./state.js";
+import { blankTest, reviewDraft, testForm } from "./save_test.js";
 import { MODE_LABELS, agentModes, lightPath, loadTests, tests } from "./tests_panel.js";
-import { reviewPlayed } from "./tests_sets.js";
 import { VoiceCall } from "./voice_call.js";
 
 // The reply a broken tool gives, the same one generated tool-failure cases use.
@@ -24,7 +24,7 @@ const KIND_LABELS = { chat: "Chat", screen: "Voice + screen", [CALL]: "Call" };
  * {id, path, ended, said}; ``over``: it ended (by the agent or the person). */
 export const talk = {
   agentId: null, kind: null, broken: "", lines: [], at: nowhere(), conv: null, voice: null, status: "",
-  busy: false, over: false, error: "", note: "", into: "", drafting: false, pending: null,
+  busy: false, over: false, error: "", form: blankTest(), pending: null,
   shown: new Set(),   // lines already drawn: only a new one fades in (a call redraws on every word)
 };
 
@@ -47,8 +47,8 @@ function kinds() {
 
 function reset() {
   talk.voice?.stop();
-  Object.assign(talk, { lines: [], at: nowhere(), conv: null, voice: null, status: "", busy: false, over: false, error: "", note: "", drafting: false,
-    shown: new Set() });
+  Object.assign(talk, { lines: [], at: nowhere(), conv: null, voice: null, status: "", busy: false, over: false, error: "",
+    form: { ...blankTest(), into: talk.form.into }, shown: new Set() });
 }
 
 function closeWindow() {
@@ -145,18 +145,16 @@ function end() {
 }
 
 async function saveAsTest() {
-  Object.assign(talk, { drafting: true, error: "" });
+  talk.form.drafting = true;
+  talk.error = "";
   redraw();
-  const body = { note: talk.note, set_id: talk.into || null };
+  const body = { note: talk.form.note, set_id: talk.form.into || null };
   const res = talk.conv
     ? await suite.playCase(talk.conv.id, body)
     : await suite.callCase(state.agentId, { ...body, transcript: talk.lines.filter((l) => l.role !== "engine").map(({ role, text }) => ({ role, text })) });
-  talk.drafting = false;
+  talk.form.drafting = false;
   if (!res.ok) { talk.error = problem(res); return redraw(); }
-  reviewPlayed(res.body.case, talk.into, () => emit("panel"));
-  state.mode = "sim";
-  emit("rail");
-  emit("panel");
+  reviewDraft(res.body.case, talk.form.into);
 }
 
 // ---- the view ------------------------------------------------------------------------------------------
@@ -207,21 +205,11 @@ function callBar() {
 /** Once it is over: save it as a test, or not. */
 function ending() {
   const said = talk.kind === CALL ? talk.lines.some((l) => l.role === "user") : talk.conv?.said > 0;
-  const into = h("select", { "aria-label": "Save into", onchange: (ev) => { talk.into = ev.target.value; } },
-    h("option", { value: "" }, "into a new set"),
-    tests.sets.filter((s) => s.kind !== "imported").map((s) => h("option", { value: s.id, selected: talk.into === s.id }, `into ${s.name}`)));
   const ended = talk.conv?.ended;
   return h("section", { class: "talk-end", "aria-label": "Conversation over" },
     h("p", { class: "talk-end-title" }, ended ? `Ended at ${ended}.` : "Conversation over."),
-    said ? [
-      h("p", { class: "hint" }, "Save it as a test so every run replays it. If the agent got something wrong, say what should have happened."),
-      h("textarea", { rows: 2, placeholder: "What should have happened? (optional)", "aria-label": "What should have happened",
-        oninput: (ev) => { talk.note = ev.target.value; } }, talk.note),
-      h("div", { class: "row" }, into, h("span", { class: "grow" }),
-        h("button", { type: "button", class: "ghost", onclick: () => start() }, "Don't save"),
-        h("button", { type: "button", class: "primary", disabled: talk.drafting, onclick: saveAsTest },
-          icon("sparkles"), talk.drafting ? "Writing the test..." : "Save as test")),
-    ] : h("div", { class: "row end" }, h("button", { type: "button", class: "primary", onclick: () => start() }, icon("refresh"), "Talk again")));
+    said ? testForm(talk.form, saveAsTest, h("button", { type: "button", class: "ghost", onclick: () => start() }, "Don't save"))
+      : h("div", { class: "row end" }, h("button", { type: "button", class: "primary", onclick: () => start() }, icon("refresh"), "Talk again")));
 }
 
 export function renderTalk(body, rerender) {
@@ -230,7 +218,7 @@ export function renderTalk(body, rerender) {
   if (!loadTests(rerender)) return add(body, h("p", { class: "hint", "aria-busy": "true" }, "Loading..."));
   if (tests.error) return add(body, h("p", { class: "note bad", role: "alert" }, tests.error));
   const options = kinds();
-  if (talk.agentId !== state.agentId) { reset(); closeWindow(); Object.assign(talk, { agentId: state.agentId, kind: null, broken: "", into: "" }); }
+  if (talk.agentId !== state.agentId) { reset(); closeWindow(); Object.assign(talk, { agentId: state.agentId, kind: null, broken: "", form: blankTest() }); }
   if (talk.pending) {   // the top bar's Call: a fresh conversation of that kind, started at once
     const k = talk.pending;
     talk.pending = null;

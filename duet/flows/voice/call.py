@@ -18,7 +18,6 @@ Env, read when a call starts (default in brackets):
 
 from __future__ import annotations
 
-import json
 import os
 from collections.abc import Awaitable, Callable
 from functools import partial
@@ -41,6 +40,7 @@ from duet.flows.mocks import mock_tool
 from duet.flows.tools import call_tool
 from duet.flows.voice.brain import FlowAppEventFrame, FlowBrain, FlowEvents, FlowStartFrame, FlowSubmitFrame
 from duet.flows.voice.watch import watch
+from duet.flows.watched import engine_line, tool_line
 from duet.flows.kb_search import DuetSearcher, Knowledge
 from duet.pairing import join_link
 from duet.processors import ShowSplitter, TurnLatencyLogger, UserTranscriptTap
@@ -87,9 +87,7 @@ async def _components(session: CallSession, event: dict) -> None:
 
 
 async def _tool(session: CallSession, event: dict) -> None:
-    name = event["tool"]
-    session.record("tool", name, f"{name}({json.dumps(event['args'], ensure_ascii=False)})",
-                   {"arguments": event["args"], "result": event["result"]})
+    session.record(*tool_line(event))
 
 
 async def _lookup(session: CallSession, event: dict) -> None:
@@ -165,6 +163,9 @@ class FlowPage:
     def event_frames(self, name: str, values: dict) -> list:
         return [FlowAppEventFrame(event=name, values=values)]
 
+    def ending(self) -> tuple[str, str]:
+        return self.brain.ending()
+
 
 # ---- the call ------------------------------------------------------------------------------------
 
@@ -190,13 +191,20 @@ def flow_brain(flow: dict, session: CallSession, rt: duet_runtime.Runtime, strea
 
 
 def flow_voice_worker(transport, flow: dict, rt: duet_runtime.Runtime,
-                      stream: Stream | None = None) -> tuple[PipelineWorker, CallSession]:
+                      stream: Stream | None = None, test: bool = False) -> tuple[PipelineWorker, CallSession]:
+    """``test``: the call is made to try the agent, not by a customer."""
     settings = rt.settings
     session = rt.registry.create(LLMContext(), agent_id=flow["id"], channel=CHANNEL)
-    rt.history.start(session.call_id, agent_id=flow["id"], agent_name=flow["name"], channel=CHANNEL)
-    session.record = duet_runtime.recorder(session, partial(rt.history.add, session.call_id))
+    rt.history.start(session.call_id, agent_id=flow["id"], agent_name=flow["name"], channel=CHANNEL, test=test)
+    write = partial(rt.history.add, session.call_id)
+    session.record = duet_runtime.recorder(session, write)
     brain = flow_brain(flow, session, rt, stream)
-    user_agg, assistant_agg = duet_runtime.aggregators(settings, session.context, session)
+
+    async def write_down(told: dict) -> None:
+        if told["event"] != "tool":     # recorded with the rest of the conversation (_tool)
+            write(*engine_line(told))
+    watch(brain, write_down)
+    user_agg, assistant_agg = duet_runtime.aggregators(settings, session.context, session, flow["silence"]["check_in_after_s"])
     duet_runtime.record_turns(session, user_agg, assistant_agg)
     brain.follow(assistant_agg)
     pipeline = Pipeline([
@@ -207,6 +215,7 @@ def flow_voice_worker(transport, flow: dict, rt: duet_runtime.Runtime,
     worker = PipelineWorker(pipeline, params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
                             observers=[TurnLatencyLogger(on_turn=session.emit), SpeakingTracker(session)])
     session.worker = worker
+    brain.listen_for_silence(user_agg, worker.queue_frames)
     return worker, session
 
 
@@ -229,7 +238,7 @@ async def run_flow_call(connection: SmallWebRTCConnection, flow: dict, rt: duet_
     """``watched``: the browser that made the call is also told what the engine does (watch.py)."""
     transport = SmallWebRTCTransport(webrtc_connection=connection,
                                      params=TransportParams(audio_in_enabled=True, audio_out_enabled=True))
-    worker, session = flow_voice_worker(transport, flow, rt)
+    worker, session = flow_voice_worker(transport, flow, rt, test=watched)
     if watched:
         watch(session.flow.brain, worker.rtvi.send_server_message)
 

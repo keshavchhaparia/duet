@@ -40,7 +40,7 @@ async def simulate(flow: dict, scenario: Scenario, rt: Runtime, send: Send) -> s
     agent_end, caller_end = line(sample_rate=settings.sim_sample_rate,
                                  on_agent_audio=lambda pcm: send(bytes([AGENT]) + pcm),
                                  on_caller_audio=lambda pcm: send(bytes([CALLER]) + pcm))
-    worker, session = flow_voice_worker(agent_end, flow, rt)
+    worker, session = flow_voice_worker(agent_end, flow, rt, test=True)
     caller = Caller(scenario, caller_end, settings,
                     send_photo=_photo_sender(session, settings.scenarios_dir / "photos" / scenario.photo)
                     if scenario.photo else None)

@@ -136,6 +136,14 @@ function body(n) {
   return parts;
 }
 
+/** How many saved conversations came to this step and stopped there, while the Calls drawer shows them. */
+function came(id) {
+  if (!state.counts) return null;
+  const { reached = 0, left = 0 } = state.counts.steps[id] || {};
+  return h("p", { class: "came" }, reached ? `Reached by ${reached} of ${state.counts.conversations}` : "Never reached",
+    left ? h("b", {}, `${left} left here`) : null);
+}
+
 export function card(n) {
   const info = NODE_INFO[n.type] || { label: n.type, icon: "message" };
   const errs = nodeErrors(n.id);
@@ -148,6 +156,6 @@ export function card(n) {
     h("div", { class: "nh" }, h("span", { class: "type-icon", "aria-hidden": "true" }, icon(info.icon)),
       h("b", {}, n.name || n.id), h("span", { class: "tname" }, info.label),
       errs.length ? h("span", { class: "badge-err", title: errs.join("\n"), "aria-label": `${errs.length} problem(s)` }, "!") : null),
-    body(n));
+    came(n.id), body(n));
   return el;
 }

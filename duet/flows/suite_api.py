@@ -399,11 +399,11 @@ async def play_to_case(play_id: str, request: Request, suite: Suite = Depends(ge
 
 @router.post("/agents/{agent_id}/suite/call-case")
 async def call_to_case(agent_id: str, request: Request, suite: Suite = Depends(get_suite)):
-    """A draft case from a voice call made in the builder: {transcript: [{role, text}], note, set_id}."""
+    """A draft case from a real conversation: {transcript: [{role, text}], note, set_id}, and from a saved one also what
+    the engine did in it ({mode, path, tools: [{tool, args, result}], values, ended})."""
     b = await _body(request)
-    transcript = b.get("transcript") if isinstance(b.get("transcript"), list) else []
     try:
-        return {"case": await suite.call_to_case(_id(agent_id), transcript, str(b.get("note") or ""), b.get("set_id") or None)}
+        return {"case": await suite.call_to_case(_id(agent_id), b, str(b.get("note") or ""), b.get("set_id") or None)}
     except SuiteError as exc:
         return refused(exc)
 

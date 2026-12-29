@@ -68,6 +68,15 @@ export const api = {
   simulation: (job) => call("GET", `/simulate/${id(job)}`),
 };
 
+/** Saved conversations (duet/history_api.py). ``customers``: without the ones made to test the agent. */
+const HISTORY = "/api/conversations";
+const whose = (agentId, customers) => `?agent=${id(agentId)}${customers ? "&customers=1" : ""}`;
+export const history = {
+  list: (agentId, customers) => call("GET", whose(agentId, customers), undefined, HISTORY),
+  steps: (agentId, customers) => call("GET", `/steps${whose(agentId, customers)}`, undefined, HISTORY),
+  get: (conversationId) => call("GET", `/${id(conversationId)}`, undefined, HISTORY),
+};
+
 // The build assistant (duet/flows/assistant/api.py), under the builder's API.
 const AS = "/assistant";
 

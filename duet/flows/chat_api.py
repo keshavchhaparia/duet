@@ -62,6 +62,7 @@ from loguru import logger
 from pydantic import BaseModel
 
 from duet import logs
+from duet.history import AGENT, PERSON, History
 
 from . import a2ui, agents, agui
 from .chat_store import Leases, LeaseStore, MemoryStore, SessionStore, SqliteLeases, SqliteStore
@@ -74,8 +75,10 @@ from .mocks import mock_tool
 from .model import ModelFailed, lost_line
 from .tool_runs import merged
 from .tools import log_details
+from .watched import Line, saved_line
 
 CHANNEL = "chat"
+MODEL_TROUBLE = ("model_slow", "model_failed")
 PAGE_ACTION = "duet.page_action"  # the CUSTOM event's name for a page action
 # How long a run keeps its session locked after its last event. Long enough for a slow model or tool
 # between two events; short enough that a page that vanished does not lock the chat for long.
@@ -95,12 +98,27 @@ tool: ToolCall = mock_tool
 # In memory until the server names its database (``keep_in``).
 store: SessionStore = MemoryStore()
 leases: LeaseStore = Leases(LEASE_SECONDS)
+# Writes a finished run down for the builder's Calls view: (session id, agent, its lines, what the agent ended it with).
+write_down: Callable[[str, dict, list[Line], dict | None], None] = lambda *args: None
 
 
-def keep_in(db: sqlite3.Connection, keep_days: float) -> None:
-    """Keep conversations, and which run holds each, in this database from now on."""
-    global store, leases
+def keep_in(db: sqlite3.Connection, keep_days: float, history: History | None = None) -> None:
+    """Keep conversations, and which run holds each, in this database from now on. ``history``: where they can be looked
+    at afterwards, for as long as the chat itself is kept."""
+    global store, leases, write_down
     store, leases = SqliteStore(db, keep_days), SqliteLeases(db, LEASE_SECONDS)
+    if history is not None:
+        write_down = partial(_write_down, history, keep_days)
+
+
+def _write_down(history: History, keep_days: float, session_id: str, agent: dict, lines: list[Line], ended: dict | None) -> None:
+    history.start(session_id, agent_id=agent["id"], agent_name=agent["name"], channel=CHANNEL)
+    for line in lines:
+        history.add(session_id, *line)
+    # Nobody hangs up a chat: until the agent ends it, it stands as left after each turn.
+    history.end(session_id, *((AGENT, ended["id"]) if ended else (PERSON, "")))
+    if keep_days:
+        history.forget(CHANNEL, keep_days)
 
 
 # ---- what a run asks for ----------------------------------------------------------------------
@@ -117,6 +135,11 @@ class Turn:
     answers: dict | None = None                  # submit: the component it answers
     name: str = ""                               # event: what happened ("project_created")
     page: dict | None = None                     # the page the person has open, when the run carries it
+
+    def lines(self) -> list[Line]:
+        """What the person did, as lines of the history: none for the start."""
+        text = {"text": self.text, "submit": "; ".join(f"{k}: {v}" for k, v in self.values.items()), "event": self.name}
+        return [("user", self.kind, text[self.kind], {"values": self.values})] if self.kind in text else []
 
 
 def _screen(agent: dict, record: dict) -> Screen:
@@ -203,8 +226,12 @@ class RunEvents:
 
     def __init__(self, record: dict, screen: Screen):
         self.record, self.screen, self.pending, self.last_state = record, screen, [], None
+        self.did: list[tuple[dict, Line]] = []      # each event worth keeping, and its line in the history
+        self.conv: FlowConversation | None = None
 
     def on_event(self, event: dict) -> None:
+        if self.conv is not None and (line := saved_line(event, self.conv.state)):
+            self.did.append((event, line))
         self._follow(event.get("path") or [])
         self._follow([event["node"]] if event.get("node") else [])
         if event["type"] == "page_action":
@@ -229,6 +256,7 @@ class RunEvents:
         changed = [b for b, now in zip(before["components"], self.record["components"]) if b != now]
         self.record["components"][:], self.record["path"][:] = before["components"], before["path"]
         self.pending = []
+        self.did = [(event, line) for event, line in self.did if event["type"] in ("tool", *MODEL_TROUBLE)]
         return changed
 
     def flush(self, conv: FlowConversation) -> list[BaseEvent]:
@@ -245,7 +273,7 @@ class RunEvents:
 async def _events(session_id: str, run_id: str, agent: dict, record: dict, turn: Turn) -> AsyncIterator[BaseEvent]:
     """One run, as AG-UI events. Raises on failure; ``_run`` turns that into RUN_ERROR."""
     events = RunEvents(record, _screen(agent, record))
-    conv = _conversation(agent, record, events.on_event)
+    conv = events.conv = _conversation(agent, record, events.on_event)
     conv.keep_runs(partial(store.put_tool_run, session_id))
     if turn.page is not None:
         conv.see(turn.page)
@@ -259,7 +287,7 @@ async def _events(session_id: str, run_id: str, agent: dict, record: dict, turn:
         yield _surface_event(turn.answers)
         pieces = conv.submit(turn.values)
     message_id = f"{run_id}-reply"
-    said = False
+    said, reply = False, ""
     try:
         async with aclosing(pieces):  # the page went away: the model request is closed now, not later
             async for piece in pieces:
@@ -268,6 +296,7 @@ async def _events(session_id: str, run_id: str, agent: dict, record: dict, turn:
                 if not said:
                     said = True
                     yield TextMessageStartEvent(message_id=message_id, role="assistant")
+                reply += piece
                 yield TextMessageContentEvent(message_id=message_id, delta=piece)
     except ModelFailed:
         before = store.get(session_id)   # nothing of this run has been saved
@@ -281,8 +310,9 @@ async def _events(session_id: str, run_id: str, agent: dict, record: dict, turn:
         else:
             if not said:
                 yield TextMessageStartEvent(message_id=message_id, role="assistant")
-            yield TextMessageContentEvent(message_id=message_id, delta=f" {lost_line(agent)}" if said else lost_line(agent))
-            said = True
+            lost = f" {lost_line(agent)}" if said else lost_line(agent)
+            yield TextMessageContentEvent(message_id=message_id, delta=lost)
+            said, reply = True, reply + lost
     if said:
         yield TextMessageEndEvent(message_id=message_id)
     for event in events.flush(conv):
@@ -292,6 +322,8 @@ async def _events(session_id: str, run_id: str, agent: dict, record: dict, turn:
     record["started"] = record["started"] or turn.kind != "event"  # a quiet event does not start it
     record["snapshot"] = conv.snapshot()
     store.put(session_id, record)
+    write_down(session_id, agent, [*turn.lines(), *(line for _, line in events.did),
+                                   *([("agent", "text", reply, {})] if reply.strip() else [])], conv.ended)
 
 
 async def _run(session_id: str, run_id: str, agent: dict, record: dict, turn: Turn) -> AsyncIterator[str]:

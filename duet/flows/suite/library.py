@@ -28,12 +28,14 @@ from loguru import logger
 
 from duet.flows import agents
 from duet.flows import store as agent_store
+from duet.flows.flow_config import TERMINAL
 from duet.flows.graph_turn import Stream, ToolCall
 from duet.flows.harness.llm import JsonModel, openai_json
 from duet.flows.harness.runner import UserFactory, mode_errors
 from duet.flows.harness.store import git_sha
 from duet.flows.harness.user import MODES
 from duet.flows.mocks import mock_tool
+from duet.flows.tools import failed
 
 from . import scores
 from .campaign import plan, run_campaign, run_meta, with_overrides
@@ -239,13 +241,25 @@ class Suite:
         should have happened, when the agent went wrong. ``set_id``: the set it will join, for a unique id."""
         return await self._draft_case(self.play_view(play_id), note, set_id)
 
-    async def call_to_case(self, agent_id: str, transcript: list, note: str = "", set_id: str | None = None) -> dict:
-        """A draft case from a real voice call made in the builder (its transcript as heard): like
-        ``play_to_case``, without the steps or tool calls only a played conversation records."""
+    async def call_to_case(self, agent_id: str, call: dict, note: str = "", set_id: str | None = None) -> dict:
+        """A draft case from a real conversation, as heard, like ``play_to_case``. ``call``: its ``transcript`` and, when
+        it was saved, what the engine did. A tool that failed in it fails in the case too. Steps, tools and values the
+        agent no longer has are left out: it may have changed since."""
+        def items(key: str) -> list[dict]:
+            return [x for x in call.get(key) or [] if isinstance(x, dict)] if isinstance(call.get(key), list) else []
+        agent, _ = self.agent(agent_id)
+        steps, known = {n["id"]: n["type"] for n in agent["nodes"]}, {t["id"] for t in agent["tools"]}
+        path = call.get("path") if isinstance(call.get("path"), list) else []
+        values = call.get("values") if isinstance(call.get("values"), dict) else {}
+        tools = [{"tool": x["tool"], "args": x.get("args"), "result": x.get("result")} for x in items("tools") if x.get("tool") in known]
         turns = [{"role": "agent" if t.get("role") == "agent" else "user", "text": str(t.get("text") or "").strip()}
-                 for t in transcript if isinstance(t, dict) and str(t.get("text") or "").strip()]
-        played = {"agent_id": agent_id, "mode": "voice", "transcript": turns, "path": [], "tools": [], "values": {},
-                  "ended": None, "tool_overrides": {}, "start_values": {}}
+                 for t in items("transcript") if str(t.get("text") or "").strip()]
+        ended = call.get("ended")
+        played = {"agent_id": agent_id, "mode": "chat" if call.get("mode") == "chat" else "voice", "transcript": turns,
+                  "path": [s for s in path if isinstance(s, str) and s in steps], "tools": tools,
+                  "values": {k: v for k, v in values.items() if k in {x["id"] for x in agent["variables"]}},
+                  "ended": ended if isinstance(ended, str) and steps.get(ended) in TERMINAL else None, "start_values": {},
+                  "tool_overrides": {x["tool"]: x["result"] for x in tools if failed(x["result"])}}
         return await self._draft_case(played, note, set_id)
 
     async def _draft_case(self, played: dict, note: str, set_id: str | None) -> dict:

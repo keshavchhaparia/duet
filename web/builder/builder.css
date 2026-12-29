@@ -751,6 +751,17 @@ body.watching :is(#palette, #details) { display: none; }
 .engine-now dt { color: var(--dim); }
 .engine-now dd { margin: 0; overflow-wrap: anywhere; }
 .engine-step { font-weight: 650; }
+/* ---- Calls (calls_panel.js): saved conversations; one of them is drawn as Talk draws a call ---- */
+.call-row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 44px; padding: var(--s2) var(--s1); border: 0; border-bottom: 1px solid var(--line);
+  border-radius: 0; background: none; text-align: left; font-weight: 400; font-variant-numeric: tabular-nums; white-space: normal; }
+.call-row:hover { background: var(--hover); }
+.call-row b, .call-row .hint { display: block; margin: 0; }
+.call-row b { font-weight: 550; }
+button.bubble { display: block; min-height: 0; text-align: left; font-weight: 400; font-family: inherit; cursor: pointer; }
+button.bubble.engine { background: none; border: 0; }
+button.bubble.here { outline: 2px solid var(--accent); outline-offset: 2px; }
+.came { display: flex; justify-content: space-between; gap: var(--s2); margin: 0; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); font-size: var(--t-sm); color: var(--dim); }
+.came b { color: var(--text); }
 .talk-window { flex: 1; min-height: 0; }
 .talk-error { margin: 0 var(--s5) var(--s2); }
 .talk-composer { flex: none; display: flex; align-items: flex-end; gap: var(--s2); padding: var(--s3) var(--s5) var(--s4); border-top: 1px solid var(--line); }

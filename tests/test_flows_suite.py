@@ -984,6 +984,24 @@ async def test_a_voice_call_made_in_the_builder_becomes_a_draft_case(client):
     assert "Caller: Book a cleaning, I'm Ana" in client.suite.llm.briefs[-1] and "it never asked the day" in client.suite.llm.briefs[-1]
 
 
+async def test_a_saved_call_becomes_a_case_with_what_the_engine_did(client):
+    agent = load_flow(make_agent())
+    steps, tool = [n["id"] for n in agent["nodes"]], agent["tools"][0]["id"]
+    end = next(n["id"] for n in agent["nodes"] if n["type"] in ("end", "transfer"))
+    client.suite.llm.cases["recorded"] = [{"title": "Ana", "caller": "You are Ana.", "criteria": {"success": ["x"]}}]
+    body = {"mode": "chat", "transcript": [{"role": "user", "text": "Book a cleaning"}], "ended": end, "values": {"gone": "1"},
+            "path": [steps[0], "a_step_since_removed", end],
+            "tools": [{"tool": tool, "args": {}, "result": {"error": "down"}}, {"tool": "gone_tool", "args": {}, "result": {}}]}
+    res = await client.post(f"{BASE}/agents/{AGENT}/suite/call-case", json=body)
+    assert res.status_code == 200, res.json()
+    brief = client.suite.llm.briefs[-1]
+    assert f"{steps[0]} -> {end}" in brief and "removed" not in brief and "gone" not in brief
+    assert f"Ended at: {end}" in brief and res.json()["case"]["modes"] == ["chat"]
+    assert res.json()["case"]["tool_overrides"] == {tool: {"error": "down"}}
+    odd = {"transcript": [{"role": "user", "text": "hi"}], "path": "x", "tools": "x", "values": [], "ended": {}}
+    assert (await client.post(f"{BASE}/agents/{AGENT}/suite/call-case", json=odd)).status_code == 200
+
+
 def test_play_sessions_are_capped():
     from duet.flows.suite.play import Plays, PlayError
     plays = Plays(cap=2)

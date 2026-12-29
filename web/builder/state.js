@@ -20,6 +20,7 @@ export const state = {
   openSections: new Set(["agent"]),
   hot: new Set(),        // nodes a test conversation went through
   hotEdges: new Set(),   // "from>to"
+  counts: null,          // how saved conversations moved ({conversations, steps: {id: {reached, left}}}), while Calls shows it
   now: null,             // the step a call is on, while it goes on
 };
 

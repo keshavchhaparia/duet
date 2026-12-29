@@ -78,6 +78,7 @@ class Settings:
 
     db_path: Path                     # SQLite: conversation history, and the web chat's conversations
     chat_keep_days: float             # a web chat nobody has touched for this long is deleted; 0 keeps them all
+    chat_left_after_min: float        # a chat nobody has written in for this long counts as left (Calls view)
     kb_index_config: dict             # Quarry index config for knowledge bases built on the Knowledge page
     kb_parse_wait_s: float            # how long auto-indexing waits for uploads to be parsed
 
@@ -153,6 +154,7 @@ def load_settings() -> Settings:
         barge_in_min_words=_int("DUET_BARGE_IN_MIN_WORDS", 2),
         db_path=Path(os.getenv("DUET_DB_PATH", str(ROOT / "data" / "duet.db"))),
         chat_keep_days=_float("DUET_CHAT_KEEP_DAYS", 30),
+        chat_left_after_min=_float("DUET_CHAT_LEFT_AFTER_MIN", 30),
         # The AC knowledge base's index: 200-token recursive chunks with the
         # heading prefixed, gte-base, hybrid weight 0.25. Markdown is parsed as markdown, PDFs by docling.
         kb_index_config=json.loads(os.getenv("DUET_KB_INDEX_CONFIG", json.dumps(DEFAULT_KB_INDEX_CONFIG))),

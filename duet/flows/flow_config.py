@@ -19,6 +19,11 @@ the engine (``graph.py``) hard-codes no behaviour.
      "implicit_confirm": bool,        a read-back the caller lets pass counts as a yes (default false)
      "read_back_tag",                 the short question added when a reply said a value but did not ask about it
      "filler_after_ms",               a node's "say while it runs" line plays only if it runs longer than this
+     "silence": {"check_in_after_s", "check_ins"},
+                                      a caller who says nothing: asked whether they are still there after this many
+                                      seconds (default 10; 0: never), at most check_ins times (default 2), each time after
+                                      a longer wait (10, 20). With still no answer (30 more) the agent says goodbye and
+                                      hangs up. Calls only. While something to fill in is open on their screen it waits
      "messages_kept",                 how many of the latest messages (theirs and the agent's) the model reads each turn
                                       (default 60). Older ones are left out, but every detail stays: details are kept
                                       as state, not read from the conversation. What was only said, and is in no
@@ -32,6 +37,7 @@ the engine (``graph.py``) hard-codes no behaviour.
      "rules": {before_system_step, system_step_hint, before_handoff, read_back, say_back, ask_first,
                                                  ask_first_action, in_step,
                manner, after_system_step, tool_failed, tool_unknown, handoff_held, lost_turn,
+               check_in, quiet_goodbye,
                beside_screen, point_at_screen, screen_grounding, app_events, components_chat, components_screen}
                                       how the agent speaks, rule by rule (defaults below)
      "safety_nets": {add_missing_read_back, add_missing_question, hold_words_before_fixed_line,
@@ -234,6 +240,9 @@ DEFAULTS = {
                 "or passing them to a person who can check."),
             # Said as written when no model answered (model.py): an agent in another language needs its own.
             "lost_turn": LOST_LINE,
+            # Said as written on a call when the caller says nothing ("silence" below), and before it is ended for that.
+            "check_in": "Are you still there?",
+            "quiet_goodbye": "I can't hear you, so I'll end the call here. You're welcome to call back any time. Goodbye.",
             # Shown when the website can report what the person does (the agent has app events, or a page).
             "app_events": (
                 "Lines starting with \"App event:\" are not the person talking: the website is telling you "
@@ -311,6 +320,9 @@ DEFAULTS = {
         "read_back_tag": "Did I get that right?",
         # A function or code node's "say while it runs" line plays only if it is still running after this long.
         "filler_after_ms": 800,
+        # Long enough to look something up or think, short enough that a dead line is not kept open for minutes: with
+        # these a call nobody answers ends after about a minute.
+        "silence": {"check_in_after_s": 10, "check_ins": 2},
         # Every turn sends the conversation again, so an endless one costs more each time and in the end no longer
         # fits. 30 turns each way is longer than most calls; what a call must remember is a variable.
         "messages_kept": 60,
@@ -532,6 +544,18 @@ def _channel_errors(cfg: dict) -> list[str]:
     return errors
 
 
+def _silence_errors(silence) -> list[str]:
+    if not isinstance(silence, dict):
+        return ["silence must be an object"]
+    after, times = silence.get("check_in_after_s"), silence.get("check_ins")
+    errors = []
+    if isinstance(after, bool) or not isinstance(after, (int, float)) or after < 0:
+        errors.append("silence.check_in_after_s must be a number of seconds, 0 or more")
+    if isinstance(times, bool) or not isinstance(times, int) or times < 0:
+        errors.append("silence.check_ins must be a whole number, 0 or more")
+    return errors
+
+
 def _nets_errors(nets, where: str) -> list[str]:
     """Safety nets, for the whole flow or one step: names the engine knows, each true or false."""
     if not isinstance(nets, dict):
@@ -556,6 +580,7 @@ def validate(cfg: dict) -> list[str]:
         elif not str(text).strip():
             errors.append(f"rules.{key} is empty")
     errors += _nets_errors(cfg["safety_nets"], "safety_nets")
+    errors += _silence_errors(cfg["silence"])
     if not isinstance(cfg["filler_after_ms"], int) or cfg["filler_after_ms"] < 0:
         errors.append("filler_after_ms must be a whole number of milliseconds, 0 or more")
     if not isinstance(cfg["photos_kept"], int) or isinstance(cfg["photos_kept"], bool) or cfg["photos_kept"] < 0:

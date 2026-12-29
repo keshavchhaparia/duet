@@ -29,7 +29,7 @@ from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
 
 from duet.config import Settings
-from duet.history import History
+from duet.history import CUT_OFF, History
 from duet.knowledge.planner import QueryPlanner
 from duet.knowledge.retriever import Retriever
 from duet.processors import spoken_part
@@ -85,15 +85,16 @@ def tts_service(settings: Settings, voice_id: str = "") -> CartesiaTTSService:
                               settings=CartesiaTTSService.Settings(voice=voice))
 
 
-def aggregators(settings: Settings, context: LLMContext, session) -> LLMContextAggregatorPair:
+def aggregators(settings: Settings, context: LLMContext, session, quiet_after_s: float = 0) -> LLMContextAggregatorPair:
     """Turn-taking: a barge-in needs a few words, and a turn ends when Flux says so. A flow call keeps its own
-    history for the model, so the Pipecat context is only the transcript and is never summarized."""
+    history for the model, so the Pipecat context is only the transcript and is never summarized. ``quiet_after_s``: how
+    long after the agent stopped speaking a caller who says nothing is told of (``on_user_turn_idle``); 0: never."""
     return LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(user_turn_strategies=UserTurnStrategies(
             start=[BargeInTurnStart(session, min_words=settings.barge_in_min_words)],
             stop=[ExternalUserTurnStopStrategy(timeout=settings.turn_agg_timeout_s)],
-        )),
+        ), user_idle_timeout=quiet_after_s),
         assistant_params=LLMAssistantAggregatorParams(enable_auto_context_summarization=False),
     )
 
@@ -122,11 +123,13 @@ def record_turns(session: CallSession, user_agg, assistant_agg) -> None:
 
 async def run_worker(worker: PipelineWorker, session: CallSession, rt: Runtime) -> None:
     """Run one conversation's pipeline to its end, then close its session and history."""
+    ending = (CUT_OFF, "")
     try:
         runner = WorkerRunner(handle_sigint=False)
         await runner.add_workers(worker)
         await runner.run()
+        ending = session.flow.ending()
     finally:
         await rt.registry.end(session.call_id)
-        rt.history.end(session.call_id)
+        rt.history.end(session.call_id, *ending)
         logger.info(f"[{session.channel.upper()}] {session.call_id} ended")

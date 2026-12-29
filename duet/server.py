@@ -87,10 +87,10 @@ async def lifespan(app: FastAPI):
     settings = load_settings()
     logs.configure(settings.tool_log_data)
     db = connect(settings.db_path)
-    history = History(db)
+    history = History(db, settings.chat_left_after_min)
     if closed := history.end_unfinished():
         logger.info(f"[HISTORY] closed {closed} conversations left open by the last run")
-    flows_chat_api.keep_in(db, settings.chat_keep_days)
+    flows_chat_api.keep_in(db, settings.chat_keep_days, history)
     retrievers: dict[str, QuarryRetriever] = {}
 
     def retriever_for(kb_id: str | None) -> QuarryRetriever | None:

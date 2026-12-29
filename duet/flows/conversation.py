@@ -173,6 +173,19 @@ class FlowConversation:
         if heard.strip():
             self.messages.append({"role": "assistant", "content": heard})
 
+    def filling_in(self) -> bool:
+        """Whether the person has something open on their screen to fill in or pick from."""
+        return bool(self.state.screen_open and self.run.open_inputs)
+
+    def check_in(self, line: str, seconds: float) -> None:
+        """The person has said nothing for ``seconds``, so the shell says ``line`` ("Are you still there?"). What they say
+        next answers that: a question asked before it, to go ahead or whether a detail is right, was not answered and is
+        asked again."""
+        self.state.questions.heard_only("")
+        self.state.said_back = set()
+        self.run.emit("quiet", seconds=seconds)
+        self.messages.append({"role": "assistant", "content": line})
+
     def rewind(self, saved: dict) -> None:
         """Undo a turn that failed: back to ``saved``, a snapshot from before it, so the person can say it again.
         What they have open now (the page, the screen) stays. An opening has nothing before it to go back to:

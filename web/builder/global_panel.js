@@ -19,6 +19,8 @@ const RULES = [
   ["tool_failed", "After a function or code step failed", 4],
   ["tool_unknown", "After a request that changes something got no answer", 4],
   ["lost_turn", "Said as written when no model answered", 2],
+  ["check_in", "Said as written on a call when the person says nothing for a while", 2],
+  ["quiet_goodbye", "Said as written before a call nobody answers is ended", 2],
   ["handoff_held", "Said as written when a false transfer announcement was dropped and the step has no question to ask", 2],
   ["ask_first", "Asked as written before a function that asks first and has no question of its own ({request}: what is about to be sent)", 2],
   ["point_at_screen", "On a website: how to point at things on the person's screen", 4],
@@ -91,7 +93,7 @@ const isDefault = (path, fallback) => {
 function overridden() {
   const paths = [...RULES.map(([k]) => [`rules.${k}`, d().rules[k]]), ...NETS.map(([k]) => [`safety_nets.${k}`, d().safety_nets[k]]),
     ["implicit_confirm", d().implicit_confirm], ["read_back_tag", d().read_back_tag], ["filler_after_ms", d().filler_after_ms],
-    ["messages_kept", d().messages_kept]];
+    ["silence.check_in_after_s", d().silence.check_in_after_s], ["messages_kept", d().messages_kept]];
   return paths.filter(([path, fallback]) => !isDefault(path, fallback)).length;
 }
 
@@ -127,6 +129,9 @@ function advancedSection(rerender) {
     h("h3", {}, "Timing"),
     withReset("filler_after_ms", d().filler_after_ms, text(state.flow, "filler_after_ms",
       { label: "Say a function's \"while it runs\" line only after (ms)", as: "num", fallback: d().filler_after_ms }), rerender),
+    withReset("silence.check_in_after_s", d().silence.check_in_after_s, text(state.flow, "silence.check_in_after_s",
+      { label: "On a call, ask if they are still there after (seconds of silence)", as: "num", fallback: d().silence.check_in_after_s,
+        hint: `Asked up to ${setting("silence")?.check_ins ?? d().silence.check_ins} times, each after a longer wait; then it says goodbye and hangs up. 0: never.` }), rerender),
     h("h3", {}, "Long conversations"),
     withReset("messages_kept", d().messages_kept, text(state.flow, "messages_kept", { label: "Latest messages the model reads each turn", as: "num",
       fallback: d().messages_kept, hint: "Older ones are left out. Collected details are always kept." }), rerender),

@@ -7,7 +7,8 @@ import subprocess
 import pytest
 
 from duet.config import ROOT
-from duet.flows.voice.watch import MAX_CHARS, watch, watched
+from duet.flows.voice.watch import watch
+from duet.flows.watched import MAX_CHARS, watched
 from tests.test_flows_voice import BOOK, CONFIRM, NAME, TO_VISIT, VISIT, ScriptedModel, brain_for, caller, run
 
 

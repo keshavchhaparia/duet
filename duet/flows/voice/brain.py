@@ -19,6 +19,9 @@ question they did not hear out was not asked.
 
 A turn that fails (no model answered, see model.py) is never silence: the flow goes back to where it was before
 the turn and the caller is asked to say it again.
+
+Nor is a caller who says nothing (the agent's ``silence`` setting): they are asked whether they are still there, each time
+after a longer wait, and in the end told goodbye. The call ends once they have not answered that either.
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ from pipecat.frames.frames import (
     LLMFullResponseEndFrame,
     LLMFullResponseStartFrame,
     LLMTextFrame,
+    UserIdleTimeoutUpdateFrame,
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
@@ -49,9 +53,11 @@ from duet.flows.conversation import FlowConversation
 from duet.flows.history import photo_urls, text_of
 from duet.flows.model import ModelFailed, lost_line
 from duet.flows.tools import log_details
+from duet.history import AGENT, PERSON, QUIET
 from duet.processors import spoken_part
 
 NOTE_PREFIX = "[Note:"  # a system note in the Pipecat context (duet.sessions.note), never the caller's words
+HANG_UP_AFTER_S = 2     # after the goodbye to a caller who went quiet: long enough to say "wait, I'm here"
 
 
 @dataclass
@@ -71,6 +77,12 @@ class FlowAppEventFrame(DataFrame):
     ``event``, not ``name``: every Pipecat frame already has a name."""
     event: str = ""
     values: dict = field(default_factory=dict)
+
+
+@dataclass
+class FlowQuietFrame(DataFrame):
+    """The caller has said nothing since the agent stopped speaking, in the turn numbered ``turn``."""
+    turn: int = 0
 
 
 class FlowEvents:
@@ -120,6 +132,10 @@ class FlowBrain(FrameProcessor):
         self._following = False      # an aggregator says what was played
         self._replied = False        # the last turn has words the caller may not have heard to the end
         self._played: tuple[str, bool] | None = None   # what was played of them, and whether that was all
+        self._turns = 0
+        self._quiet = 0              # times in a row the caller was waited for in vain
+        self._gave_up = False        # the call was ended because nobody answered
+        self._wait_for_caller: Callable[[], Awaitable[None]] | None = None
 
     def can_generate_metrics(self) -> bool:
         return True
@@ -150,8 +166,55 @@ class FlowBrain(FrameProcessor):
                     async for _ in self.conv.event(frame.event, frame.values, reply=False):
                         pass
                     await self.events.flush()
+        elif isinstance(frame, FlowQuietFrame):
+            if frame.turn == self._turns and not self.conv.ended:
+                await self._went_quiet()
         else:
             await self.push_frame(frame, direction)
+
+    def ending(self) -> tuple[str, str]:
+        """How the call ended, now that it has, and at which step (duet/history.py)."""
+        if self.conv.ended:
+            return AGENT, self.conv.ended["id"]
+        return QUIET if self._gave_up else PERSON, ""
+
+    # ---- a caller who says nothing --------------------------------------------------------------
+
+    def listen_for_silence(self, user_aggregator, queue: Callable[[list[Frame]], Awaitable[None]]) -> None:
+        """Take from the call's user aggregator that the caller has said nothing for a while. ``queue``: puts frames in
+        at the start of the pipeline, so what is done about it waits its turn like everything else."""
+        # It waits from when the agent stops speaking. An agent that lets the caller speak first says nothing to stop, and
+        # Pipecat has no public way to be told to wait anyway.
+        self._wait_for_caller = user_aggregator._user_idle_controller.wait_for_user
+
+        @user_aggregator.event_handler("on_user_turn_idle")
+        async def _idle(_aggregator):
+            if not self._speaking:      # it is the caller who waits, for a slow tool: the reply is not finished
+                await queue([FlowQuietFrame(turn=self._turns)])
+
+    async def _went_quiet(self) -> None:
+        silence, rules = self.conv.agent["silence"], self.conv.agent["rules"]
+        if self._quiet > silence["check_ins"]:       # nor did they answer the goodbye
+            self._gave_up = True
+            await self.push_frame(EndWorkerFrame(reason="the caller went quiet"))
+            return
+        if self.conv.filling_in():                   # busy with what the agent put on their screen
+            await self._wait_for(silence["check_in_after_s"])
+            return
+        waited, self._quiet = silence["check_in_after_s"] * (self._quiet + 1), self._quiet + 1
+        last = self._quiet > silence["check_ins"]
+        self._settle_heard()
+        line = rules["quiet_goodbye" if last else "check_in"]
+        self.conv.check_in(line, waited)
+        await self.events.flush()
+        await self._wait_for(HANG_UP_AFTER_S if last else silence["check_in_after_s"] * (self._quiet + 1))
+        await self.push_frame(LLMFullResponseStartFrame())
+        await self.push_frame(LLMTextFrame(line))
+        await self.push_frame(LLMFullResponseEndFrame())
+
+    async def _wait_for(self, seconds: float) -> None:
+        """How long the user aggregator waits, from now or from when the agent has stopped speaking, before it reports."""
+        await self.push_frame(UserIdleTimeoutUpdateFrame(timeout=seconds), FrameDirection.UPSTREAM)
 
     # ---- the page ------------------------------------------------------------------------------
 
@@ -207,6 +270,10 @@ class FlowBrain(FrameProcessor):
         """Speak one turn of the flow, then end the call if the flow handed off. False when the turn failed:
         the flow is back where it was before it, and the caller has been asked to say it again (``ask_again``)."""
         self._settle_heard()
+        self._turns += 1
+        if self._quiet:
+            self._quiet = 0
+            await self._wait_for(self.conv.agent["silence"]["check_in_after_s"])
         t0, responding, completed = time.perf_counter(), False, True
         before = copy.deepcopy(self.conv.snapshot())  # a snapshot shares its lists with the conversation
         await self.start_ttfb_metrics()
@@ -247,6 +314,8 @@ class FlowBrain(FrameProcessor):
             if responding:
                 await self.push_frame(LLMFullResponseEndFrame())
         await self.events.flush()
+        if not responding and self._wait_for_caller:
+            await self._wait_for_caller()
         await self._hand_off()
         return completed
 
