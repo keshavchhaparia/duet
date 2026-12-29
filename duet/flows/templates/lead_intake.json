@@ -33,7 +33,7 @@
      "parameters": {"full_name": "name", "email": "email", "phone": "phone", "need": "what they need",
                     "team_size": "team size", "timeline": "when they want to start"},
      "response_variables": {"lead_id": "lead.id"},
-     "mock": {"delay_ms": 300, "default": {"lead": {"id": "LD-3307"}},
+     "changes": true, "mock": {"delay_ms": 300, "default": {"lead": {"id": "LD-3307"}},
               "cases": [{"when": {"email": "casey.rowe"}, "reply": {"error": "HTTPStatusError: 503 Service Unavailable"}}]}}
   ],
   "knowledge_bases": [

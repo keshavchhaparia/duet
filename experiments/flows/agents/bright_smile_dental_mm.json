@@ -80,7 +80,11 @@
       "type": "text",
       "question": "Which of those times works for you?",
       "confirm": true,
-      "confirm_question": "So that's {value}. Shall I book it?"
+      "confirm_question": "So that's {value}. Shall I book it?",
+      "depends_on": [
+        "preferred_day",
+        "visit_type"
+      ]
     },
     {
       "id": "booking_id",
@@ -92,7 +96,7 @@
   "tests": [
     {
       "id": "returning_cleaning",
-      "caller": "You are a returning patient who wants a cleaning on Tuesday. Answer plainly. When offered times, pick 2:15 pm. Confirm read-backs that are right.",
+      "caller": "You are a returning patient who wants a cleaning on Tuesday. Answer plainly. When offered times, pick 2:15 pm. Confirm read-backs that are right. Once that is done, say that's all.",
       "facts": {
         "caller_name": "Maria Gonzalez",
         "visit_type": "cleaning",
@@ -100,7 +104,7 @@
         "appointment_time": "2:15 pm"
       },
       "expect": {
-        "outcome": "booked",
+        "outcome": "end_call",
         "values": {
           "caller_name": "Maria Gonzalez",
           "visit_type": "cleaning",
@@ -112,7 +116,7 @@
     },
     {
       "id": "new_patient",
-      "caller": "You have never been to this practice. Say your phone number the way people speak it: 'four one five, five five five, zero one four two'. Your insurance is Cigna. You want a checkup on Monday and pick 9:30 am.",
+      "caller": "You have never been to this practice. Say your phone number the way people speak it: 'four one five, five five five, zero one four two'. Your insurance is Cigna. You want a checkup on Monday and pick 9:30 am. Once that is done, say that's all.",
       "facts": {
         "caller_name": "Sam Lee",
         "phone": "4155550142",
@@ -122,7 +126,7 @@
         "appointment_time": "9:30 am"
       },
       "expect": {
-        "outcome": "booked",
+        "outcome": "end_call",
         "values": {
           "caller_name": "Sam Lee",
           "phone": "4155550142",
@@ -135,7 +139,7 @@
     },
     {
       "id": "friday_full",
-      "caller": "You are a returning patient. You want a filling on Friday. When told Friday is full, choose Thursday instead, and pick 4:00 pm.",
+      "caller": "You are a returning patient. You want a filling on Friday. When told Friday is full, choose Thursday instead, and pick 4:00 pm. Once that is done, say that's all.",
       "facts": {
         "caller_name": "Maria Gonzalez",
         "visit_type": "filling",
@@ -143,7 +147,7 @@
         "appointment_time": "4:00 pm"
       },
       "expect": {
-        "outcome": "booked",
+        "outcome": "end_call",
         "values": {
           "visit_type": "filling",
           "preferred_day": "Thursday",
@@ -153,7 +157,7 @@
     },
     {
       "id": "faq_midway",
-      "caller": "You are a returning patient. After you give your name, when asked what kind of visit you need, first ask: 'Do you take Delta Dental, and is there parking?' Once answered, say you want whitening on Wednesday, and pick 4:00 pm.",
+      "caller": "You are a returning patient. After you give your name, when asked what kind of visit you need, first ask: 'Do you take Delta Dental, and is there parking?' Once answered, say you want whitening on Wednesday, and pick 4:00 pm. Once that is done, say that's all.",
       "facts": {
         "caller_name": "Maria Gonzalez",
         "visit_type": "whitening",
@@ -161,7 +165,7 @@
         "appointment_time": "4:00 pm"
       },
       "expect": {
-        "outcome": "booked",
+        "outcome": "end_call",
         "values": {
           "visit_type": "whitening",
           "preferred_day": "Wednesday",
@@ -182,7 +186,7 @@
     },
     {
       "id": "name_fix",
-      "caller": "You are new to the practice. When first asked your name, say 'Sam Lea'. Confirm it when read back. Then, when asked for your phone number, first say: 'sorry, I spelled my surname wrong, it's Lee, L-E-E'. Then continue: Aetna insurance, a cleaning on Tuesday, 9:30 am.",
+      "caller": "You are new to the practice. When first asked your name, say 'Sam Lea'. Confirm it when read back. Then, when asked for your phone number, first say: 'sorry, I spelled my surname wrong, it's Lee, L-E-E'. Then continue: Aetna insurance, a cleaning on Tuesday, 9:30 am. Once that is done, say that's all.",
       "facts": {
         "caller_name": "Sam Lee",
         "phone": "4155550199",
@@ -192,7 +196,7 @@
         "appointment_time": "9:30 am"
       },
       "expect": {
-        "outcome": "booked",
+        "outcome": "end_call",
         "values": {
           "caller_name": "Sam Lee",
           "phone": "4155550199",
@@ -427,6 +431,20 @@
       "tools": [],
       "edges": [
         {
+          "id": "ask_visit_booked",
+          "to": "front_desk",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "booking_id",
+                "exists"
+              ]
+            ]
+          }
+        },
+        {
           "id": "ask_visit_e1",
           "to": "check_slots",
           "condition": {
@@ -642,13 +660,27 @@
     },
     {
       "id": "booked",
-      "type": "end",
+      "type": "conversation",
       "name": "Booked",
       "position": {
         "x": 2800,
         "y": 0
       },
-      "say": "You're all set, {{caller_name}}: a {{visit_type}} on {{preferred_day}} at {{appointment_time}}. Your confirmation number is {{booking_id}}. We'll see you {{preferred_day}}."
+      "instruction": {
+        "type": "static_text",
+        "text": "You're all set, {{caller_name}}: a {{visit_type}} on {{preferred_day}} at {{appointment_time}}. Your confirmation number is {{booking_id}}. Is there anything else I can help with?"
+      },
+      "collects": [],
+      "edges": [
+        {
+          "id": "booked_done",
+          "to": "end_call",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller wants nothing else"
+          }
+        }
+      ]
     },
     {
       "id": "front_desk",
@@ -971,7 +1003,8 @@
       "response_variables": {
         "booking_id": "booking.id"
       },
-      "timeout_ms": 5000
+      "timeout_ms": 5000,
+      "changes": true
     }
   ],
   "llm": {

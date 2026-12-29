@@ -40,7 +40,7 @@
      "instruction": {"type": "prompt", "text": "Fix the caller's problem with the troubleshooting steps for it in the help articles. Give ONE step at a time, in order, then wait for them to try it and tell you what happened before giving the next. Never give two steps at once or skip ahead; if they already tried a step, go to the next one. If a step says to hand off, or every step has been tried and it still doesn't work, say you'll get a specialist to help."},
      "chat": {"instruction": {"type": "prompt", "text": "Fix the person's problem with the troubleshooting steps for it in the help articles. Give ONE step at a time, in order, written as a short instruction, then wait for them to try it and tell you what happened before giving the next. Never give two steps at once or skip ahead; if they already tried a step, go to the next one. If a step says to hand off, or every step has been tried and it still doesn't work, say you'll get a specialist to help."}},
      "edges": [
-       {"id": "troubleshoot_fixed", "to": "anything_else", "condition": {"type": "prompt", "text": "the caller says the problem is fixed and it works now"}},
+       {"id": "troubleshoot_fixed", "to": "anything_else", "condition": {"type": "prompt", "text": "the caller says it works now, or that it is better or good enough"}},
        {"id": "troubleshoot_stuck", "to": "specialist", "condition": {"type": "prompt", "text": "a step says to hand off (such as a solid red light), or every step for the problem has been tried and it still doesn't work"}}
      ]},
     {"id": "anything_else", "type": "conversation", "name": "Anything else?", "position": {"x": 840, "y": 500},

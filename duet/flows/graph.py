@@ -315,13 +315,21 @@ class CallState:
         self.node, self.held, self.ended = self.talk, None, None
         return True
 
-    def hand_over(self) -> str | None:
+    def hand_over(self, asked: bool = False) -> str | None:
         """After the agent speaks in a conversation step that moves on by itself once the caller
         replies (its always edge), the caller's reply is the next step's to answer.
         Move there now, so the model answering it sees that step's ways out (a greeting that
         hands over to a triage step). Only into a conversation step: nothing runs before the caller
-        speaks. Returns the step moved to, or None."""
+        speaks. Returns the step moved to, or None.
+
+        An aside that has answered, and ``asked`` nothing, is over the same way: the caller's next words are about what
+        they called for, and one more question is a global step away. Left to the model, a caller who had given everything
+        and asked one thing said "ok great", and was asked if there was anything else until they hung up."""
         node, edge = self.cur(), self.cur().get("always_edge")
+        if self.aside(node) and node["type"] == "conversation" and not (
+                asked or self.ended or node.get("collects") or node.get("tools") or list(edges_of(node))):
+            self.enter(self.back.pop())
+            return self.node
         if self.ended or node["type"] != "conversation" or not edge or self.nodes[edge["to"]]["type"] != "conversation":
             return None
         self.enter(edge["to"])
@@ -543,7 +551,10 @@ class CallState:
     def ways_out(self, node: dict, chosen: str | None, after_reply: bool) -> Iterator[str]:
         """The edges of a node that hold now, first the one it takes. A conversation step's else edge waits until the
         step's details are settled: taken after any reply, it left a step that asks for details before the caller had
-        given them (2026-12-14)."""
+        given them (2026-12-14). A step walked through with its details settled takes it too, unless the caller's words
+        could choose another way: sent back to change dog to cat, the call stopped there, saying "I'll book that now",
+        until the caller spoke again."""
+        by_words = any(e["condition"]["type"] == "prompt" for e in node.get("edges", []))
         for kind, e in edges_of(node):
             if kind == "always" and after_reply:
                 yield e["to"]
@@ -553,7 +564,8 @@ class CallState:
                     yield e["to"]
                 if cond["type"] == "prompt" and chosen == e["to"] and after_reply:
                     yield e["to"]
-            if kind == "else" and (after_reply or node["type"] in RUNS_ON_ENTRY + PASS_THROUGH) and self.collected(node):
+            if kind == "else" and self.collected(node) and (after_reply or node["type"] in RUNS_ON_ENTRY + PASS_THROUGH
+                                                            or self.satisfied(node) and not by_words):
                 yield e["to"]
 
     def by_id(self, ops: list[tuple]) -> list[tuple]:
@@ -627,9 +639,11 @@ class CallState:
         collecting = node.get("collects") and self.node in self.visited
         before = self.visited[:self.visited.index(self.node)] if collecting else self.visited
         earlier = [n for n in before if n != self.node and (touched - own) & set(self.nodes[n].get("collects", []))]
-        if earlier:
+        if earlier and not (chosen == written and self.leaves(chosen)):
             # A changed earlier detail goes first: "actually we're existing customers" re-routes the call
-            # even when the model also reached for a global node (existing_midway).
+            # even when the model also reached for a global node that answers and comes back (existing_midway). One that
+            # hands the call over or ends it goes first: "now he can't pee at all" changed what was wrong with the cat, and
+            # the caller was asked again in place of being put through to the vet on call.
             target, why = earlier[0], "correction"
             lost = self.lost_lookup()
             if lost and self.visited.index(lost) < self.visited.index(target):
@@ -639,7 +653,7 @@ class CallState:
             # which fired first once a value was settled the same turn (human_midway, 2026-12-11).
             self.back.append(self.node)
             target, why = chosen, "global"
-        elif self.aside(node) and (chosen == "back" or (on_business and not self.way_out(node, chosen, True))):
+        elif self.aside(node) and (chosen in ("back", self.back[-1]) or (on_business and not self.way_out(node, chosen, True))):
             # A go-back node is an aside (a question answered mid-call). A caller who gives or confirms a
             # detail there is back on the call's business, whether or not the model wrote "go back":
             # left to the model, a whole booking was once collected inside the FAQ node, which has no way on.
@@ -664,12 +678,17 @@ class CallState:
         # there to ask again, even though its detail is settled. Walked through, the call re-ran the same
         # lookup with the old day (Maple Paws, 2026-12-12). Not when the caller just gave that step's detail
         # anew ("sorry, it's 10482"): then it walks on and the lookup runs with the new value. Held, the
-        # lookup never ran again and the agent said it was checking (order status template, chat).
+        # lookup never ran again and the agent said it was checking (order status template, chat). Nor back from an aside,
+        # named or not: a caller who had given everything and asked one question was left in the greeting for good.
         given_anew = touched & set(self.nodes[target].get("collects", [])) if target in self.nodes else set()
-        revisit = (target == written and target in self.visited and target != self.node
+        revisit = (why != "back" and target == written and target in self.visited and target != self.node
                    and self.nodes[target]["type"] == "conversation" and not given_anew)
         self.held = target if revisit else None
         return self.settle(target, walk=not revisit), why
+
+    def leaves(self, step: str | None) -> bool:
+        """Whether a global step takes the call away for good: it ends it, hands it over, or runs something to."""
+        return step in self.globals() and step != self.node and self.nodes[step]["type"] != "conversation"
 
     def note_said_back(self, said: str) -> None:
         """Remember which values awaiting a yes the reply just spoken said aloud."""
@@ -693,11 +712,27 @@ class CallState:
     def implied_step(self, node: dict, touched: set) -> str | None:
         """A caller who answers the next step's question has moved there, whether or not the model
         wrote go: when the notes set a detail this node does not collect, and exactly one prompt
-        transition leads to a node that collects it, that is the step."""
+        transition leads to a node that collects it, that is the step. Not when they also gave something that only
+        another way asks for: "Fairhaven, on Tuesday afternoon" went to the emergency step, which asks for an address
+        too, and was booked for today."""
         new = touched - set(node.get("collects", []))
         targets = {e["to"] for e in node.get("edges", []) if e["condition"]["type"] == "prompt"
                    and new & set(self.nodes[e["to"]].get("collects", []))}
-        return targets.pop() if len(targets) == 1 else None
+        if len(targets) != 1:
+            return None
+        asked = {e["to"]: self.asked_from(e["to"], node["id"]) for e in node["edges"]}
+        target = targets.pop()
+        return target if new & set().union(*asked.values()) <= asked[target] else None
+
+    def asked_from(self, step: str, left: str) -> set[str]:
+        """Every detail asked for in a step or after it, without going through ``left``."""
+        seen, todo = {left}, [step]
+        while todo:
+            nid = todo.pop()
+            if nid in self.nodes and nid not in seen:
+                seen.add(nid)
+                todo += [e["to"] for _, e in edges_of(self.nodes[nid])]
+        return {v for nid in seen - {left} for v in self.nodes[nid].get("collects", [])}
 
     def settle(self, nid: str, moved: bool = True, walk: bool = True) -> str:
         """Enter ``nid`` and walk on through nodes that need no speech. Returns where it stops.
@@ -735,10 +770,13 @@ class CallState:
         return bool(node.get("collects") and all(self.vars[v].value for v in node["collects"])
                     and self.found_now & set(TEMPLATE.findall(node_instruction(node, self.channel)["text"])))
 
-    def judged(self, fits: bool) -> bool:
+    def judged(self, fits: bool, as_shown: dict[str, str]) -> bool:
         """The model compared what the caller gave earlier with what was found: go on with it, or let go of it so that they
-        choose again. Returns whether the call moved."""
+        choose again. ``as_shown``: what they gave, as the system writes it ("Tuesday afternoon" was refused by the
+        calendar that had offered "Tuesday 2 PM"). Returns whether the call moved."""
         checked, self.to_check = self.to_check, []
+        for vid in filter(as_shown.get, checked if fits else []):
+            self.vars[vid].value = as_shown[vid]
         if not fits:
             self.held = None
             for vid in checked:
@@ -829,7 +867,10 @@ NOTE_VERB = rf"(?:{'|'.join(NOTE_VERBS)})\s"
 FITS = "fits"      # whether what the caller gave earlier fits what was just found (CallState.chosen_unseen)
 STAY = "stay"      # said when the call does not move, so that leaving a move out is never the easy default
 _NOTE_LINE = re.compile(rf"\s*{NOTE_VERB}")
-_NOTE_BREAK = re.compile(rf";|\n(?=\s*{NOTE_VERB})")   # notes stand between semicolons, or each on a line of its own
+# Notes stand between semicolons, or each on a line of its own. A comma ends one too where the next detail begins: "set
+# team_size=18, timeline=this month" was saved, and sent to a tool, as one team size.
+_NOTE_BREAK = re.compile(rf";|\n(?=\s*{NOTE_VERB})|,(?=\s*(?:set\s+)?[A-Za-z]\w*=)|,(?=\s*{STAY}\s*$)")
+_BARE_SET = re.compile(r"^[A-Za-z]\w*=")   # "email=ana@example.com" with its "set" left out
 # Notes with no brackets at all: a line of its own, or a whole reply that reads as nothing else.
 _BARE_LINE = re.compile(rf"(?:{NOTE_VERB}[^\n]*|{STAY}[ \t]*)\n")
 _BARE_REPLY = re.compile(r"(?:(?:go|confirm|wrong|point)\s+\w+|set\s+\w+\s*=.*|call\s+\w+\s*(?:\{.*)?)\s*$")
@@ -927,6 +968,8 @@ def note_ops(notes: str) -> list[tuple]:
     ops, rest = _calls(notes)
     for part in _NOTE_BREAK.split(rest):
         part = _DOUBLED_VERB.sub("", part.strip())
+        if _BARE_SET.match(part):
+            part = f"set {part}"
         if part.startswith("set ") and "=" in part:
             key, value = part[4:].split("=", 1)
             ops.append(("set", key.strip(), value.strip()))
@@ -1326,8 +1369,8 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
         if gid != st.node:
             ways.append(f"- at any point, go {gid} ({describe(st, gid)}) when {st.nodes[gid]['global']['condition']}")
     if node.get("global") and node["global"].get("go_back_when") and st.back:
-        ways.append(f"- go back when {node['global']['go_back_when']}: the call returns to {st.back[-1]} "
-                    f"({describe(st, st.back[-1])})")
+        returns = "its line was said when it began: never say it again" if fixed_line(st.nodes[st.back[-1]], st.channel) else describe(st, st.back[-1])
+        ways.append(f"- go back when {node['global']['go_back_when']}: the call returns to {st.back[-1]} ({returns})")
 
     node_tools = "\n".join(_tool_line(tools[t]) for t in node.get("tools", []))
 
@@ -1389,13 +1432,15 @@ def _recorded_notes(st: CallState) -> str:
     # (2026-12-30).
     given = ", ".join(f"{v} ({st.vars[v].value})" for v in st.to_check)
     read_back = any(st.vars[v].status == HEARD for v in st.to_check)
-    then = ("Then ask them if it is right." if read_back else
-            f"Write [set {FITS}=yes] alone, with nothing after it: the call goes on by itself.")
+    then = ("Then ask them if it is right." if read_back else "Write nothing after it: the call goes on by itself.")
+    as_shown = "; ".join(f"set {v}=..." for v in st.to_check)
     return f"""# Reply format
 The caller gave this before the system found what this step shows: {given}. Look at both before anything else, and always
 start your reply with one of these two:
 - [set {FITS}=no] when what this step shows leaves it out or rules it out. Then say it is not possible and what is, and let them choose.
-- [set {FITS}=yes] when it is one of the things shown, or when nothing shown speaks against it. {then}"""
+  The same when more than one of the things shown would fit it ("the afternoon", with two times in it): ask which.
+- [set {FITS}=yes; {as_shown}] when it is one of the things shown, written the way it is shown there. [set {FITS}=yes] alone when nothing
+  shown speaks for or against it. {then}"""
 
 
 def _exits_note(st: CallState) -> str:
@@ -1465,7 +1510,7 @@ Inside the brackets, separated by semicolons, write what the caller's LAST turn 
 - wrong VAR       the caller said that detail is wrong but gave no new value
 - go STEP         the call moves to another step: a condition above is met, or your notes settle what this
                   step collects. Write it whenever your words will follow another step.{call}{point}
-Write only what the caller clearly said. For a detail with options, if the answer does not clearly pick one
+Write only what the caller clearly said. What they only point at ("the same number as last time"), or say about a question in place of answering it, is not given: ask for it. For a detail with options, if the answer does not clearly pick one
 (for example "yes" to an either/or question), set nothing and ask again.
 Setting a value never replaces go: when a way out holds, write both, e.g. [set VAR=...; go STEP].
 A detail that needs a read-back holds the call in this step until the caller confirms it: when you set one,

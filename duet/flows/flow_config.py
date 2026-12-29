@@ -212,7 +212,7 @@ DEFAULTS = {
             "in_step": ("follow that step's instructions. Your words belong to ONE step: if they ask for what "
                         "another step collects, your notes must go to that step"),
             # Every reply.
-            "manner": ("If the caller asked a question, answer it in one short sentence first, then do the above. "
+            "manner": ("If the caller asked a question, answer it in one short sentence first, or say you don't know, then do the above. "
                        "React to what the caller said the way a person would, briefly, and vary it: don't open "
                        "every reply with thanks, and skip the reaction when the next question follows naturally. "
                        "Ask one thing at a time. Never say again a question or sentence you already said in this "
@@ -284,11 +284,13 @@ DEFAULTS = {
             # how-to steps, screen positions, and promised callbacks nothing in the call arranged.
             "grounding": (
                 "Say as fact only what is written above (your instructions, this step, your knowledge), what a "
-                "tool returned, or what the caller said. That covers prices, fees, times, policies, how-to steps "
+                "tool returned, or what the caller said. That covers prices, fees, times, opening days, policies, how-to steps "
                 "and menu paths, where something is on a screen, and what the company or its team can or will "
                 "do. If you don't have it, say you're not sure and offer what you can do here; never fill the "
                 "gap with what is usually true. Never say something is done or will happen (booked, sent, "
-                "logged, a callback, a case opened) unless this call does it in a step or a tool."),
+                "logged, a callback, a case opened) unless this call does it in a step or a tool. Nobody reads this "
+                "conversation afterwards: unless a step, a tool or your instructions do exactly that, you cannot make a note, "
+                "take a message, or tell or pass anything on to anyone, so say plainly that you can't do that here."),
             # What the agent may state about the product.
             "screen_grounding": (
                 "Say only what you know (above) or their screen shows, including the text on it. If a detail "

@@ -397,7 +397,7 @@ class Turn:
             mode = "land" if for_sending else "ask" if ask.now else "speak"
         elif left_out:   # still not said: its words may be for a yes or a no, so only the question is asked again
             mode = "land"
-        elif run.moved_this_turn and _system_step(node, st.channel):
+        elif run.moved_this_turn and _system_step(node, st.channel) and not self._been_said(node):
             # Words for another system step ("I'm booking that now", and the changed day led to its price) are not said.
             mode = "land" if promised and dest != expected else "ack"
             if st.nets()["drop_unchecked_detail"]:
@@ -426,6 +426,11 @@ class Turn:
         noted = run.notes if log_details() else "; ".join(" ".join(map(str, op[:2])) for op in ops)
         logger.info(f"[GRAPH] notes=[{noted.strip('[]')}] {before} -> {dest} ({why}) expected={expected} mode={mode}")
         return mode, calls
+
+    def _been_said(self, node: dict) -> bool:
+        """Back from an aside, in a step whose set line was said when it began: the reply's own words carry on there. Asked
+        for one more, the model said the greeting again after "You're welcome!"."""
+        return node["id"] == self.returned and node["type"] == "conversation"
 
     def _point(self, ops: list[tuple]) -> None:
         """Duet: ``point REF`` in the notes rings an element of the person's page, as the reply starts. Only
@@ -588,7 +593,7 @@ class Turn:
         if not st.to_check or fits not in ("yes", "no"):
             return False
         details, start = st.to_check, len(st.visited)
-        moved = st.judged(fits == "yes")
+        moved = st.judged(fits == "yes", {op[1]: op[2] for op in st.by_id(ops) if op[0] == "set"})
         self.run.moved_this_turn = self.run.moved_this_turn or moved
         self.run.emit("checked", details=details, fits=fits == "yes", path=st.visited[start:] or ([st.node] if moved else []))
         return moved
@@ -657,7 +662,7 @@ class Turn:
             for piece in self._drain():
                 yield piece
         self._mark("done_ms")
-        handed = st.hand_over()
+        handed = st.hand_over(self.asked)
         if handed:
             run.emit("enter", path=[handed], why="moves on once the caller replies")
         if not st.ended:

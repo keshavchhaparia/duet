@@ -44,7 +44,8 @@ def lint(agent: dict) -> list[str]:
     if not any(n.get("type") in TERMINAL for n in nodes.values()):
         found.append("No end or transfer node: a conversation has no way to finish.")
     for nid, n in nodes.items():
-        if n.get("type") not in TERMINAL and not targets(n):
+        returns = (n.get("global") or {}).get("go_back_when")   # an aside: the call goes back by itself
+        if n.get("type") not in TERMINAL and not targets(n) and not returns:
             found.append(f"Node {nid} has no way out: a conversation that gets there stays there.")
     found += _detail_findings(agent, nodes)
     found += _tool_findings(agent, nodes)
@@ -53,6 +54,7 @@ def lint(agent: dict) -> list[str]:
     found += _loop_findings(nodes)
     found += _routing_findings(agent, nodes)
     found += _early_read_back_findings(agent, nodes)
+    found += _cut_off_findings(nodes)
     if not agent.get("tests"):
         found.append("The agent has no tests: add a few so changes can be checked by simulation.")
     return found
@@ -116,6 +118,16 @@ def _detail_findings(agent: dict, nodes: dict) -> list[str]:
             found.append(f"Node {n['id']} collects {', '.join(n['collects'])} but reaches {system[0]} only by a prompt "
                          f"condition: use an equation on what it collects, or the call stalls when the model forgets.")
     return found
+
+
+def _cut_off_findings(nodes: dict) -> list[str]:
+    """A system step whose work done ends the call: a caller who asked for two things ("cancel this one, and book me a
+    follow-up") is hung up on after the first."""
+    return [f"Node {nid} leads straight to {to}, which ends the call: a caller who also wanted something else is cut off. Lead to a "
+            f"step that says what was done and asks if there is anything else, and to {to} from there."
+            for nid, n in nodes.items() if n.get("type") == "function"
+            for to in dict.fromkeys(e.get("to") for e in n.get("edges") or [] if isinstance(e, dict))
+            if nodes.get(to, {}).get("type") == "end"]
 
 
 def _loop_findings(nodes: dict) -> list[str]:

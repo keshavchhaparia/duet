@@ -9,7 +9,9 @@ description: How to connect nodes - prompt vs equation conditions, else and alwa
 - **Prompt condition:** the model judges it from what the caller said. Use it on conversation nodes for intent:
   - write a short phrase describing the caller, such as "caller wants to book a visit" or "caller asks about an existing order";
   - write one intent per condition, and keep conditions mutually exclusive;
-  - don't use "and/or" lists, and don't use instructions to the agent.
+  - don't use "and/or" lists of different intents, and don't use instructions to the agent;
+  - cover how people say it, not only the tidy form. "The problem is fixed and it works now" was missed 7 of 8 times when the caller said "it's better now"; "it works now, or it is better or good enough" was taken 8 of 8 times.
+- **Connect the goals people switch between.** Someone cancelling may say "actually, can you just move me to the cheaper plan?". If the cancel step has no way to the plan change, the agent says it will do it and nothing happens. Look at each step where the caller decides something, and add a transition for the other thing they are likely to want there.
 - **Equation condition:** code checks settled values. `rules` is a list of `[variable, op, value]`, with `match` set to `all` or `any`.
   - Operators: `==`, `!=`, `>`, `>=`, `<`, `<=`, `contains`, `not_contains`, `exists`, `not_exists`. `exists` and `not_exists` take no value.
   - Function, code, extract and logic-split nodes allow only equation conditions.
@@ -33,7 +35,7 @@ Word a global condition the way callers behave, not as a count. "Asks for the se
 Routes on values alone with no speech (by plan, region, time of day). Equations only, plus else.
 
 ## Common mistakes
-- Back transitions for corrections. They are not needed: the engine returns to the collecting node.
+- Back transitions for corrections. They are not needed: the engine returns to the collecting node, and walks on from there through what is already known.
 - Two prompt conditions that overlap, so the model guesses.
 - An equation on a detail that needs confirming. It does not hold until confirmed, so the call takes else.
 - A conversation node with no way out. The call stays there forever (lint finds it).

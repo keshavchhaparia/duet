@@ -14,6 +14,10 @@ description: How to design end and transfer nodes - fixed line vs prompted endin
   - a normal goodbye, after checking whether there is anything else;
   - a polite exit for calls that can't be helped (wrong number, out of scope).
 
+- Never end the call the moment a job is done. A booking, a cancellation or a return leads to a step that says what was done and asks if there is anything else, and that step leads to the ending. People ask for two things at once ("cancel this one, and book me a follow-up"); an agent whose cancel step led to an end node said "I can help with both" and hung up after the first. No transitions back are needed for the second thing when it changes a detail the flow collects (what they want to do): the engine takes the call there. The linter names such endings.
+
+- A call that stays open after a booking can change that booking, so plan for it. Mark the tool **changes** (or **ask_first**), say what the time depends on (**depends_on**: the day), and before the booking step check whether one was already made (its confirmation number exists): then ask whether to move that one or add another, or hand over. Without this, "no, make it Friday" was told it was booked when nothing had been sent, and another caller ended up with two appointments. A yes to cancelling depends on the booking it was about in the same way.
+
 ## Per channel
 - In chat, a closing line is read, not heard: an end node's `chat` say can be one short written line. A transfer in chat hands the person to a human in the chat, so its `chat` say should say that, not "putting you through".
 - See channels-and-components for `voice` and `chat` overrides.
@@ -35,3 +39,5 @@ description: How to design end and transfer nodes - fixed line vs prompted endin
 ## Global endings
 - A global node "caller wants to end the call", leading to an end node, lets callers leave politely from anywhere.
 - A global node "caller asks for a person", leading to a transfer or a callback, should exist in almost every agent.
+- Give people the flow was not made for somewhere to go too: a delivery, a bill, a supplier, a message for someone on the staff. They do not ask for "a person", so say it in the condition: "the caller asks for a person, or is calling about something other than an appointment (a delivery, a bill, a message for the staff)". Without it a delivery driver was kept on a vet's booking line and asked about their pet, 8 of 8 times; with it they were put through 8 of 8 times. Nothing to transfer to? Then an ending that says plainly what this line is for.
+- The agent cannot take a message or pass anything on by itself. If callers will want that, add a tool that sends it.

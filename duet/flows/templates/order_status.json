@@ -23,7 +23,7 @@
     {"id": "return_note", "description": "why the order can or cannot be returned (set by the lookup, never by you)"},
     {"id": "return_reason", "description": "why the caller is returning it", "type": "enum",
      "options": ["wrong size", "damaged", "not as described", "changed my mind"],
-     "question": "What's the reason for the return?"},
+     "question": "What's the reason for the return?", "depends_on": ["order_number"]},
     {"id": "return_id", "description": "the return number (set by the system, never by you)"}
   ],
   "tools": [
@@ -50,7 +50,7 @@
      "url": "https://example.com/api/returns", "method": "POST",
      "parameters": {"order_number": "the order number", "reason": "why it is being returned"},
      "response_variables": {"return_id": "return.id"},
-     "mock": {"delay_ms": 300, "default": {"return": {"id": "RT-7731"}}}}
+     "changes": true, "mock": {"delay_ms": 300, "default": {"return": {"id": "RT-7731"}}}}
   ],
   "knowledge_bases": [
     {"id": "shop_policy", "title": "Shipping and returns policy (replace with your own)",
@@ -100,8 +100,9 @@
      "speak_during": "Setting up the return now.",
      "edges": [{"id": "create_return_e1", "to": "return_created", "condition": {"type": "equation", "match": "all", "rules": [["return_id", "exists"]]}}],
      "else_edge": {"to": "team"}, "failure_edge": {"to": "system_down"}},
-    {"id": "return_created", "type": "end", "name": "Return set up", "position": {"x": 2940, "y": 500},
-     "say": "Your return is set up: the return number is {{return_id}}, and a prepaid label is on its way to the email on your order. Your refund comes 3 to 5 business days after it arrives back with us."},
+    {"id": "return_created", "type": "conversation", "name": "Return set up", "position": {"x": 2940, "y": 500},
+     "instruction": {"type": "static_text", "text": "Your return is set up: the return number is {{return_id}}, and a prepaid label is on its way to the email on your order. Your refund comes 3 to 5 business days after it arrives back with us. Is there anything else I can help with?"},
+     "edges": [{"id": "return_created_done", "to": "goodbye", "condition": {"type": "prompt", "text": "the caller wants nothing else"}}]},
     {"id": "no_return", "type": "conversation", "name": "Can't return", "position": {"x": 2100, "y": 1000},
      "instruction": {"type": "prompt", "text": "Order {{order_number}} can't be returned right now: {{return_note}}. Explain this kindly in a sentence or two, and offer to put them through to the team if they would like to ask about an exception."},
      "edges": [{"id": "no_return_ok", "to": "goodbye", "condition": {"type": "prompt", "text": "the caller accepts this and needs nothing else"}}]},
@@ -129,9 +130,9 @@
     {"id": "wrong_number", "caller": "You want to know where your order is. First give the number 10428 by mistake. When told it can't be found, say sorry, it's 10482. Once told where it is, say that's all.",
      "facts": {"order_number": "10482"},
      "expect": {"outcome": "goodbye", "values": {"order_number": "10482", "order_found": "yes"}}},
-    {"id": "return_ok", "caller": "You want to return the blanket from order 10377 because it's the wrong size.",
+    {"id": "return_ok", "caller": "You want to return the blanket from order 10377 because it's the wrong size. Once that is done, say that's all.",
      "facts": {"order_number": "10377", "return_reason": "wrong size"},
-     "expect": {"outcome": "return_created", "values": {"order_number": "10377", "return_reason": "wrong size", "return_id": "RT-7731"}}},
+     "expect": {"outcome": "goodbye", "values": {"order_number": "10377", "return_reason": "wrong size", "return_id": "RT-7731"}}},
     {"id": "return_too_late", "caller": "You want to return the lamp from order 10251; you changed your mind. When told it can't be returned, say okay, you understand, that's all.",
      "facts": {"order_number": "10251"},
      "expect": {"outcome": "goodbye", "values": {"order_number": "10251", "return_eligible": "no"}}},

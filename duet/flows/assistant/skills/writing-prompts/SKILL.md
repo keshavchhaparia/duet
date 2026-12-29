@@ -17,6 +17,7 @@ Keep it under roughly 400 words. Long rule lists get ignored. Group rules under 
 
 ## Node instruction: only this step's job
 - State the goal of the step, what "done" looks like, and what to avoid in it.
+- Say what to tell the caller, not only what is true. "Their appointment is {{booking_details}}. Ask if they are sure" was read as background: the caller was asked to confirm without hearing which appointment, 4 of 8 times. "Tell them which appointment you found, {{booking_details}}, and ask if they are sure" was said 8 of 8 times.
 - Don't restate the global prompt, the style, or rules the engine already enforces (short replies, one question at a time, read-backs). See `how-the-engine-works`.
 - Don't script whole sentences unless the wording matters legally or for the brand. Describe what to convey and let the model phrase it. A scripted line said every time sounds robotic.
 - If the step may be entered mid-conversation (from a global node or a correction), say how to pick up naturally.

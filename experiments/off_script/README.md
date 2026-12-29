@@ -1,14 +1,50 @@
 # Callers who go off script
 
-Real callers do not answer one question at a time. They ramble, say everything at once, ask for something the flow never planned for, or name a time before hearing what is open. This plays 20 such callers against four agents, with the real model and pretend tools.
+Real callers do not answer one question at a time. They ramble, say everything at once, ask for something the flow never planned for, or name a time before hearing what is open. This plays such callers against eleven agents in chat, with the real model and pretend tools.
 
 ```bash
-uv run --env-file .env python -m experiments.off_script.run --tag mine --runs 2
+uv run --env-file .env python -m experiments.off_script.run --set dev --tag mine
+uv run --env-file .env python -m experiments.off_script.run --show mine --only FAIL   # turn by turn, with the notes and the moves
 ```
 
-`callers.json` holds the callers and what good handling of each one is. A judge model gets the transcript and what really happened (where the call ended, which tools ran), so an agent that only says it transferred someone fails.
+| File | What it is |
+|---|---|
+| `callers.json` | the first 20 callers, written by hand |
+| `dev.json`, `unseen.json` | 59 and 55 callers written by a model that saw each flow: skips ahead, wants two things, changes their mind, cannot be helped. Each says which steps the call should go through and what the tools should be sent |
+| `write.py` | writes such a set |
+| `run.py` | plays a set: code checks the path, the ending and what the tools were sent, a judge model checks the handling |
+| `habits.py` | five ways of setting up a flow, each with and without |
+| `spend.py` | meters every model call and stops at `OFF_SCRIPT_CAP_USD` (20) |
 
-## Result, 2026-12-30 (gpt-4.1, each caller twice)
+Each caller has a note of what good handling is. A judge model gets the transcript and what really happened (where the call ended, which tools ran), so an agent that only says it transferred someone fails.
+
+## Result on 55 callers nothing was tuned on, 2026-12-30 (gpt-4.1, one run each)
+
+| | Before this round | After | After more fixes |
+|---|---|---|---|
+| Handled well | 45 of 55 | 48 of 55 | 47 of 55 |
+| Said something that was not so | 4 | 0 | 2 |
+| Went in circles | 3 | 1 | 1 |
+
+One run each, so a few calls either way is chance: the share handled well did not clearly change. The third column came after the misses in the second had been read and fixed, so those callers no longer count as unseen. One of its two false claims came from one of those fixes: templates kept the call open after a booking, and a day changed there was called booked. That is fixed since (a changed booking is moved, never made twice), checked on replays of that call but not on the whole set again.
+
+Expecting an exact path was too strict to be a score: most calls off the path were handled well another way.
+
+## Setting up a flow: what made a difference
+
+Each on one failing call, eight times, without and with. They were picked from calls that failed, so they show a cause, not an average gain.
+
+| In the setup | Without | With |
+|---|---|---|
+| Tell a step what to say, not only what is true | 4 of 8 | 8 of 8 |
+| Write conditions the way people talk | 1 of 8 | 8 of 8 |
+| A way out for people who are not customers | 0 of 8 | 8 of 8 |
+| Say how a detail is written | 0 of 8 | 8 of 8 |
+| Connect the goals people switch between | 5 of 8 | 8 of 8 |
+
+The build assistant teaches these, and that a call should not end the moment a job is done.
+
+## The first 20 callers, 2026-12-30 (gpt-4.1, each caller twice)
 
 | | Before | After |
 |---|---|---|

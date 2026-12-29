@@ -73,6 +73,7 @@ SCRIPTS = [
         say("A consultation on Tuesday", "[set service=consultation; set preferred_date=Tuesday; go check_slots] Sure."),
         say("11:30 am please", "[set appointment_time=11:30 am] So that's 11:30 am. Shall I book it?"),
         say("Yes, book it", "[confirm appointment_time; go new_or_move] Great."),
+        say("No, that's all", "[go end_call] Take care."),
     ]),
     ("receptionist", "chat", "reschedule", [
         use(intent="reschedule"),
@@ -80,12 +81,14 @@ SCRIPTS = [
         say("Yes, that's the one", "[confirm booking_ref; go find_booking] Thanks."),
         use(preferred_date="2026-12-18"),
         use(appointment_time="3:00 pm"),
+        say("No, that's all", "[go end_call] Take care."),
     ]),
     ("receptionist", "voice", "cancel", [
         say("I need to cancel my appointment", "[set intent=cancel] Sure. What's the confirmation number?"),
         say("APT-1042", "[set booking_ref=APT-1042] That's APT-1042, right?"),
         say("Yes, that's the one", "[confirm booking_ref; go find_booking] Thanks."),
         say("Yes, cancel it", "[set cancel_confirmed=yes] Okay."),
+        say("No, that's all", "[go end_call] Take care."),
     ]),
     ("support_desk", "voice", "fixed_by_restart", [
         say("My internet stopped working", "[set issue_type=not working] Sorry about that. What is the router light doing?"),
@@ -120,10 +123,12 @@ SCRIPTS = [
         say("Yes", "[confirm order_number; go lookup_order] Thanks."),
         say("I want to return the blanket", "[go can_return] Okay."),
         say("It's the wrong size", "[set return_reason=wrong size; go create_return] Sorry about that."),
+        say("No, that's all", "[go goodbye] Glad I could help."),
     ]),
     ("order_status", "chat", "return_ok", [
         say("I want to return the blanket from order 10377, it's the wrong size",
             "[set order_number=10377; set return_reason=wrong size] Sorry it didn't fit."),
+        say("No, that's all", "[go goodbye] Glad I could help."),
     ]),
     ("order_status", "chat", "wrong_number", [
         say("Where is order 10428?", "[set order_number=10428] That's order 10428, right?"),

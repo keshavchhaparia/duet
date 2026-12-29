@@ -23,10 +23,11 @@ The same engine runs voice calls and web chats; a conversation runs in one chann
 - Code applies the notes before any word is spoken. The model proposes and code decides. If code lands somewhere other than where the model expected, the reply is redone once from the right place.
 
 ## The order code checks the ways out
-1. A correction to an earlier detail, which returns the call to the node that collects it.
-2. A global node the model chose.
-3. From an aside (a global node with a go-back condition), the way back.
-4. The node's own transitions:
+1. A global node the model chose that ends the call, transfers it or runs something. A caller whose news is urgent is not asked for it again first.
+2. A correction to an earlier detail, which returns the call to the node that collects it. If everything there is known, the call walks on by itself.
+3. Any other global node the model chose.
+4. From an aside (a global node with a go-back condition), the way back.
+5. The node's own transitions:
    - the always transition;
    - equation transitions, in order;
    - the prompt transition the model chose;

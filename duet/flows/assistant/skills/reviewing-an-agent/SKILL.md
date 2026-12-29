@@ -13,6 +13,8 @@ Run `check` first. Lint findings and validator errors come first in the report.
 - Does every path end in an end or transfer node?
 - Is there a global node for asking for a person, ending the call, and an upset caller?
 - What happens when each tool fails (the else edge)?
+- Where does a caller go who is not a customer (a delivery, a bill, a message for the staff)?
+- At each step where the caller decides something, what else might they want there, and is there a way to it?
 
 **Details**
 - Is every collected detail used by a transition, a tool or the person afterwards?

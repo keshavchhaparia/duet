@@ -8,6 +8,7 @@ description: How to define variables (types, questions, confirmation, start valu
 ## Define each detail as a variable
 - **id:** lower_snake_case, named for what it is (`email`, `service_address`, `preferred_time`).
 - **description:** what counts as a valid value, in plain words. The model uses it to decide what to `set`.
+  Say how to write it whenever a tool or a rule reads it: "the caller's phone number, written as digits only (5550142)", "how many people, as a number (25)", "the time they picked, written as it was offered". Told only "the caller's phone number", the agent sent "oh seven triple eight..." to the booking system 8 of 8 times.
 - **type:**
   - `text`;
   - `number`;
