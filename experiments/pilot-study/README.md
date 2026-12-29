@@ -144,7 +144,7 @@ These are from conversations read in full:
   - A short rehearsal and a few minutes of an interrupted run went unmetered.
 - **Interruptions:** a network drop slowed B1 and B2 for a few minutes. Both still finished within the hour.
 
-## Resume sentence
+## Summary
 
 Ran a pre-registered evaluation of an autonomous agent-building assistant (5 business briefs, 50 held-out cases, 560 judged conversations). It built working voice and chat agents unattended in under an hour each and raised its own test pass rates by 21 to 37 points, while gains on held-out tests were small (25.7% to 28.9%). The study found and fixed three platform bugs, including an engine infinite loop.
 
