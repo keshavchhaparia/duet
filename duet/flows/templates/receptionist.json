@@ -183,7 +183,7 @@
     {"id": "front_desk", "type": "transfer", "name": "Front desk", "position": {"x": 420, "y": 2500},
      "say": "Sure, I'll put you through to the front desk now.", "destination": "front desk",
      "chat": {"say": "Sure, I'll pass you to our front desk team now. Someone will reply here shortly."},
-     "global": {"condition": "the caller asks to speak to a person or a staff member"}},
+     "global": {"condition": "the caller asks to speak to a person or a staff member, or is calling about something other than an appointment or a question about the clinic (a delivery, a bill, a business matter)"}},
     {"id": "end_call", "type": "end", "name": "End call", "position": {"x": 840, "y": 2500},
      "say": "No problem. Thanks for calling Brightwater Clinic. Take care.",
      "chat": {"say": "No problem. Thanks for getting in touch with Brightwater Clinic. Take care."},

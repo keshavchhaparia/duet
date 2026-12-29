@@ -50,7 +50,7 @@ from .code_node import run_code
 from . import page as page_context
 from .flow_config import RUNS_ON_ENTRY
 from .kb_search import KbSearch
-from .graph import (DONE, MAX_HOPS, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
+from .graph import (DONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
                     line_after, may_be_notes, note_ops, parse_notes, question, split_notes, spoken, system_prompt)
 from .model import Stream, _responses_message, close as _close, openai_stream  # noqa: F401 (imported from here elsewhere)
 from .text import letters, norm
@@ -60,6 +60,7 @@ from .tools import (CARD_NUMBER_REFUSAL, call_tool, cannot_take, card_number_in,
 
 # Notes longer than this were never closed: stop waiting for the bracket and make sense of them as they are.
 NOTES_WINDOW_CHARS = int(env("FF_NOTES_WINDOW_CHARS", "400"))
+NO_NOTES = f"[{STAY}]"   # a reply that noted nothing, as the model reads it back in the history
 # A value shorter than this (letters and digits) is not looked for in a sentence by drop_unchecked_detail.
 UNCHECKED_MIN_CHARS = int(env("FF_UNCHECKED_MIN_CHARS", "4"))
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")  # a dot inside an email is not a sentence end
@@ -125,16 +126,16 @@ class CallRun:
         return system_prompt(self.state)
 
     def remember(self, said: str) -> None:
-        """File this reply's notes under its spoken text ("[]" when it had none)."""
+        """File this reply's notes under its spoken text (NO_NOTES when it had none)."""
         if said.strip():
-            self.reply_notes[letters(said)] = self.notes or "[]"
+            self.reply_notes[letters(said)] = self.notes if self.notes and self.notes != "[]" else NO_NOTES
 
     def notes_for(self, spoken: str) -> str:
         """The notes of the reply that said ``spoken``; an interrupted reply's text is a prefix."""
         key = letters(spoken)
         if key in self.reply_notes:
             return self.reply_notes[key]
-        return next((n for k, n in self.reply_notes.items() if key and k.startswith(key)), "[]")
+        return next((n for k, n in self.reply_notes.items() if key and k.startswith(key)), NO_NOTES)
 
     async def look_up(self, messages: list[dict]) -> None:
         """Look up the caller's latest turn when this agent searches its knowledge; once per turn."""
@@ -250,7 +251,7 @@ class Turn:
         self.run.emit("enter", path=[st.node], why="start")
         async for piece in self._land(messages, entered=True):
             yield piece
-        async for piece in self._finish():
+        async for piece in self._finish(messages):
             yield piece
 
     async def reply(self, messages: list[dict], first: AsyncIterator[str] | None = None) -> AsyncIterator[tuple[str, str]]:
@@ -263,7 +264,7 @@ class Turn:
             # The opening was cut off in a step the system runs: there was nowhere to go back to, so run it now.
             async for piece in self._land(messages, entered=True):
                 yield piece
-            async for piece in self._finish():
+            async for piece in self._finish(messages):
                 yield piece
             return
         await run.look_up(messages)  # a no-op when the pipeline already did it for this turn
@@ -310,7 +311,7 @@ class Turn:
         if self._silent():   # notes and no words
             async for piece in self._model(messages):
                 yield piece
-        async for piece in self._finish():
+        async for piece in self._finish(messages):
             yield piece
 
     # ---- deciding --------------------------------------------------------------------------
@@ -371,6 +372,7 @@ class Turn:
         elif waits := st.waiting():   # not answered yet, and still open: asked again after the reply's words
             ask.wait(waits, **{k: v for k, v in ask.open[waits].items() if k not in ("asked_at", "yes", "no_at")})
         run.moved_this_turn = dest != before
+        self.returned = dest if why == "back" else None
         # The model reads back any value it just heard (rule 1 of the reply), wherever that lands the call.
         readback = (st.pending(node) or ("",))[0] == "confirm"
         # The prompt lists each equation edge's next step, so a model that settled the edge without
@@ -503,7 +505,9 @@ class Turn:
             return
         # A set line may call it done or failed. When the system never answered it is neither: the model says so.
         unsure = st.no_answer() and (runs or not st.ended)
-        fixed = fixed_line(st.cur(), st.channel) if entered and not unsure else None
+        # Back from a question answered on the side, the step goes on: said again, the greeting started the call over.
+        back = st.node == self.returned and not st.ended and not runs
+        fixed = fixed_line(st.cur(), st.channel) if entered and not (unsure or back or st.to_check) else None
         line = render(fixed, st.values()) if fixed else None
         if line:
             # The model said the step's own line before the system step ran: once is enough ("Connecting you
@@ -518,9 +522,10 @@ class Turn:
 
     async def _model(self, messages: list[dict], may_call: bool = False, again: bool = True) -> AsyncIterator[tuple[str, str]]:
         """One more reply in the same turn, from the node the call is in now. Its notes are
-        not applied: this turn's notes already were, except, with ``may_call`` (a move the engine refused)
-        and nothing said yet, a call to one of the step's tools, which runs before one last reply. ``again``: words that
-        must not be said may be asked for once more."""
+        not applied: this turn's notes already were, except a detail the caller gave before this step asked for it
+        (``_given_early``) and, with ``may_call`` (a move the engine refused) and nothing said yet, a call to one of the
+        step's tools, which runs before one last reply. ``again``: words that must not be said may be asked for once
+        more."""
         run = self.run
         calls: list[tuple[str, dict]] = []
         tools = run.state.cur().get("tools", []) if may_call and not self.said().strip() else []
@@ -531,13 +536,16 @@ class Turn:
         await run.look_up(messages)  # the call may now be in a step with other knowledge bases
         stream = self.stream(system_prompt(run.state, recorded=True, said=self.said(), may_call=bool(tools)),
                              messages + self._said_so_far(), run.model())
-        head, speaking, held = "", False, False
+        head, speaking, held, moved = "", False, False, False
         async for delta, done in _pieces(stream):
             if not speaking:
                 head += delta
                 if split_notes(head, done or len(head) > NOTES_WINDOW_CHARS) is None:
                     continue
                 ops, rest, found = parse_notes(head)
+                if self._checked(ops) or self._given_early(ops):   # the call went on, and these words were for this step
+                    moved = True
+                    break
                 elsewhere = self._exit_after_system_step(ops)
                 calls += self._calls(ops, run.state.cur()) if tools else []
                 if self._holds_calls(calls) or elsewhere:   # and the words that go with it are not said
@@ -557,10 +565,14 @@ class Turn:
             for piece in self._drain():
                 yield piece
         await _close(stream)
+        if moved:
+            async for piece in self._land(messages, entered=True):
+                yield piece
+            return
         self._flush_guard()
         for piece in self._drain():
             yield piece
-        if held and again and (run.state.not_sent and not run.state.questions.now or self._silent()):
+        if held and again and not run.state.questions.now:
             async for piece in self._model(messages, again=False):
                 yield piece
         if calls:
@@ -568,26 +580,64 @@ class Turn:
             async for piece in self._model(messages, may_call=False):
                 yield piece
 
+    def _checked(self, ops: list[tuple]) -> bool:
+        """Take the model's word on whether what the caller gave earlier fits what was just found
+        (CallState.chosen_unseen). Returns whether the call went on with it."""
+        st = self.run.state
+        fits = next((op[2].lower() for op in ops if op[0] == "set" and op[1] == FITS), None)
+        if not st.to_check or fits not in ("yes", "no"):
+            return False
+        details, start = st.to_check, len(st.visited)
+        moved = st.judged(fits == "yes")
+        self.run.moved_this_turn = self.run.moved_this_turn or moved
+        self.run.emit("checked", details=details, fits=fits == "yes", path=st.visited[start:] or ([st.node] if moved else []))
+        return moved
+
+    def _given_early(self, ops: list[tuple]) -> bool:
+        """Keep the details this step collects that the caller gave before it began ("Tuesday, the first time you have"
+        in front of the lookup), which the model could note only now. Returns whether that took the call on. Dropped, they
+        were asked for again, and the words that went with them were lost: "Which of those times works for you?" was
+        asked with no time ever said (2026-12-30)."""
+        st = self.run.state
+        early = [op for op in st.by_id(ops) if op[0] == "set" and op[1] in st.cur().get("collects", [])
+                 and st.vars[op[1]].value is None]
+        if not early:
+            return False
+        before, start = st.node, len(st.visited)
+        dest, why = st.transition(early)
+        moved = dest != before
+        self.run.moved_this_turn = self.run.moved_this_turn or moved
+        self.run.emit("given_early", set=[op[1] for op in early], path=st.visited[start:] or ([dest] if moved else []), why=why)
+        return moved
+
     def _exit_after_system_step(self, ops: list[tuple]) -> bool:
         """The one move a second reply may make: to an ending, a hand-off or a global step
         (CallState.exits_after_system_step). Any other note was already applied this turn. Returns whether the words
-        are for a system step it may not go to, so that they would announce what is not happening."""
+        are for a step the call did not go to, so that they would announce what is not happening."""
         st = self.run.state
         go = next((op[1] for op in st.by_id(ops) if op[0] == "go"), None)
         if go not in st.exits_after_system_step():
             return go in st.nodes and go != st.node and _system_step(st.nodes[go], st.channel)
         before, start = st.node, len(st.visited)
         dest, why = st.transition([("go", go)])
+        if dest == before:     # it still waits for something, such as a yes: words for the ending would come too soon
+            return True
         self.run.moved_this_turn = True
         self.run.emit("enter", path=st.visited[start:] or [dest], why=f"after a system step ({why}, from {before})")
         return False
 
-    async def _finish(self) -> AsyncIterator[tuple[str, str]]:
+    async def _finish(self, messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
         st, run = self.run.state, self.run
         if self.tail:  # a "[" that never closed
             self._say("", final=True)
             for piece in self._drain():
                 yield piece
+        if self._announced_only():
+            # Said a step too early, or with the go left out: the model is asked which it was, once.
+            st.announced = True
+            async for piece in self._model(messages):
+                yield piece
+            st.announced = False
         gap = "" if self.spoken and self.spoken[-1][1].endswith(" ") else " "
         if st.ended:
             node = st.cur()
@@ -620,6 +670,12 @@ class Turn:
         logger.info(f"[GRAPH] timing {self.timing}")
 
     # ---- helpers ---------------------------------------------------------------------------
+
+    def _announced_only(self) -> bool:
+        """Whether the reply told the caller of a transfer that is not happening, and has asked them nothing instead."""
+        st = self.run.state
+        return (self.dropped_handoff and not (st.ended or self.asked or self.owed or st.questions.now)
+                and bool(st.exits_after_system_step()))
 
     def _question_due(self) -> str:
         """The question code adds to a reply that asked none, while the step still needs something."""
@@ -793,6 +849,8 @@ class Turn:
         self.run.moved_this_turn, self.run.notes = False, None
         self.run.state.not_sent = self.run.state.ask_anew = self.run.state.unsettled = None
         self.run.state.answered_read_back = False
+        self.run.state.found_now, self.run.state.to_check = set(), []
+        self.returned = None                # the step an aside led back to, whose set line was said when it began
         self.run.state.questions.begin(person_said)
         self.news: list[dict] = []          # late answers this reply is the first to know of
         # Per-reply timing, ms from the start of the reply (the turn's commit in the live bot):

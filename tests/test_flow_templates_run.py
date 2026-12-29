@@ -36,7 +36,9 @@ class ScriptedModel:
 
     def __call__(self, system: str, messages: list[dict], model: str):
         last = messages[-1]["content"] if messages else ""
-        if RECORDED in system or last.startswith("Submitted:"):
+        if "found what this step shows" in system:   # a reason given before the order was found has nothing against it
+            reply = "[set fits=yes]"
+        elif RECORDED in system or last.startswith("Submitted:"):
             reply = "[] Okay."
         else:
             reply = self.replies[last]   # a KeyError means the flow asked the model something unplanned

@@ -86,7 +86,7 @@ async def test_notes_never_closed_are_not_said_and_the_caller_still_hears_someth
 async def test_a_second_reply_never_says_its_notes_either():
     s = Script(FLOW)
     await s.start("[] Hello.")
-    said = await s.say("Look it up", '[call look {"q": "x"}] One moment.', "[] [set name=Ana]\n[go next] Found it. Anything else?")
+    said = await s.say("Look it up", '[call look {"q": "x"}] One moment.', "[] [wrong name]\n[go next] Found it. Anything else?")
     assert said == "One moment. Found it. Anything else?"
     said = await s.say("Again", '[call look {"q": "x"}] One moment.', "[set name=Ana Found it.")
     assert said == "One moment. Your name?"

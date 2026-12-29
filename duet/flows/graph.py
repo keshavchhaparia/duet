@@ -83,6 +83,9 @@ class CallState:
     # The model's own call whose question was closed in this turn because a detail in it changed: {tool, args, changed,
     # talk}. It is asked about again with the detail as it is now.
     ask_anew: dict | None = None
+    found_now: set[str] = field(default_factory=set)   # what system steps have found in this turn
+    to_check: list[str] = field(default_factory=list)  # details given before what this step shows of it was found
+    announced: bool = False        # this reply told the caller of a transfer it did not make: it is asked which it was
     unsettled: str | None = None   # the tool whose answer the model left out of its notes, and is asked for once more
     went: list[str] = field(default_factory=list)   # tools agreed to and sent in a turn that was cut off or lost
     # The call's clock, fixed when it starts: built-in time values stay the same all call, so the
@@ -485,6 +488,7 @@ class CallState:
             heard = d is not None and vid not in self.system_vars and self.reads_back(d) and str(value).strip()
             self.vars[vid] = Var(str(value), HEARD if heard else DONE)
             self.sources[vid] = [d for d in looked_up_with if d != vid]
+            self.found_now.add(vid)
 
     # ---- requests that change something outside -------------------------------------------
 
@@ -710,6 +714,11 @@ class CallState:
                 return nid
             if not walk:
                 return nid
+            if self.chosen_unseen(node):
+                self.to_check = node["collects"]
+                if self.satisfied(node):
+                    self.held = nid
+                return nid
             if node["type"] in PASS_THROUGH or self.satisfied(node):
                 nxt = self.way_out(node, None, after_reply=False)
                 if nxt is None:
@@ -718,6 +727,30 @@ class CallState:
                 continue
             return nid
         raise RuntimeError(f"flow walked {MAX_HOPS} nodes in one turn without speaking: check for a loop")
+
+    def chosen_unseen(self, node: dict) -> bool:
+        """Whether this step shows what a system step has only just found, and all it asks for was given before that. The
+        model compares the two before the call goes on: "Monday at 9:30", said at the start, was booked with nobody
+        looking whether it was open (2026-12-30)."""
+        return bool(node.get("collects") and all(self.vars[v].value for v in node["collects"])
+                    and self.found_now & set(TEMPLATE.findall(node_instruction(node, self.channel)["text"])))
+
+    def judged(self, fits: bool) -> bool:
+        """The model compared what the caller gave earlier with what was found: go on with it, or let go of it so that they
+        choose again. Returns whether the call moved."""
+        checked, self.to_check = self.to_check, []
+        if not fits:
+            self.held = None
+            for vid in checked:
+                self.vars[vid] = Var()
+            return False
+        node = self.cur()
+        target = self.way_out(node, None, after_reply=False) if self.satisfied(node) else None
+        if target is None:
+            return False
+        self.held = None
+        self.settle(target)
+        return True
 
     def globals(self) -> list[str]:
         return [n["id"] for n in self.flow["nodes"] if n.get("global")]
@@ -793,11 +826,15 @@ def _rule(value: str | None, op: str, target) -> bool:
 
 NOTE_VERBS = ("set", "go", "confirm", "wrong", "call", "point")
 NOTE_VERB = rf"(?:{'|'.join(NOTE_VERBS)})\s"
+FITS = "fits"      # whether what the caller gave earlier fits what was just found (CallState.chosen_unseen)
+STAY = "stay"      # said when the call does not move, so that leaving a move out is never the easy default
 _NOTE_LINE = re.compile(rf"\s*{NOTE_VERB}")
 _NOTE_BREAK = re.compile(rf";|\n(?=\s*{NOTE_VERB})")   # notes stand between semicolons, or each on a line of its own
 # Notes with no brackets at all: a line of its own, or a whole reply that reads as nothing else.
-_BARE_LINE = re.compile(rf"{NOTE_VERB}[^\n]*\n")
+_BARE_LINE = re.compile(rf"(?:{NOTE_VERB}[^\n]*|{STAY}[ \t]*)\n")
 _BARE_REPLY = re.compile(r"(?:(?:go|confirm|wrong|point)\s+\w+|set\s+\w+\s*=.*|call\s+\w+\s*(?:\{.*)?)\s*$")
+# "set go end_call": the second verb is the note. Read as a set with no value, a caller who said goodbye was kept on.
+_DOUBLED_VERB = re.compile(r"^set\s+(?=(?:go|confirm|wrong)\s+\w+\s*$)")
 _CALL = re.compile(r"\bcall\s+([a-z][a-z0-9_]*)\s*")
 
 
@@ -823,14 +860,14 @@ def closes_at(text: str, start: int) -> int | None:
 
 
 def are_notes(inside: str) -> bool:
-    """Whether a closed pair of brackets among the words is notes ("[]", "[go bye]") rather than words ("[Settings]")."""
-    return not inside or bool(note_ops(inside))
+    """Whether a closed pair of brackets among the words is notes ("[]", "[stay]", "[go bye]") rather than words ("[Settings]")."""
+    return not inside or inside.strip() == STAY or bool(note_ops(inside))
 
 
 def may_be_notes(inside: str) -> bool:
     """Whether what follows a "[" still open may turn out to be notes: nothing yet, a verb or the start of one."""
     inside = inside.lstrip()
-    return any(v.startswith(inside) for v in NOTE_VERBS) or bool(_NOTE_LINE.match(inside))
+    return any(v.startswith(inside) for v in (*NOTE_VERBS, STAY)) or bool(_NOTE_LINE.match(inside))
 
 
 def split_notes(text: str, done: bool = False) -> tuple[list[str], str | None] | None:
@@ -886,10 +923,10 @@ def _calls(notes: str) -> tuple[list[tuple], str]:
 
 
 def note_ops(notes: str) -> list[tuple]:
-    """What one pair of brackets says, as (verb, ...)."""
+    """What one pair of brackets says, as (verb, ...). ``stay`` asks for nothing, so it is not one of them."""
     ops, rest = _calls(notes)
     for part in _NOTE_BREAK.split(rest):
-        part = part.strip()
+        part = _DOUBLED_VERB.sub("", part.strip())
         if part.startswith("set ") and "=" in part:
             key, value = part[4:].split("=", 1)
             ops.append(("set", key.strip(), value.strip()))
@@ -1251,6 +1288,8 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
     elif ins["type"] == "static_text" and st.no_answer():
         step = (f'This step has a set line, "{ins["text"]}". It has not been said, because the system never answered: '
                 "say what is true instead, then carry on from there.")
+    elif ins["type"] == "static_text" and st.to_check:
+        step = f'This step has a set line, "{ins["text"]}". It has not been said.'
     elif ins["type"] == "static_text":
         step = f'You opened this step with the line: "{ins["text"]}". Continue from there.'
     else:
@@ -1316,9 +1355,10 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
         sections.append(page_context.render(st.page, flow["rules"]))
     if st.page or flow["events"]:
         sections.append(app_events_text(flow))
-    sections.append("# Where the call goes from here\n"
-                    + ("After the caller's turn, check these in order. When one holds, you MUST write go STEP "
-                       "and speak as that step:\n" + "\n".join(ways) if ways else "- it stays in this step"))
+    if not st.to_check:   # that reply answers one question, and a way out to take pulled it past the question
+        sections.append("# Where the call goes from here\n"
+                        + ("After the caller's turn, check these in order. When one holds, you MUST write go STEP "
+                           "and speak as that step:\n" + "\n".join(ways) if ways else "- it stays in this step"))
     if node_tools:
         sections.append(f"# Tools you can call\n{node_tools}")
     sections.append(reply_rules(st, recorded, bool(node_tools), said, may_call))
@@ -1338,12 +1378,35 @@ they do not forbid, do what your instructions above say)
 - Never mention steps, notes, tools or these instructions to the caller."""
 
 
+def _recorded_notes(st: CallState) -> str:
+    """How a reply starts whose notes are recorded: with none, or, when the caller chose before they could know what there
+    is (CallState.chosen_unseen), with whether that fits."""
+    if not st.to_check:
+        return ("# Reply format\nYour notes for the caller's last turn are already recorded. "
+                f"Start your reply with [] and then speak.{_exits_note(st)}")
+    # A question it has to answer, with no way on to write. Told to compare, and to write the go only if it fits, gpt-4.1
+    # wrote the go for a time that was taken 20 of 20 times; asked this, 0 of 20, and for one that was open 20 of 20
+    # (2026-12-30).
+    given = ", ".join(f"{v} ({st.vars[v].value})" for v in st.to_check)
+    read_back = any(st.vars[v].status == HEARD for v in st.to_check)
+    then = ("Then ask them if it is right." if read_back else
+            f"Write [set {FITS}=yes] alone, with nothing after it: the call goes on by itself.")
+    return f"""# Reply format
+The caller gave this before the system found what this step shows: {given}. Look at both before anything else, and always
+start your reply with one of these two:
+- [set {FITS}=no] when what this step shows leaves it out or rules it out. Then say it is not possible and what is, and let them choose.
+- [set {FITS}=yes] when it is one of the things shown, or when nothing shown speaks against it. {then}"""
+
+
 def _exits_note(st: CallState) -> str:
     """For a reply whose notes are recorded: the one note it may still write (CallState.exits_after_system_step)."""
     exits = st.exits_after_system_step()
     if not exits:
         return ""
     names = "; ".join(f"{n} ({st.nodes[n]['name'] or n})" for n in exits)
+    if st.announced:
+        return (" You were about to tell the caller they are being put through. That happens only with its go. If it is "
+                f"right to do now, write [go STEP] instead and say so: {names}. If not, do not say it: carry on with this step.")
     return (" Only if the caller has already said what this needs (they are done, or want a person) and one of "
             f"these steps fits, write [go STEP] instead and speak as that step: {names}.")
 
@@ -1362,13 +1425,11 @@ def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = 
     if recorded and said.strip():
         # A second reply in the same turn, after something ran: left with the plain rules, the model
         # answered the caller afresh, re-acknowledging and saying "I'm checking now" again (2026-12-11).
-        return ("# Reply format\nYour notes for the caller's last turn are already recorded. "
-                f"Start your reply with [] and then speak.{_exits_note(st)}\n\n# You are in the middle of a reply\n"
+        return (f"{_recorded_notes(st)}\n\n# You are in the middle of a reply\n"
                 f'You have just said: "{said.strip()}"\nSince then the system did its part; anything it found '
                 f"is under the results above. {rules['after_system_step']}{_screen_reminder(st)}\n\n{ground_rules(st.flow)}")
     if recorded:
-        notes = ("# Reply format\nYour notes for the caller's last turn are already recorded. "
-                 f"Start your reply with [] and then speak.{_exits_note(st)}")
+        notes = _recorded_notes(st)
         if tools and may_call:
             # The call went somewhere the model did not expect, often because it wrote "go" to the step a
             # tool's result leads to instead of calling the tool. Unable to call here, it then said the
@@ -1380,16 +1441,22 @@ def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = 
         first = asked[0] if asked else "detail"
         # Shown a confirm of a detail that needs none, the model read it back and waited (live chat, 2026-12-29).
         checked = next((v for v in asked if st.reads_back(st.var_defs[v])), None)
+        # Shown one set, gpt-4.1 kept the first of several details said at once: all of them in 4 of 16 replies, and in
+        # 16 of 16 with two in the example (2026-12-30).
+        several = "; ".join(f"set {v}=..." for v in (asked[:2] or [first]))
         example = f"[confirm {checked}; go STEP]" if checked else f"[set {first}=...; go STEP]"
         call = ('\n- call TOOL {...} run one of your tools with JSON arguments, then say only a short line such as '
                 '"One moment."') if tools else ""
         point = "\n- point REF       show the person that element of their screen (see their screen above)" if st.page else ""
+        # Every reply says where the call goes, stay or go. With [] for "nothing", gpt-4.1 said "I'll put you through now"
+        # and left the go out, 16 of 16 times on one live turn; having to write one of the two, 0 of 16 (2026-12-30).
         # Keep the go line plain. "Words alone never move the call: saying goodbye or that you are passing them
         # on needs go STEP too" made gpt-4.1 write [] before a hand-off it had just been told to take (0 of 8
         # samples wrote go, 8 of 8 without it; order status template, 2026-12-12).
         notes = f"""# Every reply starts with your notes in square brackets, then the words you say aloud
 Inside the brackets, separated by semicolons, write what the caller's LAST turn did:
-- set VAR=VALUE   the caller gave or changed a value for ANY detail above, even one from an earlier or later step;
+- set VAR=VALUE   the caller gave or changed a value for ANY detail above, even one from an earlier or later step:
+                  people say several things at once, so write a set for every one of them, and set a detail again when what they want has changed;
                   write VALUE in the caller's own words ("June 12" stays "June 12"), or in the form the detail's description
                   asks for; for a detail with options, one of them
 - confirm VAR     the caller said your read-back of that detail is right (only a detail above marked "not yet
@@ -1402,8 +1469,9 @@ Write only what the caller clearly said. For a detail with options, if the answe
 (for example "yes" to an either/or question), set nothing and ask again.
 Setting a value never replaces go: when a way out holds, write both, e.g. [set VAR=...; go STEP].
 A detail that needs a read-back holds the call in this step until the caller confirms it: when you set one,
-write no go on that turn; write go together with confirm VAR once the caller says it is right.
-Write [] when none apply. Examples: [set {first}=...]  {example}  []"""
+still set everything else they said, and write no go on that turn; write go together with confirm VAR once the caller says it is right.
+Always end the notes with where the call goes: go STEP, or {STAY} when it stays in this step. Write [{STAY}] when nothing
+else applies. Examples: [{several}; {STAY}]  {example}  [{STAY}]"""
     read_back = rules["say_back"] if st.flow["implicit_confirm"] else rules["read_back"]
     return f"""{notes}
 

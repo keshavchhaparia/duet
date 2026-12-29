@@ -364,7 +364,7 @@ async def test_restored_conversation_continues(client, model):
     await run(client, sid, action=tap(surfaces(events)[0], "cleaning"))
 
     history = model.calls[-1]["messages"]
-    assert history[0]["content"].startswith("[] Hi, this is Ava")
+    assert history[0]["content"].startswith("[stay] Hi, this is Ava")
     assert history[1] == {"role": "user", "content": "I'd like to book a cleaning"}
     assert history[2]["content"].startswith("[go get_name]")   # the agent's own notes put back
     assert "Ask what kind of visit they need" in model.calls[-1]["system"]   # still prompted as ask_visit

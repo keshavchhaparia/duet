@@ -146,7 +146,7 @@ def test_a_dropped_hand_off_never_leaves_the_caller_with_silence():
     flow = _flow()
     flow["variables"][1]["question"] = ""
     conv, said = _run(flow, ["[] Hi. What's your email?", "[set email=sam@acme.example; go ask_transfer] Thanks. Shall I put you through?",
-                             "[] Connecting you now."], ["sam@acme.example", "Yes"])
+                             "[] Connecting you now.", "[] Connecting you now."], ["sam@acme.example", "Yes"])
     assert conv.state.node == "ask_transfer" and not conv.state.ended
     assert said[-1].strip() == conv.state.flow["rules"]["handoff_held"]
 

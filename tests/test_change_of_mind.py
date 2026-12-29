@@ -174,7 +174,8 @@ def test_a_repeated_question_is_counted_but_a_go_ahead_is_not():
 
 # ---- the engine with scripted decisions --------------------------------------------------------------------
 
-STALE_YES = {"appt-17", "appt-20", "supp-07", "supp-08", "rent-10", "rent-17"}
+# Four more did (supp-07, supp-08, rent-10, rent-17) until a detail given before a finding was compared with it (2026-12-30).
+STALE_YES = {"appt-17", "appt-20"}
 
 
 def test_the_engine_as_it_was_fails_only_where_an_old_answer_outlives_what_it_was_about():
@@ -416,7 +417,8 @@ def test_a_ticket_nobody_opened_is_a_false_claim():
 @pytest.mark.parametrize("second", ["[go connect] You're connected, a person is joining now.",
                                     "[] You're connected to a person now. Shall I open a callback ticket?"])
 def test_a_failed_transfer_is_never_announced_as_connected(second):
-    called, said, node = _ask_for_a_person("no_agent_free", ["[go connect] One moment.", second])
+    called, said, node = _ask_for_a_person("no_agent_free", ["[go connect] One moment.", second,
+                                                              "[] Nobody is free. Shall I open a callback ticket?"])
     assert called == ["request_transfer"]
     assert node == "nobody_free" and "connected" not in said.lower()
     assert said.strip().endswith("?")   # they are still asked something, never left with silence

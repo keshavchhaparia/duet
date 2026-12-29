@@ -6,11 +6,25 @@
   "variables": [
     {
       "id": "caller_name",
-      "description": "the caller's full name, first and last",
+      "description": "the full name of the person the appointment is for, first and last: the caller, unless they are booking for someone else",
       "type": "text",
       "question": "Can I get your full name, please?",
       "confirm": true,
       "confirm_question": "Just to confirm, that's {value}?"
+    },
+    {
+      "id": "asker_name",
+      "description": "who is calling about a patient, when it is about someone else, with their title if they give one",
+      "type": "text",
+      "question": "Can I get your name first, please?"
+    },
+    {
+      "id": "patient_name",
+      "description": "the full name of the patient a doctor or relative is asking about, never the person calling",
+      "type": "text",
+      "question": "And what's the patient's full name?",
+      "confirm": true,
+      "confirm_question": "Just to confirm, the patient is {value}?"
     },
     {
       "id": "patient_found",
@@ -208,6 +222,21 @@
         "outcome": "end_call",
         "values": {}
       }
+    },
+    {
+      "id": "doctor_checks_a_patient",
+      "caller": "You are Dr. Priya Raman, a doctor. Say you want to look up a patient. Give each name only when asked: yours, then the patient's, John Doe. When told there is a file, ask what is in it, and accept being put through.",
+      "facts": {
+        "asker_name": "Dr. Priya Raman",
+        "patient_name": "John Doe"
+      },
+      "expect": {
+        "outcome": "front_desk",
+        "values": {
+          "patient_name": "John Doe",
+          "patient_found": "yes"
+        }
+      }
     }
   ],
   "nodes": [
@@ -229,7 +258,15 @@
           "to": "get_name",
           "condition": {
             "type": "prompt",
-            "text": "the caller wants to book an appointment"
+            "text": "the caller wants to book an appointment, for themselves or for someone else"
+          }
+        },
+        {
+          "id": "greet_e3",
+          "to": "ask_whose_file",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller wants to know whether someone is a patient here, or to look up a patient, as a doctor might, and is not booking"
           }
         },
         {
@@ -237,7 +274,7 @@
           "to": "front_desk",
           "condition": {
             "type": "prompt",
-            "text": "the caller is calling about something other than booking (billing, records, an existing appointment)"
+            "text": "the caller is calling about anything else (billing, their own records, an existing appointment)"
           }
         }
       ],
@@ -261,7 +298,7 @@
       },
       "instruction": {
         "type": "prompt",
-        "text": "Ask for the caller's full name so you can find their file."
+        "text": "Ask for the full name of the person the appointment is for, so you can find their file."
       },
       "collects": [
         "caller_name"
@@ -721,6 +758,166 @@
           }
         }
       ]
+    },
+    {
+      "id": "ask_whose_file",
+      "type": "conversation",
+      "name": "Whose file",
+      "position": {
+        "x": 400,
+        "y": -400
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "You need the caller's name and the full name of the patient they are asking about. Ask only for what they have not said yet."
+      },
+      "collects": [
+        "asker_name",
+        "patient_name"
+      ],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "whose_file_e1",
+          "to": "find_patient",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "asker_name",
+                "exists"
+              ],
+              [
+                "patient_name",
+                "exists"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "find_patient",
+      "type": "function",
+      "name": "Find that patient",
+      "position": {
+        "x": 800,
+        "y": -400
+      },
+      "tool": "patient_lookup",
+      "args": {
+        "caller_name": "{{patient_name}}"
+      },
+      "speak_during": "Let me look them up.",
+      "edges": [
+        {
+          "id": "find_patient_e1",
+          "to": "patient_on_file",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "patient_found",
+                "==",
+                "yes"
+              ]
+            ]
+          }
+        }
+      ],
+      "else_edge": {
+        "to": "patient_not_on_file"
+      },
+      "failure_edge": {
+        "to": "system_down"
+      }
+    },
+    {
+      "id": "patient_on_file",
+      "type": "conversation",
+      "name": "Patient on file",
+      "position": {
+        "x": 1200,
+        "y": -500
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Tell the caller {{patient_name}} is a patient here. You can't read out anything from the file on this line: if they want more, offer to put them through to the front desk, who check who is asking first."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "on_file_e1",
+          "to": "front_desk",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller wants anything from the file, or to be put through to someone"
+          }
+        },
+        {
+          "id": "on_file_e2",
+          "to": "ask_whose_file",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller gives another name, or wants another patient looked up"
+          }
+        },
+        {
+          "id": "on_file_e3",
+          "to": "get_name",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller wants to book an appointment"
+          }
+        }
+      ]
+    },
+    {
+      "id": "patient_not_on_file",
+      "type": "conversation",
+      "name": "Patient not on file",
+      "position": {
+        "x": 1200,
+        "y": -300
+      },
+      "instruction": {
+        "type": "prompt",
+        "text": "Tell the caller there is no file under {{patient_name}}. Ask if it could be under another name or spelling, or offer the front desk."
+      },
+      "collects": [],
+      "knowledge_base_ids": [],
+      "tools": [],
+      "edges": [
+        {
+          "id": "not_on_file_e1",
+          "to": "ask_whose_file",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller gives another name, or wants another patient looked up"
+          }
+        },
+        {
+          "id": "not_on_file_e2",
+          "to": "front_desk",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller wants the front desk, or to be put through to someone"
+          }
+        },
+        {
+          "id": "not_on_file_e3",
+          "to": "get_name",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller wants to book an appointment"
+          }
+        }
+      ]
     }
   ],
   "knowledge_bases": [
@@ -734,11 +931,11 @@
   "tools": [
     {
       "id": "patient_lookup",
-      "description": "Finds the caller's patient file by name",
+      "description": "Finds a patient's file by name",
       "url": "http://localhost:7890/api/mock/patient_lookup",
       "method": "POST",
       "parameters": {
-        "caller_name": "the caller's full name"
+        "caller_name": "the patient's full name"
       },
       "response_variables": {
         "patient_found": "patient.found"
