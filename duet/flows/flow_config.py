@@ -29,7 +29,8 @@ the engine (``graph.py``) hard-codes no behaviour.
                                       (Duet) a step's input components show one at a time, in the step's order:
                                       the next appears once the last is answered (default true); a submitted
                                       text is at most max_chars long (default 500)
-     "rules": {before_system_step, system_step_hint, before_handoff, read_back, say_back, ask_first, in_step,
+     "rules": {before_system_step, system_step_hint, before_handoff, read_back, say_back, ask_first,
+                                                 ask_first_action, in_step,
                manner, after_system_step, tool_failed, tool_unknown, handoff_held, lost_turn,
                beside_screen, point_at_screen, screen_grounding, app_events, components_chat, components_screen}
                                       how the agent speaks, rule by rule (defaults below)
@@ -198,6 +199,9 @@ DEFAULTS = {
             # Asked by code before a tool with "ask_first" is sent, when it has no question of its own. {request} is
             # the tool's name and what it would be sent: "Book repair: service puncture, day Friday".
             "ask_first": "{request}. Shall I go ahead?",
+            # The same once a phrase for it was written (phrasing.py), which is almost always. {action} is that phrase:
+            # "book a table for 3 on Thursday at 8pm". Not used by an agent that has an ask_first rule of its own.
+            "ask_first_action": "Shall I {action}?",
             # Rule 3, otherwise.
             "in_step": ("follow that step's instructions. Your words belong to ONE step: if they ask for what "
                         "another step collects, your notes must go to that step"),

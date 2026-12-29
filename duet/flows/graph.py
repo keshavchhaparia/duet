@@ -272,7 +272,8 @@ class CallState:
     def said_no(self, tool_id: str, args: dict) -> bool:
         """Whether the caller said no to this very question, and nothing in it has changed since."""
         ask = self.questions
-        return ask.declined(tool_id) and ask.words(tool_id, args) == ask.text(tool_id) and self.stands(tool_id)
+        return (ask.declined(tool_id) and ask.words(tool_id, args) == ask.words(tool_id, ask.open[tool_id]["args"])
+                and self.stands(tool_id))
 
     def wait_in_talk(self) -> None:
         """Back to the conversation the call was last in, to stay there until the caller gives or confirms something."""

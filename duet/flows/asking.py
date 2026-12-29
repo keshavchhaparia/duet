@@ -16,7 +16,8 @@ Several tools may share one question, because the person decides about them as o
 and a cancellation. They then say yes or no to all of it.
 
 The question is the tool's ``question`` ("Shall I book {{service}} for {{day}}?", its own arguments in it), or one made
-from the arguments when it has none, or when one it names was left out.
+from the arguments when it has none, or when one it names was left out: with the phrase written for it (phrasing.py), or
+by naming each argument until there is one.
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from __future__ import annotations
 import copy
 import re
 
+from . import phrasing
+from .flow_config import DEFAULTS
 from .text import letters, says
 from .tool_runs import plain, unknown
 from .tools import TEMPLATE, failed, render
@@ -61,13 +64,18 @@ MORE = "{request}."      # a request with others after it in the same question
 class Questions:
     """What one conversation has asked before sending. ``open``: tool -> {"args", "asked_at", "yes", ...}, the last
     question of each tool until it is sent; ``asked_at`` counts the person's turns by then, None while it has not been
-    heard. ``line``: the question in the person's language, with its arguments still to be filled in, None for the agent's
-    own. ``with``: the tools asked about in the same question, itself included, in the order they are sent. ``no_at``: the turn they said no in, None while they have not. The question is kept then, so that it is not
-    asked again until something in it changes or they ask for it. What else ``wait`` is given is kept with it."""
+    heard. ``action``: the phrase its question is made with, None without one; kept, so that a question already asked does
+    not change when a phrase is written later. ``line``: the question in the person's language, with its arguments still
+    to be filled in, None for the agent's own. ``with``: the tools asked about in the same question, itself included, in
+    the order they are sent. ``no_at``: the turn they said no in, None while they have not. The question is kept then, so
+    that it is not asked again until something in it changes or they ask for it. What else ``wait`` is given is kept with
+    it."""
 
     def __init__(self, agent: dict):
         self.tools = {t["id"]: t for t in agent["tools"]}
         self.rule = agent["rules"]["ask_first"]
+        own_rule = self.rule != DEFAULTS["flow"]["rules"]["ask_first"]
+        self.action_rule = None if own_rule else agent["rules"]["ask_first_action"]
         self.open: dict[str, dict] = {}
         self.turns = 0
         self.now: str | None = None     # the tool whose question ends the reply being made, or ended the last one
@@ -79,8 +87,21 @@ class Questions:
 
     def wait(self, tool_id: str, args: dict, **more) -> None:
         """Hold this call back: its question ends this reply."""
+        more = {"action": self.action(tool_id, args), **more}
         self.open[tool_id] = {**more, "args": copy.deepcopy(args), "asked_at": None, "yes": False, "no_at": None}
         self.now = tool_id
+
+    def action(self, tool_id: str, args: dict) -> str | None:
+        """The phrase for this call, its values still to be filled in, when its question is to be made with one."""
+        names = self.phrase_for(tool_id, args)
+        return phrasing.phrase(self.tools[tool_id], names) if names is not None else None
+
+    def phrase_for(self, tool_id: str, args: dict) -> list[str] | None:
+        """The arguments the question needs a phrase for. None when it takes none: the tool's own question serves, the
+        agent has a rule of its own, or an argument is not one the tool lists."""
+        tool, given = self.tools[tool_id], _given(args)
+        own = tool["question"].strip() and all(name in given for name in TEMPLATE.findall(tool["question"]))
+        return None if own or not self.action_rule or set(given) - set(tool["parameters"]) else list(given)
 
     def wait_for_all(self, requests: list[dict]) -> None:
         """Hold these calls ({"tool", "args", "line"}) back, in the order they are to be sent: one question about all of
@@ -88,8 +109,12 @@ class Questions:
         tools = [r["tool"] for r in requests]
         for tool_id in {t for r in requests for t in self.together(r["tool"])} - set(tools):
             self.close(tool_id)
+        actions = [r["action"] if r.get("action") else self.action(r["tool"], r["args"]) for r in requests]
+        if not all(actions):        # one way of asking in one question
+            actions = [None] * len(requests)
+        requests = [{**r, "action": action} for r, action in zip(requests, actions)]
         for r in requests:
-            self.wait(r["tool"], r["args"], line=r["line"], **{"with": tools})
+            self.wait(r["tool"], r["args"], **{k: v for k, v in r.items() if k not in ("tool", "args")}, **{"with": tools})
 
     def together(self, tool_id: str) -> list[str]:
         """The tools the question of this one is about, those already settled left out."""
@@ -101,15 +126,24 @@ class Questions:
     def text(self, tool_id: str) -> str:
         """The whole question this tool's request is asked about in."""
         tools = self.together(tool_id)
+        questions = [self.open[t] for t in tools]
+        if all(q.get("action") and not q.get("line") for q in questions):       # as one sentence
+            return self._with_actions(", and ".join(render(q["action"], _given(q["args"])) for q in questions))
         return " ".join(self._part(t, last=t == tools[-1]) for t in tools)
 
     def _part(self, tool_id: str, last: bool) -> str:
         q = self.open[tool_id]
-        return render(q["line"], _given(q["args"])).strip() if q.get("line") else self.words(tool_id, q["args"], last)
+        line = q.get("line") or (self._with_actions(q["action"]) if q.get("action") else None)
+        return render(line, _given(q["args"])).strip() if line else self.words(tool_id, q["args"], last)
+
+    def _with_actions(self, actions: str) -> str:
+        return self.action_rule.replace("{action}", actions)
 
     def template(self, tool_id: str, args: dict, last: bool = True) -> str | None:
         """The question with {{name}} where each argument goes, to be translated without them. None when it cannot be
         written so (an argument whose name is not one a template can hold)."""
+        if action := self.action(tool_id, args):
+            return self._with_actions(action)
         line = line_for(self.tools[tool_id], args, self.rule if last else MORE, lambda name, value: "{{" + name + "}}")
         return line if render(line, _given(args)).strip() == self.words(tool_id, args, last) else None
 
@@ -139,7 +173,8 @@ class Questions:
 
     def ask_again(self, tool_id: str) -> None:
         """They said something else, which was answered: the same question ends this reply too."""
-        self.wait_for_all([{"tool": t, "args": self.open[t]["args"], "line": self.open[t].get("line")}
+        self.wait_for_all([{"tool": t, "args": self.open[t]["args"], "line": self.open[t].get("line"),
+                            "action": self.open[t].get("action")}
                            for t in self.together(tool_id)])
 
     def only_part(self, tool_id: str) -> bool:

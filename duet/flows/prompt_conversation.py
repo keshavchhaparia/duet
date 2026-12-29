@@ -15,7 +15,7 @@ from collections.abc import AsyncIterator, Callable
 from dataclasses import asdict
 from datetime import datetime
 
-from . import kb_search
+from . import kb_search, phrasing
 from .conversation import FlowConversation
 from .flow_config import CHANNELS
 from .graph import CallState, Var, prompt_text
@@ -63,8 +63,11 @@ class PromptConversation(FlowConversation):
         state.start(values)
         self.run = CallRun(state, on_event=on_event, knowledge=kb_search.for_flow(agent, knowledge))
         self._replying = False      # as in a flow's: stopped now, ``interrupted`` must be called
+        if stream is None:
+            phrasing.prepare(agent)
         self.turn = PromptTurn(self.run, stream or responses_stream(agent, self.conversation_id, self._heard_of),
-                               ToolRuns(self.conversation_id, tool, tool_runs), instructions(self.beginning))
+                               ToolRuns(self.conversation_id, tool, tool_runs), instructions(self.beginning),
+                               write_phrase=phrasing.write if stream is None else None)
 
     async def start(self) -> AsyncIterator[str]:
         """Its first message, word for word; nothing when the person speaks first."""

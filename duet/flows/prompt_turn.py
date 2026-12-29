@@ -115,9 +115,13 @@ REMOVES_OLD = ("true only for a call that itself cancels or deletes something, b
                "call, has false.")
 ASKED_NEXT = {"sent": False, "note": "Tell them how the other call went. They are asked about this one right after your words, so "
                                      "do not ask them yourself."}
-NEW_ONE_TOO = ("not asked yet: you said this makes room for something else. Call this again together with the tool that makes "
-               "the new one, in one reply. If something the new one needs is missing, ask them for that first. If nothing "
-               "comes in its place, call this again with removes_old false.")
+NEW_ONE_TOO = ("Nothing is wrong, this is only a check. You said this call is part of a change. Make the whole change in one "
+               "reply: the call that removes the old one, with removes_old true, and the call that makes the new one, with "
+               "removes_old false. If nothing comes in its place, make this same call again.")
+# Last in the request after a check: without it, the model asked the person in its own words, and code asked them again.
+AFTER_A_CHECK = ("Your last call came back for a check, which is between you and the system. The person was asked nothing. Call "
+                 "again now, as the check says, without a word to them. Only if you do not know something that the call "
+                 "needs, ask them for that and nothing else.")
 ONLY_PART = ("not sent: they were asked about {tools} in one question. If they agreed to all of it, call these together again "
              "in one reply, with exactly the same arguments. If they want only this, call it alone again.")
 # An optional argument of what makes code say a line of its own.
@@ -147,9 +151,9 @@ NOT_AGAIN = ("Nothing is wrong, this is only a check. {done} went through alread
              "whatever already went through. If nothing in it did, make the same call. But if they want the earlier one "
              "changed, this call does not change it: it stays, and they would have both. With a tool that removes the "
              "earlier one, call that and this together in one reply. With none, tell them that you cannot.")
-ASK_BY_CALLING = ("If you now have what {tools} needs, call it straight away: the person is then asked whether to go ahead. "
-                  "Asking them yourself first makes them answer the same thing twice. If something is still missing, ask "
-                  "only for that.")
+ASK_BY_CALLING = ("If they want something that {tools} does and you have what it needs, call it straight away: the person is "
+                  "then asked whether to go ahead. Asking them yourself first, or checking what they have just told you, "
+                  "makes them answer the same thing twice. If something is still missing, ask only for that.")
 CUT_OFF = {"error": "stopped before it finished, because the person spoke."}
 STILL_RUNNING = {"pending": True, "note": "sent, and no answer yet. It has not been stopped. If its result comes in it "
                                           "will be shown to you. Until then, never say it is done or that it failed."}
@@ -254,7 +258,9 @@ class PromptTurn:
     """Makes the replies of one conversation. ``steps`` is the reply being made: what was said, called and returned,
     in order, as ``input_items`` sends it back on later turns."""
 
-    def __init__(self, run: CallRun, stream: PromptStream, runs: ToolRuns, system: str):
+    def __init__(self, run: CallRun, stream: PromptStream, runs: ToolRuns, system: str, write_phrase=None):
+        """``write_phrase``: ``phrasing.write``, None to ask with the phrases there are."""
+        self.write_phrase = write_phrase
         self.run, self.stream, self.runs, self.system = run, stream, runs, system
         self.agent = run.state.flow
         self.tools = {t["id"]: t for t in self.agent["tools"]}
@@ -382,13 +388,18 @@ class PromptTurn:
         if self.shortened and st.values():
             now.append("# Written down so far\n" + "\n".join(
                 f"- {st.var_defs[k]['description']}: {v}" for k, v in st.values().items()))
-        if asked := self.questions.unsettled() if self.questions.now is None and not self.again else None:
+        asked = self.questions.unsettled() if self.questions.now is None and not self.again else None
+        if asked:
             now.append(JUST_ASKED.format(question=self.questions.text(asked),
                                          tool=" and ".join(self.questions.together(asked))))
         asks_first = [t["id"] for t in self.agent["tools"] if t["ask_first"]]
         just_read = {c["name"] for c in self.steps[-1].get("calls", [])} & set(self.tools) if self.steps else set()
-        if asks_first and just_read and just_read.isdisjoint(asks_first):     # after a lookup; never after a booking
+        # As the turn begins and after a lookup. Never after a booking, which it could take as a reason to book again.
+        begins = not (self.steps or asked)
+        if asks_first and (begins or just_read and just_read.isdisjoint(asks_first)):
             now.append(ASK_BY_CALLING.format(tools=" or ".join(asks_first)))
+        if self.steps and self.steps[-1].get("checked"):
+            now.append(AFTER_A_CHECK)
         if claimed:
             now.append(f'You wrote "{claimed}", but no tool was called, so it was not said and is not happening. '
                        "Call the tool for it now, or answer without announcing it.")
@@ -477,6 +488,7 @@ class PromptTurn:
         elif asks and all("error" not in _read(c) for _, same in running.values() for c in same):
             self.next = asks
             self.checked |= {a["tool"] for a in asks}   # made beside the one that went out, so it is not that one again
+            self.removing |= {a["tool"] for a in asks if a["removes"]}      # asked about after the words: no check then
             for ask in asks:
                 self._result(ask["call"], ASKED_NEXT)
         else:
@@ -612,7 +624,7 @@ class PromptTurn:
         asks = list(first.values())
         if len(asks) == 1 and asks[0]["removes"] and asks[0]["tool"] not in self.removing:
             self.removing.add(asks[0]["tool"])
-            self._result(asks[0]["call"], {"error": NEW_ONE_TOO})
+            self._check(asks[0]["call"], NEW_ONE_TOO)
             return
         asks = _in_order([{**a, "removes": a["removes"] or a["tool"] in self.removing} for a in asks])
         replaces = any(a["removes"] for a in asks) and len(asks) > 1
@@ -622,15 +634,25 @@ class PromptTurn:
             self.checked |= set(again)
             for a in asks:
                 done = again.get(a["tool"])
-                self._result(a["call"], {"sent": False, "check": NOT_AGAIN.format(done=json.dumps(done, ensure_ascii=False))}
-                             if done else {"error": "not sent: read the other result first, then call this again too."})
+                if done:
+                    self._check(a["call"], NOT_AGAIN.format(done=json.dumps(done, ensure_ascii=False)))
+                else:
+                    self._result(a["call"], {"error": "not sent: read the other result first, then call this again too."})
             return
+        if self.write_phrase:       # almost always written by now, while the conversation started
+            needed = [(self.tools[a["tool"]], self.questions.phrase_for(a["tool"], a["args"])) for a in asks]
+            await asyncio.gather(*(self.write_phrase(self.agent, tool, names) for tool, names in needed if names is not None))
         lines = await asyncio.gather(*(self._line(a, last=a is asks[-1]) for a in asks))
         self.questions.wait_for_all([{"tool": a["tool"], "args": a["args"], "line": line} for a, line in zip(asks, lines)])
         same = "this" if len(asks) == 1 else " and ".join(a["tool"] for a in asks) + " together"
         for a in asks:
             self._result(a["call"], {"sent": False, "asked": self.questions.text(a["tool"]),
                                      "note": f"If they say yes, call {same} again with exactly the same arguments."})
+
+    def _check(self, call: dict, what: str) -> None:
+        """Return a call to the model before the person is asked about it."""
+        self._result(call, {"sent": False, "check": what})
+        self.steps[-1]["checked"] = True
 
     async def _line(self, ask: dict, last: bool) -> str | None:
         """What is asked about this call in the person's language, None to ask it as the agent has it."""

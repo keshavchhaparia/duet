@@ -745,15 +745,17 @@ async def test_a_second_booking_the_model_stands_by_is_asked_about():
     assert await say(conv, "Yes") == "Done." and [args for _, args in tools.calls] == [BOOK, BRAKES]
 
 
-async def test_after_a_lookup_the_model_is_reminded_not_to_ask_before_the_question_code_asks():
-    """Seen live, 3 of 3: "Would you like the 9:30 slot?", yes, "Shall I book ... at 9:30?"."""
+async def test_as_a_turn_begins_and_after_a_lookup_the_model_is_reminded_not_to_ask_before_the_question_code_asks():
+    """Seen live, 3 of 3: "Would you like the 9:30 slot?", yes, "Shall I book ... at 9:30?". And 4 of 10 at the start:
+    "Just to confirm, you want to cancel?", yes, "Shall I cancel ...?", and the person had already left."""
     conv, model, _, _ = talk([call("find_slots", {"day": "Monday"})], [call("book_repair", BOOK)], ["Fine."])
     assert await say(conv, "A new screen, Monday, first slot") == ASKED
     reminder = model.requests[1].input[-1]
     assert reminder["role"] == "developer" and "book_repair" in reminder["content"]
-    assert "book_repair" not in str(model.requests[0].input), "only once it has read a result"
+    assert model.requests[0].input[-1] == reminder
+    assert str(model.requests[1].input).count(reminder["content"]) == 1, "and never kept in the history"
     await say(conv, "Hm")
-    assert reminder["content"] not in str(model.requests[2].input), "and never kept in the history"
+    assert reminder["content"] not in str(model.requests[2].input), "nor said while a question is open"
 
 
 async def test_after_a_booking_nothing_urges_the_model_to_book():
@@ -879,7 +881,7 @@ async def test_the_model_is_told_how_to_note_the_answer_only_when_it_has_just_be
     for text in ("Book it", "No", "Hi"):
         await say(conv, text)
     told = [[i["content"] for i in r.input if i.get("role") == "developer"] for r in model.requests]
-    assert told[0] == told[2] == [] and ASKED in told[1][0] and "their_answer" in told[1][0]
+    assert ASKED in told[1][0] and "their_answer" in told[1][0] and "their_answer" not in str(told[0] + told[2])
 
 
 async def test_an_agent_that_never_asks_first_has_no_such_tool():
@@ -1100,7 +1102,7 @@ async def test_replacing_what_was_just_booked_is_not_checked_against_it():
 async def test_a_removal_that_makes_room_for_something_is_not_asked_about_without_it():
     """Seen live, 1 of 3: "can you move it to 9?" cancelled the table first, and they left before the new one was made."""
     conv, model, _, _ = talk([MOVE[1]], MOVE, agent=moving(["name", "day"]))
-    assert await say(conv, "Make it Friday") == MOVE_ASKED and "together" in outputs(model.requests[1])[-1]["error"]
+    assert await say(conv, "Make it Friday") == MOVE_ASKED and "in one reply" in outputs(model.requests[1])[-1]["check"].replace("\n", " ")
 
 
 async def test_a_removal_the_model_stands_by_is_asked_about():
@@ -1157,3 +1159,21 @@ async def test_the_order_stays_safe_when_the_model_takes_its_word_back_after_a_r
                          agent=moving(["name"]), tools=tools)
     await say(conv, "Make it Friday")
     assert await say(conv, "Yes") == "Moved." and [t for t, _ in tools.calls] == ["cancel_repair", "book_repair"]
+
+
+async def test_after_a_check_the_model_is_told_to_call_again_and_not_to_ask():
+    """Seen live, 4 of 8: a call returned for a check became "just to confirm, you want...?", and then code asked too."""
+    conv, model, _, _ = talk([MOVE[1]], MOVE, [answer("no"), "Fine."], agent=moving(["name", "day"]))
+    await say(conv, "Make it Friday")
+    note = model.requests[1].input[-1]
+    assert note["role"] == "developer" and "came back for a check" in note["content"]
+    await say(conv, "No")
+    assert "came back for a check" not in str(model.requests[2].input), "and never kept in the history"
+
+
+async def test_a_removal_beside_a_booking_that_went_out_is_asked_about_after_the_words():
+    tools = Tools(cancel_repair={"ok": True})
+    conv, _, _, _ = talk([call("book_repair", NEW)], [call("book_repair", NEW), MOVE[1]], ["Friday is booked."],
+                         agent=moving(["name", "day"]), tools=tools)
+    await say(conv, "Book Friday")
+    assert await say(conv, "Yes, and drop Monday") == "Friday is booked. Cancel repair: name Lena, day Monday. Shall I go ahead?"

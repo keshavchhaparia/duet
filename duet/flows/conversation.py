@@ -17,7 +17,7 @@ from dataclasses import asdict
 from datetime import datetime
 from typing import AsyncIterator, Callable
 
-from . import kb_search
+from . import kb_search, phrasing
 from . import page as page_context
 from .asking import APP_EVENT
 from .flow_config import CHANNELS, llm_options
@@ -48,6 +48,8 @@ class FlowConversation:
         state = CallState(agent, channel=channel)
         state.start(values)
         self.run = CallRun(state, on_event=on_event, knowledge=kb_search.for_flow(agent, knowledge))
+        if stream is None:
+            phrasing.prepare(agent)
         self.turn = Turn(self.run, stream or reply_stream(
             options=lambda m: llm_options(agent, m), on_event=lambda e: on_event({"node": self.state.node, **e})),
             tool, ToolRuns(self.conversation_id, tool))
