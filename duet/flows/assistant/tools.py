@@ -17,8 +17,8 @@ import asyncio
 import re
 from collections.abc import Awaitable, Callable
 
-from duet.flows import a2ui, builder_api
-from duet.flows.flow_config import DEFAULTS, ConfigError, load_flow, with_defaults
+from duet.flows import a2ui, agents, builder_api
+from duet.flows.flow_config import DEFAULTS, ConfigError
 from duet.flows.harness.user import screen_text
 from duet.flows.harness import runner
 from duet.flows.harness.config import HarnessConfig
@@ -29,7 +29,7 @@ from duet.flows.store import AgentStore
 from .config import AssistantConfig
 from .lint import lint, targets
 from .document_tools import Documents, DocumentTools
-from .ops import FIELDS, KINDS, compact
+from .ops import FIELDS, KINDS, PROMPT_FIELDS, PROMPT_KINDS, compact
 from .session import Session
 from .suite_tools import SuiteTools
 from .workspace_tools import WorkspaceTools
@@ -73,7 +73,10 @@ PROPOSE_DOC = f"""Propose edits to the draft. Each op is one of:
 {{"op":"remove","kind":KIND,"id":...,"why":"..."}}
 {{"op":"add_edge","node":NODE_ID,"edge":{{"to":...,"condition":{{...}}}},"why":"..."}}
 {{"op":"remove_edge","node":NODE_ID,"edge_id":...,"why":"..."}}
-KIND: {", ".join(KINDS)}. Every op needs a short "why" for the person. You may not add a code node or change a
+KIND: {", ".join(KINDS)}.
+A prompt agent (read_agent shows "kind":"prompt") has no nodes, variables or edges. For it FIELD is one of
+{", ".join(f for f in PROMPT_FIELDS if f not in FIELDS)} or any above but {", ".join(f for f in FIELDS if f not in PROMPT_FIELDS)},
+and KIND one of {", ".join(PROMPT_KINDS)}. Every op needs a short "why" for the person. You may not add a code node or change a
 code node's code. Returns the draft's check (errors, lint, ops not applied). Fix every error before you finish."""
 
 
@@ -120,7 +123,7 @@ class Toolbox(SuiteTools, WorkspaceTools, DocumentTools):
         only at run time). Also points the person at the node, where the builder draws the same preview."""
         draft, _ = self.session.draft()
         try:
-            shown = a2ui.preview(with_defaults(draft), node_id)
+            shown = a2ui.preview(agents.filled(draft), node_id)
         except Exception as e:  # a draft mid-edit
             return f"Cannot preview yet: {type(e).__name__}: {e}"
         if not shown:
@@ -145,7 +148,7 @@ class Toolbox(SuiteTools, WorkspaceTools, DocumentTools):
 
     async def read_defaults(self) -> str:
         """Every agent-wide default the engine fills in when the agent leaves it out (style, chat_style, rules,
-        safety_nets, memory, llm, ...), and the models the builder offers. Read it before changing one."""
+        safety_nets, messages_kept, llm, ...), and the models the builder offers. Read it before changing one."""
         return compact({**DEFAULTS, "models": builder_api.MODELS})
 
     # ---- the draft -------------------------------------------------------------------------------
@@ -208,7 +211,7 @@ class Toolbox(SuiteTools, WorkspaceTools, DocumentTools):
             draft = {**draft, "tests": [*(draft.get("tests") or []), probe]}
             only = [probe["id"]]
         try:
-            agent = load_flow(draft)
+            agent = agents.load_agent(draft)
         except ConfigError as e:
             return compact({"error": "the draft has errors; fix them before simulating", "errors": e.errors})
         modes = modes or list(agent["channels"])

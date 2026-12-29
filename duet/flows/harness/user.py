@@ -30,7 +30,9 @@ import json
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from ..agents import is_prompt
 from ..page import describe, page_key
+from ..store import first_sentence
 from .llm import JsonModel
 from .persona import persona_text
 
@@ -160,6 +162,12 @@ def screen_text(items: list[dict]) -> str:
     return "\n".join(f"- {x}" for x in out)
 
 
+def brief(agent: dict) -> str:
+    """What the pretend person may know of the agent. A prompt agent's prompt is its whole script, so only the line
+    that says what it is: a customer who has read the script asks for each thing by its name."""
+    return first_sentence(agent["prompt"]) if is_prompt(agent) else agent["global_prompt"]
+
+
 class SimulatedUser:
     """An LLM playing one test's user in one mode."""
 
@@ -188,7 +196,7 @@ class SimulatedUser:
             channel,
             "",
             f"Who you are: a customer of {self.agent['name']}. {self.persona}",
-            f"The agent's brief, for context only: {self.agent['global_prompt']}",
+            f"The agent's brief, for context only: {brief(self.agent)}",
             f"Your details (give them when asked, in your own words): {json.dumps(self.test.get('facts', {}))}",
             f"Your script: {self.test['caller']}",
             fit,

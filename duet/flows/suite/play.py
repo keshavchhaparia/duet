@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from duet.flows import a2ui
 from duet.flows.components import ComponentError, Screen
 from duet.flows.conversation import FlowConversation
-from duet.flows.harness.loop import flow_conversation
+from duet.flows.harness.loop import flow_conversation, or_lost
 
 from .campaign import path_of
 
@@ -132,11 +132,12 @@ class Plays:
 
     @staticmethod
     async def _agent_says(play: Play, pieces, on_piece=None) -> None:
-        parts = []
-        async for p in pieces:
+        parts, start = [], len(play.events)
+        async for p in or_lost(play.conv, pieces, play.on_event):
             parts.append(p)
             if on_piece:
                 on_piece(p)
         said = "".join(parts).strip()
         if said:
-            play.transcript.append({"role": "agent", "text": said})
+            lost = {"lost": True} if any(e["type"] == "turn_lost" for e in play.events[start:]) else {}
+            play.transcript.append({"role": "agent", "text": said, **lost})

@@ -42,7 +42,7 @@ function keepCentreOnResize() {
 }
 
 export function renderCanvas() {
-  if (!state.flow) return;
+  if (!state.flow?.nodes) return;
   const start = nodeById(state.flow.start_node_id);
   fill(els.nodes,
     start ? h("div", { class: "begin", id: "begin", style: { left: `${start.position.x - START_OFFSET.x}px`, top: `${start.position.y + START_OFFSET.y}px` } }, "Start") : null,
@@ -79,7 +79,7 @@ function curve(a, b) {
 }
 
 export function drawEdges(extra = null) {
-  if (!state.flow) return;
+  if (!state.flow?.nodes) return;
   const paths = [s("defs", {}, s("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" },
     s("path", { d: "M0,0 L10,5 L0,10 z", class: "arrowhead" })))];
   const begin = $("#begin", els.nodes), start = $(`.node[data-id="${CSS.escape(state.flow.start_node_id || "")}"] .in`, els.nodes);
@@ -118,7 +118,7 @@ function bounds() {
 }
 
 export function fit() {
-  if (!state.flow?.nodes.length) return;
+  if (!state.flow?.nodes?.length) return;
   const c = els.canvas.getBoundingClientRect(), b = bounds();
   // The palette floats on the left and is narrower on a narrow canvas, so measure it rather than assume.
   const pal = $("#palette", els.canvas);
@@ -148,7 +148,7 @@ export const zoomIn = () => zoom(ZOOM.step);
 export const zoomOut = () => zoom(1 / ZOOM.step);
 
 export function drawMinimap() {
-  if (!state.flow?.nodes.length || !els) return;
+  if (!state.flow?.nodes?.length || !els) return;
   const box = els.minimap.getBoundingClientRect();
   const W = box.width || 200, H = box.height || 120;
   const b = bounds(), sc = Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0));

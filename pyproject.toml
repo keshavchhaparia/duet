@@ -31,12 +31,19 @@ dev = [
     "pytest>=8",
     "pytest-asyncio>=0.23",
     "httpx>=0.27",
+]
+# Training and exporting the gate and rewriter (experiments/). Gigabytes on Linux, and one test file needs it
+# (tests/test_rewriter_v5_data.py, which skips itself without), so CI leaves it out.
+train = [
     "scikit-learn>=1.9.1",
     "torch>=2.15.0",
     "transformers>=5.24.1",
     "sentencepiece>=0.2.3",
     "onnx>=1.23.2",
 ]
+
+[tool.uv]
+default-groups = ["dev", "train"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

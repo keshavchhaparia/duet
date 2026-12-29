@@ -45,9 +45,13 @@ export const CHANNEL_LABELS = { voice: "Voice", chat: "Chat" };
 /** The link that opens an agent where the person is working on it: the Pilot workspace or the editor. */
 export const agentLink = (id) => (state.workspace ? `#pilot/${encodeURIComponent(id)}` : `#${encodeURIComponent(id)}`);
 
-export const nodeById = (id) => state.flow?.nodes.find((n) => n.id === id);
+/** The two kinds of agent: a flow has steps (``nodes``), a prompt agent has none (duet/flows/prompt_config.py). */
+export const isPrompt = (agent = state.flow) => agent?.kind === "prompt";
+export const nodeById = (id) => state.flow?.nodes?.find((n) => n.id === id);
 export const varIds = () => state.flow.variables.map((v) => v.id);
 export const terminal = (n) => n.type === "transfer" || n.type === "end";
+/** How a conversation with the open agent can finish: [{id, name?}]. */
+export const endings = () => (isPrompt() ? state.flow.endings : state.flow.nodes.filter(terminal));
 export const RUNS_ON_ENTRY = ["function", "code"];   // the system runs something there; it can fail
 // The ways out that are not numbered transitions, by key, and the node field each lives in.
 const NAMED = { always: "always_edge", else: "else_edge", failure: "failure_edge" };
@@ -85,8 +89,13 @@ export function condText(e) {
     : `${r[0]} ${r[1]} "${r[2] ?? ""}"`).join(join);
 }
 
-/** A flow loaded from the server with every list the editor walks present. */
+/** An agent loaded from the server with every list the editor walks present. */
 export function normalize(f) {
+  if (isPrompt(f)) {
+    for (const k of ["tools", "details", "knowledge_bases", "tests", "events"]) f[k] ||= [];
+    if (!f.endings?.length) f.endings = structuredClone(state.defaults.prompt_agent.endings);
+    return f;
+  }
   for (const k of ["variables", "knowledge_bases", "knowledge_base_ids", "tools", "tests", "events", "nodes"]) f[k] ||= [];
   for (const n of f.nodes) {
     n.position ||= { x: 0, y: 0 };

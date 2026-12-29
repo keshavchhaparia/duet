@@ -113,6 +113,21 @@ def test_basic_auth_covers_websockets():
     assert e.value.code == 4401
 
 
+def test_only_the_demo_endpoints_are_open_to_this_machine():
+    """An agent's tools run on this machine, so whatever loopback may reach without a sign-in, they may too."""
+    app = FastAPI()
+
+    @app.get("/{path:path}")
+    async def any_page(path: str):
+        return {"ok": True}
+    app.add_middleware(BasicAuth, credentials="demo:s3cret", local_paths=("/api/demo/",))
+    local = TestClient(app, client=("127.0.0.1", 5000))
+    assert local.get("/api/demo/order-status").status_code == 200
+    assert local.get("/api/flows/builder/agents").status_code == 401
+    assert local.get("/api/flows/builder/agents", headers=_header("demo:s3cret")).status_code == 200
+    assert TestClient(app).get("/api/demo/order-status").status_code == 401
+
+
 async def test_hang_up_waits_for_both_sides_to_finish(monkeypatch):
     # The caller hung up while the agent was still saying goodbye, cutting it off mid-word.
     import time

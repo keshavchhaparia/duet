@@ -67,3 +67,71 @@ const cases = [
 for (const [agent, want] of cases) if (needsAttention(agent) !== want) throw new Error(JSON.stringify(agent));
 """
     subprocess.run([NODE, "--input-type=module", "-e", script], check=True, capture_output=True)
+
+
+def run_js(script: str) -> None:
+    done = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+
+
+def test_each_problem_of_a_prompt_agent_shows_in_its_part_of_the_form():
+    """The form files the server's sentences by how they start (prompt_form.js), so these are the server's own."""
+    from duet.flows.agents import load_agent
+    from duet.flows.flow_config import ConfigError
+    broken = {"prompt": {"prompt": ""}, "tools": {"tools": [{"id": "Bad id"}]},
+              "endings": {"endings": [{"id": "", "type": "end"}]}, "details": {"details": [{"id": "Bad id"}]},
+              "tests": {"tests": [{"id": "t", "expect": {"outcome": "nowhere"}}]}}
+    pairs = []
+    for part, change in broken.items():
+        with pytest.raises(ConfigError) as caught:
+            load_agent({"kind": "prompt", "id": "p", "name": "P", "prompt": "Hi.", **change})
+        pairs += [[e, part] for e in caught.value.errors]
+    run_js(f"""
+const {{ partOf }} = await import({json.dumps((BUILDER / 'prompt_form.js').as_uri())});
+for (const [error, part] of {json.dumps(pairs)}) if (partOf(error) !== part) throw new Error(`${{error}} -> ${{partOf(error)}}`);
+""")
+
+
+def test_a_prompt_agent_is_opened_without_steps_and_with_an_ending():
+    run_js(f"""
+const {{ endings, isPrompt, normalize, state }} = await import({json.dumps((BUILDER / 'state.js').as_uri())});
+state.defaults = {{ prompt_agent: {{ endings: [{{ id: "end_call", type: "end" }}] }} }};
+state.flow = normalize({{ kind: "prompt", id: "p", prompt: "Hi." }});
+if (!isPrompt() || "nodes" in state.flow || !Array.isArray(state.flow.tools)) throw new Error(JSON.stringify(state.flow));
+if (endings()[0].id !== "end_call") throw new Error("no ending");
+state.flow.endings[0].id = "changed";
+if (state.defaults.prompt_agent.endings[0].id !== "end_call") throw new Error("the default was changed");
+""")
+
+
+def test_a_tools_problems_are_found_by_its_id_or_by_its_place():
+    """A tool with a problem opens in the form (prompt_tools.js); the sentences are the server's own."""
+    from duet.flows.agents import load_agent
+    from duet.flows.flow_config import ConfigError
+    good = {"id": "find", "description": "Finds.", "url": "https://shop.example/f"}
+    tools = [good, {**good, "id": "", "url": ""}, {**good, "id": "book", "question": "Shall I book {{day}}?"}]
+    errors = []
+    for some in (tools, tools[::2]):      # what a tool is sent is checked once every tool has an id
+        with pytest.raises(ConfigError) as caught:
+            load_agent({"kind": "prompt", "id": "p", "name": "P", "prompt": "Hi.", "tools": some})
+        errors += caught.value.errors
+    run_js(f"""
+const {{ toolProblems }} = await import({json.dumps((BUILDER / 'prompt_tools.js').as_uri())});
+const tools = {json.dumps(tools)}, errors = {json.dumps(errors)};
+const found = tools.map((t, i) => toolProblems(tools, i, errors));
+if (found[0].length || !found[1].length || found[2].length !== 1 || !found[2][0].includes("day")) throw new Error(JSON.stringify([errors, found]));
+""")
+
+
+def test_the_question_shown_for_a_tool_is_the_one_the_agent_asks():
+    from duet.flows.asking import wording
+    from duet.flows.flow_config import DEFAULTS
+    tools = [{"id": "book_repair", "question": "", "parameters": {"day": "x", "bike_size": "y"}}, {"id": "cancel_it", "question": "", "parameters": {}}]
+    asked = [wording(t, {p: f"{{{{{p}}}}}" for p in t["parameters"]}, DEFAULTS["flow"]["rules"]["ask_first"]) for t in tools]
+    run_js(f"""
+const {{ questionFor }} = await import({json.dumps((BUILDER / 'global_panel.js').as_uri())});
+const {{ state }} = await import({json.dumps((BUILDER / 'state.js').as_uri())});
+state.defaults = {json.dumps({"flow": DEFAULTS["flow"]})}; state.flow = {{}};
+const shown = {json.dumps(tools)}.map(questionFor);
+if (JSON.stringify(shown) !== JSON.stringify({json.dumps(asked)})) throw new Error(JSON.stringify(shown));
+""")

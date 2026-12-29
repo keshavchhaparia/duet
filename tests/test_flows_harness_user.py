@@ -1,13 +1,13 @@
-"""The harness's simulated user (its prompt per mode, personas, what it is shown) and the single-prompt
-adapter. No network: the user's model is a fake that records what it was sent."""
+"""The harness's simulated user (its prompt per mode, personas, what it is shown), and a flow's tests run against a
+prompt agent. No network: the user's model is a fake that records what it was sent."""
 
 import pytest
 
-from duet.flows.flow_config import ConfigError
-from duet.flows.harness import run_tests, single_prompt_agent
+from duet.flows.harness import load_agent, run_tests
 from duet.flows.harness.persona import DEFAULT, TRAITS, persona_text
 from duet.flows.harness.user import CHANNEL, SCREEN_KNOWN, SCRIPT_FIT, USE_RULE, SimulatedUser, UserView
-from tests.test_flows_harness import FakeModel, config, fake_judge, make_agent, scripted
+from tests.test_flows_harness import config, fake_judge, make_agent, scripted
+from tests.test_prompt_agent import Model, call
 
 AGENT = {"name": "Demo Clinic", "global_prompt": "You book visits."}
 TEST = {"id": "t", "caller": "When asked for your phone, first correct your surname.", "facts": {"name": "Sam Lee"}}
@@ -73,62 +73,18 @@ def test_persona_defaults_to_an_ordinary_not_overly_polite_caller():
     assert TRAITS["politeness"]["curt"] in u.system(False)
 
 
-# ---- single-prompt agents ---------------------------------------------------------------------
+# ---- flow against prompt ------------------------------------------------------------------------
 
-TOOL = {"id": "book", "description": "Books the visit", "url": "https://example.com/book",
-        "parameters": {"visit": "kind of visit"}, "response_variables": {"booking_id": "id"}}
-
-
-def spec(**over) -> dict:
-    s = {"name": "Demo Clinic", "prompt": "You are the clinic's receptionist. Get the caller's name, then book.",
-         "tools": [TOOL], "channels": ["voice", "chat"],
-         "endings": [{"id": "booked", "type": "end", "when": "the visit is booked", "say": "You're booked."},
-                     {"id": "desk", "type": "transfer", "when": "the caller wants a person", "say": "One moment.",
-                      "destination": "+15550100"}],
-         "tests": [{"id": "book", "caller": "Give your name.", "facts": {"name": "Ana"},
-                    "expect": {"outcome": "booked", "values": {"name": "Ana", "booking_id": "B-1"}}}]}
-    s.update(over)
-    return s
-
-
-def test_single_prompt_agent_is_one_node_with_the_whole_prompt():
-    agent = single_prompt_agent(spec())
-    assert agent["id"] == "demo_clinic" and agent["start_node_id"] == "main"
-    main = agent["nodes"][0]
-    assert main["instruction"] == {"type": "prompt", "text": spec()["prompt"]}
-    assert [n["type"] for n in agent["nodes"]] == ["conversation", "end", "transfer"]
-    assert [e["to"] for e in main["edges"]] == ["booked", "desk"]
-    # Every variable the tests and tools name exists; the model collects all but the tool's own.
-    assert [v["id"] for v in agent["variables"]] == ["name", "booking_id"]
-    assert main["collects"] == ["name"] and main["tools"] == ["book"]
-    assert agent["channels"] == ["voice", "chat"]
-
-
-def test_single_prompt_agent_is_validated():
-    with pytest.raises(ValueError, match="needs 'prompt'"):
-        single_prompt_agent(spec(prompt=" "))
-    # Without endings it gets one end node; a test that expects another ending is refused by load_flow.
-    with pytest.raises(ConfigError, match="test book: expect.outcome"):
-        single_prompt_agent(spec(endings=None))
-    assert [n["id"] for n in single_prompt_agent(spec(endings=None, tests=[]))["nodes"]] == ["main", "end_call"]
-
-
-async def test_a_single_prompt_agent_runs_through_the_same_harness(tmp_path):
-    model = FakeModel([("Ana", "[set name=Ana; go booked] Thanks Ana, you're booked.")])
-    summary = await run_tests(spec(tests=[{"id": "book", "caller": "Give your name.", "facts": {"name": "Ana"},
-                                           "expect": {"outcome": "booked", "values": {"name": "Ana"}}}]),
-                              ["voice", "chat"], config=config(tmp_path), llm=fake_judge, stream=model,
-                              user=scripted({"action": "say", "text": "Ana"}), sha=lambda: None)
-    assert [r["pass"] for r in summary.rows] == [True, True], summary.rows
-    assert summary.meta["agent_id"] == "demo_clinic"
-
-
-async def test_flow_and_single_prompt_share_tests(tmp_path):
-    """The flow-vs-single-prompt comparison: the flow's own tests, run against a single prompt."""
+async def test_a_flow_and_a_prompt_agent_can_be_judged_by_the_same_tests(tmp_path):
+    """The comparison that decides which kind a job needs: the flow's own tests, run against one prompt."""
     flow = make_agent()
-    single = single_prompt_agent({"name": "Demo Clinic", "prompt": "Book visits.", "tests": flow["tests"],
-                                  "channels": ["voice"], "variables": flow["variables"],
-                                  "endings": [{"id": "booked", "when": "booked", "say": "Booked."},
-                                              {"id": "desk", "type": "transfer", "when": "a person is wanted",
-                                               "say": "One moment.", "destination": "+15550100"}]})
-    assert {t["id"] for t in single["tests"]} == {"book", "person"}
+    single = {"kind": "prompt", "id": "clinic", "name": "Demo Clinic", "prompt": "Book visits.", "tests": flow["tests"],
+              "channels": ["voice"], "details": flow["variables"],
+              "endings": [{"id": "booked", "when": "booked", "say": "Booked."},
+                          {"id": "desk", "type": "transfer", "when": "a person is wanted", "say": "One moment.",
+                           "destination": "+15550100"}]}
+    assert {t["id"] for t in load_agent(single)["tests"]} == {"book", "person"}
+    summary = await run_tests(single, ["voice"], tests=["person"], config=config(tmp_path), llm=fake_judge,
+                              stream=Model([call("desk")]), user=scripted({"action": "say", "text": "A person"}),
+                              sha=lambda: None)
+    assert summary.rows[0]["outcome"] == "desk", summary.rows

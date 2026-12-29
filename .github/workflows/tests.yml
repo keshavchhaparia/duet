@@ -1,0 +1,50 @@
+name: tests
+
+# The suite scripts every model and touches no network, so it needs no secrets. Tests that need the gate and
+# rewriter weights, which are not in this repository, skip themselves.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0, for the tests of the pages' scripts
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.7.21"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked --all-extras --no-group train
+      - name: Every fourth test file, starting at ${{ matrix.shard }}
+        run: uv run --no-sync pytest -q $(ls tests/test_*.py | awk 'NR % 4 == ${{ matrix.shard }}')
+
+  builder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: The builder's modules parse
+        run: for f in web/builder/*.js; do node --check "$f"; done

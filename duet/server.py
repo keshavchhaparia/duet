@@ -1,7 +1,7 @@
 """HTTP and WebSocket surface.
 
     GET  /                  redirects to /flows-builder: agents and knowledge bases
-Every agent is a flow (duet/flows/): one node-graph engine for voice, chat and voice with a page.
+An agent is a flow or a prompt agent (duet/flows/): both run as voice, chat and voice with a page.
 
     GET  /                  redirects to /flows-builder: agents and knowledge bases
     GET  /call              voice test page (?flow=<id>, or ?agent=<id>: both a flow agent)
@@ -27,7 +27,7 @@ Every agent is a flow (duet/flows/): one node-graph engine for voice, chat and v
                             /api/flows/builder/assistant (duet/flows/assistant/api.py)
     /api/demo/...           fake business endpoints for demo tools (duet/demo_tools.py)
 
-One process, one worker: every conversation's state lives in memory here.
+One process, one worker: a call's state lives in memory here. A web chat's is in the database (chat_store.py).
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ from pipecat.transports.smallwebrtc.request_handler import (
     SmallWebRTCRequestHandler,
 )
 
-from duet import demo_tools, history_api
+from duet import demo_tools, history_api, logs
 from duet.auth import BasicAuth
 from duet.config import ROOT, load_settings
 from duet.flows import builder_api as flows_builder_api
@@ -85,10 +85,12 @@ async def lifespan(app: FastAPI):
     if missing:
         raise RuntimeError(f"missing env vars: {missing} (see .env.example)")
     settings = load_settings()
+    logs.configure(settings.tool_log_data)
     db = connect(settings.db_path)
     history = History(db)
     if closed := history.end_unfinished():
         logger.info(f"[HISTORY] closed {closed} conversations left open by the last run")
+    flows_chat_api.keep_in(db, settings.chat_keep_days)
     retrievers: dict[str, QuarryRetriever] = {}
 
     def retriever_for(kb_id: str | None) -> QuarryRetriever | None:
@@ -168,7 +170,7 @@ def _page(name: str) -> FileResponse:
 
 
 app = FastAPI(lifespan=lifespan)
-app.add_middleware(BasicAuth, credentials=load_settings().basic_auth)
+app.add_middleware(BasicAuth, credentials=load_settings().basic_auth, local_paths=load_settings().tool_local_paths)
 app.mount("/static", RevalidatedStatic(directory=WEB), name="static")
 app.include_router(history_api.router)
 app.include_router(demo_tools.router)

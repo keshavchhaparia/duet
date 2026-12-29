@@ -3,7 +3,7 @@
 import { problem, suite } from "./api.js";
 import { add, h, icon, nextId } from "./dom.js";
 import { iconButton } from "./fields.js";
-import { state, terminal } from "./state.js";
+import { endings, state } from "./state.js";
 import { COVERAGE_KINDS, KIND_LABELS, MODE_LABELS, coverageView, kindChip, reloadSets, tests, ticks } from "./tests_panel.js";
 
 const CHECK_MS = 500;   // pause after typing before the open set is checked against the agent
@@ -42,8 +42,7 @@ function textIn(value, onInput, opts = {}) {
 }
 
 function caseEditor(c, changed) {
-  const flow = state.flow;
-  const endings = flow.nodes.filter(terminal).map((n) => n.id);
+  const flow = state.flow, outcomes = endings().map((e) => e.id);
   const set = (fn) => (v) => { fn(v); changed(); };
   const overrides = textIn(Object.keys(c.tool_overrides).length ? JSON.stringify(c.tool_overrides, null, 2) : "", (v) => {
     try {
@@ -53,7 +52,7 @@ function caseEditor(c, changed) {
     } catch { overrides.setAttribute("aria-invalid", "true"); }
   }, { rows: 3, mono: true, placeholder: '{"book_appointment": {"error": "503"}}' });
   const outcome = h("select", { onchange: (ev) => { c.expect.outcome = ev.target.value; changed(); } },
-    h("option", { value: "" }, "Any (not checked)"), endings.map((id) => h("option", { value: id, selected: c.expect.outcome === id }, id)));
+    h("option", { value: "" }, "Any (not checked)"), outcomes.map((id) => h("option", { value: id, selected: c.expect.outcome === id }, id)));
   const persona = h("select", { onchange: (ev) => { c.persona = ev.target.value; changed(); } },
     h("option", { value: "" }, "Every persona the run picks"),
     tests.personas.map((p) => h("option", { value: p.id, selected: c.persona === p.id }, p.name)));
@@ -177,7 +176,7 @@ function setEditor(body, rerender) {
       s.id && s.kind !== "imported" ? h("button", { type: "button", class: "ghost small danger", onclick: () => deleteSet(rerender) }, icon("trash"), "Delete") : null,
       s.kind !== "imported" ? saveBtn : null),
     labelledName(s, changed),
-    s.kind === "imported" ? h("p", { class: "note" }, icon("alert"), "These are the agent file's own tests. Edit them in the agent (Global settings, Tests): this set follows them.") : null,
+    s.kind === "imported" ? h("p", { class: "note" }, icon("alert"), "These are the agent file's own tests. Edit them with the agent, under Tests in its settings: this set follows them.") : null,
     general.length ? h("div", { class: "note bad", role: "alert" }, h("ul", {}, general.map((e) => h("li", {}, e)))) : null,
     h("div", { class: "row list-head" }, h("h3", {}, `${s.cases.length} case${s.cases.length === 1 ? "" : "s"}`), h("span", { class: "grow" }),
       tests.setErrors.length ? h("span", { class: "chip bad" }, `${tests.setErrors.length} problem${tests.setErrors.length === 1 ? "" : "s"}`) : h("span", { class: "chip accent" }, icon("check"), "Valid"),

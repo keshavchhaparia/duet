@@ -4,6 +4,10 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("torch")   # train.py needs it; CI installs without the "train" group
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "rewriter"))
 
 import train  # noqa: E402

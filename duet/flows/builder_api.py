@@ -18,7 +18,7 @@
                                                       background -> {job, total}
     GET  /api/flows/builder/simulate/{job}            {rows, summary, done, error?} so far
 
-Every save goes through ``flow_config.validate`` (the one source of truth for what an agent may be) and is
+Every save goes through ``agents.errors`` (the one source of truth for what an agent may be) and is
 kept as a version (store.py). Simulations run through builder_sim.py, an adapter over the harness package.
 """
 
@@ -33,10 +33,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import a2ui, builder_sim, flow_config
+from . import a2ui, agents, builder_sim, flow_config, prompt_config
 from .flow_config import (CHANNELS, COMPONENT_TYPES, DEFAULTS, ID_RE, INPUT_COMPONENTS, NODE_LABELS,
-                          NODE_TYPES, OPS, REASONING_EFFORTS, SHOWN_ON, UNARY_OPS, VAR_TYPES, ConfigError, load_flow,
-                          validate, with_defaults)
+                          NODE_TYPES, OPS, REASONING_EFFORTS, SHOWN_ON, UNARY_OPS, VAR_TYPES, ConfigError, with_defaults)
 from .mocks import MOCKS_DIR, mock_tool
 from .store import AgentStore, UnknownAgent, UnknownVersion, default_store
 from .sites import default_sites
@@ -82,7 +81,7 @@ def errors_of(raw) -> list[str]:
     if not isinstance(raw, dict):
         return ["The agent must be a JSON object."]
     try:
-        return validate(with_defaults(raw))
+        return agents.errors(raw)
     except Exception as e:  # e.g. a list where an object belongs
         return [f"Could not read the agent: {type(e).__name__}: {e}"]
 
@@ -142,7 +141,7 @@ async def create_from_template(agent_id: str, body: FromTemplate, store: AgentSt
     except UnknownTemplate:
         raise HTTPException(404, f"There is no template called {body.template}.")
     except ConfigError as e:
-        raise HTTPException(500, f"The {body.template} template is not a valid flow: {'; '.join(e.errors)}")
+        raise HTTPException(500, f"The {body.template} template is not a valid agent: {'; '.join(e.errors)}")
     return {"saved": agent_id, "version": store.save(agent_id, doc, f"created from the {body.template} template")}
 
 
@@ -156,7 +155,7 @@ async def preview_components(node_id: str, request: Request):
     """How a node's components will look in a chat, drawn as the chat draws them, for a draft (unsaved)."""
     raw = await _json(request)
     try:
-        flow = with_defaults(raw)
+        flow = agents.filled(raw)
     except Exception as e:
         raise HTTPException(400, f"Could not read the agent: {type(e).__name__}: {e}")
     return {"components": a2ui.preview(flow, node_id)}
@@ -194,12 +193,12 @@ async def defaults():
             "unary_operators": UNARY_OPS, "variable_types": VAR_TYPES, "channels": CHANNELS,
             "component_types": COMPONENT_TYPES, "input_components": INPUT_COMPONENTS, "shown_on": SHOWN_ON,
             "reasoning_efforts": REASONING_EFFORTS, "models": MODELS, "sim_modes": builder_sim.MODES,
-            "sim_max_runs": MAX_RUNS}
+            "sim_max_runs": MAX_RUNS, "prompt_agent": prompt_config.DEFAULTS}
 
 
 @router.get("/schema")
 async def schema():
-    return {"doc": flow_config.__doc__}
+    return {"doc": flow_config.__doc__, "prompt_doc": prompt_config.__doc__}
 
 
 # ---- tools ------------------------------------------------------------------------------------
@@ -239,7 +238,7 @@ async def simulate(agent_id: str, request: Request, store: AgentStore = Depends(
     """Run the saved agent's tests in the background. Body: {mode: voice|chat|screen, runs, tests: [ids]}."""
     body = (await _json(request)) if await request.body() else {}
     try:
-        agent = load_flow(_get(store, agent_id))
+        agent = agents.load_agent(_get(store, agent_id))
     except ConfigError as e:
         return JSONResponse({"errors": e.errors}, 400)
     mode = str(body.get("mode") or ("voice" if "voice" in agent["channels"] else "chat"))

@@ -89,7 +89,8 @@ def what_the_agent_was_told(agent: dict, chars: int) -> str:
         return text if len(text) <= chars else text[:chars] + " ..."
     knowledge = "\n\n".join(f"{k.get('title', '')}\n{k.get('text', '')}" for k in agent.get("knowledge_bases", []))
     steps = "\n".join(f"- {n['id']}: {line}" for n in agent.get("nodes", []) for line in _step_lines(n))
-    told = (f"Instructions:\n{cut(agent.get('global_prompt', ''))}\n\nSteps:\n{cut(steps) or '(none)'}"
+    first = f"\n\nIts first message:\n{agent['first_message']}" if agent.get("first_message") else ""
+    told = (f"Instructions:\n{cut(agent.get('global_prompt', ''))}{first}\n\nSteps:\n{cut(steps) or '(none)'}"
             f"\n\nKnowledge:\n{cut(knowledge) or '(none)'}")
     # Played in its website, the agent was shown these pages (the one the person had open), so what it says
     # about where things are is checked against them.

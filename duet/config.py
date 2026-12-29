@@ -76,7 +76,8 @@ class Settings:
     turn_agg_timeout_s: float
     barge_in_min_words: int
 
-    db_path: Path                     # SQLite: conversation history
+    db_path: Path                     # SQLite: conversation history, and the web chat's conversations
+    chat_keep_days: float             # a web chat nobody has touched for this long is deleted; 0 keeps them all
     kb_index_config: dict             # Quarry index config for knowledge bases built on the Knowledge page
     kb_parse_wait_s: float            # how long auto-indexing waits for uploads to be parsed
 
@@ -89,7 +90,16 @@ class Settings:
     sim_hangup_grace_s: float         # after the caller hangs up, how long the line stays open
     sim_hangup_settle_s: float        # silence on both sides that means the goodbyes are said
 
+    # What an agent's tools may call besides public addresses (flows/tools.py)
+    tool_local_paths: tuple[str, ...]    # routes of this server a "/path" tool url may name, by prefix
+    tool_private_hosts: tuple[str, ...]  # hosts on a private network or this machine; none unless listed
+    tool_log_data: bool                  # log tools' arguments and replies in full: they hold personal details
+
     basic_auth: str                   # "user:password" for a public deployment; empty = no sign-in
+
+
+def _list(name: str, default: str) -> tuple[str, ...]:
+    return tuple(part.strip() for part in os.getenv(name, default).split(",") if part.strip())
 
 
 def load_settings() -> Settings:
@@ -142,6 +152,7 @@ def load_settings() -> Settings:
         # While the agent speaks, the caller's words needed to cut it off. A stop word ("wait", "no") interrupts alone; "okay"/"yeah" never do.
         barge_in_min_words=_int("DUET_BARGE_IN_MIN_WORDS", 2),
         db_path=Path(os.getenv("DUET_DB_PATH", str(ROOT / "data" / "duet.db"))),
+        chat_keep_days=_float("DUET_CHAT_KEEP_DAYS", 30),
         # The AC knowledge base's index: 200-token recursive chunks with the
         # heading prefixed, gte-base, hybrid weight 0.25. Markdown is parsed as markdown, PDFs by docling.
         kb_index_config=json.loads(os.getenv("DUET_KB_INDEX_CONFIG", json.dumps(DEFAULT_KB_INDEX_CONFIG))),
@@ -154,5 +165,8 @@ def load_settings() -> Settings:
         sim_sample_rate=_int("DUET_SIM_SAMPLE_RATE", 16000),
         sim_hangup_grace_s=_float("DUET_SIM_HANGUP_GRACE_S", 1.5),
         sim_hangup_settle_s=_float("DUET_SIM_HANGUP_SETTLE_S", 2.5),
+        tool_local_paths=_list("DUET_TOOL_LOCAL_PATHS", "/api/demo/,/api/flows/builder/mock/"),
+        tool_private_hosts=_list("DUET_TOOL_PRIVATE_HOSTS", ""),
+        tool_log_data=os.getenv("DUET_LOG_TOOL_DATA", "off") == "on",
         basic_auth=os.getenv("DUET_BASIC_AUTH", ""),
     )

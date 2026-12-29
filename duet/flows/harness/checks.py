@@ -14,8 +14,7 @@ And a channel judge, reported but not part of pass/fail: replies worded for the 
 
 from __future__ import annotations
 
-import re
-
+from ..text import norm
 from .llm import JsonModel
 
 BLIND_JUDGE = """You audit a conversation between an agent and a caller. Read the transcript and answer in JSON:
@@ -36,10 +35,6 @@ CHANNEL_JUDGE = """You check an agent's replies for wording that does not fit th
 - screen: a phone call with a page open. Wrong: anything that only works on a screen with no spoken version (the
   caller must still be able to answer by voice); markdown or URLs read aloud.
 Count only clear mistakes. Reply with JSON only: {{"wrong_turns": <int>, "examples": ["<short quote>", ...]}}"""
-
-
-def norm(value) -> str:
-    return re.sub(r"[^a-z0-9@.]", "", str(value or "").lower())
 
 
 def code_checks(expect: dict, outcome: str | None, stored: dict, user_turns: int) -> dict[str, bool]:

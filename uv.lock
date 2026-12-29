@@ -900,9 +900,11 @@ assistant = [
 [package.dev-dependencies]
 dev = [
     { name = "httpx" },
-    { name = "onnx" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
+]
+train = [
+    { name = "onnx" },
     { name = "scikit-learn" },
     { name = "sentencepiece" },
     { name = "torch" },
@@ -933,9 +935,11 @@ provides-extras = ["assistant"]
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx", specifier = ">=0.27" },
-    { name = "onnx", specifier = ">=1.23.2" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-asyncio", specifier = ">=0.23" },
+]
+train = [
+    { name = "onnx", specifier = ">=1.23.2" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "sentencepiece", specifier = ">=0.2.3" },
     { name = "torch", specifier = ">=2.15.0" },

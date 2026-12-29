@@ -5,7 +5,7 @@ import { $, fill, h, icon } from "./dom.js";
 import { renderGlobal } from "./global_panel.js";
 import { renderTalk } from "./talk_panel.js";
 import { renderEdgeSettings, renderNodeSettings } from "./node_panel.js";
-import { state } from "./state.js";
+import { isPrompt, state } from "./state.js";
 import { renderTests } from "./tests_panel.js";
 import { renderVersions } from "./versions_panel.js";
 import { renderWebsite } from "./website_panel.js";
@@ -25,6 +25,10 @@ export function renderPanel() {
   root.classList.toggle("wider", state.mode === "sim");
   const body = h("div", { class: "panel-body" });
   const rerender = () => renderPanel();
+  if (state.mode === "settings" && isPrompt()) {
+    fill(root);   // its settings are the form in the middle of the page (prompt_form.js); empty, the panel folds away
+    return;
+  }
   if (state.mode === "settings") {
     const tab = (key, label) => h("button", { type: "button", role: "tab", class: state.settingsTab === key ? "on" : "",
       "aria-selected": state.settingsTab === key ? "true" : "false",

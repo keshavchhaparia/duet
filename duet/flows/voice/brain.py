@@ -11,13 +11,23 @@ aggregator and the latency log see what they would see from an LLM service.
 In Pipecat 1.14 an InterruptionFrame cancels the task that runs ``process_frame``, so a turn runs inline there, as an LLM
 service's completion does, and Pipecat cancels it when the caller cuts in. What the engine needs to stay
 consistent after that (the words already said, a function node not yet run) is settled as it is cancelled.
+
+The engine writes a reply faster than it is spoken, so most interruptions come after the turn is made. What the
+caller had heard by then is what Pipecat's assistant aggregator reports: it gets each word, and the reply's end, as they
+are played (``follow``). A reply that was not played to its end is cut to what was, before the caller's next turn, so a
+question they did not hear out was not asked.
+
+A turn that fails (no model answered, see model.py) is never silence: the flow goes back to where it was before
+the turn and the caller is asked to say it again.
 """
 
 from __future__ import annotations
 
 import asyncio
+import copy
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import aclosing
 from dataclasses import dataclass, field
 
 from loguru import logger
@@ -34,8 +44,12 @@ from pipecat.frames.frames import (
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
+from duet import logs
 from duet.flows.conversation import FlowConversation
 from duet.flows.history import photo_urls, text_of
+from duet.flows.model import ModelFailed, lost_line
+from duet.flows.tools import log_details
+from duet.processors import spoken_part
 
 NOTE_PREFIX = "[Note:"  # a system note in the Pipecat context (duet.sessions.note), never the caller's words
 
@@ -78,7 +92,7 @@ class FlowEvents:
             try:
                 await self.deliver(event)
             except Exception as e:  # a closed page or a failing log must never break the call
-                logger.warning(f"[FLOW] delivering {event.get('type')} failed: {e}")
+                logger.warning(f"[FLOW] delivering {event.get('type')} failed: {logs.error_text(e, log_details())}")
 
 
 Handoff = Callable[[dict], Awaitable[None]]
@@ -101,7 +115,11 @@ class FlowBrain(FrameProcessor):
         self.end_on_handoff, self.on_handoff = end_on_handoff, on_handoff
         self._started = False
         self._speaking = False  # a turn's words are being made; cut off now, the engine must be told
+        self._handed_off = False
         self._seen = 0          # context messages already answered
+        self._following = False      # an aggregator says what was played
+        self._replied = False        # the last turn has words the caller may not have heard to the end
+        self._played: tuple[str, bool] | None = None   # what was played of them, and whether that was all
 
     def can_generate_metrics(self) -> bool:
         return True
@@ -127,7 +145,11 @@ class FlowBrain(FrameProcessor):
         elif isinstance(frame, FlowAppEventFrame):
             if not self.conv.ended:
                 await self._start()
-                await self._turn(self.conv.event(frame.event, frame.values))
+                if not await self._turn(self.conv.event(frame.event, frame.values), ask_again=False):
+                    # The website reports it once and the caller cannot repeat it: settle it without a reply.
+                    async for _ in self.conv.event(frame.event, frame.values, reply=False):
+                        pass
+                    await self.events.flush()
         else:
             await self.push_frame(frame, direction)
 
@@ -139,10 +161,27 @@ class FlowBrain(FrameProcessor):
         await self.events.flush()
 
     def close_screen(self) -> None:
-        """The page has closed. FlowConversation has no close yet, so the flag the prompt and the
-        components read is set here; components already shown stay in the page's history for a reopen."""
-        self.conv.state.screen_open = False
-        self.conv.run.emit("screen", open=False)
+        """The page has closed; components already shown stay in the page's history for a reopen."""
+        self.conv.close_screen()
+
+    # ---- what was heard ------------------------------------------------------------------------
+
+    def follow(self, assistant_aggregator) -> None:
+        """Take what was played of each reply from the call's assistant aggregator. Without one, every reply that was
+        made counts as heard."""
+        self._following = True
+
+        @assistant_aggregator.event_handler("on_assistant_turn_stopped")
+        async def _stopped(_aggregator, message):
+            self._played = (spoken_part(message.content or ""), not message.interrupted)
+
+    def _settle_heard(self) -> None:
+        """The caller's next turn begins: the last reply is what they heard of it. No word from the aggregator means
+        that none of it was played, or not all of it yet; asking once more is cheaper than a yes to half a question."""
+        heard, whole = self._played or ("", False)
+        if self._following and self._replied and not whole:
+            self.conv.interrupted(heard=heard)
+        self._replied, self._played = False, None
 
     # ---- turns ---------------------------------------------------------------------------------
 
@@ -164,49 +203,64 @@ class FlowBrain(FrameProcessor):
         return (" ".join(s for s in said if s and not s.startswith(NOTE_PREFIX)) or None,
                 [url for m in caller for url in photo_urls(m.get("content"))])
 
-    async def _turn(self, pieces: AsyncIterator[str]) -> None:
-        """Speak one turn of the flow, then end the call if the flow handed off."""
-        t0, responding = time.perf_counter(), False
+    async def _turn(self, pieces: AsyncGenerator[str], ask_again: bool = True) -> bool:
+        """Speak one turn of the flow, then end the call if the flow handed off. False when the turn failed:
+        the flow is back where it was before it, and the caller has been asked to say it again (``ask_again``)."""
+        self._settle_heard()
+        t0, responding, completed = time.perf_counter(), False, True
+        before = copy.deepcopy(self.conv.snapshot())  # a snapshot shares its lists with the conversation
         await self.start_ttfb_metrics()
+
+        async def say(text: str) -> None:
+            nonlocal responding
+            if not responding:
+                responding = self._replied = True
+                await self.stop_ttfb_metrics()
+                logger.info(f"[FLOW] first text in {(time.perf_counter() - t0) * 1000:.0f} ms at {self.conv.state.node}")
+                await self.push_frame(LLMFullResponseStartFrame())
+            await self.push_frame(LLMTextFrame(text))
+
         self._speaking = True
         try:
-            async for text in pieces:
-                await self.events.flush()
-                if not responding:
-                    responding = True
-                    await self.stop_ttfb_metrics()
-                    logger.info(f"[FLOW] first text in {(time.perf_counter() - t0) * 1000:.0f} ms at {self.conv.state.node}")
-                    await self.push_frame(LLMFullResponseStartFrame())
-                await self.push_frame(LLMTextFrame(text))
+            async with aclosing(pieces):  # cut off between two words, the model request is closed now, not later
+                async for text in pieces:
+                    await self.events.flush()
+                    await say(text)
             self._speaking = False
         except asyncio.CancelledError:
             self._settle_cut_off()
             raise
-        except Exception as e:  # a failed model request or tool: the caller can speak again
-            self._settle_cut_off()
-            logger.exception("[FLOW] turn failed")
-            await self.push_error(error_msg=f"flow turn failed: {e}", exception=e)
+        except Exception as e:  # no model answered, or the engine failed
+            self._speaking, completed = False, False
+            self.conv.rewind(before)
+            # A model that is down needs no traceback; anything else is a fault to find.
+            if isinstance(e, ModelFailed):
+                logger.error(f"[FLOW] turn failed: {e}")
+            else:
+                logs.raised("[FLOW] turn", e, log_details())
+            await self.push_error(error_msg=f"flow turn failed: {logs.error_text(e, log_details())}", exception=e)
+            if ask_again:
+                line = lost_line(self.conv.agent)
+                await say(f" {line}" if responding else line)
+            self._replied = False   # what it said is not in the conversation, which is as it was before
         finally:
             if responding:
                 await self.push_frame(LLMFullResponseEndFrame())
         await self.events.flush()
         await self._hand_off()
+        return completed
 
     def _settle_cut_off(self) -> None:
-        """The turn stopped before the engine finished it. FlowConversation keeps its reply only when the
-        turn completes, so record what was said, and let the engine undo a step it cannot wait in."""
-        if not self._speaking:
-            return
-        self._speaking = False
-        turn = self.conv.turn
-        turn.interrupted()
-        if said := turn.said():
-            self.conv.messages.append({"role": "assistant", "content": said})
+        """The turn stopped before the engine finished it: let the conversation keep what was said."""
+        if self._speaking:
+            self._speaking = False
+            self.conv.interrupted()
 
     async def _hand_off(self) -> None:
-        record = self.conv.turn.ended  # set only by the turn that reached the end or transfer node
-        if not record:
+        record = self.conv.ended
+        if not record or self._handed_off:
             return
+        self._handed_off = True
         logger.info(f"[FLOW] handoff at {record['id']}: {record['action']}")
         if self.on_handoff is not None:
             await self.on_handoff(record)

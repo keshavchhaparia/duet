@@ -6,8 +6,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from duet.flows import builder_api, templates
-from duet.flows.flow_config import ConfigError, load_flow
+from duet.flows import agents, builder_api, templates
+from duet.flows.flow_config import ConfigError
 
 BASE = "/api/flows/builder"
 
@@ -20,11 +20,12 @@ def _client() -> TestClient:
 
 def test_every_shipped_template_becomes_a_valid_agent():
     listed = templates.list_templates()
-    assert listed and listed[0]["id"] == "blank"      # start from scratch comes first
+    assert {t["id"] for t in listed if t["order"] == 0} == {"blank", "blank_prompt"}     # from scratch, one per kind
+    assert listed[0]["id"] == "blank"
     for t in listed:
         doc = templates.instantiate(t["id"], "new_agent", "New agent")
         assert doc["id"] == "new_agent" and doc["name"] == "New agent" and templates.META not in doc
-        load_flow(doc)
+        agents.load_agent(doc)
         assert t["title"] and t["shape"]["nodes"]
 
 

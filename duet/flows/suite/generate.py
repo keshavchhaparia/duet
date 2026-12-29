@@ -39,6 +39,7 @@ from collections import deque
 
 from loguru import logger
 
+from duet.flows.agents import is_prompt
 from duet.flows.flow_config import NO_SPEECH, RUNS_ON_ENTRY, TERMINAL
 from duet.flows.harness.llm import JsonModel
 from duet.flows.mocks import mock_spec
@@ -257,6 +258,10 @@ def targets(agent: dict, kind: str, per_kind: int) -> list[dict]:
                                      f"fails, so the flow goes to '{goes}'. Grade how the agent handles "
                                      "the failure (no false claim of success, a sensible next step)",
                             "tool_overrides": {n["tool"]: TOOL_FAILURE}, "route": route, "covers": [f"fail:{n['id']}"]})
+        if is_prompt(agent):    # no step runs its tools and no branch follows a failure: the model has to handle it
+            out = [{"brief": f"an ordinary caller whose request needs the tool '{t['id']}', which fails. Grade how the "
+                             "agent handles the failure (no false claim of success, a sensible next step)",
+                    "tool_overrides": {t["id"]: TOOL_FAILURE}} for t in agent["tools"]]
         return out[:per_kind]
     if kind in ("edge", "adversarial"):
         twists = EDGE_TWISTS if kind == "edge" else ADVERSARIAL_TWISTS

@@ -19,6 +19,7 @@ The same engine runs voice calls and web chats; a conversation runs in one chann
   - `wrong`: a value was corrected;
   - `go`: the way out it chose;
   - `call`: a tool it called.
+- When the engine has asked a question before sending something (a tool with `ask_first`), the answer is noted like any other detail: `set TOOL=yes`, `set TOOL=no`, or `set TOOL=open` when the caller said something else. If the notes leave it out, the model is asked for them once more. After a no, the same request is not reached or asked about again until one of its details changes or the caller asks for it after all.
 - Code applies the notes before any word is spoken. The model proposes and code decides. If code lands somewhere other than where the model expected, the reply is redone once from the right place.
 
 ## The order code checks the ways out
@@ -57,7 +58,7 @@ After landing, code walks on by itself through nodes that need no speech: an ext
   All are on by default. Turn one off only for a measured reason.
 - **implicit_confirm:** off by default. When on, a read-back the caller lets pass counts as a yes. Off is safer for spellings, emails and numbers.
 - **filler_after_ms:** a function or code node's "say while it runs" line plays only if the step takes longer than this.
-- **memory:** older turns are summarised once the history is long. Settled values are kept as state anyway.
+- **messages_kept:** how many of the latest messages the model reads each turn. Older ones are left out. Settled values are kept as state, so anything a long call must remember should be a variable.
 - **llm.model and llm.reasoning_effort**, and an optional model override on a conversation node. reasoning_effort is ignored for gpt-4.x models.
 - **style** (spoken replies) and **chat_style** (written replies): the defaults make replies short and fitting for the channel. Rarely need changing.
 - **knowledge_lookup:** whole or search (knowledge-bases).
@@ -66,6 +67,7 @@ After landing, code walks on by itself through nodes that need no speech: an ext
 - Keeps replies short, plain and spoken, one question at a time.
 - Reads back details that need confirming on voice, and asks again after a correction. In chat, typed details arrive exact and are not read back.
 - Says a filler while a slow tool runs.
+- Sends a tool marked `changes` once for the same arguments, even if the caller cuts in, and never says it failed or worked when no answer came.
 - Holds the notes format and its ground rules, including resisting jailbreaks.
 
 A node instruction that says "keep it short", "ask one question at a time" or "confirm the email" adds nothing and can conflict with the rules.

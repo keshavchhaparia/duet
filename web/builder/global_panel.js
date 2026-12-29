@@ -3,7 +3,7 @@ import { api, kbApi, problem } from "./api.js";
 import { h, icon } from "./dom.js";
 import { changed } from "./edit.js";
 import { area, check, checklist, choice, field, iconButton, optionList, section, text, toggle } from "./fields.js";
-import { CHANNEL_LABELS, HELPER, channels, getPath, setPath, setting, state, terminal } from "./state.js";
+import { CHANNEL_LABELS, HELPER, channels, endings, getPath, isPrompt, setPath, setting, state, varIds } from "./state.js";
 
 // The conversation rules, in the order the engine applies them, with the situation each covers.
 const RULES = [
@@ -17,7 +17,10 @@ const RULES = [
   ["grounding", "Every reply: what it may state as fact or promise", 5],
   ["after_system_step", "After a system step ran in the middle of a reply", 4],
   ["tool_failed", "After a function or code step failed", 4],
+  ["tool_unknown", "After a request that changes something got no answer", 4],
+  ["lost_turn", "Said as written when no model answered", 2],
   ["handoff_held", "Said as written when a false transfer announcement was dropped and the step has no question to ask", 2],
+  ["ask_first", "Asked as written before a function that asks first and has no question of its own ({request}: what is about to be sent)", 2],
   ["point_at_screen", "On a website: how to point at things on the person's screen", 4],
   ["app_events", "On a website: how to read what the website reports", 3],
   ["components_chat", "In a chat: how to ask around the buttons, pickers and forms shown", 4],
@@ -35,33 +38,42 @@ const METHODS = ["POST", "GET", "PUT", "PATCH", "DELETE"];
 const d = () => state.defaults.flow;
 const oneAtATime = () => setting("component_inputs")?.one_at_a_time !== false;
 
+// Settings both kinds of agent have; a prompt agent's form (prompt_form.js) shows these too.
+export const channelField = (rerender) => field("Channels", checklist(state.defaults.channels, channels(), (next) => {
+  state.flow.channels = next;
+  if (!next.includes("voice")) state.flow.screen = false;
+  changed(true);
+  rerender();
+}), "Where the agent runs. Each conversation uses one channel.");
+export const modelFields = () => [
+  text(state.flow, "llm.model", { label: "Model", fallback: d().llm.model, redraw: true }),
+  choice(state.flow, "llm.reasoning_effort", state.defaults.reasoning_efforts.filter(Boolean),
+    { label: "Reasoning effort (reasoning models only)", blank: "(the model's default)", fallback: "" }),
+];
+export const voiceStyleField = () => area(state.flow, "style", { label: "Voice style (how spoken replies sound)", rows: 4, fallback: d().style });
+export const chatStyleField = () => area(state.flow, "chat_style", { label: "Chat style (how written replies sound)", rows: 4, fallback: d().chat_style });
+export const voiceField = () => text(state.flow, "voice.voice_id", { label: "Voice id", fallback: d().voice.voice_id, mono: true,
+  hint: "A voice picker with previews is coming soon." });
+
 function agentSection(rerender) {
   const flow = state.flow, list = channels();
   const parts = [
-    field("Channels", checklist(state.defaults.channels, list, (next) => {
-      flow.channels = next;
-      if (!next.includes("voice")) flow.screen = false;
-      changed(true);
-      rerender();
-    }), "Where the agent runs. Each conversation uses one channel."),
+    channelField(rerender),
     toggle(Boolean(setting("screen")), "Screen beside a call", list.includes("voice")
       ? "A voice call may open a page next to it and show components there" : "Needs the voice channel",
     () => { flow.screen = !setting("screen"); changed(true); rerender(); }, { disabled: !list.includes("voice") }),
     toggle(oneAtATime(), "Inputs one at a time", "A step's buttons, pickers and forms show one by one, each once the last is answered",
       () => { flow.component_inputs = { ...setting("component_inputs"), one_at_a_time: !oneAtATime() }; changed(true); rerender(); }),
     choice(flow, "start_speaker", [["agent", "The agent"], ["user", "The caller"]], { label: "Who speaks first", fallback: "agent" }),
-    text(flow, "llm.model", { label: "Model", fallback: d().llm.model, redraw: true }),
-    choice(flow, "llm.reasoning_effort", state.defaults.reasoning_efforts.filter(Boolean),
-      { label: "Reasoning effort (reasoning models only)", blank: "(the model's default)", fallback: "" }),
+    ...modelFields(),
     choice(flow, "start_node_id", flow.nodes.map((n) => [n.id, `${n.name || n.id} (${n.id})`]), { label: "Start node", redraw: true }),
     area(flow, "global_prompt", { label: "Global prompt", rows: 9, hint: "Who the agent is, and the rules for every step." }),
   ];
-  if (list.includes("voice")) parts.push(area(flow, "style", { label: "Voice style (how spoken replies sound)", rows: 4, fallback: d().style }));
-  if (list.includes("chat")) parts.push(area(flow, "chat_style", { label: "Chat style (how written replies sound)", rows: 4, fallback: d().chat_style }));
+  if (list.includes("voice")) parts.push(voiceStyleField());
+  if (list.includes("chat")) parts.push(chatStyleField());
   parts.push(
     text(flow, "timezone", { label: "Time zone for {{current_time}}", fallback: d().timezone, placeholder: "Europe/London" }),
-    text(flow, "voice.voice_id", { label: "Voice id", fallback: d().voice.voice_id, mono: true,
-      hint: "A voice picker with previews is coming soon." }),
+    voiceField(),
   );
   return parts;
 }
@@ -79,7 +91,7 @@ const isDefault = (path, fallback) => {
 function overridden() {
   const paths = [...RULES.map(([k]) => [`rules.${k}`, d().rules[k]]), ...NETS.map(([k]) => [`safety_nets.${k}`, d().safety_nets[k]]),
     ["implicit_confirm", d().implicit_confirm], ["read_back_tag", d().read_back_tag], ["filler_after_ms", d().filler_after_ms],
-    ...Object.keys(d().memory).map((k) => [`memory.${k}`, d().memory[k]])];
+    ["messages_kept", d().messages_kept]];
   return paths.filter(([path, fallback]) => !isDefault(path, fallback)).length;
 }
 
@@ -98,8 +110,6 @@ function advancedSection(rerender) {
     area(state.flow, `rules.${k}`, { label, rows, fallback: d().rules[k] }), rerender);
   const net = ([k, label]) => withReset(`safety_nets.${k}`, d().safety_nets[k],
     check(state.flow, `safety_nets.${k}`, label, { fallback: d().safety_nets[k] }), rerender);
-  const m = (k, label, as = "num") => withReset(`memory.${k}`, d().memory[k],
-    text(state.flow, `memory.${k}`, { label, as, fallback: d().memory[k] }), rerender);
   return [
     h("p", { class: "hint" }, "The engine's defaults for how the agent behaves. Most agents never change these. To tune them, "
       + `you can also ask ${HELPER}, for example "make it less chatty".`),
@@ -118,12 +128,8 @@ function advancedSection(rerender) {
     withReset("filler_after_ms", d().filler_after_ms, text(state.flow, "filler_after_ms",
       { label: "Say a function's \"while it runs\" line only after (ms)", as: "num", fallback: d().filler_after_ms }), rerender),
     h("h3", {}, "Long conversations"),
-    h("p", { class: "hint" }, "Past either limit, older turns become one summary, written in the background. Collected details are never summarized away."),
-    m("summarize_after_messages", "Summarize after (messages)"),
-    m("summarize_after_tokens", "Summarize after (tokens)"),
-    m("keep_recent_messages", "Keep word for word (latest messages)"),
-    m("summary_model", "Summary model", "text"),
-    m("summary_max_tokens", "Summary length (max tokens)"),
+    withReset("messages_kept", d().messages_kept, text(state.flow, "messages_kept", { label: "Latest messages the model reads each turn", as: "num",
+      fallback: d().messages_kept, hint: "Older ones are left out. Collected details are always kept." }), rerender),
   ];
 }
 
@@ -143,6 +149,45 @@ function toolTester(t) {
       h("button", { type: "button", class: "small", onclick: () => run(true) }, "Use its mock")), out);
 }
 
+/** The question asked before ``tool`` is sent when it has none of its own, with its values as {{name}}. */
+export function questionFor(tool) {
+  const words = (name) => name.replace(/_/g, " ");
+  const values = Object.keys(tool.parameters || {}).map((p) => `${words(p)} {{${p}}}`).join(", ");
+  const request = words(tool.id || "send it");
+  return (getPath(state.flow, "rules.ask_first") || d().rules.ask_first).replace("{request}", request[0].toUpperCase() + request.slice(1) + (values ? `: ${values}` : ""));
+}
+
+const unfolded = new Set();     // the "More settings" that are open, across redraws
+const ids = new WeakMap();      // a tool or variable -> a name that stays when its id is edited or another is removed
+export const keyOf = (item) => {
+  if (!ids.has(item)) ids.set(item, `item-${++made}`);
+  return ids.get(item);
+};
+let made = 0;
+
+/** What most items never need, folded away. */
+export const moreSettings = (item, ...controls) => section(`${keyOf(item)}-more`, "More settings", null, unfolded, controls);
+
+// The parts of a tool that read the same for both kinds of agent (a prompt agent's list: prompt_tools.js).
+export const TOOL_FIELDS = {
+  description: (t) => area(t, "description", { label: "Description", rows: 2, hint: "The model reads it." }),
+  url: (t) => text(t, "url", { label: "URL", placeholder: "https://" }),
+  method: (t) => choice(t, "method", METHODS, { label: "Method", fallback: "POST" }),
+  timeout: (t) => text(t, "timeout_ms", { label: "Timeout (ms)", as: "num", fallback: 5000 }),
+  // The one switch: with it on, the question is worked out (duet/flows/asking.py) unless the author words it.
+  asksFirst: (t, rerender) => [
+    check(t, "ask_first", "Ask the customer first", { after: rerender,
+      hint: "For anything that books, pays or cancels. Nothing is sent until they say yes to exactly what is about to be sent." }),
+    t.ask_first ? area(t, "question", { label: "How to ask (optional)", rows: 2, placeholder: questionFor(t),
+      hint: "Empty: it asks with everything it is about to send. {{name}} puts one of those values in your own words." }) : null,
+  ],
+  changes: (t) => (t.ask_first ? null : check(t, "changes", "It changes something, without asking (sends a message, writes a note)",
+    { hint: "Then the same request is sent only once, even if the caller cuts in." })),
+  mock: (t) => area(t, "mock", { label: "Mock reply for simulations (JSON, optional)", as: "jsonOrNull", rows: 3,
+    hint: 'The reply itself, or {"cases": [{"when": {arg: text}, "reply": ...}], "default": ...}. Never used on a real call.' }),
+  tester: toolTester,
+};
+
 const LISTS = {
   variables: {
     key: "variables", title: "Variables", make: () => ({ id: "", description: "", type: "text", question: "" }),
@@ -155,11 +200,15 @@ const LISTS = {
       text(v, "start_value", { label: "Value at the start (optional)", hint: "Known before the conversation; never asked for." }),
       check(v, "confirm", "Read it back before using it", { after: rerender }),
       v.confirm ? text(v, "confirm_question", { label: "Read-back question ({value} is the value)", fallback: "Just to confirm, is it {value}?" }) : null,
+      moreSettings(v, field("Given for (optional)", checklist(varIds().filter((id) => id && id !== v.id), v.depends_on || [],
+        (next) => { v.depends_on = next; changed(false); rerender(); }, "No other variables yet."),
+      "When one of these changes, this value is dropped and asked for again. A time picked for Friday is not a time for Monday. Not needed for a value a function looked up.")),
     ],
   },
   knowledge: {
     key: "knowledge_bases", title: "Knowledge base", make: () => ({ id: "", title: "", text: "" }),
     hint: "Or paste text the agent may answer from (put into the prompt with the Whole lookup).",
+    promptHint: "Or paste text it may answer from, such as opening hours and prices.",
     // A base linked from the Knowledge page is searched in Quarry; pasted text is optional on it.
     fields: (k) => (k.quarry_kb_id ? [
       text(k, "title", { label: "Title" }),
@@ -173,17 +222,13 @@ const LISTS = {
   tools: {
     key: "tools", title: "Functions", make: () => ({ id: "", description: "", url: "", method: "POST", parameters: {}, response_variables: {}, timeout_ms: 5000 }),
     hint: "Webhooks. A Function node runs one on entry; a Conversation node's model calls those under its Functions.",
-    fields: (t) => [
-      area(t, "description", { label: "Description", rows: 2, hint: "The model reads it." }),
-      text(t, "url", { label: "URL", placeholder: "https://" }),
-      choice(t, "method", METHODS, { label: "Method", fallback: "POST" }),
+    fields: (t, rerender) => [
+      TOOL_FIELDS.description(t), TOOL_FIELDS.url(t),
       area(t, "parameters", { label: "Parameters (JSON: name to description)", as: "json", rows: 3 }),
       area(t, "response_variables", { label: "Response variables (JSON: variable to path in the reply)", as: "json", rows: 2,
         hint: 'For example "account.found" or "0.name" for a list.' }),
-      text(t, "timeout_ms", { label: "Timeout (ms)", as: "num", fallback: 5000 }),
-      area(t, "mock", { label: "Mock reply for simulations (JSON, optional)", as: "jsonOrNull", rows: 3,
-        hint: 'The reply itself, or {"cases": [{"when": {arg: text}, "reply": ...}], "default": ...}. Never used on a real call.' }),
-      toolTester(t),
+      TOOL_FIELDS.asksFirst(t, rerender),
+      moreSettings(t, TOOL_FIELDS.method(t), TOOL_FIELDS.timeout(t), TOOL_FIELDS.changes(t), TOOL_FIELDS.mock(t), TOOL_FIELDS.tester(t)),
     ],
   },
   events: {
@@ -197,26 +242,28 @@ const LISTS = {
   },
   tests: {
     key: "tests", title: "Tests", make: () => ({ id: "", caller: "", facts: {}, expect: { outcome: "", values: {} } }),
-    hint: "Simulated callers. Run them from Simulation on the left.",
+    hint: "Simulated callers. Run them from Tests on the left.",
     fields: (t) => [
       area(t, "caller", { label: "The simulated caller's script", rows: 3 }),
       area(t, "facts", { label: "What the caller knows (JSON: variable to value)", as: "json", rows: 3 }),
-      choice(t, "expect.outcome", state.flow.nodes.filter(terminal).map((n) => [n.id, `${n.name || n.id} (${n.id})`]),
+      choice(t, "expect.outcome", endings().map((n) => [n.id, `${n.name || n.id} (${n.id})`]),
         { label: "Should end at", blank: "(pick an end or transfer)" }),
       area(t, "expect.values", { label: "Values it should store (JSON)", as: "json", rows: 3 }),
     ],
   },
 };
 
-function listEditor(name, rerender) {
-  const spec = LISTS[name], list = state.flow[spec.key];
-  const boxes = list.map((item, i) => h("div", { class: "box" },
-    h("div", { class: "box-head" },
-      h("input", { class: "mono grow", value: item.id || "", placeholder: "id (lower_snake_case)", "aria-label": `${spec.title} id`,
-        oninput: (ev) => { item.id = ev.target.value; changed(true); } }),
-      iconButton("trash", `Remove ${item.id || "this one"}`, () => { list.splice(i, 1); changed(true); rerender(); }, "ghost icon-only danger")),
-    spec.fields(item, rerender)));
-  return [h("p", { class: "hint" }, spec.hint), boxes,
+const box = (item, head, body) => h("div", { class: "box" }, head, body);
+
+/** ``which``: one of LISTS by name, or a list of the same shape. A list may draw its items its own way: ``row(item, head, body)``. */
+export function listEditor(which, rerender) {
+  const spec = LISTS[which] || which, list = state.flow[spec.key];
+  const boxes = list.map((item, i) => (spec.row || box)(item, h("div", { class: "box-head" },
+    h("input", { class: "mono grow", value: item.id || "", placeholder: "id (lower_snake_case)", "aria-label": `${spec.title} id`,
+      oninput: (ev) => { item.id = ev.target.value; changed(true); } }),
+    iconButton("trash", `Remove ${item.id || "this one"}`, () => { list.splice(i, 1); changed(true); rerender(); }, "ghost icon-only danger")),
+  spec.fields(item, rerender)));
+  return [h("p", { class: "hint" }, (isPrompt() && spec.promptHint) || spec.hint), boxes,
     h("button", { type: "button", class: "small", onclick: () => { list.push(spec.make()); changed(true); rerender(); } }, icon("plus"), "Add")];
 }
 
@@ -231,7 +278,7 @@ const kbSlug = (name, taken) => {
   return id;
 };
 
-function libraryPicker(rerender) {
+export function libraryPicker(rerender) {
   const flow = state.flow;
   if (library === null) {
     kbApi.list().then((res) => { library = res.ok ? res.body : { error: problem(res) }; rerender(); });
@@ -244,7 +291,7 @@ function libraryPicker(rerender) {
   const link = (kb) => {
     const id = kbSlug(kb.name, flow.knowledge_bases.map((k) => k.id));
     flow.knowledge_bases.push({ id, title: kb.name, text: "", quarry_kb_id: kb.id });
-    flow.knowledge_base_ids.push(id);    // every step can answer from it; narrow it per node if needed
+    if (!isPrompt()) flow.knowledge_base_ids.push(id);    // every step can answer from it; narrow it per node if needed
     library = null;
     changed(true);
     rerender();

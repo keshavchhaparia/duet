@@ -150,7 +150,7 @@ def pct(values: list[float], q: float) -> float:
 
 async def main(runs: int, brains: list[str]) -> None:
     logger.remove()
-    logger.add(sys.stderr, level=os.getenv("LATENCY_LOG_LEVEL", "WARNING"))  # INFO shows each turn's notes and mode
+    logger.add(sys.stderr, level=os.getenv("LATENCY_LOG_LEVEL", "WARNING"), diagnose=False)  # INFO shows each turn's notes and mode
     flow = load_flow(resolve(FLOW))
     results: dict[str, list[float]] = {b: [] for b in brains}
     for i in range(runs):

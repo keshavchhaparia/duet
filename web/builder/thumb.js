@@ -3,6 +3,13 @@
 // The start step is outlined.
 import { s } from "./dom.js";
 
+/** A prompt agent's picture: a few lines of writing, since it has no steps to draw. */
+export function promptThumb(width = 300, height = 128) {
+  const lines = [0.5, 0.62, 0.56, 0.34], gap = 16, top = (height - gap * (lines.length - 1)) / 2;
+  return s("svg", { class: "flow-thumb", viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true" },
+    lines.map((share, i) => s("rect", { x: width * 0.19, y: top + i * gap - 3, width: width * share, height: 6, rx: 3, class: "writing" })));
+}
+
 const PAD = 16;
 const STEP_W = 26, STEP_H = 10;
 // The canvas colours (builder.css --c-*); extract_variables shares the code colour's variable name.

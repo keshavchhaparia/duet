@@ -15,22 +15,23 @@ the engine (``graph.py``) hard-codes no behaviour.
                                       (e.g. "low") for reasoning models, ignored for gpt-4.x
      "voice": {"voice_id"},
      "timezone",                      IANA zone for {{current_time}} (default UTC); {{current_time_<Area/City>}} names its own
-     "memory": {"summarize_after_messages", "summarize_after_tokens", "keep_recent_messages",
-                "summary_model", "summary_max_tokens"},
-                                      older turns become one summary once either limit is passed
      "start_speaker": "agent" | "user",
      "implicit_confirm": bool,        a read-back the caller lets pass counts as a yes (default false)
      "read_back_tag",                 the short question added when a reply said a value but did not ask about it
      "filler_after_ms",               a node's "say while it runs" line plays only if it runs longer than this
+     "messages_kept",                 how many of the latest messages (theirs and the agent's) the model reads each turn
+                                      (default 60). Older ones are left out, but every detail stays: details are kept
+                                      as state, not read from the conversation. What was only said, and is in no
+                                      variable, is forgotten then
      "photos_kept",                   photos the person sent from the page that the model still sees (the latest
                                       ones); older ones become a line saying a photo was there (default 3)
      "component_inputs": {"one_at_a_time", "max_chars"},
                                       (Duet) a step's input components show one at a time, in the step's order:
                                       the next appears once the last is answered (default true); a submitted
                                       text is at most max_chars long (default 500)
-     "rules": {before_system_step, system_step_hint, before_handoff, read_back, say_back, in_step,
-               manner, after_system_step, tool_failed, handoff_held, beside_screen, point_at_screen, screen_grounding, app_events,
-               components_chat, components_screen}
+     "rules": {before_system_step, system_step_hint, before_handoff, read_back, say_back, ask_first, in_step,
+               manner, after_system_step, tool_failed, tool_unknown, handoff_held, lost_turn,
+               beside_screen, point_at_screen, screen_grounding, app_events, components_chat, components_screen}
                                       how the agent speaks, rule by rule (defaults below)
      "safety_nets": {add_missing_read_back, add_missing_question, hold_words_before_fixed_line,
                      drop_false_handoff, drop_unchecked_detail}
@@ -47,8 +48,9 @@ the engine (``graph.py``) hard-codes no behaviour.
                     "options": [..] (enum), "question", "confirm": bool, "start_value",
                     "confirm_question": "... {value} ...",
                     "depends_on": [variable ids]}],   what this value was given or looked up for: when one of those
-                                      changes, this value is dropped and asked for or looked up again (a yes to
-                                      Friday is not a yes to Monday). Default none: a value outlives any change.
+                                      changes, this value is dropped and asked for or looked up again (a time picked
+                                      for Friday is not one for Monday). Default none. Never needed for what a tool or
+                                      code step returned: that is out of date once what it was looked up with changes
      "knowledge_bases": [{"id", "title", "text", "quarry_kb_id"}],   quarry_kb_id: its collection in Quarry
      "knowledge_base_ids": [..],      used by every node
      "knowledge_lookup": "whole"|"search"   for a base that has both text and a quarry_kb_id: whole puts
@@ -56,6 +58,23 @@ the engine (``graph.py``) hard-codes no behaviour.
                                       (kb_search.py). A base with only one of them is used that way.
      "tools": [{"id", "description", "url", "method", "headers", "parameters": {name: description},
                 "response_variables": {variable: "path.in.response"}, "timeout_ms",
+                "ask_first": bool,        ask the customer first (asking.py). Whatever edge, step or call by the model
+                                      leads to this tool, code asks them, with what is about to be sent, and it goes
+                                      out only on their yes to exactly that; then the conversation carries on along
+                                      the flow. Until then it waits in the step it came from. A detail that is missing
+                                      is asked for first. Asking first implies "changes"
+                "question": "Shall I book {{service}} for {{day}}?",   what is asked, naming the tool's own parameters.
+                                      Empty: made from what is about to be sent (rules.ask_first)
+                "changes": bool,          it changes something outside without asking first: a note, a ticket (default
+                                      false: a lookup). It is then sent once: the same arguments again in one
+                                      conversation use the first answer, the caller cutting in does not cancel it, and
+                                      it carries an Idempotency-Key header. If no answer comes it is neither done nor
+                                      failed: the step's failure_edge is taken, a set line there is not said, and the
+                                      agent says it cannot tell (rules.tool_unknown). Trying again is safe if the
+                                      system honours the key. Refuse with an HTTP error: a polite 200 ({"status":
+                                      "full"}) counts as done, and is not sent again. Nor is Monday, Friday, then
+                                      Monday again (tool_runs.py). A second request with other details waits until the
+                                      caller knows what became of the first
                 "mock"}],                 mock (optional): the reply simulations use instead of calling the url,
                                       never used on a real call. The reply itself, or {"cases": [{"when":
                                       {arg: text}, "reply"}], "default", "delay_ms"} (as a mocks/ file)
@@ -106,7 +125,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import page as page_context
-from .tools import URL_RULE, valid_url
+from .model import LOST_LINE
+from .tools import TEMPLATE, URL_RULE, valid_url
 
 # Duet: the POC agents live in experiments/flows/agents (FF_AGENTS_DIR overrides).
 AGENTS_DIR = Path(os.getenv("FF_AGENTS_DIR", Path(__file__).resolve().parents[2] / "experiments" / "flows" / "agents"))
@@ -147,11 +167,6 @@ DEFAULTS = {
         "screen": False,
         "llm": {"model": "gpt-4.1", "reasoning_effort": ""},
         "timezone": "UTC",
-        # Pipecat's context summarizer: once the history passes either limit, older turns become
-        # one summary written by a separate, cheaper model, off the reply path. The call's
-        # details are kept as state anyway, so the summary only carries what was said.
-        "memory": {"summarize_after_messages": 24, "summarize_after_tokens": 6000,
-                   "keep_recent_messages": 6, "summary_model": "gpt-4.1-mini", "summary_max_tokens": 400},
         "voice": {"voice_id": "63ff761f-c1e8-414b-b969-d1833d1c870c"},
         # How the agent speaks, rule by rule: what each reply does in each situation. The engine adds
         # only the notes format and its fixed ground rules (graph.ground_rules); everything here is the
@@ -180,6 +195,9 @@ DEFAULTS = {
                          "Kim.\"); you may go on to the next question in the same reply. If that detail is hard to "
                          "hear right (a spelling, a long number), read it back and ask if it is right instead. Never "
                          "say back or spell a detail marked \"no read-back\", however hard to hear"),
+            # Asked by code before a tool with "ask_first" is sent, when it has no question of its own. {request} is
+            # the tool's name and what it would be sent: "Book repair: service puncture, day Friday".
+            "ask_first": "{request}. Shall I go ahead?",
             # Rule 3, otherwise.
             "in_step": ("follow that step's instructions. Your words belong to ONE step: if they ask for what "
                         "another step collects, your notes must go to that step"),
@@ -204,6 +222,14 @@ DEFAULTS = {
                 "no \"you're booked\"), even where the step you are in assumes one. Tell the caller plainly that "
                 "the system isn't responding right now, then offer what the step allows, such as another try, "
                 "taking a message or passing them to a person."),
+            # Shown when the latest system call changes something outside and got no answer (tool "changes").
+            "tool_unknown": (
+                "The request was sent but nothing came back, so it may or may not have gone through. Say exactly that in "
+                "plain words. Never say or suggest that it is done, and never say that it failed or that nothing "
+                "happened, even where the step you are in does. Then offer what the step allows, such as trying again "
+                "or passing them to a person who can check."),
+            # Said as written when no model answered (model.py): an agent in another language needs its own.
+            "lost_turn": LOST_LINE,
             # Shown when the website can report what the person does (the agent has app events, or a page).
             "app_events": (
                 "Lines starting with \"App event:\" are not the person talking: the website is telling you "
@@ -281,6 +307,9 @@ DEFAULTS = {
         "read_back_tag": "Did I get that right?",
         # A function or code node's "say while it runs" line plays only if it is still running after this long.
         "filler_after_ms": 800,
+        # Every turn sends the conversation again, so an endless one costs more each time and in the end no longer
+        # fits. 30 turns each way is longer than most calls; what a call must remember is a variable.
+        "messages_kept": 60,
         # Each photo the model sees costs input tokens on every later request, so only the latest stay attached.
         "photos_kept": 3,
         # A step asks one thing at a time, so its buttons, pickers and forms show one at a time too (a step
@@ -297,7 +326,8 @@ DEFAULTS = {
                  # A call's own start values (its request's "values") replace these.
                  "start_value": ""},
     "component": {"fills": [], "options": None, "title": "", "text": "", "url": "", "on": "both", "spoken": ""},
-    "tool": {"method": "POST", "headers": {}, "parameters": {}, "response_variables": {}, "timeout_ms": 5000},
+    "tool": {"method": "POST", "headers": {}, "parameters": {}, "response_variables": {}, "timeout_ms": 5000,
+             "ask_first": False, "question": "", "changes": False},
     "node": {
         "name": "", "position": {"x": 0, "y": 0}, "global": None,
         "conversation": {"instruction": {"type": "prompt", "text": ""}, "collects": [], "knowledge_base_ids": [],
@@ -366,6 +396,21 @@ def _depends_on_errors(variables: dict) -> list[str]:
     return errors
 
 
+def _asks_too_early(cfg: dict, nodes: dict) -> list[str]:
+    """A tool that asks first waits for the answer in a conversation step, so the call must have been in one."""
+    asks = {t.get("id") for t in cfg["tools"] if t["ask_first"]}
+    seen, todo, errors = set(), [cfg.get("start_node_id")], []
+    while todo:
+        node = nodes.get(todo.pop())
+        if node is None or node["id"] in seen or node.get("type") == "conversation":
+            continue
+        seen.add(node["id"])
+        if node.get("tool") in asks:
+            errors.append(f"node {node['id']}: it asks the customer first, so put a conversation step before it")
+        todo += [e.get("to") for _, e in edges_of(node)]
+    return errors
+
+
 def _event_errors(events: list, variables: dict) -> list[str]:
     """App events: a unique lower_snake_case id, a description, and values for known variables."""
     errors, seen = [], set()
@@ -392,8 +437,11 @@ def _event_errors(events: list, variables: dict) -> list[str]:
 
 def with_defaults(raw: dict) -> dict:
     cfg = _merged(DEFAULTS["flow"], raw)
+    cfg.pop("memory", None)   # summary settings of agents saved before 2026-12-29; nothing ever read them
     cfg["variables"] = [_merged(DEFAULTS["variable"], v) for v in cfg["variables"]]
     cfg["tools"] = [_merged(DEFAULTS["tool"], t) for t in cfg["tools"]]
+    for t in cfg["tools"]:   # nobody is asked about a lookup
+        t["changes"] = True if t["ask_first"] is True else t["changes"]
     cfg["events"] = [_merged(DEFAULTS["event"], e) for e in cfg["events"]]
     if isinstance(cfg["site_pages"], list):   # stored as a live page is used: checked, redacted, trimmed
         # A page with no path of its own is left as it is, for validation to name (clean would default it to /).
@@ -508,18 +556,12 @@ def validate(cfg: dict) -> list[str]:
         errors.append("filler_after_ms must be a whole number of milliseconds, 0 or more")
     if not isinstance(cfg["photos_kept"], int) or isinstance(cfg["photos_kept"], bool) or cfg["photos_kept"] < 0:
         errors.append("photos_kept must be a whole number, 0 or more")
+    if type(cfg["messages_kept"]) is not int or cfg["messages_kept"] < 2:
+        errors.append("messages_kept must be a whole number, 2 or more")
     if not str(cfg["read_back_tag"]).strip():
         errors.append("read_back_tag is required")
     if not isinstance(cfg["implicit_confirm"], bool):
         errors.append("implicit_confirm must be true or false")
-    memory = cfg["memory"]
-    for key in ("summarize_after_messages", "summarize_after_tokens", "summary_max_tokens"):
-        if not isinstance(memory.get(key), int) or memory[key] < 1:
-            errors.append(f"memory.{key} must be a whole number above 0")
-    if not isinstance(memory.get("keep_recent_messages"), int) or memory["keep_recent_messages"] < 0:
-        errors.append("memory.keep_recent_messages must be a whole number, 0 or more")
-    if not str(memory.get("summary_model", "")).strip():
-        errors.append("memory.summary_model is required")
     try:
         ZoneInfo(str(cfg.get("timezone") or ""))
     except (ZoneInfoNotFoundError, ValueError):
@@ -542,6 +584,8 @@ def validate(cfg: dict) -> list[str]:
             errors.append(f"{where}: an enum needs a non-empty 'options' list")
         elif v["type"] == "enum" and v["start_value"] and v["start_value"] not in v["options"]:
             errors.append(f"{where}: start_value {v['start_value']!r} is not one of its options")
+        if not isinstance(v["confirm"], (bool, type(None))):   # "never" is a word, so it would mean yes
+            errors.append(f"{where}: confirm must be true or false")
         if v["confirm"] and "{value}" not in v["confirm_question"]:
             errors.append(f"{where}: confirm_question must contain {{value}}")
         variables[v.get("id", "")] = v
@@ -567,6 +611,13 @@ def validate(cfg: dict) -> list[str]:
             errors.append(f"{where}: {URL_RULE}")
         if not str(t.get("description", "")).strip():
             errors.append(f"{where}: 'description' is required (the model reads it)")
+        for key in ("ask_first", "changes"):
+            if not isinstance(t[key], bool):
+                errors.append(f"{where}: {key} must be true or false")
+        sent = {*t["parameters"], *(p for n in cfg["nodes"] if n.get("tool") == t.get("id") for p in n.get("args") or {})}
+        for name in dict.fromkeys(TEMPLATE.findall(str(t["question"]))):
+            if name not in sent:
+                errors.append(f"{where}: its question mentions {{{{{name}}}}}, which is not something the tool is sent")
         for var in t["response_variables"]:
             if var not in variables:
                 errors.append(f"{where}: response_variables names unknown variable '{var}'")
@@ -598,6 +649,7 @@ def validate(cfg: dict) -> list[str]:
     for nid in nodes:
         if nid not in reach:
             errors.append(f"node {nid}: nothing leads to it (connect it, or make it global)")
+    errors += _asks_too_early(cfg, nodes)
 
     ends = {n["id"] for n in cfg["nodes"] if n.get("type") in TERMINAL}
     for t in cfg["tests"]:

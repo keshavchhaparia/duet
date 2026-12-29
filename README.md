@@ -6,13 +6,14 @@ A platform for conversational agents that talk, type and show. One agent runs as
 
 On a support call, some things are easier to show than to say: an error code, a set of steps, a photo of the screen. Duet starts as a normal voice call. When showing beats telling, the agent offers a link and a code, the caller opens it on their phone, and the page joins **the same conversation**. The agent keeps talking while it puts buttons, forms, cards and links on the page. The caller can type, tap or send a photo, and the agent sees all of it.
 
-Every agent is a **flow**: a graph of steps, variables, tools and endings, drawn in a builder and versioned. The same flow runs in every channel, is built and edited with an AI assistant, and is tested by simulated callers before a person ever talks to it.
+An agent is usually a **flow**: a graph of steps, variables, tools and endings, drawn in a builder and versioned. For a simple job it can be a **prompt agent** instead: a prompt, some tools and a few endings, with no steps to draw. Both kinds run in every channel, can be changed with an AI assistant, and are tested by simulated callers before a person ever talks to them.
 
 ## What it does
 
 | Area | What you get |
 |---|---|
 | **Agents as flows** | One agent document runs as voice, chat, or voice with a page. Steps collect details, call tools, run code, branch on values, hand off or end. Corrections ("actually it's the 14th") re-route the call. |
+| **Prompt agents** | Write what the agent should do and add its tools, in one form. The model decides when to call them; code still checks what is sent, asks before anything you marked is sent, sends a booking once, and never lets the agent claim a transfer that did not happen. Pilot can turn one into a flow, as a new agent. |
 | **Components** | Buttons, date pickers, forms, cards and links, shown in the chat or on the caller's page, one input at a time. The engine checks every tap before the flow sees it. |
 | **Knowledge** | Knowledge bases are indexed by Quarry, a companion retrieval service. Before a step that uses knowledge replies, a small gate decides whether the turn needs a new lookup, and a distilled rewriter turns the conversation into a search phrase. The whole lookup takes 70-140 ms. |
 | **Builder** | A canvas to draw and edit flows, with versions and undo, starter templates, and a Knowledge page for uploading documents. |
@@ -58,6 +59,8 @@ Each reply is **one model request** for the current step. The prompt carries the
 - **Side questions are asides.** A step can answer a question and return to where the call was, carrying anything the caller gave on the way.
 - **Settled steps are walked through.** A caller who gives three details at once moves past three steps in one turn. Tool and code steps run as soon as their inputs are known.
 - **Failures are explicit.** A tool that fails takes its own edge, and the model is told plainly that there is no result, so it cannot invent one.
+- **One switch: "Ask the customer first".** Tick it on a function that books, pays or cancels, in a flow or a prompt agent. Code asks, with the exact values it is about to send, and nothing goes out without a yes to those. Change the date and it is asked again. No edge, step or model call gets around it, and a question the caller cut off was not asked. The question is written from the values, or in your own words.
+- **A booking is sent once.** It survives the caller cutting in, is not sent twice for the same details, and carries an idempotency key. It is written down before it goes out, so a server killed halfway knows it was sent. When no answer comes back, the model is told that it may or may not have gone through, not that it failed.
 
 One `FlowConversation` API (`start`, `send`, `submit`, `event`, `open_screen`) serves the voice call (inside a Pipecat pipeline), the chat (AG-UI over server-sent events, components as A2UI surfaces) and the simulator alike. What passes in a test is what runs in production.
 
@@ -161,7 +164,7 @@ flan-t5-small (77M parameters), distilled from a large model and exported to int
 
 ## Engineering decisions
 
-- **Every agent is a flow.** One engine runs voice, chat and voice with a page, so an agent is built, versioned and tested once. Duet's first agents were single prompts; they were retired once flows could do everything they did.
+- **Two kinds of agent, one platform.** A flow keeps to its steps in code. A prompt agent leaves the order to the model, which is enough for simple jobs. Asking before a booking, and sending it once, is the same code in both. Duet's first single-prompt agents were retired because they had a chat, calls and tests of their own; today's share all of those with flows, and only the turn itself differs.
 - **One model request per turn, with notes.** Routing and value-filling ride along in the same reply as the spoken answer. A separate routing call would double latency; letting the model hold state would lose the guarantees.
 - **One agent, and the page is a surface, not a second agent.** Two agents would need to keep each other in sync. One conversation means the agent always knows what the caller just typed, tapped or sent.
 - **Components are checked by the engine, one input at a time.** A tap is validated against what was actually shown, so a stale or forged answer can't move the call.
@@ -190,7 +193,7 @@ uv run pytest -q
 
 | Page | What it is |
 |---|---|
-| `/` | The builder. It opens on Pilot: describe an agent and it builds, tests and shows it. Also every agent (a flow on a canvas, with its tests) and Documents. In the editor Pilot opens from the left rail or Ctrl/Cmd+J |
+| `/` | The builder. It opens on Pilot: describe an agent and it builds, tests and shows it. Also every agent (a flow on a canvas or a prompt agent's form, with its tests) and Documents. In the editor Pilot opens from the left rail or Ctrl/Cmd+J |
 | `/call?flow=<id>` | Call an agent |
 | `/flows-chat?agent=<id>` | Chat with an agent |
 | `/demo` | A whole simulated call with its timings and lookups |
@@ -208,7 +211,7 @@ Every setting and its default is in `.env.example`. The knowledge base runs on Q
 
 | Path | What |
 |---|---|
-| `duet/flows/` | The flow engine (`graph.py`, `graph_turn.py`, `flow_config.py`), the conversation API, components, chat (AG-UI), the agent store and the builder's API |
+| `duet/flows/` | The flow engine (`graph.py`, `graph_turn.py`, `flow_config.py`), what is asked before sending and sent once in both kinds (`asking.py`, `tool_runs.py`), prompt agents (`prompt_config.py`, `prompt_turn.py`, `prompt_conversation.py`), the conversation API, components, chat (AG-UI), the agent store and the builder's API |
 | `duet/flows/voice/` | The flow engine inside a Pipecat voice call |
 | `duet/flows/assistant/` | Pilot: tools, prompt, skills, the long-turn runner |
 | `duet/flows/harness/` | Simulated callers, the conversation loop, code checks and judges |

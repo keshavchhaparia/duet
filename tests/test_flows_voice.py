@@ -25,8 +25,9 @@ from duet.config import load_settings
 from duet.flows import flow_config
 from duet.flows.conversation import FlowConversation
 from duet.flows.flow_config import load_flow, resolve
+from duet.flows.model import ModelFailed, guarded
 from duet.flows.voice import call as flow_call
-from duet.flows.voice.brain import FlowBrain, FlowEvents, FlowStartFrame, FlowSubmitFrame
+from duet.flows.voice.brain import FlowAppEventFrame, FlowBrain, FlowEvents, FlowStartFrame, FlowSubmitFrame
 from duet.sessions import CallSession
 
 AGENT = "bright_smile_dental_mm"   # voice and chat, buttons on "ask_visit", a "patient_lookup" function node
@@ -195,6 +196,74 @@ async def test_a_submit_from_the_screen_moves_the_flow():
     assert brain.conv.state.values()["visit_type"] == "cleaning"   # settled by the submit, not the model
     assert model.calls[-1]["messages"][-1]["content"].startswith("Submitted: ")
     assert brain.conv.messages[-1]["content"] == "Great. Which day suits you?"
+
+
+class Outage(ScriptedModel):
+    """A model that is down: a reply given as an exception breaks off there."""
+    def __call__(self, system, messages, model):
+        if not isinstance(self.replies[0], tuple) or not isinstance(self.replies[0][1], Exception):
+            return super().__call__(system, messages, model)
+        words, error = self.replies.pop(0)
+        self.calls.append({"system": system, "messages": [dict(m) for m in messages]})
+
+        async def gen():
+            if words:
+                yield words
+            raise error
+        return gen()
+
+
+DOWN = ModelFailed("no reply", spoken=False)
+
+
+async def test_a_lost_turn_is_apologised_for_and_can_be_repeated():
+    # The caller used to hear nothing at all: the failure only reached the log.
+    model = Outage(("[go get_name] Happy to help. Could", DOWN), BOOK)
+    brain, _ = brain_for(model)
+    down, _ = await run(brain, FlowStartFrame(), caller("book a cleaning"), caller("book a cleaning", "book a cleaning"))
+    said = "".join(spoken(down))
+    assert "Happy to help. Sorry, I lost that. Could you say it again?Happy to help. Could I get your full name?" in said
+    assert sum(isinstance(f, LLMFullResponseStartFrame) for f in down) == sum(
+        isinstance(f, LLMFullResponseEndFrame) for f in down) == 3
+    # The failed turn left nothing behind: the model is asked again with the history it had the first time.
+    assert model.calls[1]["messages"] == model.calls[0]["messages"]
+    assert brain.conv.state.node == "get_name"
+
+
+async def test_an_opening_that_fails_is_not_silent_and_the_caller_is_answered():
+    model = Outage(("", DOWN), BOOK)
+    brain, _ = brain_for(model)
+    brain.conv.agent["nodes"][0]["instruction"] = {"type": "prompt", "text": "Greet the caller."}
+    down, _ = await run(brain, FlowStartFrame(), caller("book a cleaning"))
+    assert "".join(spoken(down)) == "Sorry, I lost that. Could you say it again?Happy to help. Could I get your full name?"
+
+
+async def test_an_app_event_whose_reply_fails_is_still_recorded():
+    """The website reports it once and nobody can repeat it, so it is settled quietly and no one is asked to."""
+    model = Outage(BOOK, ("", DOWN))
+    brain, _ = brain_for(model)
+    down, _ = await run(brain, FlowStartFrame(), caller("book"), FlowAppEventFrame(event="signed_in", values={}))
+    assert "Sorry" not in "".join(spoken(down))
+    assert brain.conv.messages[-1] == {"role": "user", "content": "App event: signed_in"}
+
+
+async def test_cutting_in_closes_the_model_request_and_is_not_a_failure(monkeypatch):
+    from duet.flows import model as model_module
+    closed, failures = [], []
+
+    def open_(name):
+        async def gen():
+            try:
+                yield BOOK
+                await asyncio.Event().wait()
+            finally:
+                closed.append(name)
+        return gen()
+    monkeypatch.setattr(model_module, "PATIENCE_S", 5)
+    brain, _ = brain_for(lambda system, messages, m: guarded(open_, ["main", "backup"], on_event=failures.append))
+    down, _ = await run(brain, FlowStartFrame(), caller("book"), SleepFrame(0.2), InterruptionFrame(), SleepFrame(0.1))
+    assert closed == ["main"] and failures == []
+    assert "Sorry" not in "".join(spoken(down))
 
 
 async def test_a_failed_model_request_keeps_the_conversation_usable():

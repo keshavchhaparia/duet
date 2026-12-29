@@ -8,11 +8,13 @@ description: How to define webhook tools, call them from function nodes or let a
 ## A tool definition
 ```
 {"id", "description", "url", "method", "headers", "parameters": {name: description},
- "response_variables": {variable: "path.in.reply"}, "timeout_ms", "mock"}
+ "response_variables": {variable: "path.in.reply"}, "timeout_ms", "ask_first", "mock"}
 ```
 - **description:** what it does and when to use it, for the model.
 - **parameters:** each argument and what goes in it.
 - **response_variables:** copy values out of the JSON reply into variables, such as `"slot_time": "data.slot.start"` or `"0.name"` for a list. Later transitions route on them. Each must be a variable of the agent.
+- **ask_first:** true for anything that books, pays or cancels. That is all it takes: the engine asks for the yes with the exact values it is about to send, sends nothing without it whatever step or call leads there, asks again if a value changes, and sends it only once. Don't add a yes/no variable, a confirm step or an instruction to ask: the step that collects the details leads straight to the function node. `question` words it your own way with the tool's arguments in it ("Shall I book {{service}} for {{day}}?"); leave it out otherwise.
+- **changes:** only for a tool that changes something and need not ask (a note in the CRM, a text message): it too is then sent only once. Such a tool should answer a refusal with an HTTP error, not a polite 200.
 - **url:** never invent a real endpoint. Until the person gives one, use the placeholder url from your instructions with the tool's id, and tell them it must be replaced. Never put credentials in `headers` yourself. The person adds them.
 
 ## Function node: the system runs a tool

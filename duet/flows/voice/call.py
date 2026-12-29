@@ -33,9 +33,8 @@ from pipecat.transports.smallwebrtc.connection import SmallWebRTCConnection
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 
 from duet import runtime as duet_runtime
-from duet.flows import a2ui
+from duet.flows import a2ui, agents
 from duet.flows.components import ComponentError, Screen
-from duet.flows.conversation import FlowConversation
 from duet.flows import store as agent_store
 from duet.flows.graph_turn import Stream, ToolCall
 from duet.flows.mocks import mock_tool
@@ -58,7 +57,7 @@ def default_flow_id() -> str:
 
 
 def load_voice_flow(flow_id: str) -> dict:
-    """A flow agent that takes calls. Raises LookupError for an unknown or malformed id, ValueError for an
+    """An agent of either kind that takes calls. Raises LookupError for an unknown or malformed id, ValueError for an
     agent without voice or a file that does not validate (flow_config.ConfigError)."""
     try:
         flow = agent_store.load_agent(flow_id)  # what the builder last saved
@@ -79,9 +78,9 @@ def call_tool_for_flows() -> ToolCall:
 # ---- the engine's events, where Duet shows them ----------------------------------------------
 
 async def _components(session: CallSession, event: dict) -> None:
-    """New components, or ones now answered or closed, go to the page as A2UI surfaces, the same as in the
+    """New components, or ones now answered, closed or open again, go to the page as A2UI surfaces, the same as in the
     flow chat (a2ui.py). The page's ``Screen`` decides which are still open."""
-    changed = session.flow.screen.follow(event) if session.flow is not None else event["items"]
+    changed = session.flow.screen.follow(event) if session.flow is not None else event.get("items")
     if changed:
         await session.hub.send({"type": "surfaces", "items": [a2ui.activity(item) for item in changed]})
 
@@ -115,7 +114,8 @@ async def _page_action(session: CallSession, event: dict) -> None:
 
 
 EVENT_HANDLERS: dict[str, Callable[[CallSession, dict], Awaitable[None]]] = {
-    "components": _components, "components_done": _components, "tool": _tool, "kb_lookup": _lookup, "ended": _ended, "page_action": _page_action}
+    "components": _components, "components_done": _components, "rewound": _components,
+    "tool": _tool, "kb_lookup": _lookup, "ended": _ended, "page_action": _page_action}
 
 
 def deliver_to(session: CallSession) -> Callable[[dict], Awaitable[None]]:
@@ -180,8 +180,8 @@ def flow_brain(flow: dict, session: CallSession, rt: duet_runtime.Runtime, strea
     """The flow engine for one call, with the server's shared knowledge models and Quarry client.
     ``stream``: the model (tests and experiments); None is the engine's own (the OpenAI Responses API)."""
     events = FlowEvents(deliver_to(session))
-    conv = FlowConversation(flow, CHANNEL, stream=stream, tool=call_tool_for_flows(), on_event=events,
-                            knowledge=server_knowledge(rt))
+    conv = agents.conversation(flow, CHANNEL, stream=stream, tool=call_tool_for_flows(), on_event=events,
+                              knowledge=server_knowledge(rt))
     end = os.getenv("DUET_FLOW_END_ON_HANDOFF", "1") == "1"
     brain = FlowBrain(conv, events, end_on_handoff=end)
     session.flow = FlowPage(flow["name"], brain)
@@ -197,6 +197,7 @@ def flow_voice_worker(transport, flow: dict, rt: duet_runtime.Runtime,
     brain = flow_brain(flow, session, rt, stream)
     user_agg, assistant_agg = duet_runtime.aggregators(settings, session.context, session)
     duet_runtime.record_turns(session, user_agg, assistant_agg)
+    brain.follow(assistant_agg)
     pipeline = Pipeline([
         transport.input(), duet_runtime.stt_service(settings), UserTranscriptTap(session, on_partial=session.emit),
         user_agg, brain, ShowSplitter(session), duet_runtime.tts_service(settings, flow["voice"]["voice_id"]),
@@ -238,6 +239,6 @@ async def run_flow_call(connection: SmallWebRTCConnection, flow: dict, rt: duet_
     async def _on_disconnected(_transport, _client):
         await worker.cancel()
 
-    logger.info(f"[FLOW] {session.call_id} started (flow={flow['id']}, start={flow['start_node_id']}, "
+    logger.info(f"[FLOW] {session.call_id} started ({agents.kind_of(flow)}={flow['id']}, start={flow['start_node_id']}, "
                 f"lookup={flow['knowledge_lookup']}, screen={flow['screen']})")
     await duet_runtime.run_worker(worker, session, rt)

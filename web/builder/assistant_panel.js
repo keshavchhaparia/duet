@@ -222,6 +222,23 @@ async function sendMessage(text) {
   return true;
 }
 
+/** Have Pilot build a flow from the open prompt agent, as a new agent. Returns why it could not start, or "". */
+export async function turnIntoFlow() {
+  if (!as.status) await loadStatus();
+  if (!as.status.available) return `${HELPER} is not available. ${as.status.hint || ""}`.trim();
+  if (as.busy) return `${HELPER} is still working. Try again when it has finished.`;
+  if (state.dirty && !(await save())) return "Fix the problems first, so the flow is built from what you see here.";
+  const from = state.agentId, taken = new Set(state.agents.map((a) => a.id)), name = `${state.flow.name || from} flow`;
+  let id = `${from}_flow`;
+  for (let i = 2; taken.has(id); i++) id = `${from}_flow_${i}`;
+  state.mode = "assistant";
+  emit("rail");
+  emit("panel");
+  await buildNewAgent(name, id, `Build this new agent as a flow that does the same job as the prompt agent "${from}". `
+    + "Read that one first and carry over its tools, documents, endings and tests. Leave it unchanged.");
+  return "";
+}
+
 async function buildNewAgent(name, id, brief) {
   if (state.dirty && !confirm("Discard your unsaved changes here?")) return;
   const res = await assistantApi.start({ new: { id, name } });

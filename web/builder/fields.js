@@ -163,3 +163,22 @@ export function optionList(obj, key, opts = {}) {
   draw();
   return field(opts.label, wrap, opts.hint);
 }
+
+/** An object of short texts (a name and what it means) as rows of two boxes, for people who don't write JSON.
+ * Redraws itself in place. A row counts once it has a name; the rows keep their order. */
+export function pairs(obj, key, opts = {}) {
+  const wrap = h("div", { class: "pairs" });
+  const rows = Object.entries(obj[key] || {});
+  const write = () => { obj[key] = Object.fromEntries(rows.filter(([name]) => name.trim()).map(([name, v]) => [name.trim(), v])); changed(); };
+  const draw = () => {
+    const box = (i, col, label) => h("input", { type: "text", value: rows[i][col], placeholder: label, class: col ? null : "mono",
+      "aria-label": `${col ? "Description" : "Name"}, row ${i + 1}`, oninput: (ev) => { rows[i][col] = ev.target.value; write(); } });
+    const add = () => { rows.push(["", ""]); draw(); [...wrap.querySelectorAll(".pair")].at(-1).querySelector("input").focus(); };
+    wrap.replaceChildren(...rows.map((row, i) => h("div", { class: "pair" }, box(i, 0, opts.names), box(i, 1, opts.values),
+      iconButton("x", `Remove ${row[0] || "this row"}`, () => { rows.splice(i, 1); write(); draw(); }))),
+    h("button", { type: "button", class: "small", onclick: add }, icon("plus"), "Add a row"));
+  };
+  draw();
+  return h("div", { class: "field", role: "group", "aria-label": opts.label }, h("span", { class: "label" }, opts.label), wrap,
+    opts.hint ? h("p", { class: "hint" }, opts.hint) : null);
+}

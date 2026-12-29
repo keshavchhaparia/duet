@@ -14,8 +14,9 @@ import { renderHome } from "./home.js";
 import { leaveKnowledge, renderKnowledge, renderKnowledgeBase } from "./knowledge.js";
 import { mountPanel, panelHasFocus, renderPanel } from "./panel.js";
 import { renderPilotHome } from "./pilot_home.js";
+import { markFormProblems, renderPromptForm } from "./prompt_form.js";
 import { mountSidebar, renderSidebar } from "./sidebar.js";
-import { HELPER, NODE_INFO, emit, on, setting, state } from "./state.js";
+import { HELPER, NODE_INFO, emit, isPrompt, on, setting, state } from "./state.js";
 import { tests } from "./tests_panel.js";
 import { talkTo } from "./talk_panel.js";
 import { refreshWorkspace, renderWorkspace } from "./workspace.js";
@@ -165,7 +166,7 @@ function renderPalette() {
 }
 
 function renderDetails() {
-  if (!state.flow) return;
+  if (!state.flow?.nodes) return;   // it sits on the canvas, which only a flow has
   const last = tests.agentId === state.agentId ? tests.runs.find((r) => r.status === "done") : null;
   const row = (k, v) => h("div", { class: "row" }, h("span", {}, k), h("b", {}, v));
   fill($("#details"), h("h2", { class: "float-title" }, "This agent"),
@@ -194,6 +195,7 @@ on("talk", (agentId, kind) => {
   if (state.agentId === agentId) { renderRail(); renderPanel(); } else location.hash = `#${encodeURIComponent(agentId)}`;
 });
 on("errors", () => {
+  if (isPrompt()) { markFormProblems(); return; }
   markErrors();
   // The node tab lists the node's problems; refresh it unless someone is typing there.
   if (state.mode === "settings" && state.settingsTab === "node" && !panelHasFocus()) renderPanel();
@@ -203,7 +205,12 @@ on("opened", () => {
   leaveHome();
   if (state.workspace) { renderWorkspace(); return; }
   leaveWork();
-  renderAgentName(); renderCanvas(); renderPanel(); renderDetails(); renderRail(); renderStatus(); fit();
+  const prompt = isPrompt();
+  document.body.classList.toggle("is-prompt", prompt);
+  $("#form").hidden = !prompt;
+  renderAgentName(); renderPanel(); renderRail(); renderStatus();
+  if (prompt) { renderPromptForm(); return; }
+  renderCanvas(); renderDetails(); fit();
   // The side panel may be widening (its width animates); fit again once it has, so the flow sits in the room left.
   document.body.addEventListener("transitionend", (ev) => { if (ev.target === document.body) fit(); }, { once: true });
 });

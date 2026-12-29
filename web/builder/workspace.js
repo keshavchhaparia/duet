@@ -5,12 +5,13 @@
 //   Try it        talk to the saved agent (talk_panel.js)
 //   Tests         the test suite (tests_panel.js)
 //   Documents     the document collections the agent answers from
+// A prompt agent has no steps, so How it works shows its prompt, tools and endings instead.
 // The top bar undoes Pilot's last save and opens the full editor, where the same conversation continues.
 import { lastDraftSeq, lastUndo, liveDraft, pendingPlan, pilotState, renderAssistant } from "./assistant_panel.js";
 import { $, fill, h, icon } from "./dom.js";
 import { ago } from "./home.js";
 import { reachWords, testWords } from "./pilot_home.js";
-import { HELPER, NODE_INFO, emit, normalize, state, ways } from "./state.js";
+import { HELPER, NODE_INFO, emit, isPrompt, normalize, state, ways } from "./state.js";
 import { renderTalk } from "./talk_panel.js";
 import { renderTests } from "./tests_panel.js";
 
@@ -96,6 +97,18 @@ function flowRows(flow) {
   return { rows, anytime, unreached };
 }
 
+/** A prompt agent has no steps to draw: what it says first, what it was told, what it can use and how it ends. */
+function promptInWords(agent, unsaved) {
+  const list = (title, items) => (items.length ? [h("h3", {}, title), h("ul", { class: "ws-doc-list" }, items.map(([name, about]) =>
+    h("li", {}, h("span", { class: "grow" }, h("b", {}, name), h("span", { class: "hint ws-line" }, shorten(about))))))] : null);
+  return h("div", { class: "ws-docs" },
+    unsaved ? h("p", { class: "ws-draft-note" }, h("span", { class: "spin", "aria-hidden": "true" }), `${HELPER}'s draft, not saved yet.`) : null,
+    h("h3", {}, "Says first"), h("p", {}, agent.first_message || "Nothing: it waits for the person to speak."),
+    h("h3", {}, "Its prompt"), h("p", { class: "ws-prompt" }, agent.prompt),
+    list("Can use", agent.tools.map((t) => [t.id.replace(/_/g, " "), t.description])),
+    list("Can finish by", agent.endings.map((e) => [e.type === "transfer" ? "Passing them to a person" : "Ending the conversation", `When ${e.when}`])));
+}
+
 const MAX_COLS = 3;   // branch cards side by side; more wrap into rows of this many, evenly
 /** The columns for ``n`` cards: all in one row up to MAX_COLS, else rows as even as they can be (4 is 2 + 2). */
 const cols = (n) => `--cols: ${n <= MAX_COLS ? n : Math.ceil(n / Math.ceil(n / MAX_COLS))}`;
@@ -108,6 +121,7 @@ function howItWorks(pane) {
   const draft = ws.draft;
   // On a new agent every step is new, so only an agent already saved gets its changing steps outlined.
   const flow = draft?.doc || state.flow, changed = draft ? (state.flow ? draft.touched : new Set()) : state.hot;
+  if (isPrompt(flow)) return fill(pane, promptInWords(flow, Boolean(draft)));
   if (!flow?.nodes.length) {
     return fill(pane, h("div", { class: "ws-flow" },
       h("p", { class: "ws-empty" }, pilotState().busy ? `${HELPER} is setting up your agent. Its steps appear here as they are saved.`

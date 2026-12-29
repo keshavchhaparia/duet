@@ -40,7 +40,7 @@ class WorkspaceTools:
         suite = library.default_suite()
         rows = []
         for a in self.store.list():
-            rows.append({**{k: a[k] for k in ("id", "name", "channels", "screen", "nodes", "tools",
+            rows.append({**{k: a[k] for k in ("id", "name", "kind", "channels", "screen", "nodes", "tools",
                                                "knowledge_bases", "about", "updated_at")},
                          "test_sets": len(suite.sets(a["id"])),
                          "latest_run": suite.latest_run(a["id"])})

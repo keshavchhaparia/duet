@@ -11,12 +11,13 @@ import uuid
 
 import httpx
 import pytest
-from ag_ui.core import EventType
+from ag_ui.core import EventType, RunAgentInput
 from fastapi import FastAPI
 
 from duet.flows import a2ui, chat_api
 from duet.flows.conversation import FlowConversation
 from duet.flows.flow_config import load_flow, resolve
+from duet.flows.model import LOST_LINE, ModelFailed, guarded
 
 AGENT = "bright_smile_dental_mm"   # voice and chat, with buttons on its "ask_visit" step
 VOICE_ONLY = "bright_smile_dental"
@@ -454,3 +455,117 @@ async def test_an_aside_keeps_the_steps_buttons_open(client, model):
     model.add("[] Great, a cleaning. Which day suits you?")
     r = await client.post("/api/flows/run", json=run_input(sid, action=tap(visit, "cleaning")))
     assert r.status_code == 200
+
+
+# ---- a run no model answered ----------------------------------------------------------------------------
+
+class Outage:
+    """Stands in front of the scripted model: while ``down``, a request says ``words`` and then fails."""
+
+    def __init__(self, model, words=""):
+        self.model, self.words, self.down = model, words, True
+
+    def __call__(self, system, messages, name):
+        if not self.down:
+            return self.model(system, messages, name)
+
+        async def gen():
+            if self.words:
+                yield self.words
+            raise ModelFailed("no reply", spoken=bool(self.words))
+        return gen()
+
+
+async def test_a_run_no_model_answered_asks_again_and_changes_nothing(client, model, monkeypatch):
+    sid, events = await to_ask_visit(client, model)
+    before = chat_api.store.get(sid)
+    outage = Outage(model, "[set visit_type=checkup] A checkup it is. Which")
+    monkeypatch.setattr(chat_api, "stream_factory", lambda agent: outage)
+    events = await run(client, sid, text="a checkup")
+    assert types(events)[-1] == "RUN_FINISHED"
+    assert text_of(events) == f"A checkup it is. {LOST_LINE}"
+    assert "visit_type" not in last_state(events)["values"]
+    assert chat_api.store.get(sid) == before
+    outage.down = False
+    model.add("[set visit_type=checkup] A checkup it is. Which day suits you?")
+    assert last_state(await run(client, sid, text="a checkup"))["values"]["visit_type"] == "checkup"
+
+
+async def test_a_tap_whose_reply_was_lost_can_be_tapped_again(client, model, monkeypatch):
+    sid, events = await to_ask_visit(client, model)
+    visit = surfaces(events)[0]
+    outage = Outage(model)
+    monkeypatch.setattr(chat_api, "stream_factory", lambda agent: outage)
+    events = await run(client, sid, action=tap(visit, "cleaning"))
+    assert text_of(events) == LOST_LINE
+    drawn = surfaces(events)
+    assert "answered" in drawn[0]["content"] and "answered" not in drawn[-1]["content"]   # answered, then open again
+    outage.down = False
+    model.add("[] Great. Which day suits you?")
+    assert last_state(await run(client, sid, action=tap(visit, "cleaning")))["values"]["visit_type"] == "cleaning"
+
+
+async def test_an_app_event_whose_reply_was_lost_is_kept(client, model, monkeypatch):
+    sid = await new_session(client)
+    await run(client, sid)
+    monkeypatch.setattr(chat_api, "stream_factory", lambda agent: Outage(model))
+    body = {**run_input(sid), "forwardedProps": {"duetEvent": {"name": "signed_in", "values": {}}}}
+    events = parse_sse((await client.post("/api/flows/run", json=body)).text)
+    assert types(events)[-1] == "RUN_FINISHED" and text_of(events) == ""
+    assert chat_api.store.get(sid)["snapshot"]["messages"][-1]["content"] == "App event: signed_in"
+
+
+async def test_a_page_that_leaves_mid_reply_closes_the_model_request_and_frees_the_chat(client, model, monkeypatch):
+    sid = await new_session(client)
+    await run(client, sid)
+    closed = []
+
+    def open_(name):
+        async def gen():
+            try:
+                yield "[] One moment. Let"
+                await asyncio.Event().wait()
+            finally:
+                closed.append(name)
+        return gen()
+    monkeypatch.setattr(chat_api, "stream_factory", lambda agent: lambda *request: guarded(open_, ["main", "backup"]))
+    before = chat_api.store.get(sid)
+    response = await chat_api.run(RunAgentInput.model_validate(run_input(sid, text="book")))
+    async for frame in response.body_iterator:
+        if "TEXT_MESSAGE_CONTENT" in frame:
+            break
+    await response.body_iterator.aclose()   # what the server does when the connection drops
+    await asyncio.sleep(0.01)
+    assert closed == ["main"]
+    assert chat_api.store.get(sid) == before and chat_api.leases.take(sid, "next")
+
+
+# ---- the version a conversation runs on -------------------------------------------------------------------
+
+def _renamed_step(doc: dict) -> dict:
+    """The agent as edited in the builder: its first step now has another id, and the greeting changed."""
+    text = json.dumps(doc).replace('"greet"', '"welcome"').replace("Hi, this is Ava", "Hello, this is Ava")
+    return json.loads(text)
+
+
+async def test_a_save_in_the_builder_changes_only_new_conversations(client, model, flow_agents_in_memory):
+    sid = await new_session(client)
+    await run(client, sid)
+    flow_agents_in_memory.save(AGENT, _renamed_step(flow_agents_in_memory.get(AGENT)), "edited")
+    model.add("[go get_name] Happy to help. Could I get your full name?")
+    assert last_state(await run(client, sid, text="book"))["path"] == ["greet", "get_name"]
+    assert text_of(await run(client, await new_session(client))).startswith("Hello, this is Ava")
+
+
+async def test_a_conversation_whose_version_is_gone_says_so(client, model, flow_agents_in_memory):
+    sid = await new_session(client)
+    await run(client, sid)
+    record = chat_api.store.get(sid)
+    chat_api.store.put(sid, {**record, "version": 999})
+    r = await client.post("/api/flows/run", json=run_input(sid, text="book"))
+    assert r.status_code == 410 and "start a new one" in r.json()["detail"]
+    assert (await client.get(f"/api/flows/sessions/{sid}")).status_code == 410   # so the embed starts afresh
+    del record["version"]                                                        # saved before versions were kept
+    chat_api.store.put(sid, record)
+    model.add("[go get_name] Happy to help. Could I get your full name?")
+    assert last_state(await run(client, sid, text="book"))["node"] == "get_name"

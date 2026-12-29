@@ -3,8 +3,9 @@
 The builder and the demo have no accounts. Run locally they need none; deployed, anyone who found
 the URL could edit agents and start calls on our API keys. One shared password is enough for
 a temporary demo. The browser asks once and sends it with every request, the companion page's
-and the demo's WebSockets included. Requests from this machine itself (a flow tool calling
-/api/demo/...) are let through.
+and the demo's WebSockets included. A flow tool calling /api/demo/... comes from this machine and has no
+password, so those paths (``local_paths``, DUET_TOOL_LOCAL_PATHS) are open to it, and nothing else is: a tool's
+url is written by whoever edits the agent, and must not reach the builder.
 """
 from __future__ import annotations
 
@@ -15,8 +16,8 @@ LOOPBACK = ("127.0.0.1", "::1")
 
 
 class BasicAuth:
-    def __init__(self, app, credentials: str):
-        self.app = app
+    def __init__(self, app, credentials: str, local_paths: tuple[str, ...] = ()):
+        self.app, self._local_paths = app, local_paths
         self._expected = (b"Basic " + base64.b64encode(credentials.encode())) if credentials else None
 
     async def __call__(self, scope, receive, send):
@@ -32,7 +33,7 @@ class BasicAuth:
     def _allowed(self, scope) -> bool:
         if self._expected is None or scope["type"] not in ("http", "websocket"):
             return True
-        if (scope.get("client") or ("",))[0] in LOOPBACK:
+        if (scope.get("client") or ("",))[0] in LOOPBACK and scope["path"].startswith(self._local_paths):
             return True
         given = dict(scope.get("headers") or []).get(b"authorization", b"")
         return secrets.compare_digest(given, self._expected)

@@ -22,7 +22,9 @@ from __future__ import annotations
 import copy
 import json
 
+from duet.flows.agents import is_prompt
 from duet.flows.flow_config import CHANNELS, DEFAULTS
+from duet.flows.prompt_config import COMPILED
 
 # The agent's lists of things with ids, and the key each lives under.
 KINDS = {"node": "nodes", "variable": "variables", "tool": "tools", "test": "tests",
@@ -31,6 +33,10 @@ KINDS = {"node": "nodes", "variable": "variables", "tool": "tools", "test": "tes
 # the engine fills in (style, chat_style, channels, screen, llm, rules, ...), minus the lists above.
 FIELDS = ("name", "global_prompt", "start_node_id",
           *(k for k in DEFAULTS["flow"] if k not in KINDS.values()))
+# A prompt agent (prompt_config.py) has no steps to edit: its prompt, how it ends and what it records instead.
+PROMPT_KINDS = {"ending": "endings", "detail": "details", **{k: KINDS[k] for k in ("tool", "test", "knowledge_base")}}
+PROMPT_FIELDS = ("prompt", "first_message", "tool_rounds", "tool_result_chars", "fallback_line",
+                 *(f for f in FIELDS if f not in COMPILED))
 OPS = ("set", "upsert", "remove", "add_edge", "remove_edge")
 NODE_GAP_X = 360  # a new node with no position goes this far right of the rightmost node
 # Simulations run code nodes, so code the model wrote would be code the model runs. People write code nodes;
@@ -80,10 +86,11 @@ def _apply(agent: dict, op: dict) -> dict:
     if not isinstance(op, dict) or op.get("op") not in OPS:
         raise ValueError(f"op must be one of {', '.join(OPS)}")
     kind = op.get("kind")
+    fields, kinds = (PROMPT_FIELDS, PROMPT_KINDS) if is_prompt(agent) else (FIELDS, KINDS)
     if op["op"] == "set":
         field = op.get("field")
-        if field not in FIELDS:
-            raise ValueError(f"field must be one of {', '.join(FIELDS)}")
+        if field not in fields:
+            raise ValueError(f"field must be one of {', '.join(fields)}")
         if "value" not in op:
             raise ValueError("set needs a value")
         before = copy.deepcopy(agent.get(field))
@@ -91,9 +98,9 @@ def _apply(agent: dict, op: dict) -> dict:
         return {"kind": "setting", "id": field, "label": f"Set {field}", "before": before, "after": agent[field]}
     if op["op"] in ("add_edge", "remove_edge"):
         return _edge(agent, op)
-    if kind not in KINDS:
-        raise ValueError(f"kind must be one of {', '.join(KINDS)}")
-    items = agent.setdefault(KINDS[kind], [])
+    if kind not in kinds:
+        raise ValueError(f"kind must be one of {', '.join(kinds)}")
+    items = agent.setdefault(kinds[kind], [])
     if op["op"] == "upsert":
         item = op.get("item")
         if not isinstance(item, dict) or not item.get("id"):

@@ -215,8 +215,8 @@ def test_a_pointer_written_among_the_words_is_acted_on_and_never_shown():
     asyncio.run(said(conv.start()))
     conv.see(PROJECTS_PAGE)
     assert asyncio.run(said(conv.send("help me"))) == "Click New project at the top right."
-    # Split across stream pieces, mid-sentence; a bracket that is not a pointer stays; an unclosed one is words.
-    assert asyncio.run(said(conv.send("where?"))) == "Use the Projects link, or [press] the button [point e5"
+    # Split across stream pieces, mid-sentence; a bracket that is not a pointer stays; an unclosed pointer is dropped.
+    assert asyncio.run(said(conv.send("where?"))) == "Use the Projects link, or [press] the button"
     assert asyncio.run(said(conv.send("and then?"))) == "Type a name in the box."
     assert [e["ref"] for e in events if e["type"] == "page_action"] == ["e5", "e2"]
     assert [e["ref"] for e in events if e["type"] == "page_action_refused"] == ["e99"]

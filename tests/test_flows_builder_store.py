@@ -21,7 +21,7 @@ def test_a_save_is_the_current_document_and_its_first_version(store):
     assert store.exists("front_desk")
     assert [x["id"] for x in store.versions("front_desk")] == [v]
     assert store.versions("front_desk")[0] | {"saved_at": None} == {"id": v, "saved_at": None, "note": "created", "current": True}
-    assert store.list() == [{"id": "front_desk", "name": "Front desk", "channels": ["voice"], "screen": False,
+    assert store.list() == [{"id": "front_desk", "name": "Front desk", "kind": "flow", "channels": ["voice"], "screen": False,
                              "nodes": len(DOC.get("nodes", [])), "tests": len(DOC.get("tests", [])),
                              "knowledge_bases": 0, "tools": 0, "about": "Be kind.", "shape": {"nodes": [], "links": [], "start": None},
                              "updated_at": store.list()[0]["updated_at"]}]

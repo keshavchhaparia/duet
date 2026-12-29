@@ -2,7 +2,8 @@
 
 The engine decides what shows (``CallState.components``: a step's components, its inputs one at a time) and
 tells the shells with two events: "components" (new items to draw) and "components_done" (an item answered,
-by a tap or in words, or closed because the conversation left its step or ended). Each shell (the chat API,
+by a tap or in words, or closed because the conversation left its step or ended). A third, "rewound", says a turn
+was undone because no model answered, and names the inputs the engine is waiting for again. Each shell (the chat API,
 a voice call's page, the Talk drawer, the test harness) keeps a ``Screen`` fed with those events, so they
 all agree on what is open, and checks every submission with ``check_values`` before the engine sees it.
 
@@ -15,7 +16,7 @@ from __future__ import annotations
 import datetime as dt
 import math
 
-from .graph import norm
+from .text import norm
 
 # Booleans as a form's chips send them, or a person might type them.
 TRUE, FALSE = ("true", "yes"), ("false", "no")
@@ -103,6 +104,8 @@ class Screen:
             new = [dict(c) for c in event["items"]]
             self.items.extend(new)
             return new
+        if event["type"] == "rewound":
+            return self._rewind(event["open"])
         if event["type"] != "components_done":
             return []
         changed = []
@@ -114,6 +117,24 @@ class Screen:
                 item["closed"] = True
             else:
                 item["chosen"] = done["values"]
+            changed.append(item)
+        return changed
+
+    def _rewind(self, waiting: list[dict]) -> list[dict]:
+        """A turn was undone. An input answered during it is open again. One first shown during it is drawn closed and
+        forgotten: when the conversation gets there again it is shown as new."""
+        changed, keys = [], {(w["node"], w["id"], w["seq"]) for w in waiting}
+        for item in [c for c in self.items if c["fields"]]:
+            waited_for = (item["node"], item["id"], item.get("seq", 0)) in keys
+            is_open = "chosen" not in item and not item.get("closed")
+            if waited_for == is_open:
+                continue
+            if waited_for:
+                item.pop("chosen", None)
+                item.pop("closed", None)
+            else:
+                item["closed"] = True
+                self.items.remove(item)
             changed.append(item)
         return changed
 

@@ -197,7 +197,8 @@ def unheld_values(case: dict, agent: dict) -> list[str]:
     on_way = [nodes[n] for a, b in zip(walk, walk[1:]) for n in _between(agent, a, b) if n in nodes]
     tools = {t["id"]: t for t in agent["tools"]}
     held = ({v for n in on_way for v in n.get("collects", [])}
-            | {v for n in on_way if n["type"] == "function" for v in (tools.get(n.get("tool"), {}).get("response_variables") or {})}
+            | {v for n in on_way for t in (n.get("tool"), *(n.get("tools") or []))   # run by the step, or by its model
+               for v in (tools.get(t, {}).get("response_variables") or {})}
             | set(case["start_values"])
             | {v for e in agent.get("events") or [] for v in e.get("sets", {})})   # the caller can do it on the site
     return [var for var in case["expect"]["values"] if var not in held]

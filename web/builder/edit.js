@@ -158,8 +158,7 @@ export async function save(note) {
   return true;
 }
 
-/** A new agent with one step, saved at once so it has a first version. */
-/** A new agent copied from a template on the server (duet/flows/templates.py; "blank" starts from scratch). */
+/** A new agent copied from a template on the server (duet/flows/templates.py; the blank ones start from scratch). */
 export async function createAgent(id, name, template = "blank") {
   const res = await api.fromTemplate(id, template, name);
   if (!res.ok) return problem(res);

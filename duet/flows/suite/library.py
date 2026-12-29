@@ -26,8 +26,8 @@ from pathlib import Path
 
 from loguru import logger
 
+from duet.flows import agents
 from duet.flows import store as agent_store
-from duet.flows.flow_config import load_flow
 from duet.flows.graph_turn import Stream, ToolCall
 from duet.flows.harness.llm import JsonModel, openai_json
 from duet.flows.harness.runner import UserFactory, mode_errors
@@ -72,13 +72,13 @@ class Suite:
     def agent(self, agent: str | dict) -> tuple[dict, int | None]:
         """A loaded agent and its saved version (None for a dict that is not from the store)."""
         if isinstance(agent, dict):
-            return load_flow(agent), None
+            return agents.load_agent(agent), None
         try:
             doc = self.agents.get(agent)
         except agent_store.UnknownAgent:
             raise SuiteError([f"no agent '{agent}'"])
         version = next((v["id"] for v in self.agents.versions(agent) if v["current"]), None)
-        return load_flow(doc), version
+        return agents.load_agent(doc), version
 
     def personas(self) -> list[dict]:
         return self.store.personas()

@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import re
 
+from duet.flows.agents import is_prompt
 from duet.flows.flow_config import DEFAULTS, INPUT_COMPONENTS, RUNS_ON_ENTRY, TERMINAL
 from duet.flows.mocks import mock_spec
+from duet.flows.tools import TEMPLATE
 
 EDGE_KEYS = ("else_edge", "always_edge", "failure_edge")
 # An instruction to say a detail back ("read it back"), and one not to.
@@ -33,6 +35,8 @@ def _conversation(node: dict) -> bool:
 
 
 def lint(agent: dict) -> list[str]:
+    if is_prompt(agent):
+        return []   # what follows reads steps, and a prompt agent has none
     nodes = {n["id"]: n for n in agent.get("nodes") or [] if isinstance(n, dict) and n.get("id")}
     if not nodes:
         return ["The agent has no nodes yet."]
@@ -196,6 +200,12 @@ def _tool_findings(agent: dict, nodes: dict) -> list[str]:
             found.append(f"Tool {t['id']} is defined but no node uses it.")
         if mock_spec({**t, "url": str(t.get("url") or "")}) is None:
             found.append(f"Tool {t['id']} has no mock reply: simulations cannot reach the steps after it.")
+        asked, unsaid = str(t.get("question") or ""), []
+        if t.get("ask_first") and asked.strip():
+            unsaid = [p for p in t.get("parameters") or {} if p not in TEMPLATE.findall(asked)]
+        if unsaid:
+            found.append(f"The question of tool {t['id']} does not say {', '.join(unsaid)}, so the customer agrees "
+                         "without hearing it.")
     return found
 
 

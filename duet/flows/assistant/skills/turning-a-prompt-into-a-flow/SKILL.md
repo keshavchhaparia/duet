@@ -5,7 +5,7 @@ description: How to read a pasted single-prompt agent (persona, rules, what to c
 
 # Turning a prompt into a flow
 
-People arrive with one long prompt that runs a whole agent. In Duet every agent is a flow, so you turn it into one. The goal is the same agent, behaving at least as well, but with the parts that must happen reliably (collecting details, calling a tool, transferring) owned by the flow instead of hoped for in a prompt.
+People arrive with one long prompt that runs a whole agent. You turn it into a flow, always as a new agent: if the prompt is an existing prompt agent's, that one stays as it is. The goal is the same agent, behaving at least as well, but with the parts that must happen reliably (collecting details, calling a tool, transferring) owned by the flow instead of hoped for in a prompt.
 
 ## 1. Read it and sort every sentence
 Read the whole prompt once, then sort each sentence into one of these. Keep the sort in your notes.
@@ -37,7 +37,8 @@ Leave out what the engine already does: "keep replies short", "ask one question 
 Prompts often say which rules break most ("the single most broken thing", "NEVER transfer before", "MUST collect"). Each one becomes structure, not more prompt text:
 - **A checklist before a step** ("before transferring, collect country, seats, headcount and email"): the details are collected in order, and the step after is reached by an equation edge on them (`exists`), never by a condition the model judges.
 - **A tool that must run** ("run the lookup before every transfer"): a function node on the way.
-- **A yes before acting** ("ask before you transfer"): a yes/no detail with equation edges (endings-and-transfers).
+- **A yes before a booking, payment or cancellation:** `ask_first` on the tool, and no step for it (tools-and-function-nodes).
+- **A yes before a transfer** ("ask before you transfer"): a yes/no detail with equation edges (endings-and-transfers).
 - **A rule a check can decide** ("personal email domains are not accepted", "a minimum of two seats"): a code node that checks the value and sets a detail the next edge tests.
 - **The prompt came from another conversation-flow product** (its nodes and edges are in the export): keep its steps as a guide, but don't copy its prompt-judged edges one for one. Every edge that decides a transfer, a checklist or a tool call becomes an equation on a detail. On one such agent, a faithful copy passed 5 of 20 tests and the version with the rules enforced passed 11.
 

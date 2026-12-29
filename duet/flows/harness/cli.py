@@ -17,6 +17,9 @@ import asyncio
 import json
 import sys
 
+from duet import logs
+from duet.flows.tools import log_details
+
 from .compare import compare, format_compare
 from .config import HarnessConfig
 from .runner import RunSummary, load_agent, run_tests
@@ -85,6 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("runs", help="list stored runs, newest first")
     args = parser.parse_args(argv)
 
+    logs.configure(log_details())
     config = HarnessConfig.from_env()
     store = ResultsStore(config.data_dir)
     try:

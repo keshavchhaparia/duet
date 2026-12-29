@@ -1,7 +1,7 @@
 """One conversation between a user and an agent, in one mode, until it ends or runs out of turns.
 
 The loop drives anything shaped like ``FlowConversation`` (start / send / submit, ``ended``, ``state``),
-made by a ``ConversationFactory``. The default makes the engine's own ``FlowConversation`` with mocked
+made by a ``ConversationFactory``. The default makes the agent's own (agents.py: a flow's or a prompt's) with mocked
 tools, so a pass means the engine behaves. A real-audio driver would be another factory: one that speaks
 the user's words through TTS onto ``duet.simulation.line`` and yields what STT hears back, exposing the
 same methods.
@@ -14,16 +14,19 @@ event); otherwise the page changes quietly and the user goes on.
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 
+from duet.flows import agents
 from duet.flows.common import now_ms
 from duet.flows.components import ComponentError, Screen
 from duet.flows.conversation import FlowConversation
 from duet.flows.graph_turn import Stream, ToolCall
 from duet.flows.mocks import mock_tool
+from duet.flows.model import ModelFailed, lost_line
 
 from duet.flows.page import page_key
 
@@ -39,12 +42,33 @@ def flow_conversation(stream: Stream | None = None, tool: ToolCall = mock_tool,
     user learns about the page only when the agent mentions it (see ``user.py``). ``values``: what the call
     knows when it starts (as a caller id or a CRM would give it), over each variable's start_value."""
     def make(agent: dict, mode: str, on_event: Callable[[dict], None]) -> FlowConversation:
-        conv = FlowConversation(agent, "chat" if mode == "chat" else "voice", stream=stream, tool=tool,
-                                on_event=on_event, values=values)
+        conv = agents.conversation(agent, "chat" if mode == "chat" else "voice", stream=stream, tool=tool,
+                                   on_event=on_event, values=values)
         if mode == "screen":
             conv.open_screen()
         return conv
     return make
+
+
+async def or_lost(conv: FlowConversation, pieces: AsyncIterator[str], on_event: Callable[[dict], None],
+                  quietly: Callable[[], AsyncIterator[str]] | None = None) -> AsyncIterator[str]:
+    """One turn's words. When no model answered (model.py) the turn is lost, not the conversation, as in a real chat or
+    call: it goes back to where it was and the person is asked to say it again. ``quietly``: what to do instead for a
+    turn they cannot repeat (an app event), with nothing said."""
+    before, said = copy.deepcopy(conv.snapshot()), False
+    try:
+        async for piece in pieces:
+            said = True
+            yield piece
+    except ModelFailed as exc:
+        conv.rewind(before)
+        on_event({"type": "turn_lost", "node": conv.state.node, "error": str(exc)})
+        if quietly is None:
+            line = lost_line(conv.agent)
+            yield f" {line}" if said else line
+        else:
+            async for _ in quietly():
+                pass
 
 
 @dataclass
@@ -91,10 +115,10 @@ async def play(agent: dict, test: dict, mode: str, user: User, make: Conversatio
     if page:
         conv.see(page)
 
-    async def agent_says(pieces: AsyncIterator[str], opening: bool = False) -> None:
+    async def agent_says(pieces: AsyncIterator[str], opening: bool = False, quietly=None) -> None:
         nonlocal knows_screen, screen_seen_at, pointed
         start, t0, first, out = len(events), now_ms(), None, ""
-        async for text in pieces:
+        async for text in or_lost(conv, pieces, events.append, quietly):
             if first is None and text.strip():
                 first = now_ms() - t0
             out += text
@@ -109,7 +133,8 @@ async def play(agent: dict, test: dict, mode: str, user: User, make: Conversatio
         if said:
             # What showed under the reply, for the channel judge (a reply that lists the buttons' choices).
             shown = {"shown": screen_text(new)} if new and mode != "voice" else {}
-            transcript.append({"role": "agent", "text": said, **shown})
+            lost = {"lost": True} if any(e["type"] == "turn_lost" for e in events[start:]) else {}
+            transcript.append({"role": "agent", "text": said, **shown, **lost})
         if mode == "screen" and not knows_screen and mention.search(said):
             knows_screen, screen_seen_at = True, user_turns
 
@@ -139,7 +164,8 @@ async def play(agent: dict, test: dict, mode: str, user: User, make: Conversatio
                 user_turns += 1
                 did += 1
                 transcript.append({"role": "user", "text": f"(did in the website: {act.event})", "did": act.event})
-                await agent_says(conv.event(act.event, act.values or None))
+                await agent_says(conv.event(act.event, act.values or None),
+                                 quietly=lambda: conv.event(act.event, act.values or None, reply=False))
                 continue
             if act.kind == "do":
                 # Still nothing the website has: counted like an unusable tap, and the turn passes (counted, so
@@ -159,7 +185,7 @@ async def play(agent: dict, test: dict, mode: str, user: User, make: Conversatio
                 conv.see(page)
                 transcript.append({"role": "user", "text": f"(opened in the website: {act.path})", "opened": act.path})
                 if pointed:
-                    await agent_says(conv.event("navigated"))
+                    await agent_says(conv.event("navigated"), quietly=lambda: conv.event("navigated", reply=False))
                 continue
             if act.kind == "open":
                 unusable += 1

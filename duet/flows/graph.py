@@ -26,10 +26,15 @@ import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from itertools import takewhile
+from typing import Iterator
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import page as page_context
-from .tools import TEMPLATE, failed, render
+from .asking import Questions
+from .text import letters, norm
+from .tool_runs import unknown
+from .tools import TEMPLATE, failed, is_optional, render
 from .flow_config import INPUT_COMPONENTS, PASS_THROUGH, RUNS_ON_ENTRY, TERMINAL, UNARY_OPS, edges_of, is_searched
 
 EMPTY, HEARD, DONE = "empty", "heard", "done"  # heard = given, waiting for its read-back
@@ -49,6 +54,8 @@ class CallState:
     vars: dict[str, Var] = field(default_factory=dict)
     visited: list[str] = field(default_factory=list)  # first-visit order, for going back on a correction
     back: list[str] = field(default_factory=list)     # where a global node returns to
+    # {tool, args, result} in the order they came. A tool that changes something outside also has ``sent_for``, the
+    # details it was sent with, and is listed from the moment it is sent, with no result until it answers.
     tool_results: list[dict] = field(default_factory=list)
     ended: str | None = None                          # the terminal node the call reached
     held: str | None = None  # a settled step the call went back to, to ask again: not walked through until answered
@@ -65,6 +72,19 @@ class CallState:
     lookup_failed: bool = False                       # this turn's lookup failed or ran over budget
     # The caller's last words answered a read-back ("Is that right?" "Yes."), so they answer nothing else.
     answered_read_back: bool = False
+    # What a value a tool or code step returned was looked up with: value -> details. It is out of date once one changes.
+    sources: dict[str, list[str]] = field(default_factory=dict)
+    talk: str | None = None      # the conversation step the call was last in: where a request that waits goes back to
+    hop: str | None = None       # the step the last way out led to, before any walking on
+    # A tool that was not sent in this turn, though the notes or the flow led to it: {tool, args, missing: what it still
+    # needs, wrong: why it cannot take these arguments, earlier: requests that have to be told of first}. The reply is
+    # told, so it does not announce it.
+    not_sent: dict | None = None
+    # The model's own call whose question was closed in this turn because a detail in it changed: {tool, args, changed,
+    # talk}. It is asked about again with the detail as it is now.
+    ask_anew: dict | None = None
+    unsettled: str | None = None   # the tool whose answer the model left out of its notes, and is asked for once more
+    went: list[str] = field(default_factory=list)   # tools agreed to and sent in a turn that was cut off or lost
     # The call's clock, fixed when it starts: built-in time values stay the same all call, so the
     # prompt does too (and stays cached).
     started: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
@@ -77,6 +97,7 @@ class CallState:
     def __post_init__(self):
         self.nodes = {n["id"]: n for n in self.flow["nodes"]}
         self.var_defs = {v["id"]: v for v in self.flow["variables"]}
+        self.questions = Questions(self.flow)
         # What to drop when a detail changes: detail -> the values given or looked up for it (``depends_on``).
         self.dependents: dict[str, list[str]] = {}
         for vid, d in self.var_defs.items():
@@ -84,6 +105,8 @@ class CallState:
                 self.dependents.setdefault(source, []).append(vid)
         # Variables a tool fills: the model reads them but never writes them.
         self.system_vars = {v for t in self.flow["tools"] for v in t["response_variables"]}
+        # Those and what a code step or an app event fills: nobody asks the caller for them.
+        self.found_by_system = self.system_vars | {v for x in [*self.flow["nodes"], *self.flow["events"]] for v in x.get("response_variables") or x.get("sets") or {}}
         for vid in self.var_defs:
             self.vars.setdefault(vid, Var())
 
@@ -122,7 +145,7 @@ class CallState:
         """The model's arguments for a tool, with any it left out or empty taken from a settled value of the
         same name: a model that already noted the detail wrote "call terminal_status" with no {...} (seen
         in testing, 2026-12-12), and the call failed for want of a value the call already had."""
-        filled = dict(args)
+        filled = {k: v for k, v in args.items() if v is not None}
         for param in tool["parameters"]:
             if str(filled.get(param, "")).strip() == "" and param in self.vars and self.settled(param) is not None:
                 filled[param] = self.settled(param)
@@ -158,8 +181,111 @@ class CallState:
                 return "ask", vid
         return None
 
+    # ---- a request that waits for the customer's yes (asking.py) ----------------------------
+
+    def asks_first(self, step: str) -> bool:
+        node = self.nodes[step]
+        return node["type"] == "function" and self.tool(node["tool"])["ask_first"]
+
+    def missing(self, step: str) -> list[str]:
+        """The details a function step sends that nobody has given yet, unless the tool may do without them."""
+        node = self.nodes[step]
+        optional = {p for p, d in self.tool(node["tool"])["parameters"].items() if is_optional(d)}
+        needed = [v for p, text in node["args"].items() if p not in optional for v in TEMPLATE.findall(str(text))]
+        return [v for v in dict.fromkeys(needed) if v in self.vars and not self.vars[v].value]
+
+    def stands(self, tool_id: str) -> bool:
+        """Whether the open question of a tool is about the details as they are now. A question is one frozen request:
+        once a detail it was built from changes or is dropped, a yes to it is a yes to something else."""
+        return not self.changed_since(self.questions.open[tool_id])
+
+    def waiting(self) -> str | None:
+        """The tool whose question the current step is waiting on."""
+        return next(filter(self.unsettled_here, self.questions.open), None)
+
+    def unsettled_here(self, tool_id: str) -> bool:
+        q = self.questions.open[tool_id]
+        return q["talk"] == self.node and not q["yes"] and q["no_at"] is None and self.stands(tool_id)
+
+    def leads_to_a_no(self, nid: str) -> str | None:
+        """The tool whose request the caller said no to, when a step runs it or leads there without speaking. A step that
+        looks something up is walked past: what it found stands, or the question would not."""
+        no = {q["step"]: t for t, q in self.questions.open.items() if q["step"] and self.questions.declined(t) and self.stands(t)}
+        for _ in range(MAX_HOPS if no else 0):
+            node = self.nodes.get(nid)
+            if node is None or nid in no or node["type"] in (*TERMINAL, "conversation"):
+                break
+            nid = next(self.ways_out(node, None, after_reply=False), None)
+        return no.get(nid)
+
+    def ask_for_again(self, ops: list[tuple]) -> str | None:
+        """What the caller said no to in an earlier turn and asks for now, by these notes: ``set TOOL=yes``, a call of it,
+        or ``go`` to its step. It is asked about once more. Returns the way that leads there from this step, if any."""
+        way = None
+        asked_for = {self.leads_to_a_no(op[1]) if op[0] == "go" else op[1]
+                     for op in ops if op[0] in ("go", "call") or op[0] == "answer" and op[2] == "yes"}
+        for tool_id, q in list(self.questions.open.items()):
+            if tool_id in asked_for and self.questions.want_again(tool_id) and q["talk"] == self.node:
+                way = q["hop"]
+                if not q["step"] and ("answer", tool_id, "yes") in ops:
+                    self.ask_anew = {"tool": tool_id, "args": q["args"], "changed": [], "talk": self.node}
+        return way
+
+    def close_changed(self) -> str | None:
+        """Close the questions that no longer stand. What waited in this step is tried again: returns the way that led
+        to its step, or leaves the model's own call in ``ask_anew``."""
+        way = None
+        for tool_id, q in list(self.questions.open.items()):
+            if self.stands(tool_id):
+                continue
+            if self.questions.declined(tool_id):   # the new details are not asked about unless the call leads there
+                pass
+            elif q["talk"] == self.node and q["step"]:
+                way = q["hop"]
+            elif q["talk"] == self.node:
+                changed = self.changed_since(q)
+                changed += [v for detail in changed for v in self.given_for(detail)]   # a price for the old day too
+                self.ask_anew = {"tool": tool_id, "args": q["args"], "changed": changed, "talk": self.node}
+            self.questions.close(tool_id)
+        return way
+
+    def hold(self, tool: dict, args: dict, step: str | None, missing: list[str] = (), wrong: str = "",
+             earlier: list[dict] = ()) -> None:
+        """Do not send a tool: the call waits in the conversation it came from. ``step``: the function step, None for a
+        call by the model."""
+        if tool["ask_first"] and not missing and not wrong and not self.said_no(tool["id"], args):
+            self.questions.wait(tool["id"], args, step=step, talk=self.talk, hop=self.hop if step else None,
+                                sent_for=self.sent_for(args))
+        self.wait_in_talk()
+        self.not_sent = {"tool": tool["id"], "args": args, "missing": list(missing), "wrong": wrong, "earlier": list(earlier)}
+
+    def take_agreed(self, q: dict) -> None:
+        """A model may call a tool with another day than it noted. The person said yes to the one in the question, so that
+        is the detail now: else "Friday is booked" was said when Monday was."""
+        agreed = {name: str(value) for name, value in q["args"].items() if name in self.vars}
+        changed = {name for name, value in agreed.items() if norm(value) != norm(self.vars[name].value)}
+        for name in changed:
+            self.vars[name] = Var(agreed[name], DONE)
+        self.drop_dependents(changed, keep=set(agreed))
+        q["sent_for"] = {v: self.vars[v].value for v in q["sent_for"]}
+
+    def said_no(self, tool_id: str, args: dict) -> bool:
+        """Whether the caller said no to this very question, and nothing in it has changed since."""
+        ask = self.questions
+        return ask.declined(tool_id) and ask.words(tool_id, args) == ask.text(tool_id) and self.stands(tool_id)
+
+    def wait_in_talk(self) -> None:
+        """Back to the conversation the call was last in, to stay there until the caller gives or confirms something."""
+        self.node = self.held = self.talk
+        self.ended = None
+
     def holds(self, cond: dict) -> bool:
-        results = [_rule(self.settled(r[0]), r[1], r[2] if len(r) > 2 else None) for r in cond["rules"]]
+        def one(rule: list) -> bool:
+            value, target = self.settled(rule[0]), rule[2] if len(rule) > 2 else None
+            if self.var_defs.get(rule[0], {}).get("type") == "boolean":   # noted as "true", tested as "yes"
+                value, target = _yes_or_no(value), _yes_or_no(target)
+            return _rule(value, rule[1], target)
+        results = [one(r) for r in cond["rules"]]
         return all(results) if cond.get("match", "all") == "all" else any(results)
 
     # ---- moving --------------------------------------------------------------------------
@@ -171,8 +297,19 @@ class CallState:
         self.entered_with = {k: v.value for k, v in self.vars.items() if v.status == DONE}
         if nid not in self.visited:
             self.visited.append(nid)
-        if self.nodes[nid]["type"] in TERMINAL:
-            self.ended = nid
+        if self.nodes[nid]["type"] == "conversation":
+            self.talk = nid
+        self.ended = nid if self.nodes[nid]["type"] in TERMINAL else None
+
+    def cut_off(self) -> bool:
+        """The reply was stopped. A step that runs or ends something cannot wait for the caller, who has just said
+        something else: the call goes back to the conversation it was last in. Returns whether it did."""
+        if self.cur()["type"] == "conversation" or self.talk is None:
+            return False
+        if self.back and self.back[-1] == self.talk:   # it had gone aside from there
+            self.back.pop()
+        self.node, self.held, self.ended = self.talk, None, None
+        return True
 
     def hand_over(self) -> str | None:
         """After the agent speaks in a conversation step that moves on by itself once the caller
@@ -205,6 +342,7 @@ class CallState:
                                       for op in ops)
         touched: set[str] = set()
         set_now = {op[1] for op in ops if op[0] == "set"}
+        given: set[str] = set()         # the values taken, new or not
         for op in ops:
             kind, vid = op[0], op[1] if len(op) > 1 else ""
             if vid not in self.vars or vid in self.system_vars:
@@ -216,8 +354,10 @@ class CallState:
                     continue
                 if d["type"] == "enum":
                     value = next(o for o in d["options"] if norm(o) == norm(value))
+                given.add(vid)
                 if norm(value) != norm(v.value or "") or v.status == EMPTY:
                     v.value, v.status = value, HEARD if self.reads_back(d) else DONE
+                    self.sources.pop(vid, None)
                     touched.add(vid)
             elif kind == "confirm" and v.status == HEARD:
                 v.status = DONE
@@ -226,21 +366,35 @@ class CallState:
                 touched.add(vid)
         # A detail given in the same message as the change is about the new value ("Monday at 10") and stays. A yes
         # or no there answers what was asked before it ("yes, but make it Monday") and goes.
-        return touched - self.drop_dependents(touched, keep={v for v in set_now & set(self.vars) if not self.yes_no(v)})
+        touched -= self.drop_dependents(touched, keep={v for v in given if not self.yes_no(v)})
+        return touched
 
     def drop_dependents(self, changed: set[str], keep: set[str] = frozenset()) -> set[str]:
-        """Clear every value that was given or looked up for a detail that has just changed (``depends_on``), and
+        """Clear every value that was given or looked up for a detail that has just changed (``given_for``), and
         what depends on those in turn. Kept, they decided for the new value: a yes to Friday booked Monday unasked
         (change-of-mind scenarios, 2026-12-26). ``keep``: values that came with the change. Returns what was cleared."""
         dropped, todo = set(), list(changed)
         while todo:
-            for vid in self.dependents.get(todo.pop(), []):
+            for vid in self.given_for(todo.pop()):
                 if vid in keep or self.vars[vid].status == EMPTY:
                     continue
                 self.vars[vid] = Var()
                 dropped.add(vid)
                 todo.append(vid)
         return dropped
+
+    def lost_lookup(self) -> str | None:
+        """The first step the call went through whose finding was dropped, as it was about a detail that has changed since
+        (``drop_dependents``), and can be looked up again: what it was looked up with is known."""
+        def lost(vid: str) -> bool:
+            return vid in self.sources and self.vars[vid].status == EMPTY and all(self.vars[d].value for d in self.sources[vid])
+        def finds(node: dict) -> dict:
+            return (self.tool(node["tool"]) if node["type"] == "function" else node)["response_variables"]
+        return next((n for n in self.visited if self.nodes[n]["type"] in RUNS_ON_ENTRY and any(map(lost, finds(self.nodes[n])))), None)
+
+    def given_for(self, detail: str) -> list[str]:
+        """The values that are about this detail: looked up with it, or declared so (``depends_on``)."""
+        return [*self.dependents.get(detail, []), *(v for v, used in self.sources.items() if detail in used)]
 
     def yes_no(self, vid: str) -> str | None:
         """How a yes to this detail is written ("yes", "true"), or None when it is not a yes/no detail."""
@@ -301,7 +455,7 @@ class CallState:
 
     def submit(self, values: dict) -> list[str]:
         """Values the caller picked or typed into a component: settled at once, no model call, no read-back.
-        Returns the names that are not variables of this agent (ignored)."""
+        Returns the names that were ignored: not variables of this agent."""
         unknown, before = [], self.values()
         for vid, value in values.items():
             d = self.var_defs.get(vid)
@@ -315,24 +469,57 @@ class CallState:
                     continue
                 value = match
             self.vars[vid] = Var(str(value), DONE)
+            self.sources.pop(vid, None)
         given = set(values) - set(unknown)
         self.drop_dependents({v for v in given if norm(self.vars[v].value) != norm(before.get(v) or "")}, keep=given)
         return unknown
 
-    def store(self, vid: str, value) -> None:
-        """A value from a tool or code step: settled at once, unless it is a code step's value the flow marks
-        confirm, which is read back like one the caller gave. A code step may clean up what the caller said (an
+    def store(self, vid: str, value, looked_up_with: list[str] = ()) -> None:
+        """A value from a tool or code step, ``looked_up_with`` these details: settled at once, unless it is a code
+        step's value the flow marks confirm, which is read back like one the caller gave. A code step may clean up what the caller said (an
         email checked for a company domain) before the read-back, so a personal address is never read back as
         accepted (2026-12-14). Tool values are the system's and are never read back."""
         if vid in self.vars and value is not None:
             d = self.var_defs.get(vid)
             heard = d is not None and vid not in self.system_vars and self.reads_back(d) and str(value).strip()
             self.vars[vid] = Var(str(value), HEARD if heard else DONE)
+            self.sources[vid] = [d for d in looked_up_with if d != vid]
+
+    # ---- requests that change something outside -------------------------------------------
+
+    def sent_for(self, args: dict) -> dict:
+        """The details the current step works with, as they are now: the ones a function step's arguments or a code
+        step's code name, or the ones the model's arguments for a tool are called after."""
+        node = self.cur()
+        names = (TEMPLATE.findall(" ".join(map(str, node["args"].values()))) if node["type"] == "function" else
+                 re.findall(r"\w+", node["code"]) if node["type"] == "code" else args)
+        return {v: self.vars[v].value for v in names if v in self.vars}
+
+    def file_result(self, entry: dict) -> bool:
+        """Add a tool's entry to the results, as the latest. The same change sent again (after a failure), or answered
+        from its saved result, replaces its earlier entry: one booking is never listed as two. Returns whether the
+        result is news."""
+        same = [r for r in self.tool_results if "sent_for" in r and "sent_for" in entry
+                and (r["tool"], r["args"]) == (entry["tool"], entry["args"])]
+        if entry["result"] is None and any(r["result"] is not None and not failed(r["result"]) for r in same):
+            return False   # already done: its saved result comes next
+        self.tool_results[:] = [r for r in self.tool_results if r not in same] + [entry]
+        return not any(r["result"] == entry["result"] for r in same)
+
+    def changed_since(self, entry: dict) -> list[str]:
+        """The details a change was sent with, or asked about with, that are not what the call holds now."""
+        return [v for v, was in entry.get("sent_for", {}).items()
+                if v in self.vars and (self.vars[v].value or "").strip() != (was or "").strip()]
+
+    def no_answer(self) -> bool:
+        """Whether the latest system call was a change that got no answer: it may have gone through."""
+        return bool(self.tool_results) and "sent_for" in self.tool_results[-1] and unknown(self.tool_results[-1]["result"])
 
     def after_run(self, node: dict) -> str | None:
         """Where a function or code node goes once it has run: its failure edge when the call failed and it
         has one, else its usual way out. Without it a failure took the else edge, often into a step that
-        assumes a result ("Tuesday is fully booked" after the schedule was down; test suite, 2026-12-12)."""
+        assumes a result ("Tuesday is fully booked" after the schedule was down; test suite, 2026-12-12). A change
+        that got no answer goes the same way, but no set line there may call it a failure (Turn._land)."""
         if node.get("failure_edge") and self.tool_results and failed(self.tool_results[-1]["result"]):
             return node["failure_edge"]["to"]
         return self.way_out(node, None, after_reply=False)
@@ -343,55 +530,105 @@ class CallState:
 
     def way_out(self, node: dict, chosen: str | None, after_reply: bool) -> str | None:
         """The edge a node takes now, in the order above (always, equations, chosen prompt, else); None = stay.
-        A conversation step's else edge waits until the step's details are settled: taken after any reply, it
-        left a step that asks for details before the caller had given them (2026-12-14)."""
+        From a conversation the call does not lead by itself to what the caller said no to: with a settled day over an
+        equation edge, "no, too expensive" was asked the same question again (live, 2026-12-29)."""
+        ways = self.ways_out(node, chosen, after_reply)
+        return next((to for to in ways if node["type"] != "conversation" or not self.leads_to_a_no(to)), None)
+
+    def ways_out(self, node: dict, chosen: str | None, after_reply: bool) -> Iterator[str]:
+        """The edges of a node that hold now, first the one it takes. A conversation step's else edge waits until the
+        step's details are settled: taken after any reply, it left a step that asks for details before the caller had
+        given them (2026-12-14)."""
         for kind, e in edges_of(node):
             if kind == "always" and after_reply:
-                return e["to"]
+                yield e["to"]
             if kind == "edge":
                 cond = e["condition"]
                 if cond["type"] == "equation" and self.holds(cond):
-                    return e["to"]
+                    yield e["to"]
                 if cond["type"] == "prompt" and chosen == e["to"] and after_reply:
-                    return e["to"]
+                    yield e["to"]
             if kind == "else" and (after_reply or node["type"] in RUNS_ON_ENTRY + PASS_THROUGH) and self.collected(node):
-                return e["to"]
-        return None
+                yield e["to"]
 
     def by_id(self, ops: list[tuple]) -> list[tuple]:
         """The notes with each step and detail named by its id. A model may write a step's name
         ("go Understand the Need") or a detail the way the instructions spell it ("set
         CallbackType=product" for callback_type): matched ignoring case, spaces and underscores."""
-        def key(s: str) -> str:
-            return re.sub(r"[^a-z0-9]", "", s.lower())
-        steps = {key(n.get("name") or nid): nid for nid, n in self.nodes.items()}
-        details = {key(vid): vid for vid in self.var_defs}
+        steps = {letters(n.get("name") or nid): nid for nid, n in self.nodes.items()}
+        details = {letters(vid): vid for vid in self.var_defs}
+        # An open question is noted like a yes/no detail, under the name of its tool or its step.
+        asked = {letters(name): t for t, q in self.questions.open.items() for name in (t, q["step"] or t)}
 
         def one(op: tuple) -> tuple:
+            if op[0] == "set" and letters(op[1]) in asked and (said := _yes_or_no(norm(op[2]))) in ("yes", "no", "open"):
+                return ("answer", asked[letters(op[1])], said)
             if op[0] == "go" and op[1] not in self.nodes:
-                return ("go", steps.get(key(op[1]), op[1]))
+                return ("go", steps.get(letters(op[1]), op[1]))
             if op[0] in ("set", "confirm", "wrong") and op[1] not in self.var_defs:
-                return (op[0], details.get(key(op[1]), op[1]), *op[2:])
+                return (op[0], details.get(letters(op[1]), op[1]), *op[2:])
             return op
         return [one(op) for op in ops]
 
+    def answer_left_out(self, ops: list[tuple]) -> str | None:
+        """The question the caller's last turn answers, when the notes do not say how: no yes, no or still open, no call,
+        and no detail changed. Where they ``go`` is no answer, and is not taken for one ("[go bye]" was written after a
+        yes as well as after a no), unless it is somewhere they can only have asked for."""
+        asked = next((t for t in self.questions.open if self.unsettled_here(t) and self.questions.answered(t)), None)
+        if asked is None or self.submitted:
+            return None
+
+        def says(op: tuple) -> bool:
+            if op[0] == "set" and op[1] in self.vars and op[1] not in self.system_vars:
+                return norm(op[2]) != norm(self.vars[op[1]].value or "")
+            return op[0] in ("call", "wrong", "answer") or op[0] == "go" and op[1] in ["back", *self.globals()]
+        return None if any(map(says, ops)) else asked
+
     def transition(self, ops: list[tuple]) -> tuple[str, str]:
         """Apply a reply's notes; returns (where the call stops, why it moved)."""
+        for op in ops:
+            if op[0] == "answer" and op[2] == "no":
+                self.questions.decline(op[1])
         touched = self.apply_values(ops) | self.submitted
         self.submitted = set()
         self.confirm_heard_back(touched, moving_on=any(op[0] == "go" and op[1] != self.node for op in ops))
-        on_business = bool(touched) or any(op[0] == "confirm" for op in ops)
-        chosen = written = next((op[1] for op in ops if op[0] == "go"), None)
         node = self.cur()
+        # The same day given once more, in the step they were sent back to for it, is an answer too: try it again.
+        same_again = {op[1] for op in ops if op[0] == "set"} & set(node.get("collects", []))
+        on_business = bool(touched or same_again) or any(op[0] == "confirm" for op in ops)
+        try_again = self.close_changed()   # first: "yes, but June 15" is a yes to something else
+        try_again = self.ask_for_again(ops) or try_again
+        chosen = written = next((op[1] for op in ops if op[0] == "go"), None)
+        open_ = self.questions.open
+        agreed = next((op[1] for op in ops if op[0] == "answer" and op[2] == "yes" and op[1] in open_), None)
+        if agreed is None and not touched and chosen in (None, self.node):
+            # One that went out in a turn that was lost: on from its answer.
+            agreed = next((t for t in self.went if t in open_ and open_[t]["step"] and open_[t]["talk"] == self.node), None)
+        if agreed and self.questions.agree(agreed, open_[agreed]["args"]):
+            # Exactly what was asked is sent, and the call goes on from there, whatever else the notes say.
+            self.held, step = None, open_[agreed]["step"]
+            if not step:
+                self.take_agreed(open_[agreed])
+            if self.lost_lookup():
+                self.submitted = touched   # the next turn goes back for what was looked up with the old detail
+            return (self.settle(step) if step else self.settle(self.node, moved=False, walk=False)), "agreed"
+        chosen = chosen or try_again
         implied = None if chosen else self.implied_step(node, touched)
         chosen = chosen or implied
         # A detail this step collects too is this step's own answer, not a correction of the earlier one.
-        changed = touched - set(node.get("collects", []))
-        earlier = [n for n in self.visited if n != self.node and changed & set(self.nodes[n].get("collects", []))]
+        own = touched & set(node.get("collects", []))
+        # A step that collects something goes back only to one before it: its own way on leads to the later ones, past
+        # whatever has to be looked up again.
+        collecting = node.get("collects") and self.node in self.visited
+        before = self.visited[:self.visited.index(self.node)] if collecting else self.visited
+        earlier = [n for n in before if n != self.node and (touched - own) & set(self.nodes[n].get("collects", []))]
         if earlier:
             # A changed earlier detail goes first: "actually we're existing customers" re-routes the call
             # even when the model also reached for a global node (existing_midway).
             target, why = earlier[0], "correction"
+            lost = self.lost_lookup()
+            if lost and self.visited.index(lost) < self.visited.index(target):
+                target = lost
         elif chosen in self.globals() and chosen != self.node:
             # The caller asked for it ("can I talk to a person?"): that beats this step's own rules,
             # which fired first once a value was settled the same turn (human_midway, 2026-12-11).
@@ -417,6 +654,7 @@ class CallState:
             why = "implied" if implied and target == implied else "edge"
         if target is None:
             return self.settle(self.node, moved=False), "stay"
+        self.hop = target
         # The model sent the call back to a step it has been through ("can you check another day?"): stop
         # there to ask again, even though its detail is settled. Walked through, the call re-ran the same
         # lookup with the old day (Maple Paws, 2026-12-12). Not when the caller just gave that step's detail
@@ -464,6 +702,9 @@ class CallState:
                 self.enter(nid)
             moved = True
             node = self.nodes[nid]
+            if node["type"] in RUNS_ON_ENTRY and self.asks_first(nid) and self.missing(nid) and (lost := self.lost_lookup()):
+                self.enter(lost)    # it cannot be asked about without what was dropped
+                return lost
             if node["type"] in TERMINAL or node["type"] in RUNS_ON_ENTRY:
                 return nid
             if not walk:
@@ -487,19 +728,15 @@ class CallState:
         Never a step where the system runs something: this reply cannot run it, so its words would announce what
         did not happen ("You're connected" after a failed transfer, found with a local model on 2026-12-27).
         Only the global steps when those words answered a read-back: a "Yes." to "Is that your email?" was
-        taken as a yes to the transfer the new step asks about, and the caller was put through unasked (2026-12-15)."""
+        taken as a yes to the transfer the new step asks about, and the caller was put through unasked (2026-12-15).
+        The same while this reply ends with a question before sending: their answer decides."""
         node = self.cur()
         if node["type"] in TERMINAL:
             return []
-        out = [] if self.answered_read_back else [
+        out = [] if self.answered_read_back or self.questions.now else [
             e["to"] for _, e in edges_of(node) if self.nodes.get(e["to"], {}).get("type") in TERMINAL]
         return list(dict.fromkeys(out + [g for g in self.globals()
                                          if g != self.node and self.nodes[g]["type"] not in RUNS_ON_ENTRY]))
-
-
-def norm(text: str) -> str:
-    """Text compared loosely: lower case, letters, digits, @ and . only ("Check-up" matches "checkup")."""
-    return re.sub(r"[^a-z0-9@.]+", "", str(text).lower())
 
 
 DIGIT_WORDS = {"zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
@@ -529,6 +766,12 @@ def _num(text) -> float | None:
     return n * 1000 if re.search(r"\d\s*k\b", str(text).lower()) else n
 
 
+def _yes_or_no(answer):
+    """An answer to a yes/no detail in one spelling; anything else as it is."""
+    said = norm(answer or "")
+    return {"true": "yes", "false": "no"}.get(said, said) if said in ("yes", "true", "no", "false") else answer
+
+
 def _rule(value: str | None, op: str, target) -> bool:
     """One equation rule. Strings compare case-insensitively; a non-number never passes a < or >."""
     if op in UNARY_OPS:
@@ -547,23 +790,104 @@ def _rule(value: str | None, op: str, target) -> bool:
 
 # ---- the notes bracket -------------------------------------------------------------------
 
-NOTES = re.compile(r"^\s*\[([^\]]*)\]")
-CALL = re.compile(r"call\s+([a-z][a-z0-9_]*)\s*(\{[^{}]*\})?")
+NOTE_VERBS = ("set", "go", "confirm", "wrong", "call", "point")
+NOTE_VERB = rf"(?:{'|'.join(NOTE_VERBS)})\s"
+_NOTE_LINE = re.compile(rf"\s*{NOTE_VERB}")
+_NOTE_BREAK = re.compile(rf";|\n(?=\s*{NOTE_VERB})")   # notes stand between semicolons, or each on a line of its own
+# Notes with no brackets at all: a line of its own, or a whole reply that reads as nothing else.
+_BARE_LINE = re.compile(rf"{NOTE_VERB}[^\n]*\n")
+_BARE_REPLY = re.compile(r"(?:(?:go|confirm|wrong|point)\s+\w+|set\s+\w+\s*=.*|call\s+\w+\s*(?:\{.*)?)\s*$")
+_CALL = re.compile(r"\bcall\s+([a-z][a-z0-9_]*)\s*")
 
 
-def parse_notes(text: str) -> tuple[list[tuple], str, bool]:
-    """(ops, spoken text, found). ``[set a=b; confirm c; wrong d; go n; point e5; call t {"x":1}]``."""
-    m = NOTES.match(text)
-    if not m:
-        return [], text, False
-    body, ops = m.group(1), []
-    for c in CALL.finditer(body):
-        try:
-            args = json.loads(c.group(2)) if c.group(2) else {}
-        except json.JSONDecodeError:
-            args = {}
-        ops.append(("call", c.group(1), args))
-    for part in CALL.sub("", body).split(";"):
+def closes_at(text: str, start: int) -> int | None:
+    """Where the bracket opened at ``start`` closes, or None. Brackets inside it (a list in a value) are counted, and
+    those in the quoted text of a tool call's JSON are not."""
+    depth = braces = 0
+    quoted = escaped = False
+    for i in range(start, len(text)):
+        c = text[i]
+        if quoted:
+            quoted = escaped or c != '"'
+            escaped = c == "\\" and not escaped
+        elif c == '"' and braces:
+            quoted = True
+        elif c in "{}":
+            braces = max(0, braces + (1 if c == "{" else -1))
+        elif c in "[]":
+            depth += 1 if c == "[" else -1
+            if depth == 0:
+                return i
+    return None
+
+
+def are_notes(inside: str) -> bool:
+    """Whether a closed pair of brackets among the words is notes ("[]", "[go bye]") rather than words ("[Settings]")."""
+    return not inside or bool(note_ops(inside))
+
+
+def may_be_notes(inside: str) -> bool:
+    """Whether what follows a "[" still open may turn out to be notes: nothing yet, a verb or the start of one."""
+    inside = inside.lstrip()
+    return any(v.startswith(inside) for v in NOTE_VERBS) or bool(_NOTE_LINE.match(inside))
+
+
+def split_notes(text: str, done: bool = False) -> tuple[list[str], str | None] | None:
+    """The notes a reply opens with, one entry for each pair of brackets or bare line, and the words after them. The
+    words are None when the notes cannot be read to a clean end: a bracket that never closes, with no telling where the
+    words begin. None instead of both while the text so far cannot tell: a bracket is still open, or the next characters
+    may be more notes ("[] [set x=1]" lost x when only the first pair was read). ``done``: no more is coming."""
+    inside, rest = [], text.lstrip()
+    while rest:
+        if not rest.startswith("["):
+            bare = _BARE_LINE.match(rest)
+            if bare is None and not done and "\n" not in rest and may_be_notes(rest):
+                return None
+            if bare is None and not (done and _BARE_REPLY.match(rest)):
+                break
+            end = bare.end() if bare else len(rest)
+            inside.append(rest[:end].strip())
+            rest = rest[end:].lstrip()
+            continue
+        end = closes_at(rest, 0)
+        if end is None:
+            if not done:
+                return None
+            lines = rest[1:].split("\n")
+            if not _NOTE_LINE.match(lines[0]):
+                return inside, rest[1:].lstrip()   # words after a stray bracket
+            # Never closed, but a line break ends them. With none, where the words begin would be a guess.
+            notes = list(takewhile(_NOTE_LINE.match, lines))
+            words = "\n".join(lines[len(notes):]).strip()
+            return ([*inside, *notes], words) if words else (inside, None)
+        inside.append(rest[1:end])
+        rest = rest[end + 1:].lstrip()
+    return (inside, rest) if rest or done else None
+
+
+def _calls(notes: str) -> tuple[list[tuple], str]:
+    """The tool calls in a pair of brackets, and the notes without them. A call opens a note or has JSON arguments:
+    "set reason=asked us to call back" has none."""
+    ops, kept, at = [], "", 0
+    for m in _CALL.finditer(notes):
+        has_args = notes[m.end():m.end() + 1] == "{"
+        if m.start() < at or not (has_args or _NOTE_BREAK.split(notes[:m.start()])[-1].strip() == ""):
+            continue
+        args, end = {}, m.end()
+        if has_args:
+            try:
+                args, end = json.JSONDecoder().raw_decode(notes, m.end())
+            except json.JSONDecodeError:   # None: refused with that reason, never sent as no arguments
+                args, end = None, notes.find("}", m.end()) + 1 or len(notes)
+        ops.append(("call", m.group(1), args))
+        kept, at = kept + notes[at:m.start()], end
+    return ops, kept + notes[at:]
+
+
+def note_ops(notes: str) -> list[tuple]:
+    """What one pair of brackets says, as (verb, ...)."""
+    ops, rest = _calls(notes)
+    for part in _NOTE_BREAK.split(rest):
         part = part.strip()
         if part.startswith("set ") and "=" in part:
             key, value = part[4:].split("=", 1)
@@ -573,7 +897,14 @@ def parse_notes(text: str) -> tuple[list[tuple], str, bool]:
                 if part.startswith(verb + " "):
                     # "confirm email=a@b.com" names the detail it confirms: keep the name only.
                     ops.append((verb, part[len(verb) + 1:].split("=", 1)[0].strip()))
-    return ops, text[m.end():].lstrip(), True
+    return ops
+
+
+def parse_notes(text: str) -> tuple[list[tuple], str, bool]:
+    """(ops, spoken text, found) of a whole reply. ``[set a=b; confirm c; wrong d; go n; point e5; call t {"x":1}]``,
+    in one pair of brackets or several."""
+    inside, words = split_notes(text, done=True)
+    return [op for notes in inside for op in note_ops(notes)], words or "", bool(inside) and words is not None
 
 
 # ---- the prompt ----------------------------------------------------------------------------
@@ -597,6 +928,10 @@ def question(st: CallState, node: dict) -> str:
     return d["confirm_question"].format(value=st.vars[p[1]].value) if p[0] == "confirm" else d["question"]
 
 
+# Said of a tool with ``ask_first``, wherever the model may reach for it.
+ASKED_FIRST = "The system asks the caller for their yes itself before anything is sent, so never ask for it yourself"
+
+
 def describe(st: CallState, nid: str) -> str:
     """One line on what a node does, for the steps the model may move to."""
     n = st.nodes[nid]
@@ -612,7 +947,8 @@ def describe(st: CallState, nid: str) -> str:
     # call stayed put (live call, 2026-12-11).
     if n["type"] in RUNS_ON_ENTRY:
         what = f"the system runs {n['tool']} there" if n["type"] == "function" else "the system works something out there"
-        return what + _then(st, n) + ": " + st.flow["rules"]["system_step_hint"]
+        asks = f". {ASKED_FIRST}" if n["type"] == "function" and st.tool(n["tool"])["ask_first"] else _then(st, n)
+        return what + asks + ": " + st.flow["rules"]["system_step_hint"]
     if n["type"] == "extract":
         return (f"the system checks {', '.join(n['variables'])} there and picks the next step by itself: "
                 "write every one of them the caller has given in your notes")
@@ -624,6 +960,45 @@ def describe(st: CallState, nid: str) -> str:
         return f'say this line there: "{text}"'
     collects = f" (collects: {', '.join(n['collects'])})" if n["collects"] else ""
     return text + collects + _screen_there(st, n)
+
+
+def asking_text(st: CallState, recorded: bool) -> str:
+    """What the model is told about a question code asked before sending something: how to say what the caller answered,
+    or, in a reply that ends with it, not to ask it too."""
+    ask = st.questions
+    if ask.now:
+        return f'The system ends your reply with this question, word for word: "{ask.text(ask.now)}" Never ask it yourself.'
+    open_ = [t for t in ask.open if ask.answered(t) and not ask.open[t]["yes"] and not ask.declined(t) and st.stands(t)]
+    if recorded or not open_:
+        return ""
+    return "\n".join(
+        f'The system asked: "{ask.text(t)}" and the caller has just replied. Your notes must say what they answered, wherever '
+        "the call goes next, because nothing is sent without their yes. Write one of:\n"
+        f"- set {t}=yes    they clearly said yes to exactly that. Write no go with it: it is sent, and the call goes on from there\n"
+        f"- set {t}=no     they said no, or want to leave it\n"
+        f"- set {t}=open   neither yet: they asked or said something else. Answer that. The system asks its question again after your words\n"
+        "- set for a detail they changed. The system asks again with the new details"
+        + ("\nYou have just written notes that said none of these. Write your whole reply again, with the one that fits."
+           if st.unsettled == t else "") for t in open_)
+
+
+def not_sent_text(st: CallState) -> str:
+    """What the model is told about a tool the engine did not send in this turn."""
+    held = st.not_sent
+    text = f"{held['tool']} was not sent. Never say that it is done or on its way. "
+    if held["wrong"]:
+        return text + f"It cannot be called like that: {held['wrong']}. Call it again with the right arguments, or go on without it."
+    if held["missing"]:
+        told = {**st.tool(held["tool"])["parameters"], **{v: d["description"] for v, d in st.var_defs.items() if d["description"]}}
+        needs = "; ".join(f"{v} ({told.get(v, v)})" for v in held["missing"])
+        return text + (f"It still needs: {needs}. If the caller said it, or you can work it out, write set for it in your notes: "
+                       "saying it is not enough. If not, ask for it.")
+    if not held["earlier"]:
+        return text + "The caller said no to it. Go on with what they want instead." if st.said_no(held["tool"], held["args"]) else ""
+    before = "; ".join(f"with {json.dumps(r['args'], ensure_ascii=False)}: "
+                       + ("no answer yet" if r["result"] is None else "answered, see the tool results") for r in held["earlier"])
+    return text + (f"It was sent before ({before}), and the caller has to know that first: tell them plainly what became of "
+                   "it, so that they can say whether they still want this one.")
 
 
 def _screen_there(st: CallState, n: dict) -> str:
@@ -665,7 +1040,17 @@ def _rule_text(rule: list) -> str:
 def _tool_line(tool: dict) -> str:
     args = ", ".join(f'"{p}": ...' for p in tool["parameters"])
     params = "; ".join(f"{p}: {d}" for p, d in tool["parameters"].items())
-    return f"- call {tool['id']} {{{args}}}: {tool['description']}" + (f" ({params})" if params else "")
+    asks = f". {ASKED_FIRST}" if tool["ask_first"] else ""
+    return f"- call {tool['id']} {{{args}}}: {tool['description']}" + (f" ({params})" if params else "") + asks
+
+
+def _question_line(st: CallState, tool_id: str) -> str:
+    """A question before sending, as one more detail: its answer is the caller's to give."""
+    q = st.questions.open[tool_id]
+    status = ('"yes" (settled). If they no longer want it, set it to no' if q["yes"] else
+              '"no" (settled). Only if they ask for it after all, set it to yes: they are asked once more'
+              if q["no_at"] is not None else "waiting for their answer")
+    return f'- {tool_id}: their answer to "{st.questions.text(tool_id)}" (one of: yes, no, open) -> {status}'
 
 
 def _var_line(st: CallState, vid: str) -> str:
@@ -703,14 +1088,21 @@ def builtin(st: CallState, name: str) -> str | None:
         return None
 
 
+def today_text(st: CallState) -> str:
+    """The day the call started, for every agent: with no date to go by, "June 12" was booked in the wrong year. The
+    day only, and fixed for the call, so the prompt stays the same."""
+    day = st.started.astimezone(ZoneInfo(st.flow["timezone"])).strftime("%A, %B %-d, %Y")
+    return f"Today is {day}, unless the instructions above name another day as today."
+
+
 def prompt_text(st: CallState, text: str) -> str:
     # Names match ignoring case and underscores, so a prompt written in another style ({{CallbackType}})
     # reads our callback_type.
-    values = {re.sub(r"[^a-z0-9]", "", k.lower()): v for k, v in st.values().items()}
+    values = {letters(k): v for k, v in st.values().items()}
 
     def one(m: re.Match) -> str:
         name = m.group(1)
-        value = values.get(re.sub(r"[^a-z0-9]", "", name.lower())) or builtin(st, name)
+        value = values.get(letters(name)) or builtin(st, name)
         return str(value) if value else m.group(0)
     return PROMPT_VALUE.sub(one, text)
 
@@ -737,9 +1129,35 @@ def knowledge_text(st: CallState) -> str:
     return f"{whole}\n\n{found}" if whole else found
 
 
-def _result_line(r: dict) -> str:
+def _results_shown(st: CallState) -> list[dict]:
+    """The latest results, and every change however old: what the outside world now holds is never forgotten."""
+    latest = len(st.tool_results) - 5
+    return [r for i, r in enumerate(st.tool_results) if i >= latest or "sent_for" in r]
+
+
+def _change_line(st: CallState, r: dict) -> str:
+    """One request that changes something outside: what it was sent with, what came back, and whether the call
+    has moved on from it (the caller changed the day while the booking for the old one was being made)."""
+    sent = ", ".join(f"{k}={v}" for k, v in r["args"].items() if str(v).strip())
+    if r["result"] is None:
+        said = "no answer yet, so it may or may not have gone through"
+    elif unknown(r["result"]):
+        said = "NO ANSWER came back, so it may or may not have gone through"
+    elif failed(r["result"]):
+        said = f"FAILED, so it was not done ({r['result']['error'][:200]})"
+    else:
+        said = json.dumps(r["result"])[:1500]
+    changed = st.changed_since(r)
+    late = (f" (sent with another {' and '.join(changed)} than the details above hold now, so it is not about those; it "
+            "still stands unless something here undid it)") if changed else ""
+    return f"- {r['tool']} (sent with {sent or 'nothing'}): {said}{late}"
+
+
+def _result_line(st: CallState, r: dict) -> str:
     """One tool result for the prompt. A failure says plainly that nothing came back, rather than showing
     an exception the model may read past."""
+    if "sent_for" in r:
+        return _change_line(st, r)
     if failed(r["result"]):
         return f"- {r['tool']}: FAILED, the system did not answer, so nothing was found, checked or saved ({r['result']['error'][:200]})"
     return f"- {r['tool']}: {json.dumps(r['result'])[:1500]}"
@@ -819,15 +1237,19 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
     ``may_call``: a second reply after a refused move may still call one of the step's tools."""
     flow, node = st.flow, st.cur()
     knowledge = knowledge_text(st)
-    variables = "\n".join(_var_line(st, vid) for vid in st.var_defs)
+    variables = "\n".join([*(_var_line(st, vid) for vid in st.var_defs),
+                           *(_question_line(st, t) for t in st.questions.open if t != st.questions.now and st.stands(t))])
     tools = {t["id"]: t for t in flow["tools"]}
-    results = "\n".join(_result_line(r) for r in st.tool_results[-5:])
+    results = "\n".join(_result_line(st, r) for r in _results_shown(st))
 
     ins = instruction(st, node)
     if node["type"] in TERMINAL:
         # Only a prompt ending gets a reply of its own here: the last words before the call ends or moves.
         step = (f"This is the last thing said before the call {'is transferred' if node['type'] == 'transfer' else 'ends'}. "
                 f"{prompt_text(st, node_say(node, st.channel))}")
+    elif ins["type"] == "static_text" and st.no_answer():
+        step = (f'This step has a set line, "{ins["text"]}". It has not been said, because the system never answered: '
+                "say what is true instead, then carry on from there.")
     elif ins["type"] == "static_text":
         step = f'You opened this step with the line: "{ins["text"]}". Continue from there.'
     else:
@@ -839,9 +1261,13 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
                  "you know its value, including one the caller gave earlier in the call, before this step began, "
                  "whatever these instructions call it, and at the latest in the same notes as your go out of this step.")
 
-    ways = []
+    ways, waiting = [], st.waiting()
     for kind, e in edges_of(node):
         if kind == "failure":   # only a function or code node has one, and it is never the model's to take
+            continue
+        if waiting and e["to"] == st.questions.open[waiting]["hop"]:   # agreed, not go, takes this way now
+            continue
+        if (kind != "edge" or e["condition"]["type"] == "equation") and st.leads_to_a_no(e["to"]):   # not by itself now
             continue
         to = f"{e['to']} ({describe(st, e['to'])})"
         if kind == "always":
@@ -866,12 +1292,19 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
     node_tools = "\n".join(_tool_line(tools[t]) for t in node.get("tools", []))
 
     sections = [prompt_text(st, flow["global_prompt"]), flow["chat_style"] if st.channel == "chat" else flow["style"]]
+    sections.append(today_text(st))
     if knowledge:
         sections.append(f"# What you know (answer questions from this; if it is not here, say you are not sure)\n{knowledge}")
     sections.append(f"# Details for this call (private notes; the caller never sees them)\n{variables or '(none)'}")
     if results:
         sections.append(f"# Tool results so far\n{results}")
-    if st.tool_results and failed(st.tool_results[-1]["result"]):
+    if st.not_sent and (held := not_sent_text(st)):
+        sections.append(f"# Not sent\n{held}")
+    if asking := asking_text(st, recorded):
+        sections.append(f"# The caller's yes\n{asking}")
+    if st.no_answer():
+        sections.append(f"# The last request got no answer\n{flow['rules']['tool_unknown']}")
+    elif st.tool_results and failed(st.tool_results[-1]["result"]):
         # Without this the model read the step it was routed to ("Tuesday is fully booked") as the result.
         sections.append(f"# The last system call failed\n{flow['rules']['tool_failed']}")
     sections.append(f"# The step you are in: {node['name'] or node['id']}\n{step}")
@@ -942,7 +1375,9 @@ def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = 
     else:
         asked = [v for v in st.var_defs if v not in st.system_vars]
         first = asked[0] if asked else "detail"
-        checked = next((v for v in asked if st.var_defs[v]["confirm"]), first)
+        # Shown a confirm of a detail that needs none, the model read it back and waited (live chat, 2026-12-29).
+        checked = next((v for v in asked if st.reads_back(st.var_defs[v])), None)
+        example = f"[confirm {checked}; go STEP]" if checked else f"[set {first}=...; go STEP]"
         call = ('\n- call TOOL {...} run one of your tools with JSON arguments, then say only a short line such as '
                 '"One moment."') if tools else ""
         point = "\n- point REF       show the person that element of their screen (see their screen above)" if st.page else ""
@@ -952,7 +1387,8 @@ def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = 
         notes = f"""# Every reply starts with your notes in square brackets, then the words you say aloud
 Inside the brackets, separated by semicolons, write what the caller's LAST turn did:
 - set VAR=VALUE   the caller gave or changed a value for ANY detail above, even one from an earlier or later step;
-                  write VALUE in the form the detail's description asks for; for a detail with options, one of them
+                  write VALUE in the caller's own words ("June 12" stays "June 12"), or in the form the detail's description
+                  asks for; for a detail with options, one of them
 - confirm VAR     the caller said your read-back of that detail is right (only a detail above marked "not yet
                   read back"); a yes or no that answers a question, such as "shall I put you through?", is
                   set VAR=yes or set VAR=no for the detail it answers, never confirm
@@ -964,7 +1400,7 @@ Write only what the caller clearly said. For a detail with options, if the answe
 Setting a value never replaces go: when a way out holds, write both, e.g. [set VAR=...; go STEP].
 A detail that needs a read-back holds the call in this step until the caller confirms it: when you set one,
 write no go on that turn; write go together with confirm VAR once the caller says it is right.
-Write [] when none apply. Examples: [set {first}=...]  [confirm {checked}; go STEP]  []"""
+Write [] when none apply. Examples: [set {first}=...]  {example}  []"""
     read_back = rules["say_back"] if st.flow["implicit_confirm"] else rules["read_back"]
     return f"""{notes}
 

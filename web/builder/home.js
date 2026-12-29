@@ -1,8 +1,8 @@
-// The Agents page: every saved agent as a card with its flow drawn small, plus a New agent card. The builder opens here when no agent is named in the link (#<agent id> opens one).
+// The Agents page: every saved agent as a card with its flow drawn small (a prompt agent as lines of writing), plus a New agent card. The builder opens here when no agent is named in the link (#<agent id> opens one).
 import { newAgentDialog } from "./dialogs.js";
 import { $, fill, h, icon } from "./dom.js";
 import { CHANNEL_LABELS, HELPER, emit, state } from "./state.js";
-import { flowThumb } from "./thumb.js";
+import { flowThumb, promptThumb } from "./thumb.js";
 
 let query = "";
 
@@ -19,7 +19,7 @@ export const ago = (iso) => {
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const counts = (a) => [
-  plural(a.nodes ?? 0, "step"),
+  a.kind === "prompt" ? "Prompt" : plural(a.nodes ?? 0, "step"),
   a.knowledge_bases ? `${a.knowledge_bases} KB` : null,
   a.tools ? plural(a.tools, "tool") : null,
   plural(a.tests ?? 0, "test"),
@@ -37,7 +37,7 @@ function card(a) {
   if (a.screen) channels.push(h("span", { class: "chip" }, "Screen"));
   if (a.websites) channels.push(h("span", { class: "chip" }, a.websites > 1 ? `${a.websites} websites` : "Website"));
   return h("article", { class: "agent-card" },
-    h("div", { class: "agent-thumb" }, a.shape?.nodes?.length ? flowThumb(a.shape) : h("p", { class: "thumb-none" }, "Open it to see the flow"),
+    h("div", { class: "agent-thumb" }, a.kind === "prompt" ? promptThumb() : a.shape?.nodes?.length ? flowThumb(a.shape) : h("p", { class: "thumb-none" }, "Open it to see the flow"),
       h("div", { class: "agent-try" },
         a.channels?.includes("chat") ? tryLink(a.id, "chat", "Chat", "message") : null,
         a.channels?.includes("voice") ? tryLink(a.id, "call", "Call", "phone") : null)),
@@ -69,7 +69,7 @@ export function renderHome() {
   fill($("#home"), h("div", { class: "home-inner" },
     h("div", { class: "home-top" },
       h("div", { class: "grow" }, h("h1", {}, "Your agents"),
-        h("p", { class: "hint" }, "Each agent is a flow that runs as a voice call, a chat, or both. Open one to edit it on the canvas.")),
+        h("p", { class: "hint" }, "Each one runs as a voice call, a chat, or both. Open one to change it.")),
       state.agents.length > 1 ? search : null),
     list));
   renderList(list);

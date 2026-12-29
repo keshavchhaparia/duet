@@ -174,3 +174,104 @@ def test_a_step_can_turn_a_safety_net_on_for_itself():
     flow["nodes"][1]["safety_nets"] = {"ask_twice": True, "add_missing_question": "yes"}
     errors = " ".join(validate(flow))
     assert "safety_nets.ask_twice" in errors and "safety_nets.add_missing_question" in errors
+
+
+# ---- where a tool may call, what a failure means, what is logged ------------------------------------------
+
+@pytest.fixture
+def web(monkeypatch):
+    """Names resolve to the addresses given here, and requests are answered by ``web.answer``; both recorded."""
+    import asyncio
+
+    import httpx
+
+    class Web:
+        names, asked, answer = {"api.example": ["93.184.215.14"]}, [], None
+
+        def handle(self, request):
+            self.asked.append(str(request.url))
+            return self.answer(request) if self.answer else httpx.Response(200, json={"ok": True})
+    web = Web()
+    web.asked = []
+
+    async def getaddrinfo(self, host, port, **kwargs):
+        return [(2, 1, 6, "", (address, port)) for address in web.names.get(host, [host])]
+    monkeypatch.setattr(asyncio.BaseEventLoop, "getaddrinfo", getaddrinfo)
+    real = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: real(transport=httpx.MockTransport(web.handle), **kwargs))
+    return web
+
+
+def tool_at(url: str, **over) -> dict:
+    return {"id": "lookup", "url": url, "method": "POST", "headers": {}, "timeout_ms": 1000, **over}
+
+
+@pytest.mark.parametrize("url", [
+    "http://127.0.0.1:7870/api/flows/builder/agents", "http://localhost.example/x", "http://10.0.0.5/crm",
+    "http://169.254.169.254/latest/meta-data", "http://[::1]:7870/", "http://[::ffff:127.0.0.1]/", "http://mixed.example/"])
+async def test_a_tool_cannot_reach_a_private_address(web, url):
+    web.names.update({"localhost.example": ["127.0.0.1"], "mixed.example": ["93.184.215.14", "10.0.0.5"]})
+    result = await call_tool(tool_at(url), {})
+    assert result["error"].startswith("refused") and "unknown" not in result and web.asked == []
+
+
+async def test_a_private_host_can_be_allowed_by_name(web, monkeypatch):
+    monkeypatch.setenv("DUET_TOOL_PRIVATE_HOSTS", "crm.internal, 10.0.0.9")
+    web.names["crm.internal"] = ["10.0.0.5"]
+    assert await call_tool(tool_at("http://crm.internal/x"), {}) == {"ok": True}
+    assert "refused" in (await call_tool(tool_at("http://10.0.0.5/x"), {}))["error"]
+
+
+@pytest.mark.parametrize("url", ["/api/flows/builder/agents", "/api/demo/../flows/builder/agents",
+                                 "/api/demo/%2e%2e/flows/builder/agents", "/api/demonstration"])
+async def test_a_path_reaches_only_the_demo_endpoints(web, url):
+    assert (await call_tool(tool_at(url), {}))["error"].startswith("refused") and web.asked == []
+
+
+async def test_a_redirect_is_not_followed(web):
+    import httpx
+    web.answer = lambda request: httpx.Response(307, headers={"location": "http://127.0.0.1:7870/api/flows/builder/agents"})
+    result = await call_tool(tool_at("https://api.example/x"), {})
+    assert "error" in result and web.asked == ["https://api.example/x"]
+
+
+def _raises(name: str):
+    def answer(request):
+        import httpx
+        raise getattr(httpx, name)("lost", request=request)
+    return answer
+
+
+def _status(code: int, body: bytes = b"{}"):
+    def answer(request):
+        import httpx
+        return httpx.Response(code, content=body)
+    return answer
+
+
+@pytest.mark.parametrize("answer,unknown", [
+    (_raises("ConnectError"), False), (_raises("ConnectTimeout"), False), (_raises("PoolTimeout"), False),   # never sent
+    (_raises("ReadTimeout"), True), (_raises("WriteTimeout"), True), (_raises("ReadError"), True),
+    (_raises("WriteError"), True), (_raises("RemoteProtocolError"), True),                  # sent, no answer came back
+    (_status(400), False), (_status(409), False), (_status(500), False), (_status(503), False),    # it answered: no
+    (_status(502), True), (_status(504), True),                                       # a gateway that got no answer
+    (_status(200, b"<html>"), True),                                     # accepted, but what it did cannot be read
+], ids=str)
+async def test_no_answer_is_told_apart_from_a_failure(web, answer, unknown):
+    web.answer = answer
+    result = await call_tool(tool_at("https://api.example/x"), {})
+    assert result["error"] and result.get("unknown", False) is unknown
+
+
+@pytest.mark.parametrize("debug", [False, True])
+async def test_the_log_leaves_out_what_the_person_said_unless_asked(web, monkeypatch, debug):
+    from loguru import logger
+    if debug:
+        monkeypatch.setenv("DUET_LOG_TOOL_DATA", "on")
+    lines = []
+    sink = logger.add(lines.append, format="{message}")
+    await call_tool(tool_at("https://api.example/x", method="GET"), {"phone": "07700900456"})
+    logger.remove(sink)
+    [line] = [ln for ln in lines if "[TOOL]" in ln]
+    assert "lookup" in line and "phone" in line and "200" in line
+    assert ("07700900456" in line) is debug

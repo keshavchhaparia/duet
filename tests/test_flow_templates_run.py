@@ -6,6 +6,7 @@ or end nodes no longer fit together fails here, in CI, without a model call. Whe
 with a real model is checked with the harness CLI, not here.
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -16,7 +17,8 @@ from duet.flows.flow_config import load_flow
 from duet.flows.harness import HarnessConfig, ScriptedUser, run_tests
 
 ICONS_JS = Path(__file__).resolve().parents[1] / "web" / "builder" / "dom.js"
-STARTERS = [t for t in templates.list_templates() if t["id"] != "blank"]
+# Flows. The prompt agents' starters are played in test_prompt_shells.py: their model calls tools natively.
+STARTERS = [t for t in templates.list_templates() if t["id"] != "blank" and t["kind"] == "flow"]
 # A website template moves on app events from the page (onboarding_guide), which the harness's scripted user
 # cannot send: its own tests and scripts are in test_flows_page.py, not here.
 WEBSITE = {t["id"] for t in STARTERS if templates.instantiate(t["id"], "x", "x").get("events")}
@@ -186,8 +188,11 @@ def test_a_starter_is_complete_and_reads_left_to_right(t):
 
 def test_starters_have_distinct_order_and_titles():
     listed = templates.list_templates()
-    assert len({t["order"] for t in listed}) == len(listed) and len({t["title"] for t in listed}) == len(listed)
-    assert [t["id"] for t in listed] == ["blank", "receptionist", "support_desk", "lead_intake", "order_status",
+    for kind in ("flow", "prompt"):     # each kind is a list of its own in the New agent dialog
+        mine = [t for t in listed if t["kind"] == kind]
+        assert len({t["order"] for t in mine}) == len(mine) == len({t["title"] for t in mine})
+    assert [t["id"] for t in listed if t["kind"] == "prompt"] == ["blank_prompt", "repair_shop"]
+    assert [t["id"] for t in listed if t["kind"] == "flow"] == ["blank", "receptionist", "support_desk", "lead_intake", "order_status",
                                          "onboarding_guide"]
 
 
@@ -231,3 +236,11 @@ async def test_every_system_call_in_a_starter_sends_a_failure_to_its_system_down
     failing = [await mock_tool(t, {k: c["when"][k] for k in c["when"]})
                for t in flow["tools"] for c in t["mock"].get("cases", [])]
     assert any(failed(r) for r in failing)
+
+
+@pytest.mark.parametrize("path", sorted((ICONS_JS.parents[2] / "duet" / "flows" / "templates").glob("*.json")), ids=lambda p: p.stem)
+def test_a_template_never_gives_a_price_without_its_currency(path):
+    """A model that reads "from 12" makes a currency up."""
+    texts = [kb.get("text", "") for kb in json.loads(path.read_text()).get("knowledge_bases", [])]
+    bare = r"\b(?:from|costs?|for|over|under|fee of)\s+\d+(?:\.\d\d)?(?=[.,;]|\s+(?:a|per)\s+(?:month|user|visit))"
+    assert [m for text in texts for m in re.findall(bare, text)] == []

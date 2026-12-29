@@ -9,14 +9,14 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from duet.flows.flow_config import load_flow, resolve
+from duet.flows import agents
+from duet.flows.flow_config import resolve
 from duet.flows.graph_turn import Stream, ToolCall
 from duet.flows.mocks import mock_tool
 
@@ -26,7 +26,6 @@ from .llm import JsonModel, openai_json
 from .loop import ConversationFactory, flow_conversation, play
 from .metrics import summarize
 from .persona import persona_errors
-from .single_prompt import is_single_prompt, single_prompt_agent
 from .store import ResultsStore, agent_hash, git_sha, new_run_id
 from .user import MODES, SimulatedUser, User
 
@@ -44,13 +43,8 @@ class RunSummary:
 
 
 def load_agent(source: str | Path | dict) -> dict:
-    """A flow file, a flow id, or a single-prompt spec (a JSON with "prompt" and no "nodes")."""
-    if isinstance(source, dict):
-        raw = source
-    else:
-        path = Path(source) if str(source).endswith(".json") else resolve(str(source))
-        raw = json.loads(path.read_text())
-    return single_prompt_agent(raw) if is_single_prompt(raw) else load_flow(raw)
+    """An agent of either kind: its document, its file or its id."""
+    return agents.load_agent(source if isinstance(source, dict) else resolve(str(source)))
 
 
 def mode_errors(agent: dict, modes: list[str]) -> list[str]:
@@ -95,6 +89,7 @@ async def judge_and_score(agent: dict, test: dict, mode: str, run_no: int, playe
             "screen_seen_at": played.screen_seen_at,
             "latency_ms": [round(x) if x is not None else None for x in played.latency_ms],
             "timings": [e["timing"] for e in events if e["type"] == "agent" and "timing" in e],
+            "lost_turns": sum(e["type"] == "turn_lost" for e in events),    # no model answered
             "redo_turns": sum(e.get("mode") == "redo" for e in events if e["type"] == "notes"),
             # Moves the model chose come as "notes", moves code made (start, function nodes) as "enter".
             "entered": [p for e in events if e["type"] in ("enter", "notes") for p in e.get("path", [])],
@@ -108,7 +103,7 @@ async def run_tests(agent: dict, modes: list[str] | tuple[str, ...] = MODES, run
                     conversation: ConversationFactory | None = None, user: UserFactory | None = None,
                     store: ResultsStore | None = None, tag: str = "",
                     sha: Callable[[], str | None] = git_sha) -> RunSummary:
-    """Run ``tests`` (all when None) of ``agent`` (a flow or single-prompt dict, raw or loaded) in each mode,
+    """Run ``tests`` (all when None) of ``agent`` (a flow or a prompt agent, its document or loaded) in each mode,
     ``runs`` times. ``on_result`` gets each result row as it finishes (it may be async). A conversation that
     raises is a failed row with its error, not a failed run. Raises ValueError for unknown tests or modes the
     agent cannot run in, before anything runs."""

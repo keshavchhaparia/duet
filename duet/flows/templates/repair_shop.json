@@ -1,0 +1,72 @@
+{
+  "template": {
+    "title": "Repair shop",
+    "summary": "Answers questions about a bike shop and books a repair, asking before it books.",
+    "icon": "calendar",
+    "order": 10
+  },
+  "kind": "prompt",
+  "id": "repair_shop",
+  "name": "Repair shop",
+  "prompt": "You are Wren, on the front desk of Larkspur Cycles (replace with your business), a small bicycle repair shop. Warm, brief and practical.\n\nYou do two things: answer questions about the shop from your documents, and book repairs.\n\nTo book a repair, find out what is wrong with the bike, the day that suits them and their name. Check the free times for that day before you offer any, and offer at most three. If the day is full, suggest another.\n\nGive prices only as they are in your documents, and say that the final price depends on what the mechanic finds. If someone was hurt, asks about an order or wants a refund, pass them on to the workshop.",
+  "first_message": "Hi, this is Wren at Larkspur Cycles. How can I help?",
+  "channels": ["voice", "chat"],
+  "tools": [
+    {
+      "id": "find_repair_times", "description": "The free repair times on one day. Replace the url with your calendar's.",
+      "url": "https://example.com/api/repairs/times", "method": "POST",
+      "parameters": {"day": "the day they asked for, such as Tuesday"},
+      "mock": {
+        "cases": [
+          {"when": {"day": "saturday"}, "reply": {"free": [], "note": "fully booked"}},
+          {"when": {"day": "sunday"}, "reply": {"free": [], "note": "closed on Sundays"}}
+        ],
+        "default": {"free": ["9:30", "11:00", "15:30"]}
+      }
+    },
+    {
+      "id": "book_repair", "description": "Books a repair at one of the free times. Replace the url with your calendar's.",
+      "url": "https://example.com/api/repairs/book", "method": "POST",
+      "parameters": {
+        "name": "their name", "repair": "what to repair, in a few words", "day": "the day", "time": "one of the free times",
+        "note": "anything the mechanic should know (optional)"
+      },
+      "response_variables": {"booking_ref": "reference"},
+      "ask_first": true,
+      "question": "Shall I book {{repair}} for {{name}}, {{day}} at {{time}}?",
+      "mock": {"reference": "LC-4182", "status": "booked"}
+    }
+  ],
+  "endings": [
+    {"id": "end_call", "type": "end", "when": "they have what they need, or want to finish",
+     "say": "Thanks for calling by. Ride safe!"},
+    {"id": "workshop", "type": "transfer", "when": "someone was hurt, they ask about an order or a refund, or they want a person",
+     "say": "I'll put you through to the workshop now.", "destination": "+15550142"}
+  ],
+  "details": [
+    {"id": "customer_name", "description": "their name"},
+    {"id": "problem", "description": "what is wrong with the bike"}
+  ],
+  "knowledge_bases": [
+    {
+      "id": "shop_facts", "title": "Shop facts",
+      "text": "Larkspur Cycles, 14 Mill Lane. Open Monday to Saturday, 9:00 to 18:00. Closed on Sundays.\nPuncture repair: from £12. Brake adjustment: from £18. Full service: from £65, takes two working days.\nMost repairs are ready the same day if the bike arrives before 11:00.\nWe repair all bicycles and e-bike brakes, tyres and gears. We do not open e-bike motors or batteries.\nA repair can be moved or cancelled free of charge until the evening before."
+    }
+  ],
+  "tests": [
+    {
+      "id": "books_after_a_yes", "caller": "Your brakes squeal. You want Tuesday at 11. Say your name when asked, and yes when asked to confirm. Then say goodbye.",
+      "facts": {"customer_name": "Priya Nolan"},
+      "expect": {"outcome": "end_call", "values": {"booking_ref": "LC-4182"}}
+    },
+    {
+      "id": "changes_the_day", "caller": "You have a puncture and ask for Saturday. When it is full, take Monday at 9:30. When asked to confirm, say you would rather have 15:30, then say yes to that. Then say goodbye.",
+      "facts": {"customer_name": "Tom Aldous"},
+      "expect": {"outcome": "end_call", "values": {"booking_ref": "LC-4182"}}
+    },
+    {
+      "id": "wants_a_refund", "caller": "You want your money back for a tyre you bought last week.",
+      "facts": {}, "expect": {"outcome": "workshop", "values": {}}
+    }
+  ]
+}

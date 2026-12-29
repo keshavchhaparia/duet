@@ -5,7 +5,7 @@
 
 A save never overwrites history: it writes a new version and makes it current. Reverting saves the
 old document again as a new version, so a revert can itself be undone. The store does not validate:
-the routes run ``flow_config.validate`` first, the single source of truth for what an agent may be.
+the routes run ``agents.errors`` first, the single source of truth for what an agent of either kind may be.
 
 On start-up the store is seeded from the agents folder (``flow_config.AGENTS_DIR``): an agent file
 whose id the store does not have yet is imported as that agent's first version. Agents already in
@@ -25,7 +25,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
 
-from .flow_config import AGENTS_DIR, ID_RE, edges_of, load_flow
+from . import agents
+from .flow_config import AGENTS_DIR, ID_RE, edges_of
 
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = Path(os.getenv("DUET_FLOWS_DB_PATH", ROOT / "data" / "flows.db"))
@@ -57,7 +58,7 @@ class UnknownVersion(KeyError):
 
 
 class AgentStore(Protocol):
-    def list(self) -> list[dict]: ...   # [{id, name, channels, screen, nodes, tests, knowledge_bases, tools, about, shape, updated_at}]
+    def list(self) -> list[dict]: ...   # [{id, name, kind, channels, screen, nodes, tests, knowledge_bases, tools, about, shape, updated_at}]
     def get(self, agent_id: str) -> dict: ...                # the current document; UnknownAgent
     def exists(self, agent_id: str) -> bool: ...
     def save(self, agent_id: str, doc: dict, note: str) -> int: ...   # the new version's id
@@ -113,8 +114,8 @@ class SqliteAgentStore:
             JOIN flow_agent_versions v ON v.id = a.version_id ORDER BY a.id""")
         out = []
         for r in rows:
-            doc = json.loads(r["doc"])
-            out.append({"id": r["id"], "name": doc.get("name") or r["id"],
+            doc = agents.drawn(json.loads(r["doc"]))
+            out.append({"id": r["id"], "name": doc.get("name") or r["id"], "kind": agents.kind_of(doc),
                         "channels": doc.get("channels") or ["voice"], "screen": bool(doc.get("screen")),
                         "nodes": len(doc.get("nodes") or []), "tests": len(doc.get("tests") or []),
                         "knowledge_bases": len(doc.get("knowledge_bases") or []), "tools": len(doc.get("tools") or []),
@@ -225,6 +226,19 @@ def load_agent(agent_id: str) -> dict:
     if not ID_RE.match(agent_id or ""):
         raise LookupError(f"no agent {agent_id!r}")
     try:
-        return load_flow(default_store().get(agent_id))
+        return agents.load_agent(default_store().get(agent_id))
     except UnknownAgent:
         raise LookupError(f"no agent {agent_id!r}")
+
+
+def load_version(agent_id: str, version_id: int | None = None) -> tuple[dict, int]:
+    """One version of an agent, validated, and its id: the current one when ``version_id`` is None. For a shell
+    that keeps a conversation on the version it started with. LookupError when there is no such version."""
+    if not ID_RE.match(agent_id or ""):
+        raise LookupError(f"no agent {agent_id!r}")
+    try:
+        if version_id is None:
+            version_id = next(v["id"] for v in default_store().versions(agent_id) if v["current"])
+        return agents.load_agent(default_store().version(agent_id, version_id)), version_id
+    except (UnknownAgent, UnknownVersion):
+        raise LookupError(f"no agent {agent_id!r}, version {version_id}")

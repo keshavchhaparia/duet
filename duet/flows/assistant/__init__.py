@@ -1,6 +1,6 @@
 """The flow builder's assistant: a chat in the builder that builds, edits, tests and explains flow agents.
 
-In Duet every agent is a flow; someone with a single prompt asks the assistant to turn it into one. The
+It builds flows, and turns a single prompt or a prompt agent into one. The
 assistant is a Deep Agents agent with no shell, editing the agent only through typed operations (ops.py), checked by
 the validator and a linter (lint.py), with best practice in a skills library (skills/). Duet runs it in
 process: it reads and saves through the builder's store, validates with ``flow_config.validate`` and

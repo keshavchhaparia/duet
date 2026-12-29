@@ -1,0 +1,22 @@
+{
+  "template": {
+    "title": "Blank",
+    "summary": "An empty prompt to write yourself.",
+    "icon": "plus",
+    "order": 0
+  },
+  "kind": "prompt",
+  "id": "blank_prompt",
+  "name": "Blank prompt agent",
+  "prompt": "You are a friendly assistant for our business. Answer questions, and say so when you do not know something.",
+  "first_message": "Hi, how can I help?",
+  "channels": ["voice", "chat"],
+  "tools": [],
+  "endings": [
+    {"id": "end_call", "type": "end", "when": "the person's request is dealt with, or they want to finish",
+     "say": "Thanks for getting in touch. Goodbye."}
+  ],
+  "details": [],
+  "tests": [],
+  "knowledge_bases": []
+}
