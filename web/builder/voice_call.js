@@ -19,7 +19,7 @@ export class VoiceCall {
     this.on.status("Connecting...");
     const [{ PipecatClient }, { SmallWebRTCTransport }] = await Promise.all([import(PIPECAT), import(PIPECAT_WEBRTC)]);
     this.audio ||= document.body.appendChild(Object.assign(document.createElement("audio"), { autoplay: true, hidden: true }));
-    let segments = null;
+    let segments = null, key = "";
     this.client = new PipecatClient({
       transport: new SmallWebRTCTransport(), enableMic: true, enableCam: false,
       callbacks: {
@@ -27,16 +27,16 @@ export class VoiceCall {
         onTrackStarted: (track, who) => { if (track.kind === "audio" && !who?.local) this.audio.srcObject = new MediaStream([track]); },
         onUserTranscript: ({ text, final }) => {
           if (!final) return this.on.status("Hearing you...");
-          segments = null;
           this.on.status("Listening");
           this.on.line("user", text, `u${this.turn++}`);
         },
         // The same sentence arrives more than once as it is spoken: one text per segment (as the embed does).
         onBotOutput: (d) => {
           if (d.spoken === false || d.will_be_spoken === false || d.aggregated_by === "word") return;
-          if (!segments) { segments = new Map(); this.turn++; }
+          // One line for the whole reply, though something may be heard in the middle of it that does not stop it.
+          if (!segments) { segments = new Map(); key = `a${this.turn++}`; }
           segments.set(d.segment_id ?? segments.size, d.text);
-          this.on.line("agent", [...segments.values()].join(" ").replace(/\s+/g, " ").trim(), `a${this.turn}`);
+          this.on.line("agent", [...segments.values()].join(" ").replace(/\s+/g, " ").trim(), key);
         },
         onServerMessage: (data) => { if (data?.type === "engine") this.on.engine(data); },
         onBotStoppedSpeaking: () => { segments = null; },

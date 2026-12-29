@@ -117,3 +117,13 @@ def test_a_changed_detail_an_earlier_step_owns_sends_the_call_back_there():
                        "[set kind=existing] Ah, existing. Your account number?"],
                 ["New", "Actually, we're existing customers"])
     assert conv.state.node == "ask_account" and conv.state.settled("kind") == "existing"
+
+
+def test_the_ground_rules_only_forbid_and_leave_the_rest_to_the_agents_prompt():
+    """An agent once refused to say the caller's own name back: the prompt called the call's details secret. What an
+    agent shares is for its own prompt to say."""
+    from duet.flows.flow_config import DEFAULTS
+    from duet.flows.graph import ground_rules
+    rules = ground_rules(DEFAULTS["flow"])
+    assert "in everything\nthey do not forbid, do what your instructions above say" in rules
+    assert "details" not in rules.splitlines()[-1]

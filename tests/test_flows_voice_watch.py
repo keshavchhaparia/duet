@@ -66,3 +66,26 @@ assert.deepEqual(follow(at, {{ event: "tool", tool: "t", args: {{}}, result: "ok
 """
     done = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_a_word_heard_in_the_middle_of_a_reply_does_not_show_the_reply_twice():
+    """web/builder/voice_call.js, with the call library replaced by one that hands over its callbacks."""
+    source = (ROOT / "web" / "builder" / "voice_call.js").read_text()
+    fake = """
+let on; class PipecatClient { constructor(o) { on = o.callbacks; } async connect() {} disconnect() {} }
+const library = async () => ({ PipecatClient, SmallWebRTCTransport: class {} });
+globalThis.document = { createElement: () => ({}), body: { appendChild: (x) => x } };
+"""
+    check = """
+const lines = new Map(), call = new VoiceCall("a", { status() {}, line: (role, text, key) => lines.set(key, `${role}: ${text}`) });
+await call.start();
+const say = (id, text) => on.onBotOutput({ segment_id: id, text });
+say(1, "I have John Doe."); on.onUserTranscript({ text: "Mm.", final: true }); say(2, "Which visit?"); on.onBotStoppedSpeaking();
+on.onUserTranscript({ text: "A cleaning.", final: true }); say(3, "Which day?");
+const got = JSON.stringify([...lines.values()]);
+if (got !== JSON.stringify(["agent: I have John Doe. Which visit?", "user: Mm.", "user: A cleaning.", "agent: Which day?"])) throw new Error(got);
+"""
+    script = fake + source.replace("export class", "class").replace("import(PIPECAT)", "library()").replace("import(PIPECAT_WEBRTC)", "library()") + check
+    done = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
