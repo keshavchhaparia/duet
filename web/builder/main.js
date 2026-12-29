@@ -223,7 +223,7 @@ $("#organize").addEventListener("click", organize);
 $("#fit").addEventListener("click", fit);
 $("#zoomIn").addEventListener("click", zoomIn);
 $("#zoomOut").addEventListener("click", zoomOut);
-$("#clearHot").addEventListener("click", () => { state.hot = new Set(); state.hotEdges = new Set(); emit("canvas"); drawMinimap(); });
+$("#clearHot").addEventListener("click", () => { state.hot = new Set(); state.hotEdges = new Set(); state.now = null; emit("canvas"); drawMinimap(); });
 window.addEventListener("keydown", (ev) => {
   if ((ev.metaKey || ev.ctrlKey) && ev.key === "s") { ev.preventDefault(); save(); }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "j") {

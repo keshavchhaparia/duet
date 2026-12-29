@@ -20,6 +20,7 @@ export const state = {
   openSections: new Set(["agent"]),
   hot: new Set(),        // nodes a test conversation went through
   hotEdges: new Set(),   // "from>to"
+  now: null,             // the step a call is on, while it goes on
 };
 
 const listeners = {};

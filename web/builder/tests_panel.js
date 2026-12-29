@@ -4,6 +4,7 @@
 // Its data lives in the test suite (duet/flows/suite, routes in suite_api.py), not in the agent document:
 // only runs need the agent saved, since they test its saved version.
 import { problem, suite } from "./api.js";
+import { reveal } from "./canvas.js";
 import { add, h, icon } from "./dom.js";
 import { renderPersonas } from "./tests_personas.js";
 import { renderRuns } from "./tests_runs.js";
@@ -78,12 +79,16 @@ export async function reloadPersonas() {
   if (res.ok) tests.personas = res.body.personas;
 }
 
-/** Light a conversation's path on the canvas (and clear it with the canvas's own button). */
-export function lightPath(path) {
+/** Light a conversation's path on the canvas (and clear it with the canvas's own button). ``now``: the step a call is
+ * on, marked and brought to the middle once, so the map can still be moved while the call stays there. */
+export function lightPath(path, now = null) {
   const p = path || [];
   state.hot = new Set(p);
   state.hotEdges = new Set(p.slice(1).map((x, i) => `${p[i]}>${x}`));
+  const moved = now && now !== state.now;
+  state.now = now;
   emit("canvas");
+  if (moved) reveal(now);
 }
 
 // ---- small shared pieces --------------------------------------------------------------------------

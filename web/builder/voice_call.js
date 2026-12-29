@@ -5,7 +5,7 @@ const PIPECAT = "https://cdn.jsdelivr.net/npm/@pipecat-ai/client-js@1.13.1/+esm"
 const PIPECAT_WEBRTC = "https://cdn.jsdelivr.net/npm/@pipecat-ai/small-webrtc-transport@1.10.8/+esm";
 
 export class VoiceCall {
-  /** ``on``: {status(text), line(role, text, key), ended()}. A line with the same key replaces the one before
+  /** ``on``: {status(text), line(role, text, key), engine(event), ended()}. A line with the same key replaces the one before
    * (the agent's sentence grows as it is spoken). */
   constructor(agentId, on) {
     Object.assign(this, { agentId, on });
@@ -38,13 +38,14 @@ export class VoiceCall {
           segments.set(d.segment_id ?? segments.size, d.text);
           this.on.line("agent", [...segments.values()].join(" ").replace(/\s+/g, " ").trim(), `a${this.turn}`);
         },
+        onServerMessage: (data) => { if (data?.type === "engine") this.on.engine(data); },
         onBotStoppedSpeaking: () => { segments = null; },
         onDisconnected: () => this.stopped(),
         onError: (e) => this.on.status(String(e?.data?.message || e?.message || e)),
       },
     });
     try {
-      await this.client.connect({ webrtcRequestParams: { endpoint: `/api/offer?flow=${encodeURIComponent(this.agentId)}` } });
+      await this.client.connect({ webrtcRequestParams: { endpoint: `/api/offer?flow=${encodeURIComponent(this.agentId)}&watch=1` } });
     } catch (e) {
       this.client = null;
       this.on.status("");

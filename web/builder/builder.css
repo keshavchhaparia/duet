@@ -171,6 +171,8 @@ nav#rail button.on::before { content: ""; position: absolute; left: 0; top: 10px
 .node::before { content: ""; position: absolute; inset: -1px -1px auto -1px; height: 3px; border-radius: var(--r-md) var(--r-md) 0 0; background: var(--tc); }
 .node.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
 .node.visited { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.node.now { z-index: 2; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
+.node .tag.now { top: -26px; left: -1px; padding: 2px 8px; border-radius: var(--r-sm); background: var(--accent); color: var(--bg); }
 .node.drop { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .node.err { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
 .t-conversation { --tc: var(--c-conversation); } .t-function { --tc: var(--c-function); } .t-code { --tc: var(--c-code); }
@@ -742,6 +744,13 @@ body.builder.at-home:not(.pilot-open) button.pilot-fab { display: inline-flex; }
 .comp-preview .surface { --a2ui-font-size: var(--t-md); max-width: 360px; }
 .comp-preview .warn-text { color: var(--warn); margin: var(--s2) 0 0; }
 /* a played conversation: the chat page's CopilotKit window (ui/src/chat.tsx), filling the drawer */
+.bubble.engine { max-width: 100%; align-self: stretch; padding: 0 2px; border-radius: 0; color: var(--dim); font-size: var(--t-xs); }
+body.watching :is(#palette, #details) { display: none; }
+.engine-now { flex: none; display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s3); margin: 0; padding: var(--s3) var(--s5);
+  max-height: 34%; overflow: auto; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
+.engine-now dt { color: var(--dim); }
+.engine-now dd { margin: 0; overflow-wrap: anywhere; }
+.engine-step { font-weight: 650; }
 .talk-window { flex: 1; min-height: 0; }
 .talk-error { margin: 0 var(--s5) var(--s2); }
 .talk-composer { flex: none; display: flex; align-items: flex-end; gap: var(--s2); padding: var(--s3) var(--s5) var(--s4); border-top: 1px solid var(--line); }

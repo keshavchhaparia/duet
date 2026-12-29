@@ -140,9 +140,10 @@ export function card(n) {
   const info = NODE_INFO[n.type] || { label: n.type, icon: "message" };
   const errs = nodeErrors(n.id);
   const cls = ["node", `t-${n.type}`, n.type === "conversation" ? "wide" : "",
-    isSelected("node", n.id) ? "sel" : "", state.hot.has(n.id) ? "visited" : "", errs.length ? "err" : ""].join(" ");
+    isSelected("node", n.id) ? "sel" : "", state.hot.has(n.id) ? "visited" : "", state.now === n.id ? "now" : "", errs.length ? "err" : ""].join(" ");
   const el = h("div", { class: cls, dataset: { id: n.id }, style: { left: `${n.position.x}px`, top: `${n.position.y}px` } },
-    n.global ? h("div", { class: "tag" }, icon("globe"), "Global") : null,
+    state.now === n.id ? h("div", { class: "tag now" }, "The call is here")
+      : n.global ? h("div", { class: "tag" }, icon("globe"), "Global") : null,
     h("span", { class: "in", "aria-hidden": "true" }),
     h("div", { class: "nh" }, h("span", { class: "type-icon", "aria-hidden": "true" }, icon(info.icon)),
       h("b", {}, n.name || n.id), h("span", { class: "tname" }, info.label),

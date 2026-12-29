@@ -129,6 +129,7 @@ export async function openAgent(id) {
   state.errors = [];
   state.hot = new Set();
   state.hotEdges = new Set();
+  state.now = null;
   state.settingsTab = "global";
   if (!["sim", "versions", "assistant", "talk"].includes(state.mode)) state.mode = "settings";
   history.replaceState(null, "", agentLink(id));

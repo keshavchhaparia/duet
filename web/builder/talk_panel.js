@@ -2,12 +2,14 @@
 // else. Chat (and voice + screen) is played through the test suite (POST /suite/play, the same mock tools a
 // run uses, one of them can be made to fail) in the same CopilotKit chat window as the chat page
 // (/static/vendor/duet-chat.js, over AG-UI to /suite/play/{id}/run); a voice call is a real browser call
-// (voice_call.js) shown as a transcript. The path walked lights on the canvas as it goes. When the conversation ends, it can be saved as
+// (voice_call.js) shown as a transcript, with what the engine did between the lines (engine_view.js). The path walked
+// lights on the canvas as it goes. When the conversation ends, it can be saved as
 // a test case: a model drafts it, and the Tests drawer opens on that draft to review and keep it.
 import { problem, suite } from "./api.js";
 import { add, h, icon } from "./dom.js";
 import { save } from "./edit.js";
-import { emit, state } from "./state.js";
+import { engineNow, follow, nowhere } from "./engine_view.js";
+import { emit, isPrompt, nodeById, state } from "./state.js";
 import { MODE_LABELS, agentModes, lightPath, loadTests, tests } from "./tests_panel.js";
 import { reviewPlayed } from "./tests_sets.js";
 import { VoiceCall } from "./voice_call.js";
@@ -17,10 +19,11 @@ const TOOL_FAILURE = { error: "HTTPStatusError: 503 Service Unavailable (simulat
 const CALL = "call";   // a real voice call; the other kinds are the suite's play modes
 const KIND_LABELS = { chat: "Chat", screen: "Voice + screen", [CALL]: "Call" };
 
-/** One conversation at a time. ``lines``: a call's transcript, [{role, text, key}]; ``conv``: a played one,
+/** One conversation at a time. ``lines``: a call's transcript, [{role, text, key}], what the engine did
+ * among them (role "engine"); ``at``: where a call is; ``conv``: a played one,
  * {id, path, ended, said}; ``over``: it ended (by the agent or the person). */
 export const talk = {
-  agentId: null, kind: null, broken: "", lines: [], conv: null, voice: null, status: "",
+  agentId: null, kind: null, broken: "", lines: [], at: nowhere(), conv: null, voice: null, status: "",
   busy: false, over: false, error: "", note: "", into: "", drafting: false, pending: null,
   shown: new Set(),   // lines already drawn: only a new one fades in (a call redraws on every word)
 };
@@ -33,6 +36,9 @@ const CHAT_LABELS = { chatInputPlaceholder: "Message the agent", chatDisclaimerT
 
 let redraw = () => {};
 
+/** During a call through a flow the canvas is there to watch: what is for editing it steps aside. */
+const watching = (on) => document.body.classList.toggle("watching", on);
+
 /** The kinds this agent can be talked to in: chat and voice + screen are played, voice is a real call. */
 function kinds() {
   const modes = agentModes();
@@ -41,7 +47,7 @@ function kinds() {
 
 function reset() {
   talk.voice?.stop();
-  Object.assign(talk, { lines: [], conv: null, voice: null, status: "", busy: false, over: false, error: "", note: "", drafting: false,
+  Object.assign(talk, { lines: [], at: nowhere(), conv: null, voice: null, status: "", busy: false, over: false, error: "", note: "", drafting: false,
     shown: new Set() });
 }
 
@@ -94,7 +100,17 @@ function took({ path, ended, said }) {
   if (ended && !talk.over) { talk.over = true; redraw(); }
 }
 
+const stepName = (id) => nodeById(id)?.name || id;
+const hasSteps = () => !isPrompt();
+
+function engineDid(event) {
+  for (const text of follow(talk.at, event, stepName)) talk.lines.push({ role: "engine", text, key: `e${talk.lines.length}` });
+  if (hasSteps()) lightPath(talk.at.path, talk.at.ended ? null : talk.at.node);
+  redraw();
+}
+
 async function startCall() {
+  if (hasSteps()) lightPath([]);
   const call = new VoiceCall(state.agentId, {
     status: (text) => { talk.status = text; redraw(); },
     line: (role, text, key) => {
@@ -102,13 +118,21 @@ async function startCall() {
       if (at >= 0) talk.lines[at].text = text; else talk.lines.push({ role, text, key });
       redraw();
     },
-    ended: () => { talk.over = true; talk.voice = null; redraw(); },
+    engine: engineDid,
+    ended: () => {
+      talk.over = true; talk.voice = null;
+      watching(false);
+      if (hasSteps()) lightPath(talk.at.path);
+      redraw();
+    },
   });
   talk.voice = call;
+  watching(hasSteps());
   try {
     await call.start();
   } catch (e) {
     talk.voice = null;
+    watching(false);
     talk.error = `The call could not start: ${e?.message || e}. Check that the microphone is allowed.`;
   }
   talk.busy = false;
@@ -126,7 +150,7 @@ async function saveAsTest() {
   const body = { note: talk.note, set_id: talk.into || null };
   const res = talk.conv
     ? await suite.playCase(talk.conv.id, body)
-    : await suite.callCase(state.agentId, { ...body, transcript: talk.lines.map(({ role, text }) => ({ role, text })) });
+    : await suite.callCase(state.agentId, { ...body, transcript: talk.lines.filter((l) => l.role !== "engine").map(({ role, text }) => ({ role, text })) });
   talk.drafting = false;
   if (!res.ok) { talk.error = problem(res); return redraw(); }
   reviewPlayed(res.body.case, talk.into, () => emit("panel"));
@@ -161,7 +185,7 @@ function head(rerender) {
 function transcript() {
   const log = h("div", { class: "talk-log", "aria-live": "polite" },
     talk.lines.length || talk.busy || talk.voice ? null : h("div", { class: "empty" },
-      h("p", {}, "Start a call and talk to the agent. What you both say shows here.")),
+      h("p", {}, "Start a call and talk to the agent. What you both say shows here, with what the engine does in between.")),
     talk.lines.map((l) => {
       const fresh = !talk.shown.has(`${l.role}${l.key}`);
       talk.shown.add(`${l.role}${l.key}`);
@@ -217,7 +241,8 @@ export function renderTalk(body, rerender) {
   // A chat starts on its own when the drawer opens; a call waits for its button (it needs the microphone).
   if (!talk.conv && !talk.busy && !talk.over && !talk.error && talk.kind !== CALL && !talk.lines.length) queueMicrotask(start);
   const call = talk.kind === CALL;
-  add(body, head(rerender), call ? transcript() : window_.host,
+  add(body, head(rerender), call && talk.at.node ? engineNow(talk.at, hasSteps() ? stepName(talk.at.node) : "") : null,
+    call ? transcript() : window_.host,
     talk.error ? h("p", { class: "note bad talk-error", role: "alert" }, talk.error) : null,
     talk.over ? ending() : call ? callBar() : null);
   const was = window_.scrolled;

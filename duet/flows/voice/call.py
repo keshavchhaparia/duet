@@ -40,6 +40,7 @@ from duet.flows.graph_turn import Stream, ToolCall
 from duet.flows.mocks import mock_tool
 from duet.flows.tools import call_tool
 from duet.flows.voice.brain import FlowAppEventFrame, FlowBrain, FlowEvents, FlowStartFrame, FlowSubmitFrame
+from duet.flows.voice.watch import watch
 from duet.flows.kb_search import DuetSearcher, Knowledge
 from duet.pairing import join_link
 from duet.processors import ShowSplitter, TurnLatencyLogger, UserTranscriptTap
@@ -223,10 +224,14 @@ async def offer_page(session: CallSession, rt: duet_runtime.Runtime) -> None:
     await session.worker.rtvi.send_server_message(page_code(session, rt))
 
 
-async def run_flow_call(connection: SmallWebRTCConnection, flow: dict, rt: duet_runtime.Runtime) -> None:
+async def run_flow_call(connection: SmallWebRTCConnection, flow: dict, rt: duet_runtime.Runtime,
+                        watched: bool = False) -> None:
+    """``watched``: the browser that made the call is also told what the engine does (watch.py)."""
     transport = SmallWebRTCTransport(webrtc_connection=connection,
                                      params=TransportParams(audio_in_enabled=True, audio_out_enabled=True))
     worker, session = flow_voice_worker(transport, flow, rt)
+    if watched:
+        watch(session.flow.brain, worker.rtvi.send_server_message)
 
     @worker.rtvi.event_handler("on_client_ready")
     async def _on_client_ready(rtvi):

@@ -7,7 +7,7 @@ import { addNode, changed, deleteSelected, select, selectQuiet } from "./edit.js
 import { closeMenu } from "./menu.js";
 import { isSelected, nodeById, parseKey, state, terminal, ways } from "./state.js";
 
-const ZOOM = { min: 0.25, max: 2, step: 1.2 };
+const ZOOM = { min: 0.25, max: 2, step: 1.2, readable: 0.7 };
 const LAYOUT = { column: 420, row: 340, globalGap: 420, globalColumn: 380 };   // organize's grid, in world px
 const FIT_MARGIN = { gap: 24, right: 40, top: 30, bottom: 90 };   // room kept clear of floating panels (left: the palette + gap)
 const CARD_HEIGHT_GUESS = 160;    // for the minimap and bounds, which do not measure cards
@@ -138,6 +138,18 @@ function zoomAt(k, mx, my) {
   v.y = my - (my - v.y) * (k / v.k);
   v.k = k;
   applyView();
+}
+
+/** Put this step in the middle of the canvas, large enough to read. */
+export function reveal(id) {
+  const n = nodeById(id), el = $(`.node[data-id="${CSS.escape(id)}"]`, els.nodes);
+  const c = els.canvas.getBoundingClientRect();
+  if (!n || !el || !c.width) return;     // no such step, or the canvas is not on screen
+  const k = Math.max(state.view.k, ZOOM.readable);
+  state.view = { k, x: (c.width - el.offsetWidth * k) / 2 - n.position.x * k,
+    y: Math.max(FIT_MARGIN.top, (c.height - el.offsetHeight * k) / 2) - n.position.y * k };
+  applyView();
+  drawEdges();
 }
 
 export function zoom(factor) {

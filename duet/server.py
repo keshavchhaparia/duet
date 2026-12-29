@@ -242,11 +242,11 @@ def _chosen_flow(flow: str | None, agent: str | None) -> dict:
 
 
 @app.post("/api/offer")
-async def offer(request: SmallWebRTCRequest, agent: str | None = None, flow: str | None = None):
+async def offer(request: SmallWebRTCRequest, agent: str | None = None, flow: str | None = None, watch: bool = False):
     chosen = _chosen_flow(flow, agent)
 
     async def start(connection):
-        _keep(flows_voice.run_flow_call(connection, chosen, app.state.runtime))
+        _keep(flows_voice.run_flow_call(connection, chosen, app.state.runtime, watched=watch))
 
     return await app.state.webrtc.handle_web_request(request=request, webrtc_connection_callback=start)
 
