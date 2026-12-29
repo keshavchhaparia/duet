@@ -371,3 +371,63 @@ def test_an_agent_can_say_the_lost_line_in_its_own_words():
     raw = {**load_flow(resolve(AGENT)), "rules": {"lost_turn": "Perdón, no le oí. ¿Me lo repite?"}}
     assert model.lost_line(load_flow(raw)) == "Perdón, no le oí. ¿Me lo repite?"
     assert model.lost_line(load_flow(resolve(AGENT))) == model.lost_line({}) == model.LOST_LINE
+
+
+# ---- when a reply is over (whole_items) ------------------------------------------------------------------
+
+class Slowly:
+    """A response whose events come after the given waits (seconds)."""
+
+    def __init__(self, *events):
+        self.events, self.read, self.closed = events, [], False
+
+    async def __aiter__(self):
+        for wait, kind in self.events:
+            await asyncio.sleep(wait)
+            self.read.append(kind)
+            yield _event(kind)
+
+    async def close(self):
+        self.closed = True
+
+
+ADDED, ITEM, DELTA, CLOSING = ("response.output_item.added", "response.output_item.done", "response.output_text.delta", "response.completed")
+
+
+async def test_a_reply_is_over_when_nothing_follows_a_finished_item(monkeypatch):
+    """The closing event came a second after the last item in 9 of 9 live requests, the next item within 10 ms."""
+    monkeypatch.setattr(model, "QUIET_S", .02)
+    resp = Slowly((0, ADDED), (0, ITEM), (0, ADDED), (0, ITEM), (.1, CLOSING))
+    assert [e.type async for e in model.whole_items(resp)] == [ADDED, ITEM, ADDED, ITEM]
+    assert not resp.closed, "the rest is read first, so the connection can be used again"
+    await asyncio.sleep(.15)
+    assert resp.closed and resp.read[-1] == CLOSING
+
+
+async def test_silence_inside_an_item_is_not_the_end(monkeypatch):
+    monkeypatch.setattr(model, "QUIET_S", .02)
+    resp = Slowly((0, ADDED), (.06, DELTA), (.06, ITEM), (0, CLOSING))
+    assert [e.type async for e in model.whole_items(resp)] == [ADDED, DELTA, ITEM, CLOSING] and resp.closed
+
+
+async def test_an_item_that_comes_after_all_is_told_of(monkeypatch):
+    monkeypatch.setattr(model, "QUIET_S", .02)
+    warned = []
+    monkeypatch.setattr(model.logger, "warning", warned.append)
+    resp = Slowly((0, ADDED), (0, ITEM), (.06, ADDED), (0, ITEM))
+    assert [e.type async for e in model.whole_items(resp)] == [ADDED, ITEM]
+    await asyncio.sleep(.1)
+    assert len(warned) == 1 and resp.closed
+
+
+async def test_a_reply_nobody_reads_on_is_closed():
+    resp = Slowly((0, ADDED), (5, ITEM))
+
+    async def read():
+        async for _ in model.whole_items(resp):
+            pass
+    task = asyncio.ensure_future(read())
+    await asyncio.sleep(.02)
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+    assert resp.closed

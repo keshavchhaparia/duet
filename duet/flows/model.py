@@ -37,6 +37,7 @@ from loguru import logger
 from .common import client, env
 
 PATIENCE_S = float(env("DUET_MODEL_PATIENCE_S", "3"))
+QUIET_S = float(env("DUET_MODEL_QUIET_MS", "200")) / 1000   # nothing this long after a finished item: the reply is over
 LOST_AFTER = 3   # times the patience, once nothing more can be asked for: the turn is lost
 BACKUP_MODEL = env("DUET_MODEL_BACKUP", "")
 LOST_LINE = env("DUET_MODEL_LOST_LINE", "Sorry, I lost that. Could you say it again?")
@@ -241,17 +242,49 @@ def openai_stream(client, extra_body: dict | None = None,
     return stream
 
 
+async def whole_items(resp) -> AsyncIterator:
+    """The events of a reply that may hold words and several tool calls, until it is over. Only the closing event says
+    so, and it came a second after the last item in 9 of 9 live requests, while a next item began within 10 ms. So a
+    reply is over when nothing follows a finished item for ``QUIET_S``. What still comes is read without anyone waiting."""
+    events, between, reading = aiter(resp), False, True
+    coming = None
+    try:
+        while True:
+            coming = asyncio.ensure_future(anext(events, None))
+            if between and not (await asyncio.wait({coming}, timeout=QUIET_S))[0]:
+                reading = False
+                _read_out(events, resp, coming)
+                return
+            ev = await coming
+            if ev is None:
+                return
+            between = ev.type == "response.output_item.done"
+            yield ev
+    finally:
+        if reading:
+            if coming and not coming.done():
+                coming.cancel()
+                await asyncio.gather(coming, return_exceptions=True)
+            await resp.close()
+
+
 _unread: set[asyncio.Task] = set()   # kept, or a task nobody holds may be collected before it ends
 
 
-def _read_out(events: AsyncIterator, resp) -> None:
-    """Read what follows a reply's text without anyone waiting. Closed unread, its connection could not be used again,
-    and the next turn would begin by opening a new one."""
+def _read_out(events: AsyncIterator, resp, coming: asyncio.Future | None = None) -> None:
+    """Read what follows a reply without anyone waiting. Closed unread, its connection could not be used again, and the
+    next turn would begin by opening a new one. ``coming``: the next event, when it was already asked for."""
+    def look(ev) -> None:
+        if ev is not None and ev.type == "response.output_item.added":
+            logger.warning("[MODEL] more came after the reply was taken as over, and is not used")
+
     async def rest() -> None:
         try:
             async with asyncio.timeout(LOST_AFTER * PATIENCE_S):
-                async for _ in events:
-                    pass
+                if coming is not None:
+                    look(await coming)
+                async for ev in events:
+                    look(ev)
         except Exception as exc:   # the reply is whole: this is about the connection only
             logger.debug(f"[MODEL] after the reply: {type(exc).__name__}")
         finally:

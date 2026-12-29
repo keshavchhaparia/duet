@@ -110,7 +110,8 @@ async def test_the_prompt_stays_the_same_and_past_turns_are_sent_as_they_were():
     first, last = model.requests[0], model.requests[-1]
     assert all(r.system == first.system and r.tools == first.tools for r in model.requests)
     for a, b in zip(model.requests, model.requests[1:]):
-        assert b.input[:len(a.input)] == a.input
+        history = [i for i in a.input if i.get("role") != "developer"]     # what is true only now goes last, and only once
+        assert b.input[:len(history)] == history
     assert [i.get("type") or i["role"] for i in last.input] == [
         "user", "assistant", "function_call", "function_call_output", "assistant", "user", "function_call",
         "function_call_output"]
@@ -613,7 +614,7 @@ async def test_a_finished_booking_is_not_asked_about_again_beside_a_new_one(both
             self.calls.append((tool["id"], args))
             return {"ref": next(refs)}
     conv, model, tools, _ = talk([call("book_repair", BOOK)], [call("book_repair", BOOK)], ["Booked."],
-                                 again, again, ["Both are booked."], tools=Refs())
+                                 again, again, again, ["Both are booked."], tools=Refs())
     await say(conv, "A new screen, Monday")
     assert await say(conv, "Yes") == "Booked."
     assert await say(conv, "The brakes too, same day?") == "Shall I book the brakes for Monday?"
@@ -646,7 +647,8 @@ async def test_a_booking_that_failed_is_asked_about_again():
 async def test_a_yes_sends_what_was_agreed_and_says_so_before_the_next_question(both):
     conv, _, tools, _ = talk([call("book_repair", BOOK)],
                              [call("book_repair", args, id=f"b{i}") for i, args in enumerate(both)],
-                             ["The screen is booked. ", call("book_repair", BRAKES)], [call("book_repair", BRAKES)], ["Both done."])
+                             ["The screen is booked. ", call("book_repair", BRAKES)], [call("book_repair", BRAKES)],
+                             [call("book_repair", BRAKES)], ["Both done."])
     await say(conv, "A new screen, Monday")
     assert await say(conv, "Yes, and the brakes") == "The screen is booked. Shall I book the brakes for Monday?"
     assert [args for _, args in tools.calls] == [BOOK]
@@ -719,6 +721,46 @@ async def test_a_change_that_went_through_is_marked_done_so_the_next_request_hol
     await say(conv, "Did it work?")
     read = [i["output"] for i in model.requests[-1].input if i.get("type") == "function_call_output"]
     assert ["only what is new" in r for r in read] == [False, False, True, True]     # look-up, question, booking, repeat
+
+
+async def test_a_second_booking_is_checked_against_the_first_before_the_person_is_asked():
+    """Seen live, 2 of 3: with the puncture booked, "the brakes too" was asked about and booked as both."""
+    both = {"service": "a new screen and the brakes", "day": "Monday"}
+    conv, model, tools, _ = talk([call("book_repair", BOOK)], [call("book_repair", BOOK)], ["Booked."],
+                                 [call("book_repair", both)], [call("book_repair", BRAKES)], [call("book_repair", BRAKES)], ["Done."])
+    await say(conv, "A new screen, Monday")
+    await say(conv, "Yes")
+    assert await say(conv, "The brakes too") == "Shall I book the brakes for Monday?"
+    assert "a new screen" in outputs(model.requests[-1])[-1]["check"], "it reads what stands already"
+    assert await say(conv, "Yes") == "Done." and [args for _, args in tools.calls] == [BOOK, BRAKES]
+
+
+async def test_a_second_booking_the_model_stands_by_is_asked_about():
+    """Checked once in a reply: whether two requests overlap is the model's judgement, not code's."""
+    conv, _, tools, _ = talk([call("book_repair", BOOK)], [call("book_repair", BOOK)], ["Booked."],
+                             [call("book_repair", BRAKES)], [call("book_repair", BRAKES)], [call("book_repair", BRAKES)], ["Done."])
+    await say(conv, "A new screen, Monday")
+    await say(conv, "Yes")
+    assert await say(conv, "The brakes too") == "Shall I book the brakes for Monday?"
+    assert await say(conv, "Yes") == "Done." and [args for _, args in tools.calls] == [BOOK, BRAKES]
+
+
+async def test_after_a_lookup_the_model_is_reminded_not_to_ask_before_the_question_code_asks():
+    """Seen live, 3 of 3: "Would you like the 9:30 slot?", yes, "Shall I book ... at 9:30?"."""
+    conv, model, _, _ = talk([call("find_slots", {"day": "Monday"})], [call("book_repair", BOOK)], ["Fine."])
+    assert await say(conv, "A new screen, Monday, first slot") == ASKED
+    reminder = model.requests[1].input[-1]
+    assert reminder["role"] == "developer" and "book_repair" in reminder["content"]
+    assert "book_repair" not in str(model.requests[0].input), "only once it has read a result"
+    await say(conv, "Hm")
+    assert "developer" not in [i.get("role") for i in model.requests[2].input], "and never kept in the history"
+
+
+async def test_after_a_booking_nothing_urges_the_model_to_book():
+    conv, model, _, _ = talk([call("book_repair", BOOK)], [call("book_repair", BOOK)], ["Booked."])
+    await say(conv, "Book it")
+    await say(conv, "Yes")
+    assert [i["role"] for i in model.requests[-1].input if i.get("role") == "developer"] == []
 
 
 async def test_a_change_that_failed_is_not_marked_done():

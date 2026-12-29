@@ -17,6 +17,8 @@ The model decides what to do here, where a flow decides for it. What code still 
   code asks the question, filled from those same arguments. Only when the person has replied and the model makes the
   very same call again does it go out (asking.py, the same in a flow). Code guarantees that the question was asked,
   heard and answered. Whether that answer meant yes is the model's judgement.
+  When an earlier request of that tool went through, the model first reads which, once in a reply, so that the
+  question holds only what is new.
   An ending chosen while such a question is still open is held once, for the model to say which of the two they meant.
 * **Nothing changed twice, or cancelled half way** (``changes``): those tools go through ToolRuns. That is about the
   very same request. Code cannot tell that two different ones overlap ("the tyre", then "the tyre and the brakes"):
@@ -47,7 +49,7 @@ from .flow_config import is_searched, llm_options
 from .graph import _num, CallState, app_events_text, ground_rules, knowledge_text, prompt_text, today_text
 from .graph_turn import SENTENCE_GAP, CallRun, claims_handoff
 from .history import keep_photos
-from .model import OPENING_INPUT, WORKING, _responses_message, guarded_reply, reply_client
+from .model import OPENING_INPUT, WORKING, _responses_message, guarded_reply, reply_client, whole_items
 from .prompt_config import POINT, RECORD
 from .tool_runs import ToolRuns, plain
 from .tools import CARD_NUMBER_REFUSAL, cannot_take, card_number_in, failed, is_optional, log_details, pick, render, without_card_numbers
@@ -104,6 +106,13 @@ EARLIER_ONE_FIRST = {"error": "not sent: your earlier call of this tool, with ot
                               "are waiting for it, and call this again once its result is shown to you."}
 STILL_OPEN = ("not ended yet: they were asked \"{question}\" and nothing was sent. If they said yes, call that tool again now. "
               "Otherwise call this again.")
+# A check, not a refusal: worded as an error, the model once took it to mean the addition needed no booking.
+NOT_AGAIN = ("Nothing is wrong, this is only a check. {done} went through already and still stands. What they ask for now is "
+             "not in it, so it still needs this call: make it again right away, without asking them yourself. Leave out "
+             "whatever already went through. If nothing in it did, make the same call.")
+ASK_BY_CALLING = ("If you now have what {tools} needs, call it straight away: the person is then asked whether to go ahead. "
+                  "Asking them yourself first makes them answer the same thing twice. If something is still missing, ask "
+                  "only for that.")
 CUT_OFF = {"error": "stopped before it finished, because the person spoke."}
 STILL_RUNNING = {"pending": True, "note": "sent, and no answer yet. It has not been stopped. If its result comes in it "
                                           "will be shown to you. Until then, never say it is done or that it failed."}
@@ -209,6 +218,7 @@ class PromptTurn:
         self.steps: list[dict] = []
         self.parts: list[dict] = []
         self.ended = None
+        self.checked: set[str] = set()      # tools whose earlier requests the model was reminded of in this reply
         self.tail, self.held = "", []       # an unfinished sentence; sentences kept back until the calls are known
         self.t0, self.timing = time.perf_counter(), {"model_calls": 0}
 
@@ -307,6 +317,10 @@ class PromptTurn:
         if self.shortened and st.values():
             now.append("# Written down so far\n" + "\n".join(
                 f"- {st.var_defs[k]['description']}: {v}" for k, v in st.values().items()))
+        asks_first = [t["id"] for t in self.agent["tools"] if t["ask_first"]]
+        just_read = {c["name"] for c in self.steps[-1].get("calls", [])} & set(self.tools) if self.steps else set()
+        if asks_first and just_read and just_read.isdisjoint(asks_first):     # after a lookup; never after a booking
+            now.append(ASK_BY_CALLING.format(tools=" or ".join(asks_first)))
         if claimed:
             now.append(f'You wrote "{claimed}", but no tool was called, so it was not said and is not happening. '
                        "Call the tool for it now, or answer without announcing it.")
@@ -426,6 +440,11 @@ class PromptTurn:
         tool = self.tools[call["name"]]
         if self.questions.now:              # one question at a time
             self._result(call, {"error": "not sent: another question is being asked first. Call it again later."})
+            return
+        done = self.runs.went_through(tool["id"])
+        if done and tool["id"] not in self.checked:
+            self.checked.add(tool["id"])
+            self._result(call, {"sent": False, "check": NOT_AGAIN.format(done=json.dumps(done, ensure_ascii=False))})
             return
         self.questions.wait(tool["id"], args)
         self._result(call, {"sent": False, "asked": self.questions.text(tool["id"]),
@@ -553,8 +572,8 @@ def responses_stream(agent: dict, cache_key: str = "", on_event: Callable[[dict]
             resp = await client.responses.create(
                 model=model, instructions=request.system, input=request.input, tools=request.tools, stream=True,
                 tool_choice="auto" if request.may_call else "none", prompt_cache_key=cache_key, **options(model))
-            try:
-                async for ev in resp:
+            async with aclosing(whole_items(resp)) as events:
+                async for ev in events:
                     if ev.type == "response.output_text.delta" and ev.delta:
                         yield ev.delta
                     elif ev.type == "response.function_call_arguments.delta":
@@ -563,7 +582,5 @@ def responses_stream(agent: dict, cache_key: str = "", on_event: Callable[[dict]
                         yield Call(ev.item.call_id, ev.item.name, ev.item.arguments)
                     elif ev.type in ("response.failed", "error"):
                         raise RuntimeError(f"the model reported {ev.type}")
-            finally:
-                await resp.close()
         return guarded_reply(open_, request.model, options, on_event)
     return stream

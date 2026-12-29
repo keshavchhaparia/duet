@@ -146,6 +146,11 @@ class ToolRuns:
         request = self._requests.get(self._key(tool_id, args))
         return request is not None and request.used and request.answered and not failed(request.result)
 
+    def went_through(self, tool_id: str) -> list[dict]:
+        """The arguments of this tool's requests that succeeded in this conversation."""
+        return [copy.deepcopy(r.args) for r in self._requests.values()
+                if r.tool == tool_id and r.answered and not failed(r.result)]
+
     async def settle(self) -> list[dict]:
         """The answers the conversation has not had, [{"tool", "args", "about", "result"}]: requests the caller cut in on
         that have finished since. Waits up to ``SETTLE_MS`` for those still on their way."""
