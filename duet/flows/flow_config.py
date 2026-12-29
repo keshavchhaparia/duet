@@ -221,7 +221,8 @@ DEFAULTS = {
             "after_system_step": (
                 "Carry straight on from those words, as the next sentence of the same reply: never repeat, "
                 "rephrase or re-acknowledge anything you just said, and never say again that you are checking, "
-                "looking up or booking something: that part is done. Say what this step needs now (its "
+                "looking up or booking something. Only what a result above shows is done: a time or thing they picked is not booked, "
+                "held or put down for them until a result says so. Say what this step needs now (its "
                 "instructions above, using any results), then ask its question. Ask one thing at a time."),
             # Said as written when drop_false_handoff dropped the whole reply and the step has no question of
             # its own to ask instead: without it the caller heard nothing (2026-12-15).

@@ -60,6 +60,7 @@ class CallState:
     ended: str | None = None                          # the terminal node the call reached
     held: str | None = None  # a settled step the call went back to, to ask again: not walked through until answered
     said_back: set[str] = field(default_factory=set)  # values awaiting a yes that the last reply said aloud
+    pressed: str | None = None  # the question code last added to a reply, until the caller gives something
     found: list[dict] = field(default_factory=list)   # the last knowledge lookup's pieces (knowledge_lookup: search)
     # Settled values as the current step found them: an input there for a detail the step does not collect
     # (pick another day, the one asked for is full) is answered only once that detail changes.
@@ -84,6 +85,7 @@ class CallState:
     # talk}. It is asked about again with the detail as it is now.
     ask_anew: dict | None = None
     found_now: set[str] = field(default_factory=set)   # what system steps have found in this turn
+    just_said: str = ""        # the caller's words this turn answers
     to_check: list[str] = field(default_factory=list)  # details given before what this step shows of it was found
     announced: bool = False        # this reply told the caller of a transfer it did not make: it is asked which it was
     unsettled: str | None = None   # the tool whose answer the model left out of its notes, and is asked for once more
@@ -608,6 +610,8 @@ class CallState:
                 self.questions.decline(op[1])
         touched = self.apply_values(ops) | self.submitted
         self.submitted = set()
+        if touched:
+            self.pressed = None
         self.confirm_heard_back(touched, moving_on=any(op[0] == "go" and op[1] != self.node for op in ops))
         node = self.cur()
         # The same day given once more, in the step they were sent back to for it, is an answer too: try it again.
@@ -749,6 +753,7 @@ class CallState:
                 return nid
             if not walk:
                 return nid
+            self.take_named_option(node)
             if self.chosen_unseen(node):
                 self.to_check = node["collects"]
                 if self.satisfied(node):
@@ -762,6 +767,19 @@ class CallState:
                 continue
             return nid
         raise RuntimeError(f"flow walked {MAX_HOPS} nodes in one turn without speaking: check for a loop")
+
+    def take_named_option(self, node: dict) -> None:
+        """Keep the choice the caller already named, when a system step has just found what this step offers and their words
+        hold exactly one of the options. The notes for it come before the options are known, and the model left it out:
+        "11:30 am" was told "I'll reserve that spot", and then asked which time suits them (2026-12-30). It decides
+        nothing by itself: whether they meant it is the question ``chosen_unseen`` puts to the model."""
+        wanted = [v for v in node.get("collects", []) if not self.vars[v].value]
+        shown = self.found_now & set(TEMPLATE.findall(node_instruction(node, self.channel)["text"])) if len(wanted) == 1 else ()
+        offers = next((c for c in node.get("components", []) if shown and c["type"] == "buttons" and c["fills"] == wanted), None)
+        named = [o for o in (component_options(self, offers) or [] if offers else [])
+                 if re.search(rf"(?<![\w:.]){re.escape(o)}(?!\w)", self.just_said, re.I)]
+        if len(named) == 1:
+            self.vars[wanted[0]] = Var(named[0], HEARD if self.reads_back(self.var_defs[wanted[0]]) else DONE)
 
     def chosen_unseen(self, node: dict) -> bool:
         """Whether this step shows what a system step has only just found, and all it asks for was given before that. The

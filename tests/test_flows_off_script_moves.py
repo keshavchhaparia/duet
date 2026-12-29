@@ -204,3 +204,65 @@ def test_a_yes_to_cancelling_one_appointment_is_not_a_yes_to_cancelling_the_next
     st.settle("cancelled")
     st.transition([("set", "booking_ref", "APT-1050")])
     assert not st.vars["cancel_confirmed"].value
+
+
+async def test_a_caller_who_does_not_have_a_detail_is_not_asked_for_it_in_every_reply():
+    call = Call(clinic())
+    call.conv.state.settle("phone")
+    assert "phone?" in await call.say("Hm, let me see.", "[stay] Take your time.")
+    assert await call.say("I don't have it to hand.", "[stay] That's fine.") == "That's fine."
+    assert "phone?" in await call.say("Uh.", "[stay]")                       # never silence
+    await call.say("It's for a dog, 5550142.", "[set species=dog; stay] A dog, got it.")
+    assert call.conv.state.pressed in (None, "phone?")
+
+
+async def test_what_was_asked_last_is_known_when_the_call_is_picked_up_again():
+    from duet.flows.conversation import FlowConversation
+    call = Call(clinic())
+    call.conv.state.settle("phone")
+    await call.say("Hm.", "[stay] Take your time.")
+    saved = call.conv.snapshot()
+    assert saved["pressed"] == "phone?"
+    assert FlowConversation.restore(clinic(), saved, stream=call.conv.turn.stream).state.pressed == "phone?"
+    saved.pop("pressed")                                                      # a call saved before this was kept
+    assert FlowConversation.restore(clinic(), saved, stream=call.conv.turn.stream).state.pressed is None
+
+
+# ---- a choice the caller named that the notes left out ------------------------------------------------------------------
+
+def offering(confirm=False):
+    agent = flow(confirm)
+    next(n for n in agent["nodes"] if n["id"] == "offer")["components"] = [
+        {"id": "times", "type": "buttons", "fills": ["time"], "options": "{{slots}}", "title": "Open times", "on": "chat"}]
+    return load_flow(agent)      # again, for the component's defaults
+
+
+async def test_a_time_the_caller_named_is_kept_when_the_notes_left_it_out():
+    call = Call(offering())
+    await call.start("[] Hello.")
+    said = await call.say("Tuesday, 2 pm", "[set day=Tuesday; go look] Sure.", "[set fits=yes; set time=2 pm]")
+    assert "Booked for 2 pm." in said
+    assert "Which of those times?" not in said
+
+
+async def test_a_time_they_named_to_rule_it_out_is_let_go():
+    call = Call(offering())
+    await call.start("[] Hello.")
+    said = await call.say("Tuesday, anything but 2 pm", "[set day=Tuesday; go look] Sure.", "[set fits=no] Then 9 am?")
+    assert not call.conv.state.ended and call.conv.state.vars["time"].value is None
+    assert "Then 9 am?" in said
+
+
+@pytest.mark.parametrize("words", ["Tuesday, 12 pm", "Tuesday, 9 am or 2 pm", "Tuesday"])
+async def test_no_time_is_taken_from_words_that_do_not_name_one_of_those_shown(words):
+    call = Call(offering())
+    await call.start("[] Hello.")
+    await call.say(words, "[set day=Tuesday; go look] Sure.", "[] I have 9 am or 2 pm. Which one?")
+    assert call.conv.state.vars["time"].value is None
+
+
+async def test_a_named_time_that_needs_a_read_back_still_gets_one():
+    call = Call(offering(confirm=True))
+    await call.start("[] Hello.")
+    said = await call.say("Tuesday, 2 pm", "[set day=Tuesday; go look] Sure.", "[set fits=yes; set time=2 pm] 2 pm, right?")
+    assert not call.conv.state.ended and "2 pm, right?" in said

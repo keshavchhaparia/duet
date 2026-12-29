@@ -659,6 +659,7 @@ class Turn:
             st.questions.asked()   # only now: cut off while saying it, the caller was not asked
         elif q := self._question_due() or (question(st, st.cur()) or st.flow["rules"]["lost_turn"] if self._silent() else ""):
             self._say(gap + q, "step_question")
+            st.pressed = q
             for piece in self._drain():
                 yield piece
         self._mark("done_ms")
@@ -692,6 +693,11 @@ class Turn:
         q = st.flow["read_back_tag"] if self.tag else question(st, st.cur())
         if not q and st.not_sent and st.not_sent["missing"]:
             q = st.var_defs.get(st.not_sent["missing"][0], {}).get("question", "")
+        # Added once, not again for as long as the caller gives nothing: "I don't have it to hand" was told that is fine, and
+        # then asked for the number again in the same breath, three times over (2026-12-30). Not after a system step: the
+        # words may be only "One moment."
+        if q and q == st.pressed and self.said() and not (self.tag or self.owed or "tools" in self.timing):
+            return ""
         # A dropped hand-off on a step with no question of its own left the caller with silence, turn
         # after turn (2026-12-15): say the agent's held line instead.
         return q or (st.flow["rules"]["handoff_held"] if self.dropped_handoff and not self.said() else "")
@@ -857,6 +863,7 @@ class Turn:
         self.run.state.found_now, self.run.state.to_check = set(), []
         self.returned = None                # the step an aside led back to, whose set line was said when it began
         self.run.state.questions.begin(person_said)
+        self.run.state.just_said = person_said or ""
         self.news: list[dict] = []          # late answers this reply is the first to know of
         # Per-reply timing, ms from the start of the reply (the turn's commit in the live bot):
         # notes_ms, first_text_ms, second_reply_ms, second_first_text_ms, done_ms, tools, model_calls, mode.

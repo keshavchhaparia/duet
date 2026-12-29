@@ -223,7 +223,7 @@ class FlowConversation:
         st, run = self.state, self.run
         return {"agent_id": self.agent["id"], "conversation_id": self.conversation_id, "channel": st.channel, "screen_open": st.screen_open,
                 "node": st.node, "vars": {k: asdict(v) for k, v in st.vars.items()}, "visited": st.visited,
-                "back": st.back, "tool_results": st.tool_results, "ended": st.ended, "held": st.held,
+                "back": st.back, "tool_results": st.tool_results, "ended": st.ended, "held": st.held, "pressed": st.pressed,
                 "said_back": sorted(st.said_back), "started": st.started.isoformat(),
                 "reply_notes": run.reply_notes, "shown": sorted(run.shown), "open_inputs": run.open_inputs,
                 "reshown": run.reshown, "entered_with": st.entered_with, "shown_at": run.shown_at,
@@ -248,6 +248,7 @@ class FlowConversation:
         st.screen_open, st.node, st.visited, st.back = saved["screen_open"], saved["node"], saved["visited"], saved["back"]
         st.vars = {k: Var(**v) for k, v in saved["vars"].items()}
         st.tool_results, st.ended, st.held = saved["tool_results"], saved["ended"], saved["held"]
+        st.pressed = saved.get("pressed")   # not in calls saved before 2026-12-30
         st.said_back, st.started = set(saved["said_back"]), datetime.fromisoformat(saved["started"])
         run.reply_notes, run.shown, run.handoff = saved["reply_notes"], set(saved["shown"]), saved["handoff"]
         # snapshots from before inputs were tracked have none of these
