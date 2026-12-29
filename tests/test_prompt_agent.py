@@ -977,3 +977,183 @@ async def test_after_a_booking_the_model_is_told_to_go_on_with_what_else_they_as
     for text in ("Two repairs please", "Yes"):
         await say(conv, text)
     assert "already asked for" in [i["output"] for i in model.requests[-1].input if i.get("type") == "function_call_output"][-1]
+
+
+# ---- several requests, one question --------------------------------------------------------------------------------
+
+def moving(cancel_takes):
+    """A shop that can only book and cancel, so moving a repair takes both."""
+    book = {**SHOP["tools"][1], "question": "", "parameters": {"name": "name", "day": "the day"}}
+    cancel = {"id": "cancel_repair", "description": "Cancels a repair.", "url": "https://shop.example/cancel",
+              "parameters": {p: p for p in cancel_takes}, "ask_first": True}
+    return {**SHOP, "tools": [SHOP["tools"][0], book, cancel]}
+
+
+NEW = {"name": "Lena", "day": "Friday"}
+OLD = {"name": "Lena", "day": "Monday"}
+MOVE = [call("book_repair", NEW), call("cancel_repair", {**OLD, "removes_old": True})]
+MOVE_ASKED = "Book repair: name Lena, day Friday. Cancel repair: name Lena, day Monday. Shall I go ahead?"
+
+
+def sent(tools):
+    return [(name, args) for name, args in tools.calls]
+
+
+async def test_moving_something_is_one_question_and_the_new_one_is_made_before_the_old_one_goes():
+    tools = Tools(cancel_repair={"ok": True})
+    conv, _, _, _ = talk(MOVE[::-1], MOVE, ["Moved."], agent=moving(["name", "day"]), tools=tools)
+    assert await say(conv, "Make it Friday") == MOVE_ASKED and tools.calls == []
+    assert await say(conv, "Yes") == "Moved." and sent(tools) == [("book_repair", NEW), ("cancel_repair", OLD)]
+
+
+async def test_a_cancellation_that_would_fit_the_new_one_too_goes_first():
+    """By name alone the shop's system could not tell them apart, and might cancel the one just made."""
+    tools = Tools(cancel_repair={"ok": True})
+    move = [call("book_repair", NEW), call("cancel_repair", {"name": "Lena", "removes_old": True})]
+    conv, _, _, _ = talk(move, move, ["Moved."], agent=moving(["name"]), tools=tools)
+    await say(conv, "Make it Friday")
+    assert await say(conv, "Yes") == "Moved." and [t for t, _ in sent(tools)] == ["cancel_repair", "book_repair"]
+
+
+@pytest.mark.parametrize("reply", [{"error": "full"}, {"error": "no answer", "unknown": True}])
+async def test_the_old_one_stays_when_the_new_one_was_not_made(reply):
+    tools = Tools(book_repair=reply, cancel_repair={"ok": True})
+    conv, model, _, _ = talk(MOVE, MOVE, ["Friday is full, you keep Monday."], agent=moving(["name", "day"]), tools=tools)
+    await say(conv, "Make it Friday")
+    await say(conv, "Yes")
+    assert sent(tools) == [("book_repair", NEW)]
+    assert "book_repair" in outputs(model.requests[-1])[-1]["error"]
+
+
+async def test_when_the_old_one_had_to_go_first_and_the_new_one_failed_the_model_is_told_what_is_gone():
+    tools = Tools(book_repair={"error": "full"}, cancel_repair={"ok": True})
+    move = [call("cancel_repair", {"name": "Lena", "removes_old": True}), call("book_repair", NEW)]
+    conv, model, _, _ = talk(move, move, ["Sorry."], agent=moving(["name"]), tools=tools)
+    await say(conv, "Make it Friday")
+    await say(conv, "Yes")
+    assert "cancel_repair" in outputs(model.requests[-1])[-1]["already_done"]
+
+
+async def test_a_yes_to_both_with_only_one_called_is_checked_and_then_asked_about_alone():
+    tools = Tools(cancel_repair={"ok": True})
+    conv, model, _, _ = talk(MOVE, [MOVE[1]], [call("cancel_repair", {**OLD, "removes_old": False})], agent=moving(["name", "day"]), tools=tools)
+    await say(conv, "Make it Friday")
+    assert await say(conv, "Just cancel it") == "Cancel repair: name Lena, day Monday. Shall I go ahead?" and tools.calls == []
+    assert "together" in outputs(model.requests[2])[-1]["error"]
+
+
+async def test_the_other_one_is_added_when_the_model_is_reminded():
+    tools = Tools(cancel_repair={"ok": True})
+    conv, _, _, _ = talk(MOVE, [MOVE[0]], MOVE, ["Moved."], agent=moving(["name", "day"]), tools=tools)
+    await say(conv, "Make it Friday")
+    assert await say(conv, "Yes") == "Moved." and len(tools.calls) == 2
+
+
+async def test_a_no_is_a_no_to_all_of_it():
+    tools = Tools()
+    conv, _, _, _ = talk(MOVE, ["It stays as it was.", answer("no")], [call("end_call")], agent=moving(["name", "day"]), tools=tools)
+    await say(conv, "Make it Friday")
+    await say(conv, "No, leave it")
+    assert await say(conv, "Bye") == "Thanks. Goodbye." and tools.calls == []
+
+
+async def test_all_of_it_is_asked_again_after_a_question_in_between_also_after_a_restore():
+    tools = Tools(cancel_repair={"ok": True})
+    conv, _, _, _ = talk(MOVE, agent=moving(["name", "day"]))
+    await say(conv, "Make it Friday")
+    back = agents.restore(conv.agent, json.loads(json.dumps(conv.snapshot())), tool=tools,
+                          stream=Model(["At nine.", answer("something_else")], MOVE, ["Moved."]))
+    assert await say(back, "When do you open?") == f"At nine. {MOVE_ASKED}"
+    assert await say(back, "Yes") == "Moved." and len(tools.calls) == 2
+
+
+async def test_a_joint_question_cut_short_was_not_asked():
+    tools = Tools(cancel_repair={"ok": True})
+    conv, _, _, _ = talk(MOVE, MOVE, agent=moving(["name", "day"]), tools=tools)
+    await say(conv, "Make it Friday")
+    conv.interrupted("Book repair: name Lena, day Friday.")
+    assert await say(conv, "Yes") == MOVE_ASKED and tools.calls == []
+
+
+async def test_a_changed_detail_asks_about_all_of_it_anew():
+    tools = Tools()
+    conv, _, _, _ = talk(MOVE, [call("book_repair", {**NEW, "day": "Saturday"}), MOVE[1]], agent=moving(["name", "day"]), tools=tools)
+    await say(conv, "Make it Friday")
+    assert await say(conv, "Saturday then") == MOVE_ASKED.replace("Friday", "Saturday") and tools.calls == []
+
+
+async def test_a_joint_question_follows_their_language():
+    said = {"their_language": "Asturian"}
+    move = [call("book_repair", {**NEW, **said}), call("cancel_repair", {**OLD, **said, "removes_old": True})]
+    conv, _, _, _ = talk(move, ["Reservar: {{name}}, {{day}}."], ["Anular: {{name}}, {{day}}. ¿Sigo?"], agent=moving(["name", "day"]))
+    assert await say(conv, "Hola") == "Reservar: Lena, Friday. Anular: Lena, Monday. ¿Sigo?"
+
+
+async def test_replacing_what_was_just_booked_is_not_checked_against_it():
+    tools = Tools(cancel_repair={"ok": True})
+    conv, _, _, _ = talk([call("book_repair", OLD)], [call("book_repair", OLD)], ["Booked."], MOVE, agent=moving(["name", "day"]), tools=tools)
+    for text in ("Monday, Lena", "Yes"):
+        await say(conv, text)
+    assert await say(conv, "Make that Friday") == MOVE_ASKED
+
+
+async def test_a_removal_that_makes_room_for_something_is_not_asked_about_without_it():
+    """Seen live, 1 of 3: "can you move it to 9?" cancelled the table first, and they left before the new one was made."""
+    conv, model, _, _ = talk([MOVE[1]], MOVE, agent=moving(["name", "day"]))
+    assert await say(conv, "Make it Friday") == MOVE_ASKED and "together" in outputs(model.requests[1])[-1]["error"]
+
+
+async def test_a_removal_the_model_stands_by_is_asked_about():
+    conv, _, _, _ = talk([MOVE[1]], [MOVE[1]], agent=moving(["name", "day"]))
+    assert await say(conv, "Cancel it") == "Cancel repair: name Lena, day Monday. Shall I go ahead?"
+
+
+async def test_only_an_agent_that_can_do_both_is_told_to_call_both():
+    for agent, told in ((moving(["name"]), True), (SHOP, False)):
+        conv, model, _, _ = talk(["Hello."], agent=agent)
+        await say(conv, "Hi")
+        assert ("removes_old" in str(model.requests[0].tools)) is told
+
+
+FRIDAY = {"service": "a battery", "day": "Friday"}
+
+
+async def test_two_bookings_asked_for_at_once_take_one_yes_each():
+    """Seen live, 0 of 8: the second call was returned, the model asked about it itself, and code asked once more."""
+    both = [call("book_repair", BOOK, id="a"), call("book_repair", FRIDAY, id="b")]
+    conv, _, tools, _ = talk(both, both, ["Monday is booked. Now, shall I book Friday too?"], [both[1]], ["Both are booked."])
+    assert await say(conv, "A screen on Monday and a battery on Friday") == ASKED
+    assert await say(conv, "Yes") == "Monday is booked. Shall I book a battery for Friday?"
+    assert await say(conv, "Yes") == "Both are booked." and [a for _, a in tools.calls] == [BOOK, FRIDAY]
+
+
+async def test_the_next_question_comes_before_a_goodbye():
+    both = [call("book_repair", BOOK, id="a"), call("book_repair", FRIDAY, id="b")]
+    conv, _, _, _ = talk(both, both, ["Monday is booked.", call("end_call")])
+    await say(conv, "A screen on Monday and a battery on Friday")
+    assert await say(conv, "Yes, bye") == "Monday is booked. Shall I book a battery for Friday?" and not conv.ended
+
+
+async def test_the_next_one_is_not_asked_about_by_itself_when_the_first_failed():
+    both = [call("book_repair", BOOK, id="a"), call("book_repair", FRIDAY, id="b")]
+    conv, _, _, _ = talk(both, both, ["Monday did not work."], tools=Tools(book_repair={"error": "down"}))
+    await say(conv, "A screen on Monday and a battery on Friday")
+    assert await say(conv, "Yes") == "Monday did not work."
+
+
+async def test_when_the_model_says_that_both_remove_the_order_is_still_safe():
+    """Seen live: "removes_old" on the new booking too."""
+    move = [call("book_repair", {**NEW, "removes_old": True}), call("cancel_repair", {"name": "Lena", "removes_old": True})]
+    tools = Tools(cancel_repair={"ok": True})
+    conv, _, _, _ = talk(move, move, ["Moved."], agent=moving(["name"]), tools=tools)
+    await say(conv, "Make it Friday")
+    assert await say(conv, "Yes") == "Moved." and [t for t, _ in tools.calls] == ["cancel_repair", "book_repair"]
+
+
+async def test_the_order_stays_safe_when_the_model_takes_its_word_back_after_a_reminder():
+    tools = Tools(cancel_repair={"ok": True})
+    move = [call("book_repair", NEW), call("cancel_repair", {"name": "Lena", "removes_old": False})]
+    conv, _, _, _ = talk([call("cancel_repair", {"name": "Lena", "removes_old": True})], move, move, ["Moved."],
+                         agent=moving(["name"]), tools=tools)
+    await say(conv, "Make it Friday")
+    assert await say(conv, "Yes") == "Moved." and [t for t, _ in tools.calls] == ["cancel_repair", "book_repair"]

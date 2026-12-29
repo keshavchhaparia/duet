@@ -12,6 +12,9 @@ yes is the model's judgement, and it says so in one way: a prompt agent's model 
 arguments (and notes anything else with ``their_answer``), and a flow's model notes it like any other detail, ``set
 TOOL=yes`` (or ``no``, or ``open`` when they said something else). When its notes say nothing of the kind, it is asked for them once more. No words are matched.
 
+Several tools may share one question, because the person decides about them as one thing: moving a booking is a new one
+and a cancellation. They then say yes or no to all of it.
+
 The question is the tool's ``question`` ("Shall I book {{service}} for {{day}}?", its own arguments in it), or one made
 from the arguments when it has none, or when one it names was left out.
 """
@@ -52,11 +55,14 @@ def wording(tool: dict, args: dict, rule: str) -> str:
     return render(line, _given(args)).strip() if line == tool["question"].strip() else line
 
 
+MORE = "{request}."      # a request with others after it in the same question
+
+
 class Questions:
     """What one conversation has asked before sending. ``open``: tool -> {"args", "asked_at", "yes", ...}, the last
     question of each tool until it is sent; ``asked_at`` counts the person's turns by then, None while it has not been
     heard. ``line``: the question in the person's language, with its arguments still to be filled in, None for the agent's
-    own. ``no_at``: the turn they said no in, None while they have not. The question is kept then, so that it is not
+    own. ``with``: the tools asked about in the same question, itself included, in the order they are sent. ``no_at``: the turn they said no in, None while they have not. The question is kept then, so that it is not
     asked again until something in it changes or they ask for it. What else ``wait`` is given is kept with it."""
 
     def __init__(self, agent: dict):
@@ -76,22 +82,41 @@ class Questions:
         self.open[tool_id] = {**more, "args": copy.deepcopy(args), "asked_at": None, "yes": False, "no_at": None}
         self.now = tool_id
 
-    def words(self, tool_id: str, args: dict) -> str:
-        return wording(self.tools[tool_id], args, self.rule)
+    def wait_for_all(self, requests: list[dict]) -> None:
+        """Hold these calls ({"tool", "args", "line"}) back, in the order they are to be sent: one question about all of
+        them ends this reply. What was asked about together with one of them before is no longer asked about."""
+        tools = [r["tool"] for r in requests]
+        for tool_id in {t for r in requests for t in self.together(r["tool"])} - set(tools):
+            self.close(tool_id)
+        for r in requests:
+            self.wait(r["tool"], r["args"], line=r["line"], **{"with": tools})
+
+    def together(self, tool_id: str) -> list[str]:
+        """The tools the question of this one is about, those already settled left out."""
+        return [t for t in self.open.get(tool_id, {}).get("with", []) if t in self.open] or [tool_id]
+
+    def words(self, tool_id: str, args: dict, last: bool = True) -> str:
+        return wording(self.tools[tool_id], args, self.rule if last else MORE)
 
     def text(self, tool_id: str) -> str:
-        q = self.open[tool_id]
-        return render(q["line"], _given(q["args"])).strip() if q.get("line") else self.words(tool_id, q["args"])
+        """The whole question this tool's request is asked about in."""
+        tools = self.together(tool_id)
+        return " ".join(self._part(t, last=t == tools[-1]) for t in tools)
 
-    def template(self, tool_id: str, args: dict) -> str | None:
+    def _part(self, tool_id: str, last: bool) -> str:
+        q = self.open[tool_id]
+        return render(q["line"], _given(q["args"])).strip() if q.get("line") else self.words(tool_id, q["args"], last)
+
+    def template(self, tool_id: str, args: dict, last: bool = True) -> str | None:
         """The question with {{name}} where each argument goes, to be translated without them. None when it cannot be
         written so (an argument whose name is not one a template can hold)."""
-        line = line_for(self.tools[tool_id], args, self.rule, lambda name, value: "{{" + name + "}}")
-        return line if render(line, _given(args)).strip() == self.words(tool_id, args) else None
+        line = line_for(self.tools[tool_id], args, self.rule if last else MORE, lambda name, value: "{{" + name + "}}")
+        return line if render(line, _given(args)).strip() == self.words(tool_id, args, last) else None
 
     def asked(self) -> None:
         """The question of this reply is out."""
-        self.open[self.now]["asked_at"] = self.turns
+        for tool_id in self.together(self.now):
+            self.open[tool_id]["asked_at"] = self.turns
 
     def about(self, tool_id: str, args: dict) -> bool:
         """Whether the tool's open question is about exactly these arguments."""
@@ -114,7 +139,15 @@ class Questions:
 
     def ask_again(self, tool_id: str) -> None:
         """They said something else, which was answered: the same question ends this reply too."""
-        self.wait(tool_id, self.open[tool_id]["args"], line=self.open[tool_id].get("line"))
+        self.wait_for_all([{"tool": t, "args": self.open[t]["args"], "line": self.open[t].get("line")}
+                           for t in self.together(tool_id)])
+
+    def only_part(self, tool_id: str) -> bool:
+        """The model called this one alone, though they were asked about more: that is no yes yet. True the first time,
+        when the model may simply have left the others out."""
+        q = self.open[tool_id]
+        first, q["yes"], q["alone"] = not q.get("alone"), False, True
+        return first
 
     def agree(self, tool_id: str, args: dict) -> bool:
         """The model says the person agreed to this call. It counts only as an answer to its own question."""
@@ -143,8 +176,9 @@ class Questions:
 
     def decline(self, tool_id: str) -> None:
         """The person said no: this request is not sent, nor asked about again by itself."""
-        if tool_id in self.open:
-            self.open[tool_id].update(yes=False, no_at=self.turns)
+        for t in self.together(tool_id):
+            if t in self.open:
+                self.open[t].update(yes=False, no_at=self.turns)
 
     def want_again(self, tool_id: str) -> bool:
         """The model says the person asks for what they said no to. Not in the turn of that no. Returns whether it may
@@ -175,7 +209,8 @@ class Questions:
 
     def _not_asked(self) -> None:
         if self.now in self.open:
-            self.open[self.now].update(asked_at=None, yes=False)
+            for tool_id in self.together(self.now):
+                self.open[tool_id].update(asked_at=None, yes=False)
 
     def heard_only(self, heard: str) -> None:
         """The person heard only this much of the last reply: a question cut short was not asked."""
@@ -188,7 +223,8 @@ class Questions:
         tool_id = tool_id or self.now
         if tool_id is None:
             return False
-        asked, values = self.text(tool_id), [str(v) for v in self.open[tool_id]["args"].values()]
+        asked, values = self.text(tool_id), [
+            str(v) for t in self.together(tool_id) for v in self.open[t]["args"].values()]
         requests = [s for s in SENTENCES.split(asked) if any(says(s, v) for v in values)]
         return says(asked, sentence) or any(says(sentence, s) for s in requests)
 
