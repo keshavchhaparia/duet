@@ -266,3 +266,13 @@ async def test_a_named_time_that_needs_a_read_back_still_gets_one():
     await call.start("[] Hello.")
     said = await call.say("Tuesday, 2 pm", "[set day=Tuesday; go look] Sure.", "[set fits=yes; set time=2 pm] 2 pm, right?")
     assert not call.conv.state.ended and "2 pm, right?" in said
+
+
+@pytest.mark.parametrize("template, at, to", [("receptionist", "get_name", "front_desk"), ("receptionist", "ask_ref", "front_desk"),
+                                              ("order_status", "ask_order", "team"), ("lead_intake", "contact", "sales_person")])
+def test_a_starter_has_a_way_on_for_a_caller_without_the_detail(template, at, to):
+    from duet.flows.templates import instantiate
+    st = CallState(load_flow(instantiate(template, "t", "T")))
+    st.settle(at)
+    assert st.transition([]) == (at, "stay")            # not having it yet moves nothing by itself
+    assert st.transition([("go", to)])[0] == to

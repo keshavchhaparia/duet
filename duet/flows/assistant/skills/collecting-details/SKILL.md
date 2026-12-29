@@ -56,3 +56,7 @@ When a code or function node checks a detail (a company email, an order number),
 ## Tests for details
 - Add at least one test where the caller corrects a detail after giving it, and one where they give several details in one breath.
 - Put expected values in `expect.values` so the test checks what was stored, not just where the call ended.
+
+## A detail they don't have
+- A step that collects something someone may not have to hand, or may not want to give (a phone number, an order number), needs a way on without it: a transition to a person, or to a step that carries on without the detail. With only "has the detail" as the way out, a caller who says "I don't have it" can do nothing but hang up.
+- Say in the condition that they still want what they called for. A caller who gives up is for the global ending.

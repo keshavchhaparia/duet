@@ -396,6 +396,14 @@
               ]
             ]
           }
+        },
+        {
+          "id": "new_patient_without",
+          "to": "front_desk",
+          "condition": {
+            "type": "prompt",
+            "text": "the caller doesn't have their phone number, or would rather not give it, and still wants the appointment"
+          }
         }
       ],
       "components": [
