@@ -37,6 +37,7 @@ while the node still needs something gets that node's configured question.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import time
 import uuid
@@ -468,7 +469,7 @@ class Turn:
         ``model_spoke``: the model's words already covered this moment, so the node's own line for
         it is skipped; once something has run, the next line is new news and is always said."""
         st = self.run.state
-        runs, failed_at = 0, set()
+        runs, failed_at, sent = 0, set(), set()
         while st.cur()["type"] in RUNS_ON_ENTRY:
             node = st.cur()
             # Steps that run something can loop with no one speaking: a tool's reply sends the call to a step
@@ -478,9 +479,14 @@ class Turn:
             if runs > MAX_HOPS:
                 raise RuntimeError(f"flow ran {MAX_HOPS} system steps in one turn without speaking, last "
                                    f"{node['id']}: check for a loop")
-            if node["id"] in failed_at and st.talk:
-                st.wait_in_talk()      # its failure leads back to it, through steps with nothing left to ask
+            request = (node["id"], json.dumps(fill(node["args"], st.values()), sort_keys=True)) if node["type"] == "function" else None
+            if (node["id"] in failed_at or request in sent) and st.talk:
+                # Its answer leads back to it, through steps with nothing left to ask. The same request again gets the same
+                # answer: a return was asked for 25 times in one turn (2026-12-30).
+                st.wait_in_talk()
                 break
+            if request:
+                sent.add(request)
             if self._holds_step(node):
                 self.deferred = None   # the model's words for a step that did not run
                 break

@@ -99,6 +99,15 @@ Tested with scripted replies, not live.
 
 **Every system step made to fail.** Each function step of the 11 agents was answered with an error. None goes on to a step that says it was done, except the vet's preparation step, which leads to a real transfer. This is now a test over all of them. An empty answer (`{}`) to a lookup was shown to the model as just that; it is now said in words that nothing was found. For a change it stays as it is, since an empty answer can mean it worked. No live calls.
 
+**11 of them again, live, with the documents** (gym, plumbing, returns, and the two misses put down to the model). 7 handled by the judge, 8 by reading (the gym has to make its one offer); the same 11 had 6 by either before. They are known callers, so this shows the fixes, not a new score.
+
+- Right now: a freeze is free, the call-out fee is $85, the age question gets "the front desk at your local club" and ends, and "it doesn't matter what for" is offered a consultation instead of being given one.
+- **Found: the same return asked for 25 times in one turn, then a crash** (`returns-two_wants`). "Item not on this order" led to a step that already had an item, which led straight back. Engine: a request identical to one already sent in the turn is not sent again; the agent talks to the caller instead (`Turn._land`). The same loop was found on 13 December and only ended with an error then. Not seen again in 2 replays, which did not reach that step; covered by a scripted test.
+- **Found: "the allergy note is added", with an empty note** (`restaurant-side_question`). Setup: the yes was required, the note was not. A severe allergy now needs its note before the table is booked (1 of 1 live).
+- Open: the gym agent said it needed the member number it already had, in words written for a step the call went straight through.
+
+Spend: $0.52, $0.02 over the $0.50 agreed: the replay script checked the total before the run, not what the run would add.
+
 Looked at and not built: remembering a second wish until the first is done. The model notes it ("asked booking for a check-up"), the note is used in the same reply only. In the saved calls such a note was followed by a later set line 5 times, and only this once was the wish still open. It cost the caller one message.
 
 The callers were written by hand by the one who made the fixes, before any was played, and are known from now on.

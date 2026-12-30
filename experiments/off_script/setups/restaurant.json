@@ -670,6 +670,34 @@
        ],
        [
         "severe_allergy",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "contact_requested_ready_allergy",
+     "to": "reserve_requested_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "guest_name",
+        "exists"
+       ],
+       [
+        "phone",
+        "exists"
+       ],
+       [
+        "severe_allergy",
+        "==",
+        true
+       ],
+       [
+        "booking_notes",
         "exists"
        ]
       ]
@@ -719,6 +747,34 @@
        ],
        [
         "severe_allergy",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "contact_alt_ready_allergy",
+     "to": "reserve_selected_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "guest_name",
+        "exists"
+       ],
+       [
+        "phone",
+        "exists"
+       ],
+       [
+        "severe_allergy",
+        "==",
+        true
+       ],
+       [
+        "booking_notes",
         "exists"
        ]
       ]

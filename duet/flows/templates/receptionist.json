@@ -99,7 +99,7 @@
      "edges": [{"id": "get_name_e1", "to": "ask_service", "condition": {"type": "equation", "match": "all", "rules": [["caller_name", "exists"], ["phone", "exists"]]}},
        {"id": "get_name_without", "to": "front_desk", "condition": {"type": "prompt", "text": "the caller doesn't have their phone number, or would rather not give it or their name, and still wants the appointment"}}]},
     {"id": "ask_service", "type": "conversation", "name": "Service and day", "position": {"x": 840, "y": 0},
-     "instruction": {"type": "prompt", "text": "Ask what kind of appointment they need and which day suits them. A day they say or type is as good as one picked on screen."},
+     "instruction": {"type": "prompt", "text": "Ask what kind of appointment they need and which day suits them. A day they say or type is as good as one picked on screen. If they don't mind which kind, suggest a consultation and ask if that is all right before you note it. If they want the soonest, offer the next weekday by its date and ask if it suits them."},
      "collects": ["service", "preferred_date"],
      "components": [
        {"id": "service", "type": "buttons", "fills": ["service"], "title": "Kind of appointment", "on": "chat"},

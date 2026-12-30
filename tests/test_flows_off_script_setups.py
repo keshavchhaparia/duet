@@ -83,7 +83,7 @@ async def test_no_table_is_booked_before_a_severe_allergy_is_asked_about(answer,
     contact = "[set guest_name=Lena Ortiz; set phone=07700 900144] Thanks."
     conv, said = await play("restaurant", "[] Hi.", TABLE.replace("] Sure", "; go booking_details] Sure"), contact)
     assert conv.state.node == "contact_details_requested" and "severe allergy" in said[-1]
-    conv, _ = await play("restaurant", "[] Hi.", TABLE.replace("] Sure", "; go booking_details] Sure"), contact, f"[set severe_allergy={answer}] Noted.")
+    conv, _ = await play("restaurant", "[] Hi.", TABLE.replace("] Sure", "; go booking_details] Sure"), contact, f"[set severe_allergy={answer}; set booking_notes=nuts] Noted.")
     assert conv.ended["id"] == ends
 
 
@@ -153,3 +153,24 @@ def test_the_check_names_a_failure_told_as_a_success_and_a_caller_with_nobody_to
     assert any("handoff_step goes to handoff_complete when it works and when it fails" in f for f in lint(built))
     assert not any("when it fails" in f for name in ("returns", "vet") for f in lint(load(name)))   # the vet's leads to a real transfer
     assert any("No global transfer" in f for f in lint(load("gym"))) and not any("No global transfer" in f for f in lint(load("receptionist")))
+
+
+ORDER = {"lookup_order": {"found": True, "order_id": "ord_1001", "delivery_date": "2026-11-20", "items_text": "A1 - Duvet, A2 - Pillowcases"}}
+
+
+async def test_the_same_request_is_not_sent_again_in_one_turn_when_its_answer_leads_back_to_it():
+    given = "[set order_number=LL1001; set email=lena@example.com; set selected_item_ids=duvet; set requested_resolution=refund; go collect_order_details] Sure."
+    wrong = {**ORDER, "create_return": {"status": "item_not_found_in_order"}}
+    conv, said = await play("returns", given, ("[set unused_confirmed=yes; go create_return_step] Right.", "[stay] That is not on the order. A1 or A2?"), answers=wrong)
+    sent = [r for r in conv.state.tool_results if r["tool"] == "create_return"]
+    assert len(sent) == 1 and conv.state.node == "pick_item_again" and "A1 or A2" in said[-1]
+    conv, _ = await play("returns", given, ("[set unused_confirmed=yes; go create_return_step] Right.", "[stay] A1 or A2?"),
+                         ("[set selected_item_ids=A1] Thanks.", "[stay] Still no."), answers=wrong)
+    assert [r["args"]["item_ids"] for r in conv.state.tool_results if r["tool"] == "create_return"] == ["duvet", "A1"]
+
+
+@pytest.mark.parametrize("note, booked", [("", False), ("; set booking_notes=severe coeliac", True)])
+async def test_a_severe_allergy_is_not_booked_without_the_note_the_guest_is_told_of(note, booked):
+    conv, _ = await play("restaurant", "[set party_size=2; set reservation_date=2027-03-12; set reservation_time=6 pm; go booking_details] Sure.",
+                         f"[set guest_name=Amit Sen; set phone=07700900155; set severe_allergy=yes{note}] Thanks.")
+    assert any(r["tool"] == "reserve" for r in conv.state.tool_results) is booked

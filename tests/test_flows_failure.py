@@ -82,7 +82,7 @@ def test_a_conversation_whose_booking_check_fails_says_the_system_is_down():
     assert "# The last system call failed" in calls[-1]
 
 
-def test_a_loop_of_system_steps_stops_with_an_error_not_a_hang():
+def test_a_loop_of_system_steps_ends_in_words_after_one_request():
     # Found by the Pilot study (2026-12-13): a tool's reply sent the call to a step whose condition already held,
     # which led straight back to the tool, forever, at full CPU and with no one speaking. Here: the day is full,
     # and "Day is full" goes back to the check as soon as a day is known, which it already is.
@@ -103,7 +103,10 @@ def test_a_loop_of_system_steps_stops_with_an_error_not_a_hang():
             yield reply
         return gen()
 
+    checks = []
+
     async def tool(t, args):   # the day is always full
+        checks.append(t["id"])
         return {} if t["id"] == "check_availability" else await mock_tool(t, args)
 
     async def said(pieces):
@@ -113,5 +116,5 @@ def test_a_loop_of_system_steps_stops_with_an_error_not_a_hang():
     asyncio.run(said(conv.start()))
     for text in ["I'd like to book", "Maria Gonzalez"]:
         asyncio.run(said(conv.send(text)))
-    with pytest.raises(RuntimeError, match="check for a loop"):
-        asyncio.run(asyncio.wait_for(said(conv.send("A cleaning on Tuesday")), timeout=20))
+    asyncio.run(asyncio.wait_for(said(conv.send("A cleaning on Tuesday")), timeout=20))
+    assert conv.state.node == "day_full" and checks.count("check_availability") == 1
