@@ -97,6 +97,8 @@ The missing documents matter for every run on this page. The gym, plumbing and r
 
 Tested with scripted replies, not live.
 
+**Every system step made to fail.** Each function step of the 11 agents was answered with an error. None goes on to a step that says it was done, except the vet's preparation step, which leads to a real transfer. This is now a test over all of them. An empty answer (`{}`) to a lookup was shown to the model as just that; it is now said in words that nothing was found. For a change it stays as it is, since an empty answer can mean it worked. No live calls.
+
 Looked at and not built: remembering a second wish until the first is done. The model notes it ("asked booking for a check-up"), the note is used in the same reply only. In the saved calls such a note was followed by a later set line 5 times, and only this once was the wish still open. It cost the caller one message.
 
 The callers were written by hand by the one who made the fixes, before any was played, and are known from now on.

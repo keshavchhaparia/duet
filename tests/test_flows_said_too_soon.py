@@ -5,8 +5,8 @@ import copy
 import pytest
 
 from duet.flows.flow_config import load_flow
-from duet.flows.graph import CallState
-from experiments.off_script.agents import load
+from duet.flows.graph import CallState, system_prompt
+from experiments.off_script.agents import AGENTS, load
 from tests.test_flows_off_script import Call, flow
 from tests.test_flows_off_script_setups import play
 
@@ -129,3 +129,30 @@ async def test_a_yes_that_comes_with_another_day_is_still_not_a_yes_to_that_day(
     st.apply_values([("set", "booking_ref", "1042"), ("set", "cancel_confirmed", "no")])
     st.apply_values([("set", "booking_ref", "1050"), ("set", "cancel_confirmed", "yes")])
     assert st.vars["cancel_confirmed"].value is None
+
+
+@pytest.mark.parametrize("result, shown", [({}, "there is no result"), ({"slots": []}, '{"slots": []}'), ({"error": "503"}, "FAILED")])
+def test_a_lookup_that_came_back_empty_is_said_in_words(result, shown):
+    st = CallState(load("receptionist"), node="offer_time", channel="chat")
+    st.tool_results.append({"tool": "check_availability", "args": {}, "result": result})
+    assert shown in system_prompt(st)
+
+
+# Every agent, every system step: a failure never leads to the step that says it is done.
+def _lands(agent: dict, step: str, answer: dict) -> str:
+    st = CallState(agent, node=step, channel="chat")
+    st.tool_results.append({"tool": agent_step(agent, step)["tool"], "args": {}, "result": answer})
+    return st.after_run(agent_step(agent, step))
+
+
+def agent_step(agent: dict, step: str) -> dict:
+    return next(n for n in agent["nodes"] if n["id"] == step)
+
+
+@pytest.mark.parametrize("name", sorted(AGENTS))
+def test_a_failed_system_step_never_lands_where_success_does(name):
+    agent = load(name)
+    for n in (n for n in agent["nodes"] if n["type"] == "function"):
+        landed = _lands(agent, n["id"], {"error": "HTTPStatusError: 503"})
+        won = {e["to"] for e in n["edges"]}
+        assert landed not in won or agent_step(agent, landed)["type"] == "transfer", (name, n["id"], landed)

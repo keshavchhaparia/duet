@@ -1330,6 +1330,8 @@ def _result_line(st: CallState, r: dict) -> str:
         return _change_line(st, r)
     if failed(r["result"]):
         return f"- {r['tool']}: FAILED, the system did not answer, so nothing was found, checked or saved ({r['result']['error'][:200]})"
+    if not r["result"]:     # "{}" beside a step that says "give the result plainly" asks for one to be made up
+        return f"- {r['tool']}: the system answered with nothing, so there is no result: say it found nothing, never suggest one"
     return f"- {r['tool']}: {json.dumps(r['result'])[:1500]}"
 
 
