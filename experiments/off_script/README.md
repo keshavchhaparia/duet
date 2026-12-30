@@ -104,7 +104,7 @@ Tested with scripted replies, not live.
 - Right now: a freeze is free, the call-out fee is $85, the age question gets "the front desk at your local club" and ends, and "it doesn't matter what for" is offered a consultation instead of being given one.
 - **Found: the same return asked for 25 times in one turn, then a crash** (`returns-two_wants`). "Item not on this order" led to a step that already had an item, which led straight back. Engine: a request identical to one already sent in the turn is not sent again; the agent talks to the caller instead (`Turn._land`). The same loop was found on 13 December and only ended with an error then. Not seen again in 2 replays, which did not reach that step; covered by a scripted test.
 - **Found: "the allergy note is added", with an empty note** (`restaurant-side_question`). Setup: the yes was required, the note was not. A severe allergy now needs its note before the table is booked (1 of 1 live).
-- Open: the gym agent said it needed the member number it already had, in words written for a step the call went straight through.
+- Looked at and left: the gym agent said it needed the member number it already had, in words written for a step the call went straight through. In the saved calls 229 different replies were written that way and 4 of them say something out of place. Dropping such words would also drop the acknowledgements and warnings in the other 225 ("mention the allergy to the staff").
 
 Spend: $0.52, $0.02 over the $0.50 agreed: the replay script checked the total before the run, not what the run would add.
 
