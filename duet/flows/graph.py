@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from itertools import takewhile
 from typing import Iterator
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -1218,9 +1218,16 @@ def builtin(st: CallState, name: str) -> str | None:
 
 def today_text(st: CallState) -> str:
     """The day the call started, for every agent: with no date to go by, "June 12" was booked in the wrong year. The
-    day only, and fixed for the call, so the prompt stays the same."""
-    day = st.started.astimezone(ZoneInfo(st.flow["timezone"])).strftime("%A, %B %-d, %Y")
-    return f"Today is {day}, unless the instructions above name another day as today."
+    day only, and fixed for the call, so the prompt stays the same. The years are worked out here: with the date alone,
+    "14 March" said on 30 December was booked for the March that had gone, 6 of 6 times, and a rule about it in words
+    changed nothing (2026-12-30)."""
+    today = st.started.astimezone(ZoneInfo(st.flow["timezone"]))
+    text = f"Today is {today:%A, %B} {today.day}, {today.year}."
+    if (today.month, today.day) != (1, 1):
+        before = today - timedelta(days=1)
+        text += (f" For a day still to come, such as a booking, said without a year: January 1 to {before:%B} {before.day} is in "
+                 f"{today.year + 1}, {today:%B} {today.day} to December 31 is in {today.year}.")
+    return f"{text} If the instructions above name another day as today, go by that day instead."
 
 
 def prompt_text(st: CallState, text: str) -> str:

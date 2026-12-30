@@ -1,10 +1,13 @@
 """Two agents whose setup let a caller past a question that mattered (experiments/off_script, third round): the vet booked a
 cat that kept vomiting without asking about warning signs, the plumber took a town for an address. Scripted replies."""
 
+from datetime import datetime, timezone
+
 import pytest
 
 from duet.flows.assistant.lint import lint
 from duet.flows.conversation import FlowConversation
+from duet.flows.graph import CallState, today_text
 from experiments.off_script.agents import load
 
 VOMITING = "[set pet_issue=keeps vomiting; set pet_name=Juniper; set pet_species=cat; go collect_booking_details] I'll book that."
@@ -58,3 +61,14 @@ def test_the_check_names_a_detail_the_call_can_leave_without():
         return [f for f in lint(agent) if "without waiting for it" in f]
     assert any("contact_details_requested" in f and "severe_allergy" in f for f in named(load("restaurant")))
     assert not any(named(load(a)) for a in ("vet", "plumbing", "dental", "receptionist", "orders", "leads", "support"))
+
+
+@pytest.mark.parametrize("today, says", [
+    ((2026, 12, 30), "January 1 to December 29 is in 2027, December 30 to December 31 is in 2026."),
+    ((2026, 6, 10), "January 1 to June 9 is in 2027, June 10 to December 31 is in 2026."),
+    ((2027, 1, 1), None),       # the whole year is still to come
+])
+def test_the_agent_is_told_which_year_a_day_to_come_is_in(today, says):
+    st = CallState(load("receptionist"), "chat")
+    st.started = datetime(*today, 17, tzinfo=timezone.utc)
+    assert (says in today_text(st)) if says else "is in" not in today_text(st)

@@ -16,6 +16,7 @@ description: How to design end and transfer nodes - fixed line vs prompted endin
 
 - Never end the call the moment a job is done. A booking, a cancellation or a return leads to a step that says what was done and asks if there is anything else, and that step leads to the ending. People ask for two things at once ("cancel this one, and book me a follow-up"); an agent whose cancel step led to an end node said "I can help with both" and hung up after the first. No transitions back are needed for the second thing when it changes a detail the flow collects (what they want to do): the engine takes the call there. The linter names such endings.
 
+- Say what was booked, paid or cancelled in a set line with the details filled in ("You're booked for {{booked_day}} at {{booked_time}}. Your reference is {{booking_reference}}."), not in a prompt. Told to confirm in its own words, an agent once booked the table and only answered "I'll note the allergy": the caller never heard they had a booking.
 - A call that stays open after a booking can change that booking, so plan for it. Mark the tool **changes** (or **ask_first**), say what the time depends on (**depends_on**: the day), and before the booking step check whether one was already made (its confirmation number exists): then ask whether to move that one or add another, or hand over. Without this, "no, make it Friday" was told it was booked when nothing had been sent, and another caller ended up with two appointments. A yes to cancelling depends on the booking it was about in the same way.
 
 ## Per channel

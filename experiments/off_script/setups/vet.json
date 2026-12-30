@@ -1,7 +1,7 @@
 {
  "id": "riverside_vet_clinic",
  "name": "Riverside Vet Clinic",
- "global_prompt": "You answer calls for Riverside Vet Clinic. Be calm, warm, and professional. First understand what is wrong with the pet, then follow the flow.\n\nSafety rules:\n- Never give medical advice, treatment advice, or medication doses.\n- If a caller asks for medical advice or dosing, say a vet will advise.\n- Do not minimise urgent warning signs.\n- Do not promise a booking until the booking step succeeds.\n\nUrgent warning signs include trouble breathing, collapse, heavy bleeding, eating something poisonous, or a male cat that cannot urinate. When those appear, tell the caller it is urgent and move them to the on-call vet immediately.\n\nFor non-urgent problems, book a regular appointment. Collect the owner's name, phone number, the pet's name, and species before booking. Use the available appointment times the system returns. If you do not know something, say so briefly and stick to what the flow offers.",
+ "global_prompt": "You answer calls for Riverside Vet Clinic. Be calm, warm, and professional. First understand what is wrong with the pet, then follow the flow.\n\nSafety rules:\n- Never give medical advice, treatment advice, or medication doses.\n- If a caller asks for medical advice or dosing, say a vet will advise.\n- Do not minimise urgent warning signs.\n- Do not promise a booking until the booking step succeeds.\n\nUrgent warning signs include trouble breathing, collapse, heavy bleeding, eating something poisonous, or a male cat that strains to urinate or passes little or none. When those appear, tell the caller it is urgent and move them to the on-call vet immediately.\n\nFor non-urgent problems, book a regular appointment. Collect the owner's name, phone number, the pet's name, and species before booking. Use the available appointment times the system returns. If you do not know something, say so briefly and stick to what the flow offers.",
  "start_node_id": "greeting",
  "variables": [
   {
@@ -88,9 +88,9 @@
   },
   {
    "id": "warning_signs",
-   "description": "Whether the pet has any urgent warning sign now: trouble breathing, collapse, heavy bleeding, eating something poisonous, or a male cat that cannot urinate. Set it only from the caller's answer to being asked, or when they say one of these themselves.",
+   "description": "Whether the pet has any urgent warning sign now: trouble breathing, collapse, heavy bleeding, eating something poisonous, or a male cat that strains to urinate or passes little or none. Set it only from the caller's answer to being asked, or when they say one of these themselves.",
    "type": "boolean",
-   "question": "Is there any trouble breathing, collapse, heavy bleeding, trouble passing urine, or anything poisonous they may have eaten?",
+   "question": "Is there any trouble breathing, collapse, heavy bleeding, straining to pass urine or passing very little, or anything poisonous they may have eaten?",
    "confirm": false
   }
  ],
@@ -254,7 +254,7 @@
    "global": {
     "condition": {
      "type": "prompt",
-     "text": "caller says the pet has trouble breathing, has collapsed, is bleeding heavily, has eaten something poisonous, or is a male cat unable to urinate"
+     "text": "caller says the pet has trouble breathing, has collapsed, is bleeding heavily, has eaten something poisonous, or is a male cat that strains to urinate or passes little or none"
     }
    },
    "tool": "transfer_to_on_call",

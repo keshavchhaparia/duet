@@ -13,7 +13,7 @@
   },
   {
    "id": "service_address",
-   "description": "house number and street of the visit (8 Mill Road)",
+   "description": "house number and street of the visit, without the area (8 Mill Road)",
    "type": "text",
    "question": "What's the house number and street?",
    "confirm": true

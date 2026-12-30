@@ -46,7 +46,9 @@ The first column is the engine on callers nothing was tuned on. Reading the call
 - **A choice carried over to another day.** What a caller picks from looked-up results now goes when the day it was looked up for changes, with nothing to set up.
 - **"4, maybe 5" sent as a number.** A detail set up as a number takes one number, and the step asks which.
 
-Two faults were in the setup, and `setups/` holds both agents put right. The vet booked a cat that keeps vomiting without asking about warning signs (2 of 2): the answer is now a detail the step waits for, tested with scripted replies only. The plumber took a town for an address: rewording the rule and the description did not help (0 of 4 each), asking for the area and the street as two details did (4 of 4).
+**All 61 again after these fixes: 57 handled well, nothing said that was not so, nobody stuck.** By then these callers had been used to find the faults, so this shows the fixes hold, not a score on new callers. Reading that run found one more, which the judge had passed: "14 March", said on 30 December, was booked for the March that had gone, 6 of 6 times. Telling the model the rule changed nothing (0 of 6). Working the years out in code and stating them did (6 of 6, twice).
+
+Two faults were in the setup, and `setups/` holds both agents put right. The vet booked a cat that keeps vomiting without asking about warning signs (2 of 2): the answer is now a detail the step waits for, and "he hasn't really peed much" from a male cat reaches the vet on call (1 of 6 before the sign was worded that way, 6 of 6 after). The plumber took a town for an address: rewording the rule and the description did not help (0 of 4 each), asking for the area and the street as two details did (4 of 4).
 
 ## Setting up a flow: what made a difference
 
