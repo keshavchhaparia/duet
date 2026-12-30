@@ -72,6 +72,8 @@ Five whole calls after that: 3 handled. The misses are the booking above, fixed 
 
 `last.json` holds 33 callers nobody has played yet, three for each agent, written by hand after all of these fixes. Read the first run of it as the score; after that they are known.
 
+Tracing 13 situations, most of them from these callers, through the flows with scripted, ideal replies found four that no reply could get right, all in the setup: a smell of gas or a burst pipe mentioned while a routine time was being picked, "just cancel it" halfway through a freeze, and a time that had just gone, which ended the call. Fixed in `setups/`, and the setup check now names a choice that cannot be changed to. So the plumbing, gym and vet callers here are no longer blind for those faults.
+
 ## Setting up a flow: what made a difference
 
 Each on one failing call, eight times, without and with. They were picked from calls that failed, so they show a cause, not an average gain.

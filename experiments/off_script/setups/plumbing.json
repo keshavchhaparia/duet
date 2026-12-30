@@ -400,7 +400,10 @@
     "x": 520,
     "y": 0
    },
-   "global": null,
+   "global": {
+    "condition": "a routine visit is being arranged and the caller now reports a burst pipe, active flooding or no water",
+    "go_back_when": null
+   },
    "instruction": {
     "type": "prompt",
     "text": "Collect any missing details needed for an emergency plumbing booking: the caller's name, the full service address including the neighbourhood, and the best callback number. If the caller asks about prices or service areas, answer only from the knowledge base, then continue. Be reassuring, but do not say help is on the way or that a visit is arranged until the booking step succeeds. Once the details are settled, move on to booking the next emergency slot."
@@ -876,7 +879,10 @@
     "x": 520,
     "y": -240
    },
-   "global": null,
+   "global": {
+    "condition": "the caller mentions a smell of gas, even in passing",
+    "go_back_when": null
+   },
    "instruction": {
     "type": "static_text",
     "text": "If you can smell gas, please leave the building right away and call the gas emergency line now. Once you are safe, you can call Northside Plumbing again for any plumbing follow-up."

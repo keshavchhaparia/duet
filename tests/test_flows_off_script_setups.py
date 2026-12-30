@@ -1,6 +1,7 @@
 """Two agents whose setup let a caller past a question that mattered (experiments/off_script, third round): the vet booked a
 cat that kept vomiting without asking about warning signs, the plumber took a town for an address. Scripted replies."""
 
+import json
 from datetime import datetime, timezone
 
 import pytest
@@ -8,14 +9,15 @@ import pytest
 from duet.flows.assistant.lint import lint
 from duet.flows.conversation import FlowConversation
 from duet.flows.graph import CallState, today_text
-from experiments.off_script.agents import load
+from duet.flows.mocks import mock_tool
+from experiments.off_script.agents import ROOT, load
 
 VOMITING = "[set pet_issue=keeps vomiting; set pet_name=Juniper; set pet_species=cat; go collect_booking_details] I'll book that."
 
 
 async def play(name: str, *turns: str | tuple[str, ...], answers: dict | None = None):
     """The agent after each of these replies of the model, one to a message of the caller's (or several, in a
-    tuple). ``answers``: what a tool returns, in place of its usual test answer."""
+    tuple). ``answers``: what a tool returns, in place of its own test answer."""
     replies: list[str] = []
 
     def model(*_):
@@ -23,8 +25,8 @@ async def play(name: str, *turns: str | tuple[str, ...], answers: dict | None = 
             yield replies.pop(0) if replies else "[stay] Go on."
         return words()
 
-    async def tool(spec, _args):
-        return (answers or {}).get(spec["id"]) or spec.get("mock", {}).get("default", {})
+    async def tool(spec, args):
+        return (answers or {}).get(spec["id"]) or (await mock_tool(spec, args) if spec.get("mock") else {})
     conv, said = FlowConversation(load(name), "chat", stream=model, tool=tool), []
     said.append("".join([p async for p in conv.start()]))
     for reply in turns:
@@ -55,6 +57,40 @@ async def test_a_town_is_no_address():
     conv.state.transition([("set", "customer_name", "Leon Mercer"), ("go", "routine_service_area_check")])
     assert conv.state.node == "routine_details"
     assert conv.state.transition([("set", "service_address", "8 Rowan Street")])[0] == "routine_callback"
+
+
+ROUTINE = "[set service_address=9 Tanner Row; set service_area=Bramley Hill; go check_routine_slots] Sure."
+FREEZE = ("[] Hi.", "[set member_number=7777; set dob=03/11/1994; go freeze_verify] Sure.")
+
+
+@pytest.mark.parametrize("agent, turns, step", [
+    ("plumbing", (ROUTINE, "[go gas_smell_safety] Please leave the building."), "gas_smell_safety"),
+    ("plumbing", (ROUTINE, "[go emergency_details] That is urgent."), "emergency_details"),
+    ("gym", (*FREEZE, "[go cancel_verify] Okay."), "cancel_offer"),
+    ("gym", (*FREEZE, "[go change_verify] Okay."), "change_choose_plan"),
+])
+async def test_a_caller_who_changes_their_mind_halfway_gets_there(agent, turns, step):
+    conv, _ = await play(agent, *turns)
+    assert conv.state.node == step
+
+
+async def test_a_time_that_has_just_gone_is_followed_by_the_others():
+    conv, _ = await play("vet", "[set pet_issue=losing feathers; set pet_name=Kiwi; set pet_species=other; set warning_signs=no] Sure.",
+                         "[set owner_name=Wen Li; set owner_phone=0402555153] Thanks.",
+                         ("[set appointment_slot=tomorrow at 11:30 AM] Sure.", "[] That one has gone. 9:00 AM?"))
+    assert conv.state.node == "slot_taken"
+    async for _ in conv.send("..."):
+        pass
+    conv.state.transition([("set", "appointment_slot", "tomorrow at 9:00 AM"), ("go", "book_regular_appointment")])
+    assert conv.state.node == "book_regular_appointment" and conv.state.vars["appointment_slot"].value == "tomorrow at 9:00 AM"
+
+
+@pytest.mark.parametrize("agent, step", [("B1-northside_plumbing_phone_agent", "gas_smell_safety"), ("B2-peak_fitness_membership_helper", "cancel_verify")])
+def test_the_check_names_a_choice_that_cannot_be_changed_to(agent, step):
+    def stuck(raw):
+        return [f for f in lint(raw) if "lets the caller choose" in f]
+    assert any(step in f for f in stuck(json.loads((ROOT / f"experiments/pilot-study/agents/{agent}.json").read_text())))
+    assert not any(step in f for f in stuck(load({"B1": "plumbing", "B2": "gym"}[agent[:2]])))
 
 
 def test_the_check_names_a_detail_the_call_can_leave_without():

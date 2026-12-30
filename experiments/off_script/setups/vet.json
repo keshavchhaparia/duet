@@ -450,7 +450,7 @@
     }
    ],
    "else_edge": {
-    "to": "booking_system_unavailable"
+    "to": "slot_taken"
    },
    "failure_edge": {
     "to": "booking_system_unavailable"
@@ -468,6 +468,35 @@
    "say_type": "prompt",
    "say": "Tell the caller their regular appointment is booked for {{appointment_slot}} for {{pet_name}}. Thank them, remind them that a vet will advise on treatment questions, and end the call politely.",
    "edges": []
+  },
+  {
+   "id": "slot_taken",
+   "type": "conversation",
+   "name": "Slot Taken",
+   "position": {
+    "x": 1300,
+    "y": 360
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "{{appointment_slot}} could not be booked: it has just been taken. Say so, and offer the others of these times: {{slot_one}}, {{slot_two}}, {{slot_three}}."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "another_slot",
+     "to": "book_regular_appointment",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller picks another of the times"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
   },
   {
    "id": "booking_system_unavailable",

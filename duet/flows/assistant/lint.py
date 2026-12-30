@@ -56,6 +56,7 @@ def lint(agent: dict) -> list[str]:
     found += _early_read_back_findings(agent, nodes)
     found += _cut_off_findings(nodes)
     found += _unasked_findings(nodes)
+    found += _change_of_mind_findings(nodes)
     if not agent.get("tests"):
         found.append("The agent has no tests: add a few so changes can be checked by simulation.")
     return found
@@ -148,6 +149,40 @@ def _cut_off_findings(nodes: dict) -> list[str]:
             for nid, n in nodes.items() if n.get("type") == "function"
             for to in dict.fromkeys(e.get("to") for e in n.get("edges") or [] if isinstance(e, dict))
             if nodes.get(to, {}).get("type") == "end"]
+
+
+def _change_of_mind_findings(nodes: dict) -> list[str]:
+    """A step where the caller says what they want, and no way from one choice to another: "just cancel it", said while a
+    freeze was being set up, was answered with "how many months?", and a smell of gas while a time was being picked had no
+    way to the safety step (2026-12-30). A choice kept in a detail needs no such way: changing it goes back by itself."""
+    def choices_of(n: dict) -> list[str]:
+        chosen = [e.get("to") for e in n.get("edges") or [] if ((e or {}).get("condition") or {}).get("type") == "prompt"]
+        return [c for c in dict.fromkeys(chosen) if _conversation(n) and c in nodes and nodes[c].get("type") not in TERMINAL]
+
+    def reached(start: str, menus: set[str]) -> set[str]:
+        """The steps from there without going through the menu, or another with the same choices ("I couldn't find you: what
+        would you like to do?"): those come once the first thing is done, or has failed."""
+        seen, todo = set(menus), [start]
+        while todo:
+            nid = todo.pop()
+            if nid in nodes and nid not in seen:
+                seen.add(nid)
+                todo += targets(nodes[nid])
+        return seen - menus
+
+    found = []
+    for nid, n in nodes.items():
+        choices = choices_of(n)
+        if len(choices) < 2:
+            continue
+        menus = {m for m, other in nodes.items() if len(set(choices) & set(choices_of(other))) > 1}
+        lost = [c for c in choices if not nodes[c].get("global") and any(
+            c not in (steps := reached(other, menus)) and any(_conversation(nodes[r]) and nodes[r].get("collects") for r in steps)
+            for other in choices if other != c)]
+        if lost:
+            found.append(f"Node {nid} lets the caller choose, but from one of those ways there is none to {', '.join(lost)}: a caller "
+                         f"who changes their mind halfway is stuck. Make those steps global, or keep what they want in a detail that decides the way.")
+    return found
 
 
 def _loop_findings(nodes: dict) -> list[str]:

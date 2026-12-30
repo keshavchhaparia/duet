@@ -601,7 +601,10 @@
     "x": 520,
     "y": -220
    },
-   "global": null,
+   "global": {
+    "condition": "the member is being helped with something else and now wants to freeze their membership instead",
+    "go_back_when": null
+   },
    "instruction": {
     "type": "prompt",
     "text": "Help with freeze requests and freeze-policy questions. Answer only the specific freeze rule they asked about, and do not volunteer extra billing details unless they ask for them. When they want to go ahead, collect their member number and date of birth so you can verify them before making any change. If they already say how many months they want, take that detail too."
@@ -940,7 +943,10 @@
     "x": 520,
     "y": 0
    },
-   "global": null,
+   "global": {
+    "condition": "the member is being helped with something else and now wants to cancel their membership instead",
+    "go_back_when": null
+   },
    "instruction": {
     "type": "prompt",
     "text": "Help with cancellation requests and cancellation-policy questions. Only explain the notice period, billing timing, or access end timing if the caller asks for those details. Otherwise, move straight to collecting their member number and date of birth so you can verify them before making any change."
@@ -1238,7 +1244,10 @@
     "x": 520,
     "y": 220
    },
-   "global": null,
+   "global": {
+    "condition": "the member is being helped with something else and now wants another plan instead",
+    "go_back_when": null
+   },
    "instruction": {
     "type": "prompt",
     "text": "Help with plan-change requests and questions about what each plan includes. If they ask a quick plan question, answer it briefly at a high level and then move the conversation toward the plan change they want. Do not volunteer prices or detailed feature lists. When they want to go ahead, collect their member number and date of birth so you can verify them before making any change."
