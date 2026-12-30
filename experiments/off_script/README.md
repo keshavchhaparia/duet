@@ -12,6 +12,7 @@ uv run --env-file .env python -m experiments.off_script.run --show mine --only F
 | `callers.json` | the first 20 callers, written by hand |
 | `dev.json`, `unseen.json` | 59 and 55 callers written by a model that saw each flow: skips ahead, wants two things, changes their mind, cannot be helped. Each says which steps the call should go through and what the tools should be sent |
 | `fresh.json` | 61 more, written after the engine was finished and played once before anything was changed for them |
+| `final.json` | 56 more, played once on the version that came out of those (six that opened like an earlier caller were left out before the run) |
 | `write.py` | writes such a set |
 | `run.py` | plays a set: code checks the path, the ending and what the tools were sent, a judge model checks the handling |
 | `habits.py` | five ways of setting up a flow, each with and without |
@@ -49,6 +50,17 @@ The first column is the engine on callers nothing was tuned on. Reading the call
 **All 61 again after these fixes: 57 handled well, nothing said that was not so, nobody stuck.** By then these callers had been used to find the faults, so this shows the fixes hold, not a score on new callers. Reading that run found one more, which the judge had passed: "14 March", said on 30 December, was booked for the March that had gone, 6 of 6 times. Telling the model the rule changed nothing (0 of 6). Working the years out in code and stating them did (6 of 6, twice).
 
 Two faults were in the setup, and `setups/` holds both agents put right. The vet booked a cat that keeps vomiting without asking about warning signs (2 of 2): the answer is now a detail the step waits for, and "he hasn't really peed much" from a male cat reaches the vet on call (1 of 6 before the sign was worded that way, 6 of 6 after). The plumber took a town for an address: rewording the rule and the description did not help (0 of 4 each), asking for the area and the street as two details did (4 of 4).
+
+## Result on 56 more new callers, 2026-12-30 (gpt-4.1, one run)
+
+**48 of 56 handled well by the judge, first time**, 2 false claims, 3 in circles. By reading every call, 51: in three the agent was right and the judge was not. Against 56 of 61 the time before, the difference is within chance. The set has not been run again since the fixes below; each was checked on its own call.
+
+| What went wrong | Where | Now |
+|---|---|---|
+| A member who may not freeze was told their membership could not be verified (2 calls, both false claims) | Engine: a rule testing for a real `false` never matched. A rule testing against a real `0` (`> 0`, `<= 0`) did not either | 6 of 6 replays, and tests for both |
+| An appointment moved to "next week" | Setup: the clinic template did not say that a day is one day | 1 of 6 to 6 of 6 with the caller's own words; "tomorrow" still works, 6 of 6 |
+| "Make it a follow-up" was agreed to and not sent | Setup: the template's move step left the service out | Sent; tested without the model |
+| "Did it get to my door?" went unanswered when the return was made in the same breath | Open: the set line after a system step does not know what else was asked | Not changed |
 
 ## Setting up a flow: what made a difference
 

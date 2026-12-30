@@ -878,7 +878,7 @@ SEVERAL_NUMBERS = re.compile(r"\d[^\d]*\s[a-z]+\s[^\d]*\d", re.I)
 
 
 def _num(text) -> float | None:
-    m = re.search(r"-?\d+(\.\d+)?", str(text or "").replace(",", ""))
+    m = re.search(r"-?\d+(\.\d+)?", str("" if text is None else text).replace(",", ""))   # 0 is a number
     if not m:
         return None
     n = float(m.group(0))
@@ -886,8 +886,9 @@ def _num(text) -> float | None:
 
 
 def _yes_or_no(answer):
-    """An answer to a yes/no detail in one spelling; anything else as it is."""
-    said = norm(answer or "")
+    """An answer to a yes/no detail in one spelling; anything else as it is. A rule's target may be a real false: read as
+    nothing, it never matched, and a member who could not freeze was told they could not be verified (2026-12-30)."""
+    said = norm(answer)
     return {"true": "yes", "false": "no"}.get(said, said) if said in ("yes", "true", "no", "false") else answer
 
 

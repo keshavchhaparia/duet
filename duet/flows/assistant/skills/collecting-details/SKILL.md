@@ -27,6 +27,7 @@ description: How to define variables (types, questions, confirmation, start valu
 
 - The agent only knows today's date if its prompt says so. Put `Today is {{current_time}}.` in the global prompt of any agent that books, schedules or talks about "today" or "tomorrow", and set the agent's `timezone` to the business's own (an IANA name like `America/Toronto`). Without it the model guesses a date, often in the wrong year.
 - Let callers say days the way people do ("Friday", "next Tuesday", "the 14th") and have the agent work out the date from today. Never ask a caller for the year, and never make them restate a weekday as a date.
+- Say in the description that it is one day: "'next week' or 'sometime in May' is not a day yet, so leave this empty and ask which day". Without it an appointment was moved to "next week".
 - Store the form the tools need (say `2026-12-18`) and describe that in the variable's description, but read it back the way a person says it ("this Friday, the 18th"). The engine adds the variable's `confirm_question` when a reply skipped the read-back, filling `{value}` with the stored form, so for a date, time or any reformatted value write a `confirm_question` without `{value}`, such as "Is that the right day?". Otherwise callers hear "is it 2026-12-18?".
 
 ## One fact, one variable
