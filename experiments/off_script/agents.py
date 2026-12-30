@@ -1,5 +1,5 @@
 """The flows the callers are played against: Duet's templates, two demo agents and the five Pilot built on its own.
-Three of those five are copies with a fault in their setup put right (setups/); the study keeps the originals."""
+Four of those five are copies with a fault in their setup put right (setups/); the study keeps the originals."""
 
 import json
 from pathlib import Path
@@ -16,7 +16,7 @@ AGENTS = {
     "leads": "duet/flows/templates/lead_intake.json",
     "plumbing": "experiments/off_script/setups/plumbing.json",
     "gym": "experiments/off_script/setups/gym.json",
-    "restaurant": "experiments/pilot-study/agents/B3-olive_ember_reservations.json",
+    "restaurant": "experiments/off_script/setups/restaurant.json",
     "returns": "experiments/pilot-study/agents/B4-linen_loom_returns_assistant.json",
     "vet": "experiments/off_script/setups/vet.json",
 }

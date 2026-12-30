@@ -324,7 +324,10 @@
             ]
           }
         }
-      ]
+      ],
+      "global": {
+        "condition": "the caller is being helped with something else and now wants to book an appointment"
+      }
     },
     {
       "id": "lookup_patient",
@@ -836,7 +839,10 @@
             ]
           }
         }
-      ]
+      ],
+      "global": {
+        "condition": "the caller is being helped with something else and now asks whether someone is a patient here"
+      }
     },
     {
       "id": "find_patient",

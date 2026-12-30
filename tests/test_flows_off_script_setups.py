@@ -60,6 +60,7 @@ async def test_a_town_is_no_address():
 
 
 ROUTINE = "[set service_address=9 Tanner Row; set service_area=Bramley Hill; go check_routine_slots] Sure."
+TABLE = "[set party_size=4; set reservation_date=2027-02-06; set reservation_time=6 pm] Sure."
 FREEZE = ("[] Hi.", "[set member_number=7777; set dob=03/11/1994; go freeze_verify] Sure.")
 
 
@@ -68,10 +69,22 @@ FREEZE = ("[] Hi.", "[set member_number=7777; set dob=03/11/1994; go freeze_veri
     ("plumbing", (ROUTINE, "[go emergency_details] That is urgent."), "emergency_details"),
     ("gym", (*FREEZE, "[go cancel_verify] Okay."), "cancel_offer"),
     ("gym", (*FREEZE, "[go change_verify] Okay."), "change_choose_plan"),
+    ("dental", ("[set caller_name=Mina; go get_name] Sure.", "[go ask_whose_file] Of course."), "ask_whose_file"),
+    ("dental", ("[go ask_whose_file] Sure.", "[go get_name] Of course."), "get_name"),
+    ("restaurant", ("[] Hi.", "[set party_size=12; go large_party_contact] Sure.", TABLE), "contact_details_requested"),
 ])
 async def test_a_caller_who_changes_their_mind_halfway_gets_there(agent, turns, step):
     conv, _ = await play(agent, *turns)
     assert conv.state.node == step
+
+
+@pytest.mark.parametrize("answer, ends", [("yes", "booking_confirmed_allergy"), ("no", "booking_confirmed")])
+async def test_no_table_is_booked_before_a_severe_allergy_is_asked_about(answer, ends):
+    contact = "[set guest_name=Lena Ortiz; set phone=07700 900144] Thanks."
+    conv, said = await play("restaurant", "[] Hi.", TABLE.replace("] Sure", "; go booking_details] Sure"), contact)
+    assert conv.state.node == "contact_details_requested" and "severe allergy" in said[-1]
+    conv, _ = await play("restaurant", "[] Hi.", TABLE.replace("] Sure", "; go booking_details] Sure"), contact, f"[set severe_allergy={answer}] Noted.")
+    assert conv.ended["id"] == ends
 
 
 async def test_a_time_that_has_just_gone_is_followed_by_the_others():
@@ -96,7 +109,8 @@ def test_the_check_names_a_choice_that_cannot_be_changed_to(agent, step):
 def test_the_check_names_a_detail_the_call_can_leave_without():
     def named(agent):
         return [f for f in lint(agent) if "without waiting for it" in f]
-    assert any("contact_details_requested" in f and "severe_allergy" in f for f in named(load("restaurant")))
+    assert any("contact_details_requested" in f and "severe_allergy" in f for f in named(load("experiments/pilot-study/agents/B3-olive_ember_reservations.json")))
+    assert not any("severe_allergy" in f for f in named(load("restaurant")))
     assert not any(named(load(a)) for a in ("vet", "plumbing", "dental", "receptionist", "orders", "leads", "support"))
 
 
