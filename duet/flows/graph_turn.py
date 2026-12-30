@@ -553,6 +553,8 @@ class Turn:
                     break
                 elsewhere = self._exit_after_system_step(ops)
                 calls += self._calls(ops, run.state.cur()) if tools else []
+                if run.state.ended and not again:   # asked once more already, and nothing comes after this
+                    elsewhere = False
                 if self._holds_calls(calls) or elsewhere:   # and the words that go with it are not said
                     calls, held = [], True
                     break
@@ -621,6 +623,8 @@ class Turn:
         are for a step the call did not go to, so that they would announce what is not happening."""
         st = self.run.state
         go = next((op[1] for op in st.by_id(ops) if op[0] == "go"), None)
+        if st.ended and go in st.nodes and st.nodes[go]["type"] in TERMINAL:
+            return False   # over already: whatever ending it names, these are the last words, and dropped, the caller heard none
         if go not in st.exits_after_system_step():
             return go in st.nodes and go != st.node and _system_step(st.nodes[go], st.channel)
         before, start = st.node, len(st.visited)

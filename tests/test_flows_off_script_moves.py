@@ -349,3 +349,19 @@ def test_a_starter_has_a_way_on_for_a_caller_without_the_detail(template, at, to
     st.settle(at)
     assert st.transition([]) == (at, "stay")            # not having it yet moves nothing by itself
     assert st.transition([("go", to)])[0] == to
+
+
+# ---- the last words of a call -----------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("replies", [["[go bye] It is booked, reference 42."],                      # another ending
+                                     ["[go look] It is booked, reference 42."] * 2])                # the step that has just run
+async def test_an_ending_is_said_whatever_step_its_note_names(replies):
+    raw = json.loads(json.dumps(flow()))
+    raw["nodes"] = [n for n in raw["nodes"] if n["id"] not in ("done", "offer")] + [
+        {"id": "done", "type": "end", "say": "Say it is booked, with the reference.", "say_type": "prompt"},
+        {"id": "bye", "type": "end", "say": "Bye.", "global": {"condition": "the caller says goodbye"}}]
+    next(n for n in raw["nodes"] if n["id"] == "look")["edges"][0]["to"] = "done"
+    call = Call(load_flow(raw))
+    await call.start("[] Hi. Which day?")
+    said = await call.say("Tuesday, thanks, bye", "[set day=Tuesday; go look] Sure.", *replies)
+    assert call.conv.ended["id"] == "done" and "reference 42" in said
