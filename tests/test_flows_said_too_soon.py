@@ -92,3 +92,40 @@ async def test_a_time_given_early_is_still_compared_with_the_times_found():
     await call.start("[] Hi. Which day?")
     await call.say("Tuesday at 9", "[set day=Tuesday; set time=9 am; go look] Sure.", "[set fits=yes; set time=9 am]")
     assert call.conv.ended["id"] == "done"
+
+
+# ---- the first live run of 33 new callers ------------------------------------------------------------------------
+
+async def test_the_words_for_a_detail_nobody_gave_are_not_taken_for_one():
+    conv, _ = await play("dental", "[set caller_name=not given; set visit_type=cleaning; go get_name] Sure.")
+    assert conv.state.node == "get_name" and conv.state.vars["caller_name"].value is None
+
+
+async def test_a_caller_the_flow_hands_over_is_told_so():
+    conv, said = await play("dental", "[set caller_name=Omar Idris; set visit_type=filling; set preferred_day=Thursday; go get_name] Sure.",
+                            "[set appointment_time=9:30 am; go book] Sure.", "[set preferred_day=Monday; stay] You want Monday instead.",
+                            answers={**ON_FILE, "book_appointment": {"booking": {"id": "B1"}}})
+    assert conv.ended["id"] == "front_desk" and "front desk" in said[-1]
+
+
+VET = "[set pet_issue=sore paw; set pet_species=dog; set pet_name=Otis; set owner_name=Glen; set owner_phone=0402; set warning_signs=no] Thanks."
+
+
+@pytest.mark.parametrize("worse, step, signs", [
+    ("[set pet_issue=sick twice with blood in it; stay] When today?", "understand_issue", None),    # asked again
+    ("[set pet_issue=sick twice with blood in it; set warning_signs=yes] That is urgent.", "transfer_urgent_call", "yes"),
+])
+async def test_no_warning_signs_said_of_one_problem_is_no_answer_for_the_next(worse, step, signs):
+    conv, _ = await play("vet", VET)
+    assert conv.state.node == "offer_slots"      # said together with the first problem, the no counts
+    conv, _ = await play("vet", VET, worse)
+    assert (conv.state.node, conv.state.vars["warning_signs"].value) == (step, signs)
+
+
+async def test_a_yes_that_comes_with_another_day_is_still_not_a_yes_to_that_day():
+    st = CallState(load("receptionist"))
+    st.node = "confirm_cancel"
+    st.var_defs["cancel_confirmed"]["depends_on"] = ["booking_ref"]
+    st.apply_values([("set", "booking_ref", "1042"), ("set", "cancel_confirmed", "no")])
+    st.apply_values([("set", "booking_ref", "1050"), ("set", "cancel_confirmed", "yes")])
+    assert st.vars["cancel_confirmed"].value is None

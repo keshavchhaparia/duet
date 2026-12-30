@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 
 from duet.flows.common import JUDGE_MODEL
+from duet.flows.kb_search import for_flow
 from duet.flows.harness.checks import transcript_text
 from duet.flows.harness.config import HarnessConfig
 from duet.flows.harness.llm import openai_json
@@ -128,6 +129,23 @@ def chosen_cases(name: str, only: set[str]) -> list[dict]:
     return [c for c in json.loads((HERE / f"{name}.json").read_text()) if not only or only & {c["id"], c["agent"], c.get("kind")}]
 
 
+async def without_documents(agents: list[dict]) -> list[str]:
+    """The agents whose documents cannot be searched now. Their callers would get "I'm not sure" to questions the agent
+    can answer, and three runs were read as the engine's fault before anyone saw it (2026-12-30)."""
+    down = []
+    for agent in agents:
+        if (search := for_flow(agent)) is None:
+            if any(kb.get("quarry_kb_id") and not kb.get("text") for kb in agent.get("knowledge_bases") or []):
+                down.append(agent["id"])
+            continue
+        kbs = {kb["quarry_kb_id"] for kb in agent["knowledge_bases"] if kb.get("quarry_kb_id")}
+        try:
+            await asyncio.gather(*(search.searcher.search(kb, "opening hours", 1) for kb in kbs))
+        except Exception as exc:
+            down.append(f"{agent['id']} ({exc!r})")
+    return down
+
+
 async def main(args: argparse.Namespace, cases: list[dict]) -> None:
     config, gate = HarnessConfig.from_env(), asyncio.Semaphore(AT_ONCE)
 
@@ -157,11 +175,15 @@ if __name__ == "__main__":
     parser.add_argument("--agents", type=Path, help="a folder with <agent>.json to use in place of the repository's")
     parser.add_argument("--quiet", action="store_true", help="print the totals only")
     parser.add_argument("--show", help="print a saved run turn by turn; --only FAIL for the ones that went wrong")
+    parser.add_argument("--no-documents", action="store_true", help="play even when an agent's documents cannot be searched")
     chosen = parser.parse_args()
     picked = set(filter(None, chosen.only.split(",")))
     if chosen.show:
         show(json.loads((DATA / f"{chosen.show}.json").read_text()), picked)
     else:
         to_play = chosen_cases(chosen.set, picked)
+        used = [load(name if chosen.agents is None else str(chosen.agents / f"{name}.json")) for name in {c["agent"] for c in to_play}]
+        if (down := asyncio.run(without_documents(used))) and not chosen.no_documents:
+            parser.exit(1, f"Nothing played: no document search for {', '.join(down)}. Start Quarry, or pass --no-documents.\n")
         with metered(f"run {chosen.set} {chosen.tag}", LIKELY_USD * len(to_play) * chosen.runs):
             asyncio.run(main(chosen, to_play))

@@ -47,6 +47,9 @@ class Var:
     status: str = EMPTY
 
 
+NOT_GIVEN = "not given"     # how the model is shown a detail nobody has given yet
+
+
 @dataclass
 class CallState:
     flow: dict
@@ -361,6 +364,7 @@ class CallState:
         touched: set[str] = set()
         set_now = {op[1] for op in ops if op[0] == "set"}
         given: set[str] = set()         # the values taken, new or not
+        had = {vid for vid, v in self.vars.items() if v.value}
         for op in ops:
             kind, vid = op[0], op[1] if len(op) > 1 else ""
             if vid not in self.vars or vid in self.system_vars:
@@ -368,6 +372,8 @@ class CallState:
             v, d = self.vars[vid], self.var_defs[vid]
             if kind == "set":
                 value = op[2].strip()
+                if norm(value) == norm(NOT_GIVEN):
+                    continue    # how an open detail is listed to the model, copied back as if it were a name or an address
                 if not value or (d["type"] == "enum" and norm(value) not in {norm(o) for o in d["options"]}):
                     continue
                 if d["type"] == "number" and SEVERAL_NUMBERS.search(value):
@@ -387,8 +393,11 @@ class CallState:
                 self.vars[vid] = Var()
                 touched.add(vid)
         # A detail given in the same message as the change is about the new value ("Monday at 10") and stays. A yes
-        # or no there answers what was asked before it ("yes, but make it Monday") and goes.
-        touched -= self.drop_dependents(touched, keep={v for v in given if not self.yes_no(v)})
+        # or no there answers what was asked before it ("yes, but make it Monday") and goes, unless there was nothing before
+        # it, or this step asks no such thing: then they brought it up themselves ("now there's blood in it").
+        asked_here = set(self.nodes.get(self.node, {}).get("collects", [])) if touched & had else set()
+        answers_before = {v for v in given & asked_here if self.yes_no(v)}
+        touched -= self.drop_dependents(touched, keep=given - answers_before)
         return touched
 
     def drop_dependents(self, changed: set[str], keep: set[str] = frozenset()) -> set[str]:
@@ -1210,7 +1219,7 @@ def _question_line(st: CallState, tool_id: str) -> str:
 def _var_line(st: CallState, vid: str) -> str:
     d, v = st.var_defs[vid], st.vars[vid]
     if v.status == EMPTY:
-        status = "not given"
+        status = NOT_GIVEN
     elif v.status == HEARD:
         status = f'heard "{v.value}", not yet read back and confirmed'
     else:

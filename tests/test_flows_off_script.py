@@ -171,3 +171,18 @@ def test_words_that_only_begin_like_stay_are_words():
 def test_a_move_written_behind_set_is_still_the_move():
     assert note_ops("set go desk") == [("go", "desk")]
     assert note_ops("set day=go home early") == [("set", "day", "go home early")]
+
+
+async def test_a_run_names_the_agents_whose_documents_cannot_be_searched(monkeypatch):
+    from types import SimpleNamespace
+    from experiments.off_script import run
+
+    class Search:
+        async def search(self, kb, query, k):
+            if kb == "gone":
+                raise ConnectionError("refused")
+            return []
+
+    monkeypatch.setattr(run, "for_flow", lambda agent: SimpleNamespace(searcher=Search()) if agent["knowledge_bases"] else None)
+    agents = [{"id": name, "knowledge_bases": [{"quarry_kb_id": kb}] if kb else []} for name, kb in (("up", "here"), ("down", "gone"), ("none", None))]
+    assert [a.split(" ")[0] for a in await run.without_documents(agents)] == ["down"]

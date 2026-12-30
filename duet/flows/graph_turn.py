@@ -306,7 +306,7 @@ class Turn:
             async for piece in self._model(messages, may_call=True):
                 yield piece
         elif mode == "ack" or mode == "land" and not (st.questions.now and st.node == before):
-            async for piece in self._land(messages, entered=True, model_spoke=bool(self.said().strip())):
+            async for piece in self._land(messages, entered=True, model_spoke=self.foreseen and bool(self.said().strip())):
                 yield piece
         if self._silent():   # notes and no words
             async for piece in self._model(messages):
@@ -385,6 +385,9 @@ class Turn:
         # writing "go" still speaks as that step.
         one_hop = expected == before and dest in {e["to"] for e in node_before.get("edges", [])
                                                   if e["condition"]["type"] == "equation"}
+        # Words for another step do not tell the caller that the call ends or is handed over here: "you want Monday instead" was
+        # the last thing heard before a transfer nobody mentioned (2026-12-30).
+        self.foreseen = node["type"] not in TERMINAL or dest == expected or one_hop
         # The model now says a transfer, ending or "checking" in its own words, so words written
         # for a system step the call did not reach would announce something that is not happening.
         promised = expected != before and _system_step(st.nodes[expected], st.channel)
@@ -897,6 +900,7 @@ class Turn:
         self.unchecked = []                 # values the system step ahead is about to check: not said back yet
         self.dropped_handoff = False        # a sentence announcing a transfer that is not happening was dropped
         self.tried = False                  # the model was asked once more for notes it left out
+        self.foreseen = True                # its words were written for where the call went
         self.run.moved_this_turn, self.run.notes = False, None
         self.run.state.not_sent = self.run.state.ask_anew = self.run.state.unsettled = self.run.state.no_step = None
         self.run.state.answered_read_back = False

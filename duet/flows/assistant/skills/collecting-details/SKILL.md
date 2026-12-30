@@ -64,6 +64,9 @@ When a code or function node checks a detail (a company email, an order number),
 - Have the check set a second detail with the accepted value, and mark that one `confirm`. The engine reads it back.
 - The engine drops a sentence that repeats the detail before the check runs (`drop_unchecked_detail`). Fix the wording anyway: the setting is a safety net.
 
+## An answer that is only true of what it was asked about
+- "No warning signs", "yes, that address", "under warranty": each is about one problem, one order, one item. List that detail in its `depends_on`. When the caller names another one, the old answer goes and the question is asked again.
+
 ## Don't
 - Don't collect what the flow does not use. Every extra question is friction.
 - Don't make the agent confirm everything at the end in one long summary.

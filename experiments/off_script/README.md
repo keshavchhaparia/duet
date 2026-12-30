@@ -70,7 +70,24 @@ Two faults were in the setup, and `setups/` holds both agents put right. The vet
 
 Five whole calls after that: 3 handled. The misses are the booking above, fixed since, and a changed kind of appointment the model did not note (it did in the two runs before, with the same opening).
 
-`last.json` holds 33 callers nobody has played yet, three for each agent, written by hand after all of these fixes. Read the first run of it as the score; after that they are known.
+## Result on 33 more new callers, 2026-12-30 (gpt-4.1, one run)
+
+First run of `last.json`, the 33 hand-written callers, one run each on gpt-4.1: **22 of 33 handled by the judge, 0 false claims, 29 on the expected path** ($1.27). Every call was read afterwards. Two of the 11 misses are the judge's (the order really was due "tomorrow", and the gym has to make its one offer), so 24 by that reading. The 9 real misses:
+
+| Caller | What went wrong | Where | Now |
+|---|---|---|---|
+| Vet, blood in the vomit after a sore paw | Kept offering ordinary times: the earlier "no warning signs" still stood, and blood was not in the list of signs | Setup and engine | Fixed, 9 of 9 live |
+| Dental, Thursday booked, then Monday | Handed to the front desk without being told | Engine | Fixed, 3 of 3 live |
+| Receptionist, cancel one and book another | The second wish was forgotten after the cancellation | Engine | Open |
+| Dental, asks about their mum, then books | Asked for their own name twice: two details for one person | Setup | Open |
+| Leads, "can I just try it myself" | Told about the trial, then asked for the full name | Setup | Open |
+| Receptionist, "doesn't matter what for" | A consultation was picked for them | Model | Open |
+| Restaurant, anything for a coeliac | Safety said, no dish named | Model | Open |
+| Gym, cost of a freeze; gym, age limit | "I'm not sure": the document search was not running | Test setup | Not known |
+
+The last row matters for every run on this page: no saved run has one document search that worked, because nothing answered at that address. Gym, plumbing and returns callers were played without the agents' documents (it was tried and failed for 9 callers here, 14 in the 56-caller run). Whether they would do better with them has not been measured. The runner now checks first and plays nothing, unless told `--no-documents`.
+
+The callers were written by hand by the one who made the fixes, before any was played, and are known from now on.
 
 Tracing 13 situations, most of them from these callers, through the flows with scripted, ideal replies found four that no reply could get right, all in the setup: a smell of gas or a burst pipe mentioned while a routine time was being picked, "just cancel it" halfway through a freeze, and a time that had just gone, which ended the call. Fixed in `setups/`, and the setup check now names a choice that cannot be changed to. Another 14 situations through the other agents found two more: the dental agent had no way between booking and asking about someone else, in either direction, and a party of 12 that became 4 stayed with the events team. Fixed too, and the restaurant copy now asks about a severe allergy before it books. So the plumbing, gym, vet, dental and restaurant callers here are no longer blind for those faults.
 

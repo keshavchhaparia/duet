@@ -88,10 +88,13 @@
   },
   {
    "id": "warning_signs",
-   "description": "Whether the pet has any urgent warning sign now: trouble breathing, collapse, heavy bleeding, eating something poisonous, or a male cat that strains to urinate or passes little or none. Set it only from the caller's answer to being asked, or when they say one of these themselves.",
+   "description": "Whether the pet has any urgent warning sign now: trouble breathing, collapse, heavy bleeding, blood in what it brings up or passes, eating something poisonous, or a male cat that strains to urinate or passes little or none. Set it only from the caller's answer to being asked, or when they say one of these themselves.",
    "type": "boolean",
-   "question": "Is there any trouble breathing, collapse, heavy bleeding, straining to pass urine or passing very little, or anything poisonous they may have eaten?",
-   "confirm": false
+   "question": "Is there any trouble breathing, collapse, heavy bleeding, blood in what they bring up or pass, straining to pass urine or passing very little, or anything poisonous they may have eaten?",
+   "confirm": false,
+   "depends_on": [
+    "pet_issue"
+   ]
   }
  ],
  "knowledge_bases": [],
@@ -254,7 +257,7 @@
    "global": {
     "condition": {
      "type": "prompt",
-     "text": "caller says the pet has trouble breathing, has collapsed, is bleeding heavily, has eaten something poisonous, or is a male cat that strains to urinate or passes little or none"
+     "text": "caller says the pet has trouble breathing, has collapsed, is bleeding heavily, has blood in what it brings up or passes, has eaten something poisonous, or is a male cat that strains to urinate or passes little or none"
     }
    },
    "tool": "transfer_to_on_call",
