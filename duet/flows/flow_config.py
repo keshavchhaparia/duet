@@ -57,7 +57,8 @@ the engine (``graph.py``) hard-codes no behaviour.
                     "depends_on": [variable ids]}],   what this value was given or looked up for: when one of those
                                       changes, this value is dropped and asked for or looked up again (a time picked
                                       for Friday is not one for Monday). Default none. Never needed for what a tool or
-                                      code step returned: that is out of date once what it was looked up with changes
+                                      code step returned, nor for what the caller picks in a step that names it: both
+                                      are out of date once what it was looked up with changes
      "knowledge_bases": [{"id", "title", "text", "quarry_kb_id"}],   quarry_kb_id: its collection in Quarry
      "knowledge_base_ids": [..],      used by every node
      "knowledge_lookup": "whole"|"search"   for a base that has both text and a quarry_kb_id: whole puts

@@ -33,6 +33,8 @@ description: How to define variables (types, questions, confirmation, start valu
 
 Don't add a second variable for something the agent can work out from the first, such as the weekday of a date or a "has emergency" flag that repeats what an edge condition already checks. Every variable is something the agent may ask the caller for, so a derived one gets asked as its own question ("Which day of the week did you mean?"). Put the rule in the condition or the tool instead.
 
+The exception is a detail with a part the flow decides on. Ask for that part as its own detail: the area a business covers (`service_area`) beside the house number and street (`service_address`). With both in one address, a caller who said "my place in Fairhaven" passed the area check and was never asked for the street, 4 of 4 times, however the description was worded. As two details the street was asked for 4 of 4 times.
+
 ## Where details are collected
 - A conversation node lists in `collects` the variables it is responsible for. Group related ones (name, phone, email) in one node. Don't spread one detail over several nodes.
 - The model may still pick up a detail early, on another node, if the caller volunteers it. That is fine, and the collecting node then skips it.

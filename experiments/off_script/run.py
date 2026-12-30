@@ -29,6 +29,7 @@ from .spend import metered
 HERE = Path(__file__).parent
 DATA = ROOT / "data" / "off_script"
 AT_ONCE = 14
+LIKELY_USD = 0.04        # a conversation with its judge, on the high side: they came to about 0.03 each
 MOVES = ("enter", "notes", "given_early", "checked")      # the events that carry the steps a conversation went through
 JUDGE = """You check an agent's conversation with a customer. You get what good handling of this customer is, the transcript, and what REALLY
 happened. "Really transferred" is true only when it ended at a transfer. A conversation that ended at a transfer or an ending is over:
@@ -123,7 +124,11 @@ def summary(tag: str, rows: list[dict]) -> str:
             f"{sum(r['ok'] and not r['off_path'] for r in rows)}, " + ", ".join(f"{k} {v}" for k, v in count.items()))
 
 
-async def main(args: argparse.Namespace, only: set[str]) -> None:
+def chosen_cases(name: str, only: set[str]) -> list[dict]:
+    return [c for c in json.loads((HERE / f"{name}.json").read_text()) if not only or only & {c["id"], c["agent"], c.get("kind")}]
+
+
+async def main(args: argparse.Namespace, cases: list[dict]) -> None:
     config, gate = HarnessConfig.from_env(), asyncio.Semaphore(AT_ONCE)
 
     async def guarded(case: dict) -> dict:
@@ -133,7 +138,6 @@ async def main(args: argparse.Namespace, only: set[str]) -> None:
             except Exception as exc:   # a broken conversation is a result
                 return {"agent": case["agent"], "id": case["id"], "kind": case.get("kind", ""), "ok": False, "bad": ["broke"], "off_path": [], "note": repr(exc)}
 
-    cases = [c for c in json.loads((HERE / f"{args.set}.json").read_text()) if not only or only & {c["id"], c["agent"], c.get("kind")}]
     rows = await asyncio.gather(*(guarded(c) for c in cases for _ in range(args.runs)))
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / f"{args.tag}.json").write_text(json.dumps(rows, indent=1))
@@ -158,5 +162,6 @@ if __name__ == "__main__":
     if chosen.show:
         show(json.loads((DATA / f"{chosen.show}.json").read_text()), picked)
     else:
-        with metered(f"run {chosen.set} {chosen.tag}"):
-            asyncio.run(main(chosen, picked))
+        to_play = chosen_cases(chosen.set, picked)
+        with metered(f"run {chosen.set} {chosen.tag}", LIKELY_USD * len(to_play) * chosen.runs):
+            asyncio.run(main(chosen, to_play))

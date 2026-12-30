@@ -836,9 +836,9 @@ class Turn:
             # What a booking returned stays true when a detail changes later: without its reference the call would book
             # again instead of moving it. An agent that marks no tool may have a booking that looks like a look-up.
             marked = any(t["changes"] for t in st.flow["tools"])
-            looked_up_with = list(st.sent_for(args)) if marked and sent_for is None else []
+            looked_up_with = list(st.sent_for(args)) if sent_for is None else []
             for var, path in response_variables.items():
-                st.store(var, pick(result, path), looked_up_with)
+                st.store(var, pick(result, path), looked_up_with, lasts=not marked)
         if news:   # a saved result used again is not another call
             self.run.emit("tool", tool=name, args=args, result=result, values=st.values())
 

@@ -75,6 +75,7 @@ class CallState:
     answered_read_back: bool = False
     # What a value a tool or code step returned was looked up with: value -> details. It is out of date once one changes.
     sources: dict[str, list[str]] = field(default_factory=dict)
+    found_with: dict[str, list[str]] = field(default_factory=dict)   # what each finding was looked up with, dropped with it or not
     talk: str | None = None      # the conversation step the call was last in: where a request that waits goes back to
     hop: str | None = None       # the step the last way out led to, before any walking on
     # A tool that was not sent in this turn, though the notes or the flow led to it: {tool, args, missing: what it still
@@ -366,12 +367,14 @@ class CallState:
                 value = op[2].strip()
                 if not value or (d["type"] == "enum" and norm(value) not in {norm(o) for o in d["options"]}):
                     continue
+                if d["type"] == "number" and SEVERAL_NUMBERS.search(value):
+                    continue    # "4, maybe 5" went to a booking system as the number of guests: which one is still to be asked
                 if d["type"] == "enum":
                     value = next(o for o in d["options"] if norm(o) == norm(value))
                 given.add(vid)
                 if norm(value) != norm(v.value or "") or v.status == EMPTY:
                     v.value, v.status = value, HEARD if self.reads_back(d) else DONE
-                    self.sources.pop(vid, None)
+                    self.picked(vid)
                     touched.add(vid)
             elif kind == "confirm" and v.status == HEARD:
                 v.status = DONE
@@ -396,6 +399,22 @@ class CallState:
                 dropped.add(vid)
                 todo.append(vid)
         return dropped
+
+    def shows(self, node: dict) -> set[str]:
+        """The details a step's instructions name: {{open_times}}, or open_times as it stands. A plain word ("slots") is
+        no name without its braces."""
+        text = node_instruction(node, self.channel)["text"]
+        return set(TEMPLATE.findall(text)) | {w for w in re.findall(r"\w+", text) if "_" in w and w in self.vars}
+
+    def picked(self, vid: str) -> None:
+        """What the caller picks from what was looked up is about what it was looked up with, and goes when that changes:
+        6:30, picked from Thursday's times, was carried over to the Friday they asked for next (2026-12-30)."""
+        self.sources.pop(vid, None)
+        node = self.nodes.get(self.node)
+        if node and node["type"] == "conversation" and vid in node.get("collects", []):
+            about = {d for found in self.shows(node) for d in self.found_with.get(found, [])} - {vid}
+            if about:
+                self.sources[vid] = sorted(about)
 
     def lost_lookup(self) -> str | None:
         """The first step the call went through whose finding was dropped, as it was about a detail that has changed since
@@ -483,13 +502,13 @@ class CallState:
                     continue
                 value = match
             self.vars[vid] = Var(str(value), DONE)
-            self.sources.pop(vid, None)
+            self.picked(vid)
         given = set(values) - set(unknown)
         self.drop_dependents({v for v in given if norm(self.vars[v].value) != norm(before.get(v) or "")}, keep=given)
         return unknown
 
-    def store(self, vid: str, value, looked_up_with: list[str] = ()) -> None:
-        """A value from a tool or code step, ``looked_up_with`` these details: settled at once, unless it is a code
+    def store(self, vid: str, value, looked_up_with: list[str] = (), lasts: bool = False) -> None:
+        """A value from a tool or code step, ``looked_up_with`` these details and gone when they change unless it ``lasts``: settled at once, unless it is a code
         step's value the flow marks confirm, which is read back like one the caller gave. A code step may clean up what the caller said (an
         email checked for a company domain) before the read-back, so a personal address is never read back as
         accepted (2026-12-14). Tool values are the system's and are never read back."""
@@ -497,7 +516,8 @@ class CallState:
             d = self.var_defs.get(vid)
             heard = d is not None and vid not in self.system_vars and self.reads_back(d) and str(value).strip()
             self.vars[vid] = Var(str(value), HEARD if heard else DONE)
-            self.sources[vid] = [d for d in looked_up_with if d != vid]
+            self.found_with[vid] = [d for d in looked_up_with if d != vid]
+            self.sources[vid] = [] if lasts else self.found_with[vid]
             self.found_now.add(vid)
 
     # ---- requests that change something outside -------------------------------------------
@@ -615,7 +635,8 @@ class CallState:
         self.confirm_heard_back(touched, moving_on=any(op[0] == "go" and op[1] != self.node for op in ops))
         node = self.cur()
         # The same day given once more, in the step they were sent back to for it, is an answer too: try it again.
-        same_again = {op[1] for op in ops if op[0] == "set"} & set(node.get("collects", []))
+        given = {op[1] for op in ops if op[0] == "set"}
+        same_again = given & set(node.get("collects", []))
         on_business = bool(touched or same_again) or any(op[0] == "confirm" for op in ops)
         try_again = self.close_changed()   # first: "yes, but June 15" is a yes to something else
         try_again = self.ask_for_again(ops) or try_again
@@ -682,9 +703,10 @@ class CallState:
         # there to ask again, even though its detail is settled. Walked through, the call re-ran the same
         # lookup with the old day (Maple Paws, 2026-12-12). Not when the caller just gave that step's detail
         # anew ("sorry, it's 10482"): then it walks on and the lookup runs with the new value. Held, the
-        # lookup never ran again and the agent said it was checking (order status template, chat). Nor back from an aside,
+        # lookup never ran again and the agent said it was checking (order status template, chat). The same value said once more
+        # is given too: "Friday at 7", with 7 already noted, got "One moment" and nothing after it (2026-12-30). Nor back from an aside,
         # named or not: a caller who had given everything and asked one question was left in the greeting for good.
-        given_anew = touched & set(self.nodes[target].get("collects", [])) if target in self.nodes else set()
+        given_anew = (touched | given) & set(self.nodes[target].get("collects", [])) if target in self.nodes else set()
         revisit = (why != "back" and target == written and target in self.visited and target != self.node
                    and self.nodes[target]["type"] == "conversation" and not given_anew)
         self.held = target if revisit else None
@@ -716,27 +738,28 @@ class CallState:
     def implied_step(self, node: dict, touched: set) -> str | None:
         """A caller who answers the next step's question has moved there, whether or not the model
         wrote go: when the notes set a detail this node does not collect, and exactly one prompt
-        transition leads to a node that collects it, that is the step. Not when they also gave something that only
-        another way asks for: "Fairhaven, on Tuesday afternoon" went to the emergency step, which asks for an address
-        too, and was booked for today."""
+        transition leads to a node that collects it, that is the step. Not when another way asks for one of
+        those details too, there or later: it says nothing about which way they want. An address given with "how much is
+        an annual service?" went to the emergency step and was booked for today; the routine way asks for it after the
+        times (2026-12-30)."""
         new = touched - set(node.get("collects", []))
         targets = {e["to"] for e in node.get("edges", []) if e["condition"]["type"] == "prompt"
                    and new & set(self.nodes[e["to"]].get("collects", []))}
         if len(targets) != 1:
             return None
-        asked = {e["to"]: self.asked_from(e["to"], node["id"]) for e in node["edges"]}
         target = targets.pop()
-        return target if new & set().union(*asked.values()) <= asked[target] else None
+        elsewhere = [self.asked_from(e["to"], {node["id"], target}) for e in node["edges"] if e["to"] != target]
+        return None if new & set().union(*elsewhere) else target
 
-    def asked_from(self, step: str, left: str) -> set[str]:
-        """Every detail asked for in a step or after it, without going through ``left``."""
-        seen, todo = {left}, [step]
+    def asked_from(self, step: str, past: set[str]) -> set[str]:
+        """Every detail asked for in a step or after it, without going through the steps in ``past``."""
+        seen, todo = set(past), [step]
         while todo:
             nid = todo.pop()
             if nid in self.nodes and nid not in seen:
                 seen.add(nid)
                 todo += [e["to"] for _, e in edges_of(self.nodes[nid])]
-        return {v for nid in seen - {left} for v in self.nodes[nid].get("collects", [])}
+        return {v for nid in seen - past for v in self.nodes[nid].get("collects", [])}
 
     def settle(self, nid: str, moved: bool = True, walk: bool = True) -> str:
         """Enter ``nid`` and walk on through nodes that need no speech. Returns where it stops.
@@ -774,7 +797,7 @@ class CallState:
         "11:30 am" was told "I'll reserve that spot", and then asked which time suits them (2026-12-30). It decides
         nothing by itself: whether they meant it is the question ``chosen_unseen`` puts to the model."""
         wanted = [v for v in node.get("collects", []) if not self.vars[v].value]
-        shown = self.found_now & set(TEMPLATE.findall(node_instruction(node, self.channel)["text"])) if len(wanted) == 1 else ()
+        shown = self.found_now & self.shows(node) if len(wanted) == 1 else ()
         offers = next((c for c in node.get("components", []) if shown and c["type"] == "buttons" and c["fills"] == wanted), None)
         named = [o for o in (component_options(self, offers) or [] if offers else [])
                  if re.search(rf"(?<![\w:.]){re.escape(o)}(?!\w)", self.just_said, re.I)]
@@ -786,7 +809,7 @@ class CallState:
         model compares the two before the call goes on: "Monday at 9:30", said at the start, was booked with nobody
         looking whether it was open (2026-12-30)."""
         return bool(node.get("collects") and all(self.vars[v].value for v in node["collects"])
-                    and self.found_now & set(TEMPLATE.findall(node_instruction(node, self.channel)["text"])))
+                    and self.found_now & self.shows(node))
 
     def judged(self, fits: bool, as_shown: dict[str, str]) -> bool:
         """The model compared what the caller gave earlier with what was found: go on with it, or let go of it so that they
@@ -795,6 +818,8 @@ class CallState:
         checked, self.to_check = self.to_check, []
         for vid in filter(as_shown.get, checked if fits else []):
             self.vars[vid].value = as_shown[vid]
+        for vid in checked if fits else []:
+            self.picked(vid)
         if not fits:
             self.held = None
             for vid in checked:
@@ -846,6 +871,10 @@ def spoken(value: str, said: str) -> bool:
         return False
     digits = _DIGIT_WORD.sub(lambda m: DIGIT_WORDS[m.group(2)] * (2 if m.group(1) else 1), words)
     return v in norm(words) or v in norm(digits)
+
+
+# Two numbers with a word between them ("18 or 22", "4, maybe 5"). Digits grouped with spaces or dashes are one.
+SEVERAL_NUMBERS = re.compile(r"\d[^\d]*\s[a-z]+\s[^\d]*\d", re.I)
 
 
 def _num(text) -> float | None:
@@ -1160,7 +1189,7 @@ def _var_line(st: CallState, vid: str) -> str:
         status = f'heard "{v.value}", not yet read back and confirmed'
     else:
         status = f'"{v.value}" (settled)'
-    options = f" (one of: {', '.join(d['options'])})" if d["type"] == "enum" else ""
+    options = f" (one of: {', '.join(d['options'])})" if d["type"] == "enum" else " (one number)" if d["type"] == "number" else ""
     rule = ("set by the system" if vid in st.system_vars else
             ("say it back" if st.flow["implicit_confirm"] else "read back and get a yes") if st.reads_back(d)
             else "no read-back")

@@ -1,5 +1,5 @@
 """What the runs cost, from the usage OpenAI returns with each reply: one line per run in data/off_script/spend.jsonl.
-A run is refused once the total reaches OFF_SCRIPT_CAP_USD (default 20)."""
+A run is refused when what it is likely to cost would take the total past OFF_SCRIPT_CAP_USD (default 20)."""
 
 import importlib
 import importlib.util
@@ -27,9 +27,10 @@ def cost(usage: dict) -> float:
 
 
 @contextmanager
-def metered(what: str):
-    if total() >= CAP:
-        raise SystemExit(f"${total():.2f} spent, the cap is ${CAP:.0f}")
+def metered(what: str, likely: float = 0.0):
+    """``likely``: what the run should cost, on the high side. Checked only at the start, a run once ended past the cap."""
+    if total() + likely >= CAP:
+        raise SystemExit(f"${total():.2f} spent and about ${likely:.2f} to come, the cap is ${CAP:.0f}")
     spec = importlib.util.spec_from_file_location("meter", ROOT / "experiments" / "pilot-study" / "meter.py")
     meter = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(meter)

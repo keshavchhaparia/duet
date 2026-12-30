@@ -1,6 +1,8 @@
 """What moves a call when the caller does not follow the flow (experiments/off_script, second round): a hand-off next to a
 correction, details that belong to another branch, a step walked through again, notes written a little wrong."""
 
+import json
+
 import pytest
 
 from duet.flows.flow_config import load_flow
@@ -101,6 +103,47 @@ def test_a_detail_only_one_step_asks_for_next_still_moves_the_call_there():
     assert st.transition([("set", "slot", "Tuesday")])[1] == "implied" and st.node == "where"
 
 
+def test_a_detail_every_branch_asks_for_does_not_pick_one():
+    st = CallState(plumber())
+    st.settle("need")
+    assert st.transition([("set", "address", "14 Lark Close, Elmwood")]) == ("need", "stay")
+
+
+# ---- what counts as given -------------------------------------------------------------------------------------------------
+
+def table() -> dict:
+    return load_flow({
+        "id": "table", "name": "Table", "global_prompt": "You are Sam.", "start_node_id": "when",
+        "variables": [{"id": "time", "description": "the time"}, {"id": "size", "description": "how many people", "type": "number"},
+                      {"id": "pick", "description": "the time they chose"}],
+        "nodes": [step("when", "Ask the time and how many.", ["time", "size"], [("offer", {"type": "equation", "match": "all", "rules": [["time", "exists"], ["size", "exists"]]})]),
+                  step("offer", "Offer other times.", ["pick"], [("done", has("pick")), ("when", SAYS_SO)]),
+                  {"id": "done", "type": "end", "say": "Bye."}]})
+
+
+def test_the_same_time_said_again_is_an_answer_and_moves_the_call_on():
+    st = CallState(table())
+    st.settle("when")
+    assert st.transition([("set", "time", "7 pm"), ("set", "size", "2"), ("go", "offer")])[0] == "offer"
+    assert st.transition([("set", "time", "7 pm"), ("go", "when")])[0] == "offer"
+
+
+def test_sent_back_with_nothing_given_the_step_asks_again():
+    st = CallState(table())
+    st.settle("when")
+    st.transition([("set", "time", "7 pm"), ("set", "size", "2"), ("go", "offer")])
+    assert st.transition([("go", "when")])[0] == "when"
+
+
+@pytest.mark.parametrize("said, kept", [("4, maybe 5", None), ("18 or 22", None), ("10 to 15", None), ("4", "4"), ("four", "four"),
+                                        ("1,200", "1,200"), ("12k a month", "12k a month"), ("(415) 555-0142", "(415) 555-0142")])
+def test_a_number_detail_takes_one_number(said, kept):
+    st = CallState(table())
+    st.settle("when")
+    st.transition([("set", "size", said)])
+    assert st.vars["size"].value == kept
+
+
 # ---- a choice made before the times were known -----------------------------------------------------------------------------
 
 async def test_a_choice_is_kept_as_the_system_writes_it():
@@ -108,6 +151,36 @@ async def test_a_choice_is_kept_as_the_system_writes_it():
     await call.start("[] Hi. Which day?")
     said = await call.say("Tuesday, some time in the afternoon", "[set day=Tuesday; set time=the afternoon; go look] Sure.", "[set fits=yes; set time=2 pm]")
     assert "Booked for 2 pm." in said and call.conv.state.vars["time"].value == "2 pm"
+
+
+@pytest.mark.parametrize("offers", ["Offer {{open_times}}.", "Offer the times in open_times."])
+async def test_a_time_picked_for_one_day_is_not_carried_over_to_another(offers):
+    raw = flow()
+    text = json.dumps(raw).replace("Offer {{slots}}.", offers).replace('"slots"', '"open_times"')
+    agent = json.loads(text)
+    agent["variables"].append({**agent["variables"][0], "id": "name", "question": "Your name?"})
+    agent["tools"][0]["response_variables"] = {"open_times": "slots"}
+    next(n for n in agent["nodes"] if n["id"] == "offer")["edges"][0]["to"] = "who"
+    agent["nodes"].append(step("who", "Ask the name.", ["name"], [("done", has("name"))]))
+    call = Call(load_flow(agent))
+    await call.start("[] Hi. Which day?")
+    await call.say("Thursday", "[set day=Thursday; go look] Sure.", "[stay] 9 am or 2 pm?")
+    await call.say("9", "[set time=9 am; go who] Your name?")
+    await call.say("Actually, Friday", "[set day=Friday; stay] Sure.", "[stay] 9 am or 2 pm on Friday?")
+    assert call.conv.state.node == "offer" and call.conv.state.vars["time"].value is None
+
+
+def test_a_time_tapped_goes_with_its_day_and_one_given_with_the_new_day_stays():
+    st = CallState(flow())
+    st.settle("ask_day")
+    st.transition([("set", "day", "Thursday")])
+    st.store("slots", "9 am or 2 pm", ["day"], lasts=True)
+    st.settle("offer")
+    st.submit({"time": "9 am"})
+    st.apply_values([("set", "day", "Friday")])
+    assert st.vars["time"].value is None and st.vars["slots"].value    # what was found lasts here: it may be a booking
+    st.apply_values([("set", "day", "Monday"), ("set", "time", "2 pm")])
+    assert st.vars["time"].value == "2 pm"
 
 
 # ---- back from a question on the side ---------------------------------------------------------------------------------------

@@ -229,7 +229,7 @@ class FlowConversation:
                 "reshown": run.reshown, "entered_with": st.entered_with, "shown_at": run.shown_at,
                 "entries": st.entries, "submitted": sorted(st.submitted),
                 "handoff": run.handoff,
-                "questions": st.questions.snapshot(), "sources": st.sources, "talk": st.talk, "hop": st.hop,
+                "questions": st.questions.snapshot(), "sources": st.sources, "found_with": st.found_with, "talk": st.talk, "hop": st.hop,
                 "tool_runs": self.turn.runs.snapshot(),
                 "messages": self.messages, "page": st.page}
 
@@ -257,6 +257,7 @@ class FlowConversation:
         run.shown_at, st.entries = saved.get("shown_at", {}), saved.get("entries", {})
         st.submitted = set(saved.get("submitted", []))
         st.questions.load(saved.get("questions"))
+        st.found_with = saved.get("found_with", {})
         st.sources, st.talk, st.hop = saved.get("sources", {}), saved.get("talk", saved["node"]), saved.get("hop")
         self.messages = saved["messages"]
         st.page = saved.get("page")  # snapshots from before pages had none

@@ -11,10 +11,11 @@ uv run --env-file .env python -m experiments.off_script.run --show mine --only F
 |---|---|
 | `callers.json` | the first 20 callers, written by hand |
 | `dev.json`, `unseen.json` | 59 and 55 callers written by a model that saw each flow: skips ahead, wants two things, changes their mind, cannot be helped. Each says which steps the call should go through and what the tools should be sent |
+| `fresh.json` | 61 more, written after the engine was finished and played once before anything was changed for them |
 | `write.py` | writes such a set |
 | `run.py` | plays a set: code checks the path, the ending and what the tools were sent, a judge model checks the handling |
 | `habits.py` | five ways of setting up a flow, each with and without |
-| `spend.py` | meters every model call and stops at `OFF_SCRIPT_CAP_USD` (20) |
+| `spend.py` | meters every model call and refuses a run that would likely pass `OFF_SCRIPT_CAP_USD` (20) |
 
 Each caller has a note of what good handling is. A judge model gets the transcript and what really happened (where the call ended, which tools ran), so an agent that only says it transferred someone fails.
 
@@ -29,6 +30,23 @@ Each caller has a note of what good handling is. A judge model gets the transcri
 One run each, so a few calls either way is chance: the share handled well did not clearly change. The third column came after the misses in the second had been read and fixed, so those callers no longer count as unseen. One of its two false claims came from one of those fixes: templates kept the call open after a booking, and a day changed there was called booked. That is fixed since (a changed booking is moved, never made twice), checked on replays of that call but not on the whole set again.
 
 Expecting an exact path was too strict to be a score: most calls off the path were handled well another way.
+
+## Result on 61 new callers, 2026-12-30 (gpt-4.1, one run each)
+
+| | All 61, first time | 33 of them, before the fixes below | The same 33, after |
+|---|---|---|---|
+| Handled well, by the judge | 56 of 61 | 30 of 33 | 31 of 33 |
+| Said something that was not so | 1 | 1 | 0 |
+| Went in circles | 1 | 0 | 1 |
+
+The first column is the engine on callers nothing was tuned on. Reading the calls the judge had passed found two more that went wrong: a visit booked with a town for an address, and a table booked for "4, maybe 5". The 33 are the callers of the six agents that look things up or book. 30 and 31 are the same within chance; what the fixes changed is the fault each was made for:
+
+- **An annual service booked as an emergency.** A detail the caller gives says where they are in the flow only when no other way asks for it. Right in 4 of 4 replays, and in the run after.
+- **"Friday at 7", then "One moment" and nothing.** The time was 7 already, so nothing counted as given. Saying it again counts now.
+- **A choice carried over to another day.** What a caller picks from looked-up results now goes when the day it was looked up for changes, with nothing to set up.
+- **"4, maybe 5" sent as a number.** A detail set up as a number takes one number, and the step asks which.
+
+Still open: the vet agent books a cat that keeps vomiting without asking about warning signs (2 of 2), and one agent still takes a town for an address. Rewording the rule and the description did not help (0 of 4 each); asking for the area and the street as two details did (4 of 4).
 
 ## Setting up a flow: what made a difference
 
