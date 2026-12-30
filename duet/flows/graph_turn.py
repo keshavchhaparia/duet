@@ -408,6 +408,8 @@ class Turn:
             mode = "land" if for_sending else "ask" if ask.now else "speak"
         elif left_out:   # still not said: its words may be for a yes or a no, so only the question is asked again
             mode = "land"
+        elif invented and st.no_step:   # made up twice, and what they gave does not say where to: it is told that nothing runs
+            mode = "redo"
         elif run.moved_this_turn and _system_step(node, st.channel) and not self._been_said(node):
             # Words for another system step ("I'm booking that now", and the changed day led to its price) are not said.
             mode = "land" if promised and dest != expected else "ack"

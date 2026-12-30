@@ -1484,12 +1484,21 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
         sections.append("# Where the call goes from here\n"
                         + ("After the caller's turn, check these in order. When one holds, you MUST write go STEP "
                            "and speak as that step:\n" + "\n".join(ways) if ways else "- it stays in this step")
-                        + (f"\nYou have just written go {st.no_step}: there is no such step, so nothing happened. Write your whole reply "
-                           f"again, with go and one of the steps above, or {STAY}." if st.no_step else ""))
+                        + (f"\n{no_step_text(st, recorded)}" if st.no_step else ""))
     if node_tools:
         sections.append(f"# Tools you can call\n{node_tools}")
     sections.append(reply_rules(st, recorded, bool(node_tools), said, may_call))
     return "\n\n".join(sections)
+
+
+def no_step_text(st: CallState, recorded: bool) -> str:
+    """What the model is told after a move to a step that does not exist: to choose again, or, having made one up twice,
+    that nothing is on its way."""
+    if recorded:
+        return ("Nothing is being looked up, checked or arranged now, and nothing will be until the caller says more. Never say or "
+                "hint that it is, or that you will come back to them: ask for the one thing you need to go on.")
+    return (f"You have just written go {st.no_step}: there is no such step, so nothing happened. Write your whole reply "
+            f"again, with go and one of the steps above, or {STAY}.")
 
 
 # The platform's own rules, under every agent's: not editable per agent.

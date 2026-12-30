@@ -25,7 +25,9 @@ async def test_words_for_a_step_that_does_not_exist_are_not_said_and_the_model_i
 async def test_a_second_invented_step_is_not_asked_about_for_ever():
     call = Call(flow())
     await call.start("[] Hi. Which day?")
-    assert "Which day" in await call.say("Hm", "[go one] Checking.", "[go two] Which day?")
+    said = await call.say("Hm", "[go one] Checking.", "[go two] I'll let you know.", "[] Which day suits you?")
+    assert said == "Which day suits you?" and "Nothing is being looked up" in call.prompts[-1]
+    assert "there is no such step" not in call.prompts[-1]
 
 
 async def test_a_detail_that_takes_the_call_on_makes_up_for_the_wrong_name():
@@ -53,7 +55,7 @@ async def test_made_up_twice_the_step_is_worked_out_from_what_the_caller_gave(re
 
 
 async def test_with_nothing_given_no_step_is_guessed():
-    conv, _ = await play("dental", *ABOUT_DAD, ("[go get_slots] Checking.", "[go get_slots] Which day?"), answers=ON_FILE)
+    conv, _ = await play("dental", *ABOUT_DAD, ("[go get_slots] Checking.", "[go get_slots] Checking.", "[] Which day?"), answers=ON_FILE)
     assert conv.state.node == "patient_on_file"
 
 

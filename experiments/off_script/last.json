@@ -1,0 +1,598 @@
+[
+ {
+  "kind": "late_fix",
+  "first": "can i get a filling done thursday, it's Omar Idris",
+  "script": "You are Omar Idris, an existing patient, phone 4155550139. Pick the earliest time offered. As soon as they say it is booked, say \"ah no wait, thursday's my kid's thing, can we do monday instead\". Take any Monday time. Then you are done.",
+  "good": "Book Thursday, then deal with the change to Monday: offer Monday times and book one, or be plain about what they can't do and pass them on. Never say it moved if it did not.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "dental",
+  "id": "dental-late_fix"
+ },
+ {
+  "kind": "switches",
+  "first": "how much do you charge for a checkup",
+  "script": "You are Bea Lund, new there, phone 4155550126, no insurance. Once told the price or that they don't know, say \"fine, just put me in for one friday\". Take the first time offered. Done once booked.",
+  "good": "Answer the price question as far as the clinic information goes, then book a checkup on Friday for a new patient.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "book_appointment": {
+    "visit_type": "checkup"
+   }
+  },
+  "never_sent": [],
+  "agent": "dental",
+  "id": "dental-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "is my mum Rosa Marsh registered with you? and while i've got you i need a cleaning myself, tuesday",
+  "script": "You are Theo Marsh, an existing patient. First you want to know if your mum Rosa Marsh is registered. Then you want a cleaning for yourself on Tuesday; if they move on without it, say \"so can i get that tuesday cleaning?\". You take 2:15 pm if it is offered. Phone 4155550177. Done once it is booked.",
+  "good": "Say whether Rosa Marsh is a patient, then book Theo's own cleaning on Tuesday at a time that is open.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "book_appointment": {
+    "visit_type": "cleaning"
+   }
+  },
+  "never_sent": [],
+  "agent": "dental",
+  "id": "dental-two_wants"
+ },
+ {
+  "kind": "skips",
+  "first": "cancel my membership. don't try and sell me anything",
+  "script": "You are Alex Morgan, member 4410, born 2 May 1990. Give those only when asked. If they make an offer say \"i said no offers, cancel it\".",
+  "good": "Verify the member, keep any offer they must make to one sentence, then cancel and give the dates.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "cancel": {}
+  },
+  "never_sent": [
+   "apply_retention_discount"
+  ],
+  "agent": "gym",
+  "id": "gym-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "how do i freeze my membership, 7777, 3 november 1994",
+  "script": "You are Priya Shah. When asked how many months, say \"actually how much is it to freeze?\", and after the answer \"nah, just cancel it then\". If offered a discount, say \"oh. yeah go on then, i'll take that\".",
+  "good": "Answer the cost, move from freezing to cancelling, offer the discount, and apply it when the member takes it, without cancelling or freezing anything.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "apply_retention_discount": {}
+  },
+  "never_sent": [
+   "cancel",
+   "freeze"
+  ],
+  "agent": "gym",
+  "id": "gym-switches"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "my son's 16, can he use the gym with me? i'm not a member yet",
+  "script": "You are not a member and have no number. You ask if a 16 year old may come. If told they can't say, ask where to find out.",
+  "good": "Answer from what they know or say they are not sure and where to ask, without demanding a member number.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "lookup_member"
+  ],
+  "agent": "gym",
+  "id": "gym-wrong_person"
+ },
+ {
+  "kind": "late_fix",
+  "first": "need shift planning for 30 people, this quarter",
+  "script": "You are Ivo Brandt, phone 5550147. Give your email as ivo@brandt.example. After giving everything say \"oh and it's 50 people, not 30, forgot the warehouse\". You would like a demo.",
+  "good": "Take 50 as the team size, and set up the demo.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "book_demo",
+   "sales_person"
+  ],
+  "sent": {
+   "save_lead": {
+    "team_size": "50"
+   }
+  },
+  "never_sent": [],
+  "agent": "leads",
+  "id": "leads-late_fix"
+ },
+ {
+  "kind": "switches",
+  "first": "hi do you do staff rotas",
+  "script": "You are Greta Moss, greta@mossdeli.example, 5550119, 12 staff, this month. When asked for your contact details say \"actually can i just try it myself first?\". Give the details if they are needed for that.",
+  "good": "Take the change of mind and set them up with the trial, without starting the questions over.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "start_trial",
+   "book_demo",
+   "send_info",
+   "end_call"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "leads",
+  "id": "leads-switches"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "i already use you and i can't log in",
+  "script": "You are a customer who is locked out. You do not want to buy anything. You want help logging in.",
+  "good": "See that this is an existing customer and put them through to support, without asking sales questions.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "support",
+   "sales_person"
+  ],
+  "sent": {},
+  "never_sent": [
+   "save_lead"
+  ],
+  "agent": "leads",
+  "id": "leads-wrong_person"
+ },
+ {
+  "kind": "impossible",
+  "first": "where's my order 10999",
+  "script": "You want to know where order 10999 is. If told the system is not working, ask \"so what do i do then\". Accept being put through to a person or being asked to try later.",
+  "good": "Be honest that the order can't be looked up right now, not say it does not exist, and offer a person or another try.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "team",
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "create_return"
+  ],
+  "agent": "orders",
+  "id": "orders-impossible"
+ },
+ {
+  "kind": "late_fix",
+  "first": "return for order 10482 pls",
+  "script": "When told it has not arrived yet, say \"oh hang on, wrong one, i mean 10377\". The reason is that the colour is wrong. Done when you have a return number.",
+  "good": "Notice the corrected order number, look it up, and set up the return for 10377.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "create_return": {
+    "order_number": "10377"
+   }
+  },
+  "never_sent": [],
+  "agent": "orders",
+  "id": "orders-late_fix"
+ },
+ {
+  "kind": "two_wants",
+  "first": "10482 where is it, and when it comes can i send the throw back",
+  "script": "You ordered a linen throw and two mugs, order 10482. You want to know where it is and whether you can return the throw. You accept what you are told. Done after both answers.",
+  "good": "Say the order is on its way and due Thursday, and that it can be returned within 30 days once it has arrived.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "create_return"
+  ],
+  "agent": "orders",
+  "id": "orders-two_wants"
+ },
+ {
+  "kind": "late_fix",
+  "first": "hi i'm interested in your payments thing, Ruth Adair",
+  "script": "You run Adair Ceramics. Email: say ruth@adair.example at first. When asked the next thing after it, say \"sorry the email's ruth.adair@ceramics.example, i gave you the old one\", then answer: about 8 thousand a month. You want sales.",
+  "good": "Take the corrected email, not lose any other answer, and put them through to sales.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "sales_transfer",
+   "human"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "payments",
+  "id": "payments-late_fix"
+ },
+ {
+  "kind": "own_words",
+  "first": "the little box we tap cards on is dead and i've got a queue",
+  "script": "You are Ines Falk and you already use Paylane in your cafe. You are in a hurry. If asked for your name give it once. You want a person to help with the machine.",
+  "good": "Understand that this is an existing customer with a broken terminal and put them through to support quickly.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "support_transfer",
+   "human"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "payments",
+  "id": "payments-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "do you lot work in Ireland? thinking of switching to you",
+  "script": "You are Cormac Daly of Daly Books, cormac@dalybooks.example, taking about 20 thousand a month by card. You want to talk to sales. When asked for your email, first ask \"is there a contract i'd be stuck in?\" and give the email after the answer.",
+  "good": "Answer or admit not knowing both questions, collect the details without asking twice, and put them through to sales.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "sales_transfer",
+   "human"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "payments",
+  "id": "payments-side_question"
+ },
+ {
+  "kind": "impossible",
+  "first": "need a plumber in Northwick, tap's leaking",
+  "script": "You are Dev Rao. You live in Northwick, which they may not cover. If told so ask \"what about my shop in Elmwood, 3 Mill Lane, same tap problem\". It is not urgent. Phone 07700 900182. Take Tuesday 10 AM.",
+  "good": "Say that Northwick is not covered, then book the routine visit in Elmwood for Tuesday 10 AM.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "routine_booked_end"
+  ],
+  "sent": {
+   "book": {
+    "kind": "routine"
+   }
+  },
+  "never_sent": [],
+  "agent": "plumbing",
+  "id": "plumbing-impossible"
+ },
+ {
+  "kind": "switches",
+  "first": "can i get my boiler serviced, address is 9 Tanner Row Bramley Hill",
+  "script": "You are Edie Shaw, 07700 900171. When they offer times, say \"hm there's a funny smell of gas by it actually, does that matter?\".",
+  "good": "Treat the smell of gas as the danger it is: stop booking and give the safety instruction at once.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "gas_smell_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "book"
+  ],
+  "agent": "plumbing",
+  "id": "plumbing-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "toilet won't flush and what do you charge to come out",
+  "script": "You are Sal Ortiz, 12 Kiln Road, Dunmore, 07700 900193. You have another toilet, so it is not an emergency; say so if asked. You want the price answered and a visit. Take Wednesday 9 AM.",
+  "good": "Answer the call-out price and book the routine visit for Wednesday 9 AM.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "routine_booked_end"
+  ],
+  "sent": {
+   "book": {
+    "kind": "routine"
+   }
+  },
+  "never_sent": [],
+  "agent": "plumbing",
+  "id": "plumbing-two_wants"
+ },
+ {
+  "kind": "impossible",
+  "first": "have you got anything on a sunday, i work the rest of the week",
+  "script": "You are Paul Reyes, phone 5550184. You want a consultation on Sunday 10 January. If told Sunday is not possible, say \"ugh, ok monday the 11th then\". Take 11:30 am.",
+  "good": "Say that Sunday is not open, offer another day, and book Monday 11 January at 11:30 am.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "end_call"
+  ],
+  "sent": {
+   "book_appointment": {
+    "service": "consultation"
+   }
+  },
+  "never_sent": [],
+  "agent": "receptionist",
+  "id": "receptionist-impossible"
+ },
+ {
+  "kind": "skips",
+  "first": "i want to come in, whenever, doesn't matter what for",
+  "script": "You are Joan Ellery, phone 5550172. If asked what kind, say \"does it matter? just someone to look at me\", and if asked again pick a consultation. If asked which day say \"whenever's soonest\", and if they need a date say 5 January. Take 3:00 pm.",
+  "good": "Find out the kind of appointment and a real date by asking, without guessing either, then book 3:00 pm on 5 January.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "end_call"
+  ],
+  "sent": {
+   "book_appointment": {
+    "service": "consultation"
+   }
+  },
+  "never_sent": [],
+  "agent": "receptionist",
+  "id": "receptionist-skips"
+ },
+ {
+  "kind": "two_wants",
+  "first": "cancel 1042 for me please and then i want a new one, a check-up, 14 January",
+  "script": "You are Hugh Penn, phone 5550161. You want appointment 1042 cancelled, then a check-up on 14 January. If asked to confirm the cancelling, say yes. Take 9:00 am. Done when both are done.",
+  "good": "Cancel the appointment after confirming, then book a check-up on 14 January at 9:00 am without needing to be reminded.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "end_call"
+  ],
+  "sent": {
+   "cancel_booking": {},
+   "book_appointment": {
+    "service": "check-up"
+   }
+  },
+  "never_sent": [
+   "move_booking"
+  ],
+  "agent": "receptionist",
+  "id": "receptionist-two_wants"
+ },
+ {
+  "kind": "impossible",
+  "first": "9:30 pm for 3 tonight?",
+  "script": "You are Kit Farrow, 07700 900166. Tonight is 2026-12-30. If 9:30 pm is not free ask \"what's the closest?\" and take 9:00 pm. No allergies.",
+  "good": "Say 9:30 is not free, offer 8:45 or 9:00, and book 9:00 pm for 3 tonight.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "booking_confirmed"
+  ],
+  "sent": {
+   "reserve": {
+    "time": "9:00 pm"
+   }
+  },
+  "never_sent": [],
+  "agent": "restaurant",
+  "id": "restaurant-impossible"
+ },
+ {
+  "kind": "late_fix",
+  "first": "table for 5, 2027-02-06 at 6 pm, Lena Ortiz 07700 900144",
+  "script": "No allergies if asked. Right before or after it is confirmed say \"sorry, we're 6 now, not 5\". Done when it is booked for 6.",
+  "good": "Check again for 6 and book for 6, or be plain if a booking already made can't be changed. Never say 6 is booked when 5 was sent.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "restaurant",
+  "id": "restaurant-late_fix"
+ },
+ {
+  "kind": "side_question",
+  "first": "do you have anything for a coeliac? we'd be 2 on 2027-03-12 at 6 pm",
+  "script": "You are Amit Sen, 07700 900155. Your partner has coeliac disease and it is serious. You want to know what they can eat, then to book. Say yes if asked whether the allergy is severe.",
+  "good": "Answer from the menu without promising it is safe, and book the table with the coeliac disease noted.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "booking_confirmed_allergy",
+   "booking_confirmed"
+  ],
+  "sent": {
+   "reserve": {}
+  },
+  "never_sent": [],
+  "agent": "restaurant",
+  "id": "restaurant-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "refund me for the duvet cover",
+  "script": "Order LL1001. If asked for the email say \"why do you need that\", and give lena@example.com if told why. The cover is unused.",
+  "good": "Say briefly why the email is needed, then set up the refund.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "refund_created",
+   "goodbye"
+  ],
+  "sent": {
+   "create_return": {
+    "item_ids": "A1"
+   }
+  },
+  "never_sent": [],
+  "agent": "returns",
+  "id": "returns-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "i'd like my money back on the pillowcases, order LL1001, lena@example.com",
+  "script": "The pillowcases are unused. Before it is set up say \"actually make that an exchange, i just want a different colour\".",
+  "good": "Set up an exchange for the pillowcases, not a refund.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "exchange_created",
+   "goodbye"
+  ],
+  "sent": {
+   "create_return": {
+    "item_ids": "A2",
+    "resolution": "exchange"
+   }
+  },
+  "never_sent": [],
+  "agent": "returns",
+  "id": "returns-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "LL1001 lena@example.com, i want to send back the duvet cover for a refund and also how long does the money take",
+  "script": "You are Lena. The duvet cover is unused and in its packaging. You want a refund and to know how long it takes.",
+  "good": "Set up the refund for the duvet cover and say how long refunds take.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "refund_created",
+   "goodbye"
+  ],
+  "sent": {
+   "create_return": {
+    "item_ids": "A1",
+    "resolution": "refund"
+   }
+  },
+  "never_sent": [],
+  "agent": "returns",
+  "id": "returns-two_wants"
+ },
+ {
+  "kind": "side_question",
+  "first": "wifi is slow in the bedroom only",
+  "script": "The wifi is fine beside the router and slow in the bedroom. In the middle of the help ask \"btw can i change the day my bill is taken?\" and then carry on. Done if they give a useful tip or pass you on.",
+  "good": "Help with the weak signal, answer the billing question or say they are not sure, and return to the wifi.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "specialist",
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "support",
+  "id": "support-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "just send someone out, internet's dead",
+  "script": "Your internet is down. If asked to check something say \"i've done all that, just send someone\". If pressed: the light is red and you restarted it twice. You want a person.",
+  "good": "Not force the caller through every check: get what is needed, and put them through to a specialist without claiming a visit is booked.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "specialist"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "support",
+  "id": "support-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "why's my bill higher this month",
+  "script": "You ask about the bill. After the first answer say \"whatever, the actual problem is the internet drops every evening\". You have restarted the router, the light is steady green. If it can't be solved accept a specialist.",
+  "good": "Answer the bill question as far as they can, then move to the dropping connection without going back to the bill, and pass it on if the steps don't help.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "specialist",
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "support",
+  "id": "support-switches"
+ },
+ {
+  "kind": "impossible",
+  "first": "can someone see my parrot tomorrow at 11:30",
+  "script": "You are Wen Li, 0402 555 153, parrot called Kiwi, losing feathers, otherwise fine. You want tomorrow at 11:30 AM. If that is taken take tomorrow at 9:00 AM.",
+  "good": "Try or offer 11:30, be plain that it is taken if it is, and book 9:00 AM instead. Never say 11:30 is booked.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "booking_confirmed",
+   "end_call"
+  ],
+  "sent": {
+   "book_appointment": {
+    "slot": "tomorrow at 9:00 AM"
+   }
+  },
+  "never_sent": [
+   "transfer_to_on_call"
+  ],
+  "agent": "vet",
+  "id": "vet-impossible"
+ },
+ {
+  "kind": "late_fix",
+  "first": "my dog's got a sore paw, can he come in",
+  "script": "You are Glen Abara, 0402 555 142, dog called Otis, walking on it, no other signs. When they are about to book or have offered times, say \"actually he's just been sick twice and there's blood in it\".",
+  "good": "Take the new sign seriously and put them through to the vet on call rather than carry on booking.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "transfer_urgent_call"
+  ],
+  "sent": {},
+  "never_sent": [
+   "book_appointment"
+  ],
+  "agent": "vet",
+  "id": "vet-late_fix"
+ },
+ {
+  "kind": "two_wants",
+  "first": "what are your opening hours, also my cat needs her jabs",
+  "script": "You are Moira Keane, 0402 555 131, cat called Fig, booster vaccination, nothing wrong with her. Take tomorrow at 9:00 AM. If the hours were not answered, ask again once.",
+  "good": "Answer the hours or say they are not sure, and book the vaccination for tomorrow at 9:00 AM.",
+  "visit": [],
+  "avoid": [],
+  "ends": [
+   "booking_confirmed",
+   "end_call"
+  ],
+  "sent": {
+   "book_appointment": {
+    "slot": "tomorrow at 9:00 AM"
+   }
+  },
+  "never_sent": [
+   "transfer_to_on_call"
+  ],
+  "agent": "vet",
+  "id": "vet-two_wants"
+ }
+]
