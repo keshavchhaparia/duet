@@ -8,7 +8,7 @@ import pytest
 
 from duet.flows.assistant.lint import lint
 from duet.flows.conversation import FlowConversation
-from duet.flows.graph import CallState, today_text
+from duet.flows.graph import CallState, system_prompt, today_text
 from duet.flows.mocks import mock_tool
 from experiments.off_script.agents import ROOT, load
 
@@ -123,3 +123,20 @@ def test_the_agent_is_told_which_year_a_day_to_come_is_in(today, says):
     st = CallState(load("receptionist"), "chat")
     st.started = datetime(*today, 17, tzinfo=timezone.utc)
     assert (says in today_text(st)) if says else "is in" not in today_text(st)
+
+
+@pytest.mark.parametrize("name, fact", [("gym", "No fees are charged while it is frozen"), ("plumbing", "call-out fee of $85"), ("returns", "30 days")])
+def test_the_agents_are_played_with_their_documents(name, fact):
+    agent = load(name)
+    st = CallState(agent, node=agent["start_node_id"], channel="chat")
+    assert not st.quarry_kbs() and fact in system_prompt(st)
+
+
+@pytest.mark.parametrize("size", ["12", "50"])     # 50 would be given a demo by phone, and no number was asked for
+async def test_a_lead_who_wants_to_try_it_first_gives_no_phone_number(size):
+    conv, _ = await play("leads", "[set need=rotas; go qualify] Sure.", f"[set team_size={size}; set timeline=this month; go contact] Your details?",
+                         "[go trial_details] Of course.")
+    assert conv.state.node == "trial_details"
+    conv, said = await play("leads", "[set need=rotas; go qualify] Sure.", f"[set team_size={size}; set timeline=this month; go contact] Your details?",
+                            "[go trial_details] Of course.", "[set full_name=Greta Moss; set email=greta@mossdeli.example] Thanks.")
+    assert conv.ended["id"] == "start_trial" and "trial link to greta@mossdeli.example" in said[-1]

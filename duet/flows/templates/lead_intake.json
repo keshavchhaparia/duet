@@ -30,7 +30,7 @@
   "tools": [
     {"id": "save_lead", "description": "Saves the lead in your CRM. Replace the url with your CRM's endpoint.",
      "url": "https://example.com/api/leads", "method": "POST",
-     "parameters": {"full_name": "name", "email": "email", "phone": "phone", "need": "what they need",
+     "parameters": {"full_name": "name", "email": "email", "phone": "phone (optional)", "need": "what they need",
                     "team_size": "team size", "timeline": "when they want to start"},
      "response_variables": {"lead_id": "lead.id"},
      "changes": true, "mock": {"delay_ms": 300, "default": {"lead": {"id": "LD-3307"}},
@@ -60,7 +60,15 @@
      "collects": ["full_name", "email", "phone"],
      "components": [{"id": "details", "type": "form", "fills": ["full_name", "email", "phone"], "title": "Your details", "on": "chat"}],
      "edges": [{"id": "contact_e1", "to": "save_lead", "condition": {"type": "equation", "match": "all", "rules": [["full_name", "exists"], ["email", "exists"], ["phone", "exists"]]}},
+       {"id": "contact_trial", "to": "trial_details", "condition": {"type": "prompt", "text": "the caller would rather try it themselves first than have the team follow up"}},
        {"id": "contact_without", "to": "sales_person", "condition": {"type": "prompt", "text": "the caller would rather not give one of these details, and still wants to go on"}}]},
+    {"id": "trial_details", "type": "conversation", "name": "Trial details", "position": {"x": 840, "y": 0},
+     "instruction": {"type": "prompt", "text": "Say the free 14-day trial link comes by email, then take their full name and email, one at a time. No phone number is needed."},
+     "chat": {"instruction": {"type": "prompt", "text": "Say the free 14-day trial link comes by email, and ask for their full name and email (the form is there to fill in). No phone number is needed."}},
+     "collects": ["full_name", "email"],
+     "components": [{"id": "trial_form", "type": "form", "fills": ["full_name", "email"], "title": "Where to send the trial", "on": "chat"}],
+     "edges": [{"id": "trial_details_given", "to": "save_lead", "condition": {"type": "equation", "match": "all", "rules": [["full_name", "exists"], ["email", "exists"]]}},
+       {"id": "trial_without", "to": "sales_person", "condition": {"type": "prompt", "text": "the caller would rather not give one of these details, and still wants to go on"}}]},
     {"id": "save_lead", "type": "function", "name": "Save lead", "position": {"x": 1260, "y": 500},
      "tool": "save_lead",
      "args": {"full_name": "{{full_name}}", "email": "{{email}}", "phone": "{{phone}}", "need": "{{need}}", "team_size": "{{team_size}}", "timeline": "{{timeline}}"},
@@ -68,6 +76,7 @@
      "else_edge": {"to": "next_step"}, "failure_edge": {"to": "system_down"}},
     {"id": "next_step", "type": "logic_split", "name": "Pick next step", "position": {"x": 1680, "y": 500},
      "edges": [
+       {"id": "next_step_trial", "to": "start_trial", "condition": {"type": "equation", "match": "all", "rules": [["phone", "not_exists"]]}},
        {"id": "next_step_looking", "to": "send_info", "condition": {"type": "equation", "match": "all", "rules": [["timeline", "==", "just looking"]]}},
        {"id": "next_step_demo", "to": "book_demo", "condition": {"type": "equation", "match": "all", "rules": [["team_size", ">=", "20"]]}}
      ],

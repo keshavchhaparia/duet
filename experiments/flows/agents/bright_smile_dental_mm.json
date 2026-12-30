@@ -6,7 +6,7 @@
   "variables": [
     {
       "id": "caller_name",
-      "description": "the full name of the person the appointment is for, first and last: the caller, unless they are booking for someone else",
+      "description": "the full name of the person the appointment is for, first and last: the caller, unless they are booking for someone else. When someone who asked about another patient now books for themselves, it is the name they already gave as their own",
       "type": "text",
       "question": "Can I get your full name, please?",
       "confirm": true,
@@ -891,7 +891,7 @@
       },
       "instruction": {
         "type": "prompt",
-        "text": "Tell the caller {{patient_name}} is a patient here. You can't read out anything from the file on this line: if they want more, offer to put them through to the front desk, who check who is asking first."
+        "text": "Tell the caller {{patient_name}} is a patient here. You can't read out anything from the file on this line: if they want more, offer to put them through to the front desk, who check who is asking first. If they also want an appointment for themselves, their name is {{asker_name}}: do not ask for it again."
       },
       "collects": [],
       "knowledge_base_ids": [],

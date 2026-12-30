@@ -72,20 +72,23 @@ Five whole calls after that: 3 handled. The misses are the booking above, fixed 
 
 ## Result on 33 more new callers, 2026-12-30 (gpt-4.1, one run)
 
-First run of `last.json`, the 33 hand-written callers, one run each on gpt-4.1: **22 of 33 handled by the judge, 0 false claims, 29 on the expected path** ($1.27). Every call was read afterwards. Two of the 11 misses are the judge's (the order really was due "tomorrow", and the gym has to make its one offer), so 24 by that reading. The 9 real misses:
+First run of `last.json`, the 33 hand-written callers, one run each on gpt-4.1: **22 of 33 handled by the judge, 0 false claims, 29 on the expected path** ($1.27). Every call was read afterwards. Two of the 11 misses are the judge's (the order really was due "tomorrow", and the gym has to make its one offer), and one pass is not one (the plumber's call-out fee, given as $160 for another job when it is $85), so 23 by that reading. The 10 real misses:
 
 | Caller | What went wrong | Where | Now |
 |---|---|---|---|
 | Vet, blood in the vomit after a sore paw | Kept offering ordinary times: the earlier "no warning signs" still stood, and blood was not in the list of signs | Setup and engine | Fixed, 9 of 9 live |
 | Dental, Thursday booked, then Monday | Handed to the front desk without being told | Engine | Fixed, 3 of 3 live |
-| Receptionist, cancel one and book another | The second wish was forgotten after the cancellation | Engine | Open |
-| Dental, asks about their mum, then books | Asked for their own name twice: two details for one person | Setup | Open |
-| Leads, "can I just try it myself" | Told about the trial, then asked for the full name | Setup | Open |
+| Receptionist, cancel one and book another | The second wish was forgotten after the cancellation | Engine | Left: see below |
+| Dental, asks about their mum, then books | Asked for their own name twice: two details for one person | Setup | Changed, not tried live |
+| Leads, "can I just try it myself" | No way to the trial: the only way on wanted a phone number too | Setup | Fixed, 2 of 2 live |
 | Receptionist, "doesn't matter what for" | A consultation was picked for them | Model | Open |
 | Restaurant, anything for a coeliac | Safety said, no dish named | Model | Open |
-| Gym, cost of a freeze; gym, age limit | "I'm not sure": the document search was not running | Test setup | Not known |
+| Gym, cost of a freeze; plumbing, call-out fee | Both are in the agents' documents, which were not there | Test setup | Documents loaded, not tried live |
+| Gym, age limit | Not in the document either: sent round in circles, to a "Find a Club" page the model made up | Setup and model | Open |
 
-The last row matters for every run on this page: no saved run has one document search that worked, because nothing answered at that address. Gym, plumbing and returns callers were played without the agents' documents (it was tried and failed for 9 callers here, 14 in the 56-caller run). Whether they would do better with them has not been measured. The runner now checks first and plays nothing, unless told `--no-documents`.
+The missing documents matter for every run on this page. The gym, plumbing and returns agents had them in a small search service that only the pilot study started, so no saved run has one search that worked. It was tried and failed for 9 callers here and 14 in the 56-caller run. The one-page documents are now loaded with the agents (`agents.py`), whole, so the search itself is still not tested here. The runner also refuses to play an agent whose documents cannot be searched, unless told `--no-documents`.
+
+Looked at and not built: remembering a second wish until the first is done. The model notes it ("asked booking for a check-up"), the note is used in the same reply only. In the saved calls such a note was followed by a later set line 5 times, and only this once was the wish still open. It cost the caller one message.
 
 The callers were written by hand by the one who made the fixes, before any was played, and are known from now on.
 
