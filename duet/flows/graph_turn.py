@@ -340,6 +340,7 @@ class Turn:
         st, run = self.run.state, self.run
         ask = st.questions
         ops = st.by_id(ops)
+        self.also_asked = "; ".join(op[1] for op in ops if op[0] == "asked")
         node_before = st.nodes[before]
         go = next((op[1] for op in ops if op[0] == "go"), None)
         if go == "back" and st.back:
@@ -389,7 +390,12 @@ class Turn:
                 st.not_sent = {"tool": st.nodes[expected]["tool"], "args": {}, "missing": missing, "wrong": "", "earlier": []}
         # Words for sending it ("I'm booking that now") are not said when it is not sent.
         for_sending = promised or bool(self._calls(ops, node_before))
-        if st.not_sent and st.not_sent["earlier"]:
+        invented = go if go and go != "back" and go not in st.nodes and dest == before else None
+        if invented and not calls and not st.not_sent and not self.tried:
+            # Its words announce a move that is not there: "I'll check our slots", with go get_slots, was said ten turns running.
+            mode, self.tried, st.no_step = "again", True, invented
+            run.emit("no_such_step", step=invented)
+        elif st.not_sent and st.not_sent["earlier"]:
             mode = "redo"
         elif st.not_sent and (st.not_sent["missing"] or st.not_sent["wrong"]):   # the model's to put right, once
             mode, self.tried = "again" if not self.tried else "land" if for_sending else "speak", True
@@ -423,7 +429,7 @@ class Turn:
                  path=st.visited[visited:] or ([dest] if dest != before else []), values=st.values())
         self._point(ops)
         # What the caller said stays out of the log, as in tools.py, unless a debug setting asks for it.
-        noted = run.notes if log_details() else "; ".join(" ".join(map(str, op[:2])) for op in ops)
+        noted = run.notes if log_details() else "; ".join(op[0] if op[0] == "asked" else " ".join(map(str, op[:2])) for op in ops)
         logger.info(f"[GRAPH] notes=[{noted.strip('[]')}] {before} -> {dest} ({why}) expected={expected} mode={mode}")
         return mode, calls
 
@@ -518,12 +524,34 @@ class Turn:
             # The model said the step's own line before the system step ran: once is enough ("Connecting you
             # now. Connecting you now.", 2026-12-18).
             if not model_spoke and not self.said().strip().endswith(line.strip()):
+                if runs and self.also_asked:
+                    async for piece in self._answer_first(messages):
+                        yield piece
                 self._say(line, "ending" if st.ended else "fixed")
                 for piece in self._drain():
                     yield piece
         else:
             async for piece in self._model(messages):
                 yield piece
+
+    async def _answer_first(self, messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
+        """What the caller also asked, answered in front of the set line that follows a system step. The line knows nothing
+        of it, and the model's own words wait for the step and are dropped: "9 am, and is there anywhere to park?" was
+        booked with the parking never mentioned, 6 of 6 times (2026-12-30). Its notes are not applied, and it asks nothing."""
+        run, asked, self.also_asked, self.unchecked = self.run, self.also_asked, "", []
+        run.emit("also_asked", asked=asked)
+        self.timing["model_calls"] += 1
+        await run.look_up(messages)
+        reply = "".join([delta async for delta in self.stream(
+            system_prompt(run.state, recorded=True, said=self.said(), asked=asked), messages + self._said_so_far(), run.model())])
+        words = parse_notes(reply)[1].strip()
+        if words and self.spoken and not self.spoken[-1][1].endswith(" "):
+            self._say(" ")
+        rest = self._shape(words, "ack", "").strip()
+        if rest and not rest.endswith("?") and not self._false_handoff(rest):
+            self._speak_ack(rest)
+        for piece in self._drain():
+            yield piece
 
     async def _model(self, messages: list[dict], may_call: bool = False, again: bool = True) -> AsyncIterator[tuple[str, str]]:
         """One more reply in the same turn, from the node the call is in now. Its notes are
@@ -858,11 +886,12 @@ class Turn:
         self.owed = False                   # the reply did not give the read-back it owed
         self.deferred = None                # the model's words held while a quick system step runs
         self.guard_tail = ""                # words held until their sentence ends, to check for a false hand-off
+        self.also_asked = ""                # what the caller asked beside what their message had the system do
         self.unchecked = []                 # values the system step ahead is about to check: not said back yet
         self.dropped_handoff = False        # a sentence announcing a transfer that is not happening was dropped
         self.tried = False                  # the model was asked once more for notes it left out
         self.run.moved_this_turn, self.run.notes = False, None
-        self.run.state.not_sent = self.run.state.ask_anew = self.run.state.unsettled = None
+        self.run.state.not_sent = self.run.state.ask_anew = self.run.state.unsettled = self.run.state.no_step = None
         self.run.state.answered_read_back = False
         self.run.state.found_now, self.run.state.to_check = set(), []
         self.returned = None                # the step an aside led back to, whose set line was said when it began

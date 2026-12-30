@@ -89,6 +89,7 @@ class CallState:
     just_said: str = ""        # the caller's words this turn answers
     to_check: list[str] = field(default_factory=list)  # details given before what this step shows of it was found
     announced: bool = False        # this reply told the caller of a transfer it did not make: it is asked which it was
+    no_step: str | None = None     # a step the model's last notes moved to that does not exist: it is told, and asked once more
     unsettled: str | None = None   # the tool whose answer the model left out of its notes, and is asked for once more
     went: list[str] = field(default_factory=list)   # tools agreed to and sent in a turn that was cut off or lost
     # The call's clock, fixed when it starts: built-in time values stay the same all call, so the
@@ -110,6 +111,8 @@ class CallState:
             for source in d["depends_on"]:
                 self.dependents.setdefault(source, []).append(vid)
         # Variables a tool fills: the model reads them but never writes them.
+        # A detail a date picker fills is a day. "next week sometime" was sent to a calendar as one, and an appointment moved to it.
+        self.days = {v for n in self.flow["nodes"] for c in n.get("components", []) if c["type"] == "date" for v in c["fills"]}
         self.system_vars = {v for t in self.flow["tools"] for v in t["response_variables"]}
         # Those and what a code step or an app event fills: nobody asks the caller for them.
         self.found_by_system = self.system_vars | {v for x in [*self.flow["nodes"], *self.flow["events"]] for v in x.get("response_variables") or x.get("sets") or {}}
@@ -369,6 +372,8 @@ class CallState:
                     continue
                 if d["type"] == "number" and SEVERAL_NUMBERS.search(value):
                     continue    # "4, maybe 5" went to a booking system as the number of guests: which one is still to be asked
+                if vid in self.days and not any(c.isdigit() for c in value):
+                    continue    # no date in it: which day is still to be asked
                 if d["type"] == "enum":
                     value = next(o for o in d["options"] if norm(o) == norm(value))
                 given.add(vid)
@@ -515,6 +520,11 @@ class CallState:
         if vid in self.vars and value is not None:
             d = self.var_defs.get(vid)
             heard = d is not None and vid not in self.system_vars and self.reads_back(d) and str(value).strip()
+            if norm(value) != norm(self.vars[vid].value):
+                # Said before this was known, it was no answer to it: "I need to cancel" was taken for turning down an offer the
+                # member had not heard, and the membership was gone. A step that shows this compares the two (chosen_unseen).
+                compared = {v for n in self.flow["nodes"] if vid in self.shows(n) for v in n.get("collects", [])}
+                self.drop_dependents({vid}, keep=self.found_now | compared)
             self.vars[vid] = Var(str(value), HEARD if heard else DONE)
             self.found_with[vid] = [d for d in looked_up_with if d != vid]
             self.sources[vid] = [] if lasts else self.found_with[vid]
@@ -910,7 +920,7 @@ def _rule(value: str | None, op: str, target) -> bool:
 
 # ---- the notes bracket -------------------------------------------------------------------
 
-NOTE_VERBS = ("set", "go", "confirm", "wrong", "call", "point")
+NOTE_VERBS = ("set", "go", "confirm", "wrong", "call", "point", "asked")
 NOTE_VERB = rf"(?:{'|'.join(NOTE_VERBS)})\s"
 FITS = "fits"      # whether what the caller gave earlier fits what was just found (CallState.chosen_unseen)
 STAY = "stay"      # said when the call does not move, so that leaving a move out is never the easy default
@@ -1021,6 +1031,8 @@ def note_ops(notes: str) -> list[tuple]:
         if part.startswith("set ") and "=" in part:
             key, value = part[4:].split("=", 1)
             ops.append(("set", key.strip(), value.strip()))
+        elif part.startswith("asked "):   # in the caller's words, "=" and all
+            ops.append(("asked", re.sub(r"^[A-Z]+\s*=\s*", "", part[len("asked "):].strip())))   # "asked WHAT=parking"
         else:
             for verb in ("confirm", "wrong", "go", "point"):
                 if part.startswith(verb + " "):
@@ -1190,7 +1202,7 @@ def _var_line(st: CallState, vid: str) -> str:
         status = f'heard "{v.value}", not yet read back and confirmed'
     else:
         status = f'"{v.value}" (settled)'
-    options = f" (one of: {', '.join(d['options'])})" if d["type"] == "enum" else " (one number)" if d["type"] == "number" else ""
+    options = f" (one of: {', '.join(d['options'])})" if d["type"] == "enum" else " (one number)" if d["type"] == "number" else " (one day, written with its date)" if vid in st.days else ""
     rule = ("set by the system" if vid in st.system_vars else
             ("say it back" if st.flow["implicit_confirm"] else "read back and get a yes") if st.reads_back(d)
             else "no read-back")
@@ -1366,7 +1378,7 @@ def components_text(st: CallState) -> str:
     return ""
 
 
-def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_call: bool = False) -> str:
+def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_call: bool = False, asked: str = "") -> str:
     """The prompt for a turn in the current node. ``recorded``: this turn's notes are
     already applied (a second reply in the same turn, after a tool or a correction).
     ``said``: what this turn has already spoken, which the second reply carries on from.
@@ -1445,6 +1457,8 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
     elif st.tool_results and failed(st.tool_results[-1]["result"]):
         # Without this the model read the step it was routed to ("Tuesday is fully booked") as the result.
         sections.append(f"# The last system call failed\n{flow['rules']['tool_failed']}")
+    if asked:   # shown the step, it said the step's line itself, and the answer went missing
+        return "\n\n".join([*sections, answer_rules(st, asked, said)])
     sections.append(f"# The step you are in: {node['name'] or node['id']}\n{step}")
     shown = components_text(st)
     if shown:
@@ -1456,7 +1470,9 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
     if not st.to_check:   # that reply answers one question, and a way out to take pulled it past the question
         sections.append("# Where the call goes from here\n"
                         + ("After the caller's turn, check these in order. When one holds, you MUST write go STEP "
-                           "and speak as that step:\n" + "\n".join(ways) if ways else "- it stays in this step"))
+                           "and speak as that step:\n" + "\n".join(ways) if ways else "- it stays in this step")
+                        + (f"\nYou have just written go {st.no_step}: there is no such step, so nothing happened. Write your whole reply "
+                           f"again, with go and one of the steps above, or {STAY}." if st.no_step else ""))
     if node_tools:
         sections.append(f"# Tools you can call\n{node_tools}")
     sections.append(reply_rules(st, recorded, bool(node_tools), said, may_call))
@@ -1520,6 +1536,16 @@ def _screen_reminder(st: CallState) -> str:
         "components_chat" if st.channel == "chat" else "components_screen"]
 
 
+def answer_rules(st: CallState, asked: str, said: str) -> str:
+    """For a few words in front of a set line: what the caller asked beside what the system has just done for them."""
+    so_far = f'You have just said: "{said.strip()}"\n' if said.strip() else ""
+    return f"""# Reply format
+What the caller wanted done is being told to them straight after you. In the same message they also asked: {asked}
+{so_far}Start with [], then {st.flow["rules"]["also_asked"]}
+
+{ground_rules(st.flow)}"""
+
+
 def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = "", may_call: bool = False) -> str:
     rules = st.flow["rules"]
     if recorded and said.strip():
@@ -1564,7 +1590,9 @@ Inside the brackets, separated by semicolons, write what the caller's LAST turn 
                   set VAR=yes or set VAR=no for the detail it answers, never confirm
 - wrong VAR       the caller said that detail is wrong but gave no new value
 - go STEP         the call moves to another step: a condition above is met, or your notes settle what this
-                  step collects. Write it whenever your words will follow another step.{call}{point}
+                  step collects. Write it whenever your words will follow another step.
+- asked ...       beside giving a detail or saying what they want done, the caller also asked a question (opening hours, a
+                  price, where something is): what they want to know, in a few words of theirs{call}{point}
 Write only what the caller clearly said. What they only point at ("the same number as last time"), or say about a question in place of answering it, is not given: ask for it. For a detail with options, if the answer does not clearly pick one
 (for example "yes" to an either/or question), set nothing and ask again.
 Setting a value never replaces go: when a way out holds, write both, e.g. [set VAR=...; go STEP].

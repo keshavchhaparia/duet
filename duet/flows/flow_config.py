@@ -34,7 +34,7 @@ the engine (``graph.py``) hard-codes no behaviour.
                                       (Duet) a step's input components show one at a time, in the step's order:
                                       the next appears once the last is answered (default true); a submitted
                                       text is at most max_chars long (default 500)
-     "rules": {before_system_step, system_step_hint, before_handoff, read_back, say_back, ask_first,
+     "rules": {before_system_step, system_step_hint, also_asked, before_handoff, read_back, say_back, ask_first,
                                                  ask_first_action, in_step,
                manner, after_system_step, tool_failed, tool_unknown, handoff_held, lost_turn,
                check_in, quiet_goodbye,
@@ -225,6 +225,11 @@ DEFAULTS = {
                 "looking up or booking something. Only what a result above shows is done: a time or thing they picked is not booked, "
                 "held or put down for them until a result says so. Say what this step needs now (its "
                 "instructions above, using any results), then ask its question. Ask one thing at a time."),
+            # A few words in front of a step's set line, when the caller also asked something ("9 am, and can I park there?").
+            "also_asked": (
+                "answer only that, in a sentence, from what you know and the results above; if they do not say, tell them you are "
+                "not sure. Ask nothing, and say nothing of what was booked, set up or changed. Saying you will check is no answer: give it "
+                "now. Only if your words so far hold the answer itself, write [] alone."),
             # Said as written when drop_false_handoff dropped the whole reply and the step has no question of
             # its own to ask instead: without it the caller heard nothing (2026-12-15).
             "handoff_held": "Sorry, I can't put you through just yet. Could you tell me once more what you need?",

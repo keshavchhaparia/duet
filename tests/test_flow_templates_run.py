@@ -70,7 +70,7 @@ SCRIPTS = [
         say("Yes, that's right", "[confirm caller_name] And the best number to reach you?"),
         say("5550142", "[set phone=5550142] I have 5550142. Is that right?"),
         say("Yes, correct", "[confirm phone; go ask_service] What kind of appointment, and which day?"),
-        say("A consultation on Tuesday", "[set service=consultation; set preferred_date=Tuesday; go check_slots] Sure."),
+        say("A consultation on Tuesday", "[set service=consultation; set preferred_date=Tuesday 15 December; go check_slots] Sure."),
         say("11:30 am please", "[set appointment_time=11:30 am] So that's 11:30 am. Shall I book it?"),
         say("Yes, book it", "[confirm appointment_time; go new_or_move] Great."),
         say("No, that's all", "[go end_call] Take care."),

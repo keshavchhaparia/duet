@@ -53,14 +53,22 @@ Two faults were in the setup, and `setups/` holds both agents put right. The vet
 
 ## Result on 56 more new callers, 2026-12-30 (gpt-4.1, one run)
 
-**48 of 56 handled well by the judge, first time**, 2 false claims, 3 in circles. By reading every call, 51: in three the agent was right and the judge was not. Against 56 of 61 the time before, the difference is within chance. The set has not been run again since the fixes below; each was checked on its own call.
+**48 of 56 handled well by the judge, first time**, 2 false claims, 3 in circles. By reading every call, 51: in three the agent was right and the judge was not. Against 56 of 61 the time before, the difference is within chance. Each fix below was checked on its own call, then the set was run again (after the table).
 
 | What went wrong | Where | Now |
 |---|---|---|
 | A member who may not freeze was told their membership could not be verified (2 calls, both false claims) | Engine: a rule testing for a real `false` never matched. A rule testing against a real `0` (`> 0`, `<= 0`) did not either | 6 of 6 replays, and tests for both |
 | An appointment moved to "next week" | Setup: the clinic template did not say that a day is one day | 1 of 6 to 6 of 6 with the caller's own words; "tomorrow" still works, 6 of 6 |
 | "Make it a follow-up" was agreed to and not sent | Setup: the template's move step left the service out | Sent; tested without the model |
-| "Did it get to my door?" went unanswered when the return was made in the same breath | Open: the set line after a system step does not know what else was asked | Not changed |
+| "Did it get to my door?" went unanswered when the return was made in the same breath | Engine: the set line after a system step does not know what else was asked | The model notes what else was asked, and it is answered before the line: 0 of 6 to 5 of 6, and "9 am, and is there anywhere to park?" 0 of 6 to 6 of 6 |
+
+**Again with these fixes: 51 of 55, against 47 for the same callers before** (one is left out: it never makes the correction it was written for). They had been read by then, so it is no score on new callers. The misses that were real:
+
+- **A membership cancelled with no offer made.** "I need to cancel" was taken as the answer to it. A detail that `depends_on` something a lookup fills in is now let go when the lookup finds it, and `setups/gym.json` says so. 6 of 6 replays.
+- **"Next week sometime" got through once more**, so the wording was not enough. A detail with a date picker now takes only a value with a date in it. 6 of 6, and "next friday" still goes straight on, 6 of 6.
+- **Open: a booking promised and never made.** The model moved to a step it had made up, and said it was checking. It is now told and asked once more, which did not help the one time it came up again (it wrote the same step twice). 13 of 2,291 saved replies named a step that is not there; most were carried on by the details in them.
+
+Five whole calls after that: 3 handled. The misses are the open one, and a changed kind of appointment the model did not note.
 
 ## Setting up a flow: what made a difference
 

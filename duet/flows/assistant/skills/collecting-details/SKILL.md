@@ -30,6 +30,10 @@ description: How to define variables (types, questions, confirmation, start valu
 - Say in the description that it is one day: "'next week' or 'sometime in May' is not a day yet, so leave this empty and ask which day". Without it an appointment was moved to "next week".
 - Store the form the tools need (say `2026-12-18`) and describe that in the variable's description, but read it back the way a person says it ("this Friday, the 18th"). The engine adds the variable's `confirm_question` when a reply skipped the read-back, filling `{value}` with the stored form, so for a date, time or any reformatted value write a `confirm_question` without `{value}`, such as "Is that the right day?". Otherwise callers hear "is it 2026-12-18?".
 
+## An answer to something the agent says first
+
+When a detail answers an offer or a warning the agent has to make first (a discount before cancelling), set its `depends_on` to something the lookup just before that step fills in, such as `member_id`. What the caller said earlier then does not count as the answer. Without it "I need to cancel" was taken for turning the discount down, and the membership was cancelled with no offer made.
+
 ## One fact, one variable
 
 Don't add a second variable for something the agent can work out from the first, such as the weekday of a date or a "has emergency" flag that repeats what an edge condition already checks. Every variable is something the agent may ask the caller for, so a derived one gets asked as its own question ("Which day of the week did you mean?"). Put the rule in the condition or the tool instead.
