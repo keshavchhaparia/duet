@@ -84,9 +84,18 @@ First run of `last.json`, the 33 hand-written callers, one run each on gpt-4.1: 
 | Receptionist, "doesn't matter what for" | A consultation was picked for them | Model | Open |
 | Restaurant, anything for a coeliac | Safety said, no dish named | Model | Open |
 | Gym, cost of a freeze; plumbing, call-out fee | Both are in the agents' documents, which were not there | Test setup | Documents loaded, not tried live |
-| Gym, age limit | Not in the document either: sent round in circles, to a "Find a Club" page the model made up | Setup and model | Open |
+| Gym, age limit | Not in the document either: sent round in circles, to a "Find a Club" page the model made up | Setup and model | Changed, not tried live |
 
 The missing documents matter for every run on this page. The gym, plumbing and returns agents had them in a small search service that only the pilot study started, so no saved run has one search that worked. It was tried and failed for 9 callers here and 14 in the 56-caller run. The one-page documents are now loaded with the agents (`agents.py`), whole, so the search itself is still not tested here. The runner also refuses to play an agent whose documents cannot be searched, unless told `--no-documents`.
+
+**The search decision, on what these callers typed** (free, local). 338 different messages to the gym, plumbing and returns agents, through the gate, the rewriter and the study's keyword search. Every question that needed the documents was looked up; the one question skipped was "Can you pass me to a person?". The right paragraph came back for 26 of 31 factual questions. The 5 misses are the keyword search's, which is much cruder than Quarry, so Quarry itself is still not measured here.
+
+**Two gaps the setup check now names**, both in agents Pilot built:
+
+- No way to a person at any moment: none of the five has a global transfer, every agent written by hand for a business has one. That is why the gym caller went in circles. The gym, plumbing and restaurant copies now say where a question they cannot answer goes.
+- A system step that leads to the same step when it fails: the returns agent said "I've passed this to a person" also when the hand-over had failed. Its copy (`setups/returns.json`) now says nobody has been told.
+
+Tested with scripted replies, not live.
 
 Looked at and not built: remembering a second wish until the first is done. The model notes it ("asked booking for a check-up"), the note is used in the same reply only. In the saved calls such a note was followed by a later set line 5 times, and only this once was the wish still open. It cost the caller one message.
 

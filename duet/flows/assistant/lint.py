@@ -57,6 +57,8 @@ def lint(agent: dict) -> list[str]:
     found += _cut_off_findings(nodes)
     found += _unasked_findings(nodes)
     found += _change_of_mind_findings(nodes)
+    found += _failed_step_findings(nodes)
+    found += _no_person_findings(nodes)
     if not agent.get("tests"):
         found.append("The agent has no tests: add a few so changes can be checked by simulation.")
     return found
@@ -149,6 +151,29 @@ def _cut_off_findings(nodes: dict) -> list[str]:
             for nid, n in nodes.items() if n.get("type") == "function"
             for to in dict.fromkeys(e.get("to") for e in n.get("edges") or [] if isinstance(e, dict))
             if nodes.get(to, {}).get("type") == "end"]
+
+
+def _failed_step_findings(nodes: dict) -> list[str]:
+    """A system step that goes on to the same step whether it worked or failed: "I've passed this to a person" was the
+    next line either way (2026-12-30)."""
+    found = []
+    for nid, n in nodes.items():
+        failed = (n.get("failure_edge") or {}).get("to")
+        worked = {e.get("to") for e in n.get("edges") or [] if isinstance(e, dict)} or {(n.get("else_edge") or {}).get("to")}
+        handed_over = (nodes.get(failed) or {}).get("type") == "transfer"     # still put through when the preparation failed
+        if n.get("type") == "function" and failed and failed in worked and not handed_over:
+            found.append(f"Node {nid} goes to {failed} when it works and when it fails: the caller is told it was done either way. "
+                         f"Lead the failure to a step that says it could not be done and what they can do instead.")
+    return found
+
+
+def _no_person_findings(nodes: dict) -> list[str]:
+    """No way to a person that works at any moment. Someone with a question the agent had no answer to was sent round in
+    circles for 14 messages (2026-12-30)."""
+    if any(n.get("global") and n.get("type") in ("transfer", "function") for n in nodes.values()):
+        return []
+    return ["No global transfer: a caller who asks for a person, or asks what the agent cannot answer, has nowhere to go. Add one, or, "
+            "when nobody can take over, say in the global prompt where such questions go (a number, a desk) using only what the business gave."]
 
 
 def _change_of_mind_findings(nodes: dict) -> list[str]:

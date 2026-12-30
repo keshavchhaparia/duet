@@ -140,3 +140,16 @@ async def test_a_lead_who_wants_to_try_it_first_gives_no_phone_number(size):
     conv, said = await play("leads", "[set need=rotas; go qualify] Sure.", f"[set team_size={size}; set timeline=this month; go contact] Your details?",
                             "[go trial_details] Of course.", "[set full_name=Greta Moss; set email=greta@mossdeli.example] Thanks.")
     assert conv.ended["id"] == "start_trial" and "trial link to greta@mossdeli.example" in said[-1]
+
+
+@pytest.mark.parametrize("answer, ends", [({"error": "503"}, "handoff_failed"), ({"queued": False}, "handoff_failed"), (None, "handoff_complete")])
+async def test_nobody_is_said_to_have_been_told_when_the_hand_over_failed(answer, ends):
+    conv, _ = await play("returns", ("[go handoff_step] Sure.", "[] ..."), answers={"handoff_to_person": answer})
+    assert conv.ended["id"] == ends
+
+
+def test_the_check_names_a_failure_told_as_a_success_and_a_caller_with_nobody_to_go_to():
+    built = json.loads((ROOT / "experiments/pilot-study/agents/B4-linen_loom_returns_assistant.json").read_text())
+    assert any("handoff_step goes to handoff_complete when it works and when it fails" in f for f in lint(built))
+    assert not any("when it fails" in f for name in ("returns", "vet") for f in lint(load(name)))   # the vet's leads to a real transfer
+    assert any("No global transfer" in f for f in lint(load("gym"))) and not any("No global transfer" in f for f in lint(load("receptionist")))

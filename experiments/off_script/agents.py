@@ -1,5 +1,5 @@
 """The flows the callers are played against: Duet's templates, two demo agents and the five Pilot built on its own.
-Four of those five are copies with a fault in their setup put right (setups/); the study keeps the originals."""
+Those five are copies with a fault in their setup put right (setups/); the study keeps the originals."""
 
 import json
 from pathlib import Path
@@ -17,7 +17,7 @@ AGENTS = {
     "plumbing": "experiments/off_script/setups/plumbing.json",
     "gym": "experiments/off_script/setups/gym.json",
     "restaurant": "experiments/off_script/setups/restaurant.json",
-    "returns": "experiments/pilot-study/agents/B4-linen_loom_returns_assistant.json",
+    "returns": "experiments/off_script/setups/returns.json",
     "vet": "experiments/off_script/setups/vet.json",
 }
 # The pilot study's documents, by the id they had in the study's own search service. It is gone, and every caller up to
