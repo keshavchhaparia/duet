@@ -41,6 +41,16 @@ The exception is a detail with a part the flow decides on. Ask for that part as 
 - Use an **extract** node when the flow must have details settled before it routes (for example, before booking). It adds no model call. It follows its equations once the listed variables are settled, and its else transition otherwise.
 - Corrections are automatic. If the caller fixes an earlier detail, the engine goes back to the node that collects it. No back transitions are needed.
 
+## A question that must be asked is a detail
+
+"Ask one follow-up before booking" in an instruction does not hold the call: the step leaves as soon as what it collects is there. A vet's agent told that booked a cat that kept vomiting without asking about warning signs. When the answer matters (safety, eligibility, consent):
+
+- make it a variable (`warning_signs`, a boolean) with a `question`, and collect it in that step;
+- wait for it in the way out, and give the answer that matters its own way (`warning_signs` is true: the vet on call);
+- say in its description that it is set only from the caller's answer, or when they say it themselves.
+
+The linter names a step that collects a detail and leaves without it.
+
 ## Details the system must check
 
 When a code or function node checks a detail (a company email, an order number), collect it in one step, check it in the next, and only then read it back:

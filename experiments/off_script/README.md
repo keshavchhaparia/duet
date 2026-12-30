@@ -46,7 +46,7 @@ The first column is the engine on callers nothing was tuned on. Reading the call
 - **A choice carried over to another day.** What a caller picks from looked-up results now goes when the day it was looked up for changes, with nothing to set up.
 - **"4, maybe 5" sent as a number.** A detail set up as a number takes one number, and the step asks which.
 
-Still open: the vet agent books a cat that keeps vomiting without asking about warning signs (2 of 2), and one agent still takes a town for an address. Rewording the rule and the description did not help (0 of 4 each); asking for the area and the street as two details did (4 of 4).
+Two faults were in the setup, and `setups/` holds both agents put right. The vet booked a cat that keeps vomiting without asking about warning signs (2 of 2): the answer is now a detail the step waits for, tested with scripted replies only. The plumber took a town for an address: rewording the rule and the description did not help (0 of 4 each), asking for the area and the street as two details did (4 of 4).
 
 ## Setting up a flow: what made a difference
 

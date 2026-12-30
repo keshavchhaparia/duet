@@ -55,6 +55,7 @@ def lint(agent: dict) -> list[str]:
     found += _routing_findings(agent, nodes)
     found += _early_read_back_findings(agent, nodes)
     found += _cut_off_findings(nodes)
+    found += _unasked_findings(nodes)
     if not agent.get("tests"):
         found.append("The agent has no tests: add a few so changes can be checked by simulation.")
     return found
@@ -117,6 +118,25 @@ def _detail_findings(agent: dict, nodes: dict) -> list[str]:
         if system and "equation" not in conds:
             found.append(f"Node {n['id']} collects {', '.join(n['collects'])} but reaches {system[0]} only by a prompt "
                          f"condition: use an equation on what it collects, or the call stalls when the model forgets.")
+    return found
+
+
+def _unasked_findings(nodes: dict) -> list[str]:
+    """A step that collects a detail and leaves once the others are there: a restaurant's step collected a severe allergy, left
+    with the name and the number, and could book without asking about it."""
+    found = []
+    for nid, n in nodes.items():
+        collects = n.get("collects") or [] if _conversation(n) else []
+        for e in n.get("edges") or [] if collects else ():
+            cond = (e or {}).get("condition") or {}
+            rules = [r for r in cond.get("rules") or [] if r]
+            if cond.get("type") != "equation" or cond.get("match") == "any" or not rules or any(r[1] != "exists" for r in rules):
+                continue    # a condition on what a detail is may well be a way out before the rest is asked
+            waits_for = {r[0] for r in rules}
+            left = [v for v in collects if v not in waits_for]
+            if left and waits_for & set(collects):
+                found.append(f"Node {nid} collects {', '.join(left)} but goes on to {e.get('to')} without waiting for it, so the caller may "
+                             f"never be asked. If it matters, add it to that condition; if it is optional, leave it.")
     return found
 
 
