@@ -30,9 +30,10 @@ def notes(r: random.Random, st: CallState) -> str:
     asked = [v for v in st.var_defs if v not in st.found_by_system]
     ops = [f"set {v}={value(r, st.var_defs[v])}" for v in asked if r.random() < (.6 if v in (st.cur().get("collects") or []) else .05)]
     ops += [f"wrong {v}" for v in asked if r.random() < .02]
+    # One step is made up, as a real model does ("go get_slots").
     # An ending has no way out: there a model names a global step, or the one the call has just come from.
     ways = [e["to"] for _, e in edges_of(st.cur())] or [*st.globals(), *st.visited[-3:], "back"]
-    ops.append(r.choice([f"go {r.choice(ways)}"] * 5 + [f"go {r.choice(list(st.nodes))}", "go back"] + ["stay"] * 3))
+    ops.append(r.choice([f"go {r.choice(ways)}"] * 5 + [f"go {r.choice(list(st.nodes))}", "go back", "go get_slots"] + ["stay"] * 3))
     return f"[{'; '.join(ops)}]"
 
 

@@ -761,6 +761,19 @@ class CallState:
         elsewhere = [self.asked_from(e["to"], {node["id"], target}) for e in node["edges"] if e["to"] != target]
         return None if new & set().union(*elsewhere) else target
 
+    def way_towards(self, node: dict, given: set[str]) -> str | None:
+        """For a move to a step that does not exist: the one way out that leads to where something the caller gave is asked
+        for. "2:15 pm", with go get_slots, belongs to the booking, some steps on from "is my dad a patient?" (2026-12-30).
+        None when another way asks for it too without going through that one: an address fits a routine visit and an
+        emergency. Only the model's own choices count, and only a step that talks: nothing is run on a guess."""
+        ways = {e["to"] for e in node.get("edges", []) if e["condition"]["type"] == "prompt"}
+
+        def asks(way: str, but: str = "") -> bool:
+            return bool(given & self.asked_from(way, {node["id"], but}))
+        fits = [to for to in ways if self.nodes[to]["type"] == "conversation" and asks(to)
+                and not any(asks(other, but=to) for other in ways - {to})]
+        return fits[0] if len(fits) == 1 else None
+
     def asked_from(self, step: str, past: set[str]) -> set[str]:
         """Every detail asked for in a step or after it, without going through the steps in ``past``."""
         seen, todo = set(past), [step]

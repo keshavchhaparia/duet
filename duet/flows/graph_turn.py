@@ -345,6 +345,11 @@ class Turn:
         go = next((op[1] for op in ops if op[0] == "go"), None)
         if go == "back" and st.back:
             go = st.back[-1]
+        if st.no_step and go and go != "back" and go not in st.nodes:   # made up again, having been told
+            towards = st.way_towards(node_before, {op[1] for op in ops if op[0] == "set"})
+            if towards:
+                run.emit("step_worked_out", written=go, step=towards)
+                ops, go = [("go", towards) if op[0] == "go" else op for op in ops], towards
         expected = go if go in st.nodes else before
         # The same call again, once its question is answered, is the other way to say yes.
         no = {op[1] for op in ops if op[0] == "answer" and op[2] == "no"}

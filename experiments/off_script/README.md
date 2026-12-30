@@ -66,9 +66,9 @@ Two faults were in the setup, and `setups/` holds both agents put right. The vet
 
 - **A membership cancelled with no offer made.** "I need to cancel" was taken as the answer to it. A detail that `depends_on` something a lookup fills in is now let go when the lookup finds it, and `setups/gym.json` says so. 6 of 6 replays.
 - **"Next week sometime" got through once more**, so the wording was not enough. A detail with a date picker now takes only a value with a date in it. 6 of 6, and "next friday" still goes straight on, 6 of 6.
-- **Open: a booking promised and never made.** The model moved to a step it had made up, and said it was checking. It is now told and asked once more, which did not help the one time it came up again (it wrote the same step twice). 13 of 2,291 saved replies named a step that is not there; most were carried on by the details in them.
+- **A booking promised and never made.** The model moved to a step it had made up, and said it was checking. Told and asked once more, it wrote the same step again. The step is then worked out from what the caller gave: the one way out that leads to where it is asked for, and none when two ways do (an address fits an emergency and a routine visit). Checked by playing back the replies of both failed calls, which now reach the open times; not yet with the live model. When no way fits, its words are still said. 13 of 2,291 saved replies named a step that is not there; most were carried on by the details in them.
 
-Five whole calls after that: 3 handled. The misses are the open one, and a changed kind of appointment the model did not note.
+Five whole calls after that: 3 handled. The misses are the booking above, fixed since, and a changed kind of appointment the model did not note (it did in the two runs before, with the same opening).
 
 ## Setting up a flow: what made a difference
 

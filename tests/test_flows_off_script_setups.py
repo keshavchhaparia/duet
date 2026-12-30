@@ -13,8 +13,9 @@ from experiments.off_script.agents import load
 VOMITING = "[set pet_issue=keeps vomiting; set pet_name=Juniper; set pet_species=cat; go collect_booking_details] I'll book that."
 
 
-async def play(name: str, *turns: str):
-    """The agent after each of these replies of the model, one to a message of the caller's."""
+async def play(name: str, *turns: str | tuple[str, ...], answers: dict | None = None):
+    """The agent after each of these replies of the model, one to a message of the caller's (or several, in a
+    tuple). ``answers``: what a tool returns, in place of its usual test answer."""
     replies: list[str] = []
 
     def model(*_):
@@ -23,11 +24,11 @@ async def play(name: str, *turns: str):
         return words()
 
     async def tool(spec, _args):
-        return spec.get("mock", {}).get("default", {})
+        return (answers or {}).get(spec["id"]) or spec.get("mock", {}).get("default", {})
     conv, said = FlowConversation(load(name), "chat", stream=model, tool=tool), []
     said.append("".join([p async for p in conv.start()]))
     for reply in turns:
-        replies[:] = [reply]
+        replies[:] = [reply] if isinstance(reply, str) else reply
         said.append("".join([p async for p in conv.send("...")]))
     return conv, said
 

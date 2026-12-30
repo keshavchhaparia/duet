@@ -5,6 +5,8 @@ import copy
 import pytest
 
 from duet.flows.flow_config import load_flow
+from duet.flows.graph import CallState
+from experiments.off_script.agents import load
 from tests.test_flows_off_script import Call, flow
 from tests.test_flows_off_script_setups import play
 
@@ -31,6 +33,37 @@ async def test_a_detail_that_takes_the_call_on_makes_up_for_the_wrong_name():
     await call.start("[] Hi. Which day?")
     said = await call.say("Tuesday", "[set day=Tuesday; go get_slots] Sure.", "[] 9 am or 2 pm?")
     assert call.conv.state.node == "offer" and "9 am or 2 pm?" in said
+
+
+# The replies of two real calls, word for word: the times were "being checked" for ten turns, and nothing was booked.
+ABOUT_DAD = ["[set patient_name=Raj Patel; set caller_name=Mina Patel; set visit_type=whitening; set preferred_day=Thursday; go ask_whose_file] Sure.",
+             "[set asker_name=Mina Patel; go find_patient] Thanks."]
+ON_FILE = {"patient_lookup": {"patient": {"found": "yes", "last_visit": "2026-06-14", "dentist": "Dr. Okafor"}},
+           "check_availability": {"slots": "9:30 am, 2:15 pm or 4:00 pm"}}
+CHECKING = "[set appointment_time=2:15 pm; go get_slots] Got it, let me check if 2:15 pm is free for you this Thursday."
+AFTERNOON = "[set preferred_day=Thursday; set visit_type=whitening; set caller_name=Mina Patel; go get_slots] I'll check our slots."
+
+
+@pytest.mark.parametrize("reply", [CHECKING, AFTERNOON])
+async def test_made_up_twice_the_step_is_worked_out_from_what_the_caller_gave(reply):
+    conv, _ = await play("dental", *ABOUT_DAD, (reply, reply, "[stay] Which of those times?"), answers=ON_FILE)
+    ran = [r["tool"] for r in conv.state.tool_results]
+    assert "check_availability" in ran and "book_appointment" not in ran
+    assert conv.state.node == "offer_time"
+
+
+async def test_with_nothing_given_no_step_is_guessed():
+    conv, _ = await play("dental", *ABOUT_DAD, ("[go get_slots] Checking.", "[go get_slots] Which day?"), answers=ON_FILE)
+    assert conv.state.node == "patient_on_file"
+
+
+@pytest.mark.parametrize("agent, step, given, way", [
+    ("dental", "patient_on_file", "appointment_time", "get_name"),
+    ("plumbing", "understand_need", "service_address", None),      # asked for by the emergency way and the routine one
+])
+def test_a_way_is_taken_only_when_no_other_asks_for_the_same(agent, step, given, way):
+    state = CallState(load(agent), "chat")
+    assert state.way_towards(state.nodes[step], {given}) == way
 
 
 # ---- a week is not a day -----------------------------------------------------------------------------------------
