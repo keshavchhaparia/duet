@@ -22,7 +22,7 @@
     {"id": "return_eligible", "description": "whether the order can be returned now (set by the lookup, never by you)", "type": "enum", "options": ["yes", "no"]},
     {"id": "return_note", "description": "why the order can or cannot be returned (set by the lookup, never by you)"},
     {"id": "return_reason", "description": "why the caller is returning it", "type": "enum",
-     "options": ["wrong size", "damaged", "not as described", "changed my mind"],
+     "options": ["wrong size", "wrong item", "damaged", "not as described", "changed my mind", "something else"],
      "question": "What's the reason for the return?", "depends_on": ["order_number"]},
     {"id": "return_id", "description": "the return number (set by the system, never by you)"}
   ],
@@ -119,7 +119,7 @@
      "say": "I'll put you through to our customer team now so they can help.",
      "chat": {"say": "I'll pass this chat to our customer team now so they can help."},
      "destination": "customer team",
-     "global": {"condition": "the caller asks to speak to a person, a human or someone on the team"}},
+     "global": {"condition": "the caller asks to speak to a person, a human or someone on the team, or is calling about something other than an order, a return or a question about the shop (a delivery to the shop, a business matter)"}},
     {"id": "system_down", "type": "conversation", "name": "Order system down", "position": {"x": 1680, "y": 1000},
      "instruction": {"type": "prompt", "text": "A system call failed, so nothing was looked up or set up. Say so plainly in one or two sentences, without guessing at the result, then offer to put them through to the customer team, or for them to try again a little later."},
      "edges": [{"id": "system_down_out", "to": "team", "condition": {"type": "prompt", "text": "the caller wants to be put through to someone"}}]}

@@ -101,7 +101,7 @@
      "say": "Of course, I'll put you through to someone on our sales team now.",
      "chat": {"say": "Of course, I'll pass this chat to someone on our sales team now."},
      "destination": "sales team",
-     "global": {"condition": "the caller asks to speak to a person or a salesperson"}},
+     "global": {"condition": "the caller asks to speak to a person or a salesperson, or is calling about something other than the software (a supplier, a job, a business matter)"}},
     {"id": "end_call", "type": "end", "name": "End call", "position": {"x": 840, "y": 1500},
      "say": "No problem. Thanks for calling Quillstone Software. Take care.",
      "chat": {"say": "No problem. Thanks for getting in touch with Quillstone Software. Take care."},

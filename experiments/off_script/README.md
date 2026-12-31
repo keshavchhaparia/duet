@@ -123,6 +123,8 @@ Spend: $0.52, $0.02 over the $0.50 agreed: the replay script checked the total b
 
 The judge was wrong on three of its six: an order "due today" was right, as it was a Thursday; one phone number asked for once is no pressing; and the caller with the lost scarf had been told whom to ask. It passed the last four faults in the table. In `restaurant-goes_back` the caller never changed their mind, so it shows nothing about that. Days counted from a date were right in all three calls that needed it.
 
+The same gaps were then looked for in the other starters and the dental agent. The order template had no return reason for a wrong item, three had no way to a person for people who are not customers, and the dental agent did not say what each visit is for. All closed, scripted tests only.
+
 **The first fix made a new fault.** With the new rule, "yes that's fine" to an open "what time?" booked 9:30 in 1 of 2 tries, and 0 of 2 without it. Code now reads the choice back when the caller only said yes and no single option had been put to them (`picked_for_them`). Reading back every choice nobody had named was looked at first: in the saved calls those were mostly clear ("first one", "the last one works"). Scripted tests only.
 
 Spend: $1.53, $0.03 over the $1.50 agreed: the comparison with the old version cost more than the same calls had just before.

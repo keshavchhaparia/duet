@@ -52,7 +52,7 @@
     },
     {
       "id": "visit_type",
-      "description": "the kind of visit",
+      "description": "the kind of visit: a checkup when something needs looking at or they are not sure, a cleaning, a filling when a dentist told them they need one, whitening for the color",
       "type": "enum",
       "question": "What kind of visit do you need: a cleaning, a checkup, a filling or whitening?",
       "options": [
@@ -704,7 +704,7 @@
       "say": "Sure, I'll put you through to our front desk now.",
       "destination": "front desk",
       "global": {
-        "condition": "the caller asks to speak to a person or a staff member"
+        "condition": "the caller asks to speak to a person or a staff member, or is calling about something other than an appointment, a patient or a question about the clinic (a delivery, a bill, a business matter)"
       },
       "chat": {
         "say": "Sure, I'll pass you to our front desk team now."
