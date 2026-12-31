@@ -110,7 +110,22 @@ Spend: $0.52, $0.02 over the $0.50 agreed: the replay script checked the total b
 
 **Found afterwards, by reading the numbers: a delivery 40 days old was "within the 30-day return window"** (one of the two extra replays of `returns-two_wants`, which had been called fine, and one older saved call). The lookup gives a bare date and the model did the sum. Engine: every full date in a lookup's result now comes with how many days ago or ahead it is, worked out in code (`days_text` in `duet/flows/graph.py`). Scripted tests only, not tried live. It hid because the pretend orders and gym payments had fixed dates that had grown old; they are now counted from the day of the run. The 8 of 11 stands, but its two returns calls that passed also sent back items 40 days old: the pretend system allowed it and nobody noticed.
 
-**Ready, not played: 33 more callers** in `newest.json`, three for each agent, written before the version they will meet has seen any of them.
+**33 more new callers (`newest.json`), first time through, 2026-12-31: 27 of 33 by the judge, 26 by reading every call.** The judge and the reading differ on seven calls. Written by the same hand that fixes the engine, so not as wild as real customers.
+
+| Miss | Whose fault | Now |
+|---|---|---|
+| "Any day works", "any time", "first available": asked the same open question up to three times (dental, two callers) | Engine: a rule said to set nothing and ask again when no option was clearly picked | The agent names one that fits and asks. Live, it took the first day and offered its times, 2 of 2 |
+| "The doc said come back if it did" booked as a consultation | Setup: nothing said what each kind is for, and yesterday's line suggested a consultation | Each kind described, the line removed. 2 of 2 live |
+| "Next month" saved as "this month" for the sales team | Setup: the options had a gap | "Next month" added. 1 of 1 live |
+| A neighbour with a blocked drive told to call a "main office" nobody had mentioned | Model made it up; setup had nowhere for people who are not customers | Goes to a person. 1 of 1 live |
+| A found cat: promised a microchip scan nobody had mentioned | Model | Open |
+| Table sent to the booking system for "Saturday", not a date | Setup asked for a date in words, which was not enough (still so in the replay) | Engine: `full_date` works it out where a detail is described as YYYY-MM-DD. Was 13 of 117 saved requests. Scripted tests only |
+
+The judge was wrong on three of its six: an order "due today" was right, as it was a Thursday; one phone number asked for once is no pressing; and the caller with the lost scarf had been told whom to ask. It passed the last four faults in the table. In `restaurant-goes_back` the caller never changed their mind, so it shows nothing about that. Days counted from a date were right in all three calls that needed it.
+
+**The first fix made a new fault.** With the new rule, "yes that's fine" to an open "what time?" booked 9:30 in 1 of 2 tries, and 0 of 2 without it. Code now reads the choice back when the caller only said yes and no single option had been put to them (`picked_for_them`). Reading back every choice nobody had named was looked at first: in the saved calls those were mostly clear ("first one", "the last one works"). Scripted tests only.
+
+Spend: $1.53, $0.03 over the $1.50 agreed: the comparison with the old version cost more than the same calls had just before.
 
 Looked at and not built: remembering a second wish until the first is done. The model notes it ("asked booking for a check-up"), the note is used in the same reply only. In the saved calls such a note was followed by a later set line 5 times, and only this once was the wish still open. It cost the caller one message.
 

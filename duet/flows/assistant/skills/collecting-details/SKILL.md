@@ -67,8 +67,9 @@ When a code or function node checks a detail (a company email, an order number),
 ## An answer that is only true of what it was asked about
 - "No warning signs", "yes, that address", "under warranty": each is about one problem, one order, one item. List that detail in its `depends_on`. When the caller names another one, the old answer goes and the question is asked again.
 
-## When they don't mind, and when a yes needs a detail
-- For each choice, say what to suggest to a caller who has no preference ("suggest a consultation and ask if that is all right"). Without it one is picked for them.
+## What the options cover, and when a yes needs a detail
+- In the description of a detail with options, say what each one is for ("a follow-up when they have been seen about this before"). Callers describe a problem, not an option.
+- Leave no gap between options. With "this month" and "this quarter" only, next month was saved as this month.
 - When a yes means something must be passed on (a severe allergy, a gate code), the way out needs the yes and that detail. With the yes alone, the booking goes through without it and the caller is told it was noted.
 
 ## Don't

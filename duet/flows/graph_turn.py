@@ -258,6 +258,7 @@ class Turn:
     async def reply(self, messages: list[dict], first: AsyncIterator[str] | None = None) -> AsyncIterator[tuple[str, str]]:
         """A reply to the caller's last turn. ``first``: a stream already started (speculation)."""
         self._begin(messages[-1]["content"] if messages else "")
+        self.run.state.just_asked = next((m["content"] for m in reversed(messages) if m["role"] == "assistant"), "")
         st, run = self.run.state, self.run
         before = self.before = st.node
         await self._late_answers()

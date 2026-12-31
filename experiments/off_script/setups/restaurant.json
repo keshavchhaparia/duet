@@ -6,7 +6,7 @@
  "variables": [
   {
    "id": "reservation_date",
-   "description": "The dining date for the reservation, stored as YYYY-MM-DD.",
+   "description": "The dining date for the reservation, stored as YYYY-MM-DD: work out the date from today's date when they name only a weekday or say tomorrow.",
    "type": "text",
    "question": "What date would you like to book for?",
    "confirm": true,

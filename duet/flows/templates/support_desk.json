@@ -54,7 +54,7 @@
      "say": "I'm connecting you with a support specialist now. They'll see the notes from our call, so you won't have to start over.",
      "chat": {"say": "I'm passing this chat to a support specialist now. They'll see our conversation, so you won't have to start over."},
      "destination": "support specialists",
-     "global": {"condition": "the caller asks for a person, a human, an agent or a specialist, or asks for their problem to be escalated"}},
+     "global": {"condition": "the caller asks for a person, a human, an agent or a specialist, asks for their problem to be escalated, or needs something from the company that is not help with their own service or account (a delivery, a complaint about a van)"}},
     {"id": "goodbye", "type": "end", "name": "Goodbye", "position": {"x": 1260, "y": 500},
      "say": "Glad I could help. Thanks for calling Fernbrook Internet, and have a good day.",
      "chat": {"say": "Glad I could help. Thanks for contacting Fernbrook Internet, and have a good day."},

@@ -2,22 +2,22 @@
 cat that kept vomiting without asking about warning signs, the plumber took a town for an address. Scripted replies."""
 
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
 
 from duet.flows.assistant.lint import lint
 from duet.flows.conversation import FlowConversation
-from duet.flows.graph import CallState, days_text, system_prompt, today_text
+from duet.flows.graph import CallState, days_text, full_date, system_prompt, today_text
 from duet.flows.mocks import mock_tool
 from experiments.off_script.agents import ROOT, load
 
 VOMITING = "[set pet_issue=keeps vomiting; set pet_name=Juniper; set pet_species=cat; go collect_booking_details] I'll book that."
 
 
-async def play(name: str, *turns: str | tuple[str, ...], answers: dict | None = None):
+async def play(name: str, *turns: str | tuple[str, ...], answers: dict | None = None, caller: tuple[str, ...] = ()):
     """The agent after each of these replies of the model, one to a message of the caller's (or several, in a
-    tuple). ``answers``: what a tool returns, in place of its own test answer."""
+    tuple). ``answers``: what a tool returns, in place of its own test answer. ``caller``: their messages, when it matters what they are."""
     replies: list[str] = []
 
     def model(*_):
@@ -29,9 +29,9 @@ async def play(name: str, *turns: str | tuple[str, ...], answers: dict | None = 
         return (answers or {}).get(spec["id"]) or (await mock_tool(spec, args) if spec.get("mock") else {})
     conv, said = FlowConversation(load(name), "chat", stream=model, tool=tool), []
     said.append("".join([p async for p in conv.start()]))
-    for reply in turns:
+    for i, reply in enumerate(turns):
         replies[:] = [reply] if isinstance(reply, str) else reply
-        said.append("".join([p async for p in conv.send("...")]))
+        said.append("".join([p async for p in conv.send(caller[i] if i < len(caller) else "...")]))
     return conv, said
 
 
@@ -190,3 +190,36 @@ def test_the_agent_is_told_how_far_a_date_in_a_result_is(shown, says):
 async def test_an_order_is_shown_with_the_days_since_its_delivery():
     conv, _ = await play("returns", "[set order_number=LL1001; set email=lena@example.com; go collect_order_details] Sure.")
     assert "is 10 days ago" in system_prompt(conv.state)
+
+
+@pytest.mark.parametrize("asked, answer, booked", [
+    ("What time would you like?", "yes that's fine", False),       # yes to nothing in particular: which one is read back
+    ("9:30 am, 2:15 pm or 4:00 pm?", "yes that's fine", False),
+    ("The first is 9:30 am. Does that suit you?", "yes that's fine", True),
+    ("What time would you like?", "yes, 9:30 am", True),
+    ("What time would you like?", "first one", True),
+])
+async def test_a_yes_to_no_time_in_particular_does_not_book_one(asked, answer, booked):
+    clinic = {"patient_lookup": {"patient": {"found": "yes"}}, "check_availability": {"slots": "9:30 am, 2:15 pm or 4:00 pm"},
+              "book_appointment": {"booking": {"id": "BSD-1", "status": "confirmed"}}}
+    conv, said = await play("dental", "[set visit_type=checkup; set preferred_day=Tuesday; go get_name] Your name?",
+                            ("[set caller_name=Nadia Brook; go lookup_patient] Thanks.", f"[stay] {asked}"),
+                            "[set appointment_time=9:30 am; go book] Great.", "[confirm appointment_time; go book] Great.",
+                            answers=clinic, caller=("a checkup on Tuesday", "Nadia Brook", answer, "yes"))
+    assert ("You're all set" in said[3]) is booked and "9:30 am" in said[3], said
+    assert [r["tool"] for r in conv.state.tool_results].count("book_appointment") == 1
+
+
+@pytest.mark.parametrize("said, kept", [
+    ("Saturday", "2027-01-02"), ("tomorrow", "2027-01-01"), ("today", "2026-12-31"), ("wednesday", "2027-01-06"),
+    ("Thursday", "Thursday"),       # today is one: this or the next is not for code to say
+    ("2027-03-12", "2027-03-12"), ("next weekend", "next weekend"),
+])
+def test_a_weekday_is_worked_out_where_a_full_date_is_wanted(said, kept):
+    assert full_date(said, date(2026, 12, 31)) == kept
+
+
+async def test_a_table_for_saturday_is_asked_for_by_its_date():
+    conv, _ = await play("restaurant", "[set party_size=5; set reservation_date=Saturday; set reservation_time=6 pm; go booking_details] Sure.")
+    sent = next(r["args"]["date"] for r in conv.state.tool_results if r["tool"] == "check_table")
+    assert sent == "Saturday" if date.today().weekday() == 5 else date.fromisoformat(sent).weekday() == 5

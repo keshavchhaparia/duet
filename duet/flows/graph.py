@@ -23,6 +23,7 @@ known before the caller finishes, so the reply can be started on early words.
 from __future__ import annotations
 
 import json
+import calendar
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -90,6 +91,7 @@ class CallState:
     ask_anew: dict | None = None
     found_now: set[str] = field(default_factory=set)   # what system steps have found in this turn
     just_said: str = ""        # the caller's words this turn answers
+    just_asked: str = ""       # and the agent's before them
     to_check: list[str] = field(default_factory=list)  # details given before what this step shows of it was found
     announced: bool = False        # this reply told the caller of a transfer it did not make: it is asked which it was
     no_step: str | None = None     # a step the model's last notes moved to that does not exist: it is told, and asked once more
@@ -380,11 +382,13 @@ class CallState:
                     continue    # "4, maybe 5" went to a booking system as the number of guests: which one is still to be asked
                 if vid in self.days and not any(c.isdigit() for c in value):
                     continue    # no date in it: which day is still to be asked
+                if FULL_DATE in d["description"]:
+                    value = full_date(value, _call_day(self))
                 if d["type"] == "enum":
                     value = next(o for o in d["options"] if norm(o) == norm(value))
                 given.add(vid)
                 if norm(value) != norm(v.value or "") or v.status == EMPTY:
-                    v.value, v.status = value, HEARD if self.reads_back(d) else DONE
+                    v.value, v.status = value, HEARD if self.reads_back(d) or self.picked_for_them(vid) else DONE
                     self.picked(vid)
                     touched.add(vid)
             elif kind == "confirm" and v.status == HEARD:
@@ -399,6 +403,17 @@ class CallState:
         answers_before = {v for v in given & asked_here if self.yes_no(v)}
         touched -= self.drop_dependents(touched, keep=given - answers_before)
         return touched
+
+    def picked_for_them(self, vid: str) -> bool:
+        """The caller said yes when this step offers several things and no one of them had been put to them. "Which time?",
+        "yes that's fine", and 9:30 was booked (2026-12-31): which one it is has to be read back first."""
+        node = self.nodes.get(self.node) or {}
+        offers = next((c for c in node.get("components", []) if c["type"] == "buttons" and c["fills"] == [vid]), None)
+        options = component_options(self, offers) or [] if offers else []
+        said = re.match(r"\w+", self.just_said)
+        return (len(options) > 1 and bool(said) and _yes_or_no(said[0]) == "yes"
+                and not any(spoken(o, self.just_said) for o in options)
+                and sum(spoken(o, self.just_asked) for o in options) != 1)
 
     def drop_dependents(self, changed: set[str], keep: set[str] = frozenset()) -> set[str]:
         """Clear every value that was given or looked up for a detail that has just changed (``given_for``), and
@@ -1232,6 +1247,7 @@ def _var_line(st: CallState, vid: str) -> str:
 
 
 # {{name}} in prompt text: a call value, or a built-in. Unknown names stay as written.
+FULL_DATE = "YYYY-MM-DD"
 ISO_DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
 PROMPT_VALUE = re.compile(r"\{\{\s*([A-Za-z][A-Za-z0-9_/+-]*)\s*\}\}")
 TIME_FORMAT = "%A, %B %-d, %Y at %-I:%M %p %Z"
@@ -1254,6 +1270,17 @@ def builtin(st: CallState, name: str) -> str | None:
 
 def _call_day(st: CallState) -> date:
     return st.started.astimezone(ZoneInfo(st.flow["timezone"])).date()
+
+
+def full_date(value: str, today: date) -> str:
+    """A lone weekday, today or tomorrow as a date, for a detail its setup wants as one: "Saturday" went to a booking system
+    that takes YYYY-MM-DD in 13 of 117 requests (2026-12-31). Anything else stays as it is, and so does today's own weekday:
+    it may be this one or the next."""
+    said = norm(value)
+    ahead = {"today": 0, "tomorrow": 1}.get(said)
+    if ahead is None and said in (names := [n.lower() for n in calendar.day_name]):
+        ahead = (names.index(said) - today.weekday()) % 7 or None
+    return value if ahead is None else str(today + timedelta(days=ahead))
 
 
 def days_text(st: CallState, shown: str) -> str:
@@ -1648,6 +1675,9 @@ Inside the brackets, separated by semicolons, write what the caller's LAST turn 
                   price, where something is): what they want to know, in a few words of theirs{call}{point}
 Write only what the caller clearly said. What they only point at ("the same number as last time"), or say about a question in place of answering it, is not given: ask for it. For a detail with options, if the answer does not clearly pick one
 (for example "yes" to an either/or question), set nothing and ask again.
+When the caller leaves the choice to you ("any is fine", "the first one you have", "not sure, you tell me"), that is an answer: never
+ask the open question again. Name the ONE that fits what they said, or else the first there is, ask if it suits, and set it once they agree.
+A bare yes when you had not named one leaves nothing to you: ask which.
 Setting a value never replaces go: when a way out holds, write both, e.g. [set VAR=...; go STEP].
 A detail that needs a read-back holds the call in this step until the caller confirms it: when you set one,
 still set everything else they said, and write no go on that turn; write go together with confirm VAR once the caller says it is right.

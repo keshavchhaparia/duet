@@ -19,7 +19,7 @@
      "confirm": true, "confirm_question": "Just to confirm, that's {value}?"},
     {"id": "phone", "description": "the best phone number to reach the caller, written as digits only (5550142)",
      "question": "What's the best phone number to reach you?", "confirm": true, "confirm_question": "I have {value}. Is that right?"},
-    {"id": "service", "description": "the kind of appointment", "type": "enum", "options": ["consultation", "follow-up", "check-up"],
+    {"id": "service", "description": "the kind of appointment: a follow-up when they have been seen about this before or were told to come back, a consultation for something new, a check-up when nothing is wrong", "type": "enum", "options": ["consultation", "follow-up", "check-up"],
      "question": "What kind of appointment is it: a consultation, a follow-up or a check-up?"},
     {"id": "preferred_date", "description": "the day the caller wants, as a weekday and date (Tuesday 16 December): work out the date from today's date when they name only a weekday or say tomorrow. One day only: 'next week' or 'sometime in May' is not a day yet, so leave this empty and ask which day",
      "question": "Which day works best for you?"},
@@ -99,7 +99,7 @@
      "edges": [{"id": "get_name_e1", "to": "ask_service", "condition": {"type": "equation", "match": "all", "rules": [["caller_name", "exists"], ["phone", "exists"]]}},
        {"id": "get_name_without", "to": "front_desk", "condition": {"type": "prompt", "text": "the caller doesn't have their phone number, or would rather not give it or their name, and still wants the appointment"}}]},
     {"id": "ask_service", "type": "conversation", "name": "Service and day", "position": {"x": 840, "y": 0},
-     "instruction": {"type": "prompt", "text": "Ask what kind of appointment they need and which day suits them. A day they say or type is as good as one picked on screen. If they don't mind which kind, suggest a consultation and ask if that is all right before you note it. If they want the soonest, offer the next weekday by its date and ask if it suits them."},
+     "instruction": {"type": "prompt", "text": "Ask what kind of appointment they need and which day suits them. A day they say or type is as good as one picked on screen."},
      "collects": ["service", "preferred_date"],
      "components": [
        {"id": "service", "type": "buttons", "fills": ["service"], "title": "Kind of appointment", "on": "chat"},
