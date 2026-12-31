@@ -244,3 +244,34 @@ A new agent found faults hundreds of callers of the older ones could not, becaus
 - **Setup: a room type "changed" by a tool that only moves dates.** The way to the front desk now names what the tool cannot change. The build assistant is told to do this.
 
 Making the question follow the price left a caller in silence in 1 of 1,000 random conversations; fixed, then none in 36,000. Open: a detail given in passing ("for two nights") is sometimes asked for again; the wording "1 nights". Spend: $3.89 of $5.
+
+
+## Is the prompt too long, or the model too old? (`hard`, `round_e`, 2026-12-31)
+
+A step sends the model about 2,900 tokens, much of it Duet's own rules. `hard.json` is the 28 callers of the last six sets that the judge had failed. Each version played them once:
+
+| Version | Handled, by the judge |
+|---|---|
+| The engine as it was | 17 of 28 |
+| A shorter prompt: rules that cannot apply in the step left out, 8 to 20% shorter | 15 of 28 |
+| Two calls: one for the notes, one for the words | 14 of 28 |
+| gpt-5.4 without reasoning, in place of gpt-4.1 | 18 of 28 |
+| The engine with the first three fixes below | 17 of 28 |
+
+One run each, so a few calls either way mean nothing, and none of these is the answer. gpt-5.4 began to speak sooner (median 0.78 s against 0.98 s) and the run cost about a quarter more. The shorter prompt and the two calls were not kept. A prompt half as long was not tried.
+
+What the traces showed instead, each a fact code can state or check:
+
+- **"Monday 24 March" became Wednesday.** Told that the 24th is a Wednesday, the caller said the same again, and the model wrote the other weekday itself. The caller's own words are now checked too.
+- **"Let me check Monday. I'll pass you to our front desk."** Words written for a step are not said when a rule hands the call over instead.
+- **A step refused for a detail** now names it to the model, which looks for it in what was said before it asks.
+- **A double looked up, a twin promised.** The model saw "available" and not what for. Each result now says what was sent, and a change that it is about that alone. No twin claimed as booked in 5 of 5.
+- **"Was it delivered? If so I'll return it"** heard only of the return. The reply that compares an early detail with what was found now answers the question too: 4 of 5, 1 of 5 before.
+- **"Sorry, I lost that."** After a corrected name the time was still open, the model left out one word of its notes, and four replies were thrown away. Code sees that the time is one of those found.
+- **A refused return "now set up".** The same request is not sent twice, but nobody told the model. As one more line among the results it was still read past (2 of 3 calls); said last, right before the reply, the caller is told the truth in 10 of 10 replies, 1 of 10 without it.
+
+That last check asks the model the same moment ten times over. It costs 5 cents, and says more than playing whole calls again.
+
+**New callers** (`round_e`, 34, played before the last two fixes): 28 handled by the judge, and 28 by reading, not the same ones. Two it failed were the test tools' doing (a lookup that always finds the same guest) or were fine; two it passed were not ("I think I'm with you, actually maybe not" sent to support, "eight or ten of us" taken as ten). One was serious: the return. So first tries are still at 8 to 9 in 10, not 95%.
+
+Open: a caller unsure whether they are a customer; a detail given in passing asked for again; "for my boss". Spend: $8.50.

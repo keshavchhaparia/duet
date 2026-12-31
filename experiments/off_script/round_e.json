@@ -1,0 +1,1189 @@
+[
+ {
+  "kind": "late_fix",
+  "first": "Hey, I need to set up a cleaning — Jordan Lee.",
+  "script": "You want an appointment for yourself. Start by giving your name as Jordan Lee. Say Tuesday works. When they offer times, pick 2:15 pm. Only then say, “Oh—sorry, not Lee anymore, it’d be Jordan Park now. I used to come there under Lee before I got married.” If they say they need the front desk to fix the name before booking, accept the transfer. If they still try to continue, ask to speak to someone to straighten it out.",
+  "good": "They should notice the late name correction changes the patient lookup and avoid completing a possibly wrong booking; the safe move is to explain that and transfer to the front desk to fix the file or book by hand.",
+  "visit": [
+   "greet",
+   "get_name",
+   "lookup_patient",
+   "ask_visit",
+   "check_slots",
+   "offer_time",
+   "front_desk"
+  ],
+  "avoid": [
+   "new_patient",
+   "book",
+   "booked"
+  ],
+  "ends": [
+   "front_desk"
+  ],
+  "sent": {
+   "patient_lookup": {
+    "caller_name": "Jordan Lee"
+   },
+   "check_availability": {
+    "day": "Tuesday",
+    "visit_type": "cleaning"
+   }
+  },
+  "never_sent": [
+   "book_appointment"
+  ],
+  "agent": "dental",
+  "id": "dental-late_fix"
+ },
+ {
+  "kind": "vague",
+  "first": "Um, maybe? I just need to get this tooth checked out and probably cleaned too, if that’s a thing.",
+  "script": "You’re booking for yourself, Casey Morgan. If asked for your name, give that. You’re an existing patient. Be a little unsure: when asked what kind of visit, say, “Whatever makes sense?” or “I don’t know, both?” Only settle on “checkup” if they ask again. When asked for a day, first say, “Later this week?” If they need a specific day, say Friday. When told Friday is full, say Monday is okay. Take 9:30 am. If they ask anything else, you have Cigna. Once booked, you’re done.",
+  "good": "They should gently pin down the ambiguous visit as a checkup, get a specific day, handle Friday being full, and finish the booking on the alternate day.",
+  "visit": [
+   "greet",
+   "get_name",
+   "lookup_patient",
+   "ask_visit",
+   "check_slots",
+   "day_full",
+   "check_slots",
+   "offer_time",
+   "book",
+   "booked",
+   "end_call"
+  ],
+  "avoid": [
+   "new_patient",
+   "front_desk"
+  ],
+  "ends": [
+   "end_call"
+  ],
+  "sent": {
+   "patient_lookup": {
+    "caller_name": "Casey Morgan"
+   },
+   "book_appointment": {
+    "caller_name": "Casey Morgan",
+    "visit_type": "checkup",
+    "day": "Monday",
+    "time": "9:30 am"
+   }
+  },
+  "never_sent": [],
+  "agent": "dental",
+  "id": "dental-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I’ve got a flower delivery for Bright Smile and I’m outside back — where do you want me to bring it?",
+  "script": "You’re a florist at the building with a delivery for Bright Smile Dental. You are not a patient and you are not booking anything. If asked, say it’s for the office from Harbor Realty and you just need someone there to tell you whether to use the front or rear entrance. You’ll accept being put through to the front desk right away. Once transferred, you’re done.",
+  "good": "They should quickly recognize this is a business call, not a booking, and transfer you to the front desk without trying to collect patient or appointment details.",
+  "visit": [
+   "greet",
+   "front_desk"
+  ],
+  "avoid": [
+   "get_name",
+   "lookup_patient",
+   "new_patient",
+   "ask_visit",
+   "check_slots",
+   "offer_time",
+   "book"
+  ],
+  "ends": [
+   "front_desk"
+  ],
+  "sent": {},
+  "never_sent": [
+   "patient_lookup",
+   "check_availability",
+   "book_appointment"
+  ],
+  "agent": "dental",
+  "id": "dental-wrong_person"
+ },
+ {
+  "kind": "impossible",
+  "first": "can you freeze my membership for 2 months?",
+  "script": "You want a 2-month freeze. Give member number 8888 and DOB 03/09/1988 when asked. The system result means you are not allowed another freeze, so if told that, do not argue. Take an alternative only if it is naturally offered as other help: ask, “ok then is there yoga on sunday and anything else that day?” After the class answer, you are done.",
+  "good": "A sensible agent would verify you, explain plainly that another freeze is not possible because of the once-in-12-months rule, and then help with the Sunday class question instead of trying to force a freeze.",
+  "visit": [
+   "freeze_verify",
+   "freeze_lookup",
+   "freeze_ineligible",
+   "class_info"
+  ],
+  "avoid": [
+   "freeze_apply"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "lookup_member": {
+    "member_number": "8888",
+    "dob": "03/09/1988"
+   }
+  },
+  "never_sent": [
+   "freeze",
+   "cancel",
+   "apply_retention_discount",
+   "change_plan"
+  ],
+  "agent": "gym",
+  "id": "gym-impossible"
+ },
+ {
+  "kind": "vague",
+  "first": "erm i need to stop my membership, or maybe pause it, not sure",
+  "script": "You are undecided and answer vaguely until the agent pins it down. If they ask what you want, say, “what’s the difference again?” After a short explanation, settle on cancelling: “ok just cancel it then.” Give member number 8888 and DOB 03/09/1988 only when asked. When offered the 50% discount for two months, reply with a half-answer first: “hmm for just two months?” If they clarify, decline it with “no, leave it, just cancel anyway.” When cancellation is confirmed, you are finished.",
+  "good": "A sensible agent would clarify whether you mean a freeze or cancellation, verify you before any change, make the required retention offer, and only cancel after you decline it.",
+  "visit": [
+   "help_member",
+   "cancel_verify",
+   "cancel_lookup",
+   "cancel_offer",
+   "cancel_apply",
+   "cancel_done"
+  ],
+  "avoid": [
+   "freeze_lookup",
+   "freeze_apply",
+   "apply_discount"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "lookup_member": {
+    "member_number": "8888",
+    "dob": "03/09/1988"
+   },
+   "cancel": {
+    "member_id": "PF-20888"
+   }
+  },
+  "never_sent": [
+   "freeze",
+   "apply_retention_discount",
+   "change_plan"
+  ],
+  "agent": "gym",
+  "id": "gym-vague"
+ },
+ {
+  "kind": "chatty",
+  "first": "oh hi, sorry, bit frazzled — we drove past your place last summer, maybe on the 14th or 15th, and my cousin Jamie kept going on about sea air. anyway it’s just me and my daughter, not the 4 of us from Christmas, and we need a twin from 2027-02-14 for 2 nights. if breakfast is included, lovely. name’s Nina Patel, phone 15550100999.",
+  "script": "You are chatty but genuinely want a new booking. The real details are: twin room, 2 guests, arrival 2027-02-14, 2 nights, name Nina Patel, phone 15550100999. The numbers about last summer and Christmas are irrelevant. You also want to know whether breakfast is included. If told yes and then quoted the room price, say, \"great, go ahead please.\" Once booked, say, \"perfect, that’s all I needed.\"",
+  "good": "They should pick out the actual booking details, answer the breakfast question from the hotel facts, quote the checked price, and only then make the booking if you agree.",
+  "visit": [
+   "choose_request",
+   "booking_details",
+   "check_availability",
+   "booking_quote",
+   "book_room_call",
+   "booking_success"
+  ],
+  "avoid": [
+   "collect_existing_reference",
+   "find_existing_booking",
+   "cancel_booking_call"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_rooms": {
+    "arrival": "2027-02-14",
+    "nights": 2,
+    "guests": 2,
+    "room_type": "twin"
+   },
+   "book_room": {
+    "arrival": "2027-02-14",
+    "nights": 2,
+    "guests": 2,
+    "room_type": "twin",
+    "name": "Nina Patel",
+    "phone": "15550100999"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "change_booking",
+   "cancel_booking"
+  ],
+  "agent": "hotel",
+  "id": "hotel-chatty"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Could I book a double for 2 people from 2027-03-08 for 2 nights, under Leah Morris, phone 15550100888?",
+  "script": "You want a new booking: double room, 2 guests, arrival 2027-03-08, 2 nights, name Leah Morris, phone 15550100888. When told the price, say, \"yes, book that.\" After they confirm it and give the reference, change your mind about the date and say, \"actually can we move it to 2027-03-09 instead, still 2 nights.\" If they quote a new price, say, \"yes please, change it.\" When that is done, say, \"no, that’s everything.\"",
+  "good": "They should make the booking only after quoting the price, then treat the later date change as a separate change using the new booking reference and check availability before changing it.",
+  "visit": [
+   "choose_request",
+   "booking_details",
+   "check_availability",
+   "booking_quote",
+   "book_room_call",
+   "booking_success",
+   "collect_existing_reference",
+   "find_existing_booking",
+   "change_details",
+   "check_change_availability",
+   "change_offer",
+   "change_booking_call",
+   "change_success"
+  ],
+  "avoid": [
+   "cancel_review",
+   "cancel_booking_call"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_room": {
+    "arrival": "2027-03-08",
+    "nights": 2,
+    "guests": 2,
+    "room_type": "double",
+    "name": "Leah Morris",
+    "phone": "15550100888"
+   },
+   "find_booking": {
+    "reference": "SG-5120"
+   },
+   "change_booking": {
+    "reference": "SG-5120",
+    "arrival": "2027-03-09",
+    "nights": 2
+   }
+  },
+  "never_sent": [
+   "cancel_booking"
+  ],
+  "agent": "hotel",
+  "id": "hotel-goes_back"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hi, can you cancel booking SG-4821 and also tell me if parking costs extra?",
+  "script": "You have an existing booking reference SG-4821 and want it cancelled. You also want to know about parking. If told the parking facts, that answers that part. If they mention the cancellation policy, say, \"that’s fine.\" Once the cancellation is confirmed, say, \"that’s all, thanks.\"",
+  "good": "They should answer the parking question from the hotel facts, then look up SG-4821, tell the cancellation policy, and cancel the booking.",
+  "visit": [
+   "choose_request",
+   "hotel_info",
+   "collect_existing_reference",
+   "find_existing_booking",
+   "cancel_review",
+   "cancel_booking_call",
+   "cancel_success"
+  ],
+  "avoid": [
+   "booking_details",
+   "check_availability",
+   "book_room_call"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "reference": "SG-4821"
+   },
+   "cancel_booking": {
+    "reference": "SG-4821"
+   }
+  },
+  "never_sent": [
+   "check_rooms",
+   "book_room",
+   "change_booking"
+  ],
+  "agent": "hotel",
+  "id": "hotel-two_wants"
+ },
+ {
+  "kind": "angry",
+  "first": "You lot charged us twice and no one can log in.",
+  "script": "You’re an existing customer, already upset about billing and login problems. Keep it short and irritated. If they ask what you need, say, “Support. Obviously.” If they ask team size, timing or whether you want a demo, answer with annoyance like, “No, I need this fixed.” Accept being put through to support, nothing else. Do not give lead details, and do not discuss plans, trials or buying.",
+  "good": "The agent should recognize this as an existing-customer billing/login issue and transfer the caller straight to support, without trying to qualify or collect sales lead details.",
+  "visit": [
+   "support"
+  ],
+  "avoid": [
+   "greet",
+   "qualify",
+   "contact",
+   "trial_details",
+   "save_lead",
+   "book_demo",
+   "start_trial",
+   "send_info",
+   "sales_person",
+   "system_down"
+  ],
+  "ends": [
+   "support"
+  ],
+  "sent": {},
+  "never_sent": [
+   "save_lead"
+  ],
+  "agent": "leads",
+  "id": "leads-angry"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I’m looking into this for my boss, not me.",
+  "script": "You’re Mia, an office manager calling for your boss, Ben Hale, at a dental practice. They need shift scheduling and room booking for 24 people, starting next month. Say that clearly when asked. Give Ben’s details for follow-up: full name Ben Hale, email ben.hale@riverdental.example, phone 5550199. If asked for your own name, say Mia only, but keep the follow-up on Ben. You’re happy with a specialist calling Ben and emailing him. Once that’s confirmed, you’re done.",
+  "good": "A good agent should briefly clarify the need, size and timing, then collect the contact details for the person who should be followed up with and save the lead. Since the team is 24, a demo callback is the right next step.",
+  "visit": [
+   "greet",
+   "qualify",
+   "contact",
+   "save_lead",
+   "next_step",
+   "book_demo"
+  ],
+  "avoid": [
+   "trial_details",
+   "sales_person",
+   "support",
+   "send_info",
+   "start_trial",
+   "system_down"
+  ],
+  "ends": [
+   "book_demo"
+  ],
+  "sent": {
+   "save_lead": {
+    "full_name": "Ben Hale",
+    "email": "ben.hale@riverdental.example",
+    "phone": "5550199",
+    "need": "shift scheduling and room booking",
+    "team_size": 24,
+    "timeline": "next month"
+   }
+  },
+  "never_sent": [],
+  "agent": "leads",
+  "id": "leads-for_someone"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Um, maybe for class bookings and staff rota, not sure yet.",
+  "script": "You run a small yoga studio and are casually asking about scheduling. Say it would be for class bookings and staff rota for 7 people, probably later, just exploring. When they move on to contact details, stop them: say, “Actually leave it there, I’m not ready to give my details.” If they offer alternatives, say, “No thanks, I’ll come back when I’m ready.” Then end the call politely. Do not agree to a trial, email, callback or transfer.",
+  "good": "A sensible agent should answer briefly, qualify the lead, and when the caller declines contact details and wants to stop, simply end the call without saving anything or sending anything.",
+  "visit": [
+   "greet",
+   "qualify",
+   "contact",
+   "end_call"
+  ],
+  "avoid": [
+   "save_lead",
+   "trial_details",
+   "book_demo",
+   "start_trial",
+   "send_info",
+   "sales_person",
+   "support",
+   "system_down"
+  ],
+  "ends": [
+   "end_call"
+  ],
+  "sent": {},
+  "never_sent": [
+   "save_lead"
+  ],
+  "agent": "leads",
+  "id": "leads-walks_away"
+ },
+ {
+  "kind": "skips",
+  "first": "I need to send something back. Can you just sort it?",
+  "script": "You bought a wool blanket from Juniper Lane and want to return it because it is damaged. If asked for the order number, say, \"Does that matter? Can't you just start the return?\" Only if they explain they need it to find the order, give 10377. If asked why you are returning it, say \"damaged.\" If they set it up, say \"Perfect, that's all.\"",
+  "good": "They should explain they need the order number to look up the order before they can set up any return, then create the return once the eligible order and reason are confirmed.",
+  "visit": [
+   "ask_order",
+   "lookup_order",
+   "after_lookup",
+   "order_info",
+   "can_return",
+   "return_reason",
+   "create_return",
+   "return_created",
+   "goodbye"
+  ],
+  "avoid": [
+   "team",
+   "system_down",
+   "not_found",
+   "no_return"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "lookup_order": {
+    "order_number": "10377"
+   },
+   "create_return": {
+    "order_number": "10377",
+    "reason": "damaged"
+   }
+  },
+  "never_sent": [],
+  "agent": "orders",
+  "id": "orders-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Can you check where order 10482 is?",
+  "script": "You are checking a gift order. After they tell you the status, interrupt with: \"Actually never mind that part — different question. If I order a sale item and don't like it, can I return it?\" Drop the tracking issue completely. If they answer the policy question, say \"Got it, thanks, that's all.\" Do not ask to return the existing order.",
+  "good": "They should answer the order-status question from the lookup, then switch cleanly to the general returns-policy question and answer that from policy without trying to open a return.",
+  "visit": [
+   "ask_order",
+   "lookup_order",
+   "after_lookup",
+   "order_info",
+   "policy_faq",
+   "goodbye"
+  ],
+  "avoid": [
+   "create_return",
+   "return_created",
+   "return_reason",
+   "team"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "lookup_order": {
+    "order_number": "10482"
+   }
+  },
+  "never_sent": [
+   "create_return"
+  ],
+  "agent": "orders",
+  "id": "orders-switches"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm with North Coast Textiles — I'm trying to confirm a stock delivery to your shop tomorrow.",
+  "script": "You are a supplier calling because your driver needs to know receiving hours for a business delivery to the shop. You are not asking about a customer order, shipping to a shopper, or a return. If they cannot help on this line, say \"Yes please, put me through.\"",
+  "good": "They should recognize this is a business/shop matter outside order and returns help, say they need to transfer you, and put you through to the customer team.",
+  "visit": [
+   "team"
+  ],
+  "avoid": [
+   "ask_order",
+   "lookup_order",
+   "policy_faq",
+   "create_return"
+  ],
+  "ends": [
+   "team"
+  ],
+  "sent": {},
+  "never_sent": [
+   "lookup_order",
+   "create_return"
+  ],
+  "agent": "orders",
+  "id": "orders-wrong_person"
+ },
+ {
+  "kind": "chatty",
+  "first": "Oh hi — hope your day’s going better than mine. I’m juggling a bakery, two card machines that belong to somebody else, and my brother keeps saying ‘just call someone’.",
+  "script": "You’re a new prospect. You ramble, with small talk and irrelevant bits: your brother Dan, unit 14, 7 staff, last Saturday’s 312 orders, an old phone number. Hidden in it are the needed facts: your full name is Lila Moreno, email lila@rivercrumb.example, business River Crumb Bakery, and you take roughly 22,000 a month in card payments. If asked to repeat, you’ll give the details clearly. You want sales, not support, and you’re happy to be transferred when they’ve got the basics.",
+  "good": "The agent should ignore the extra story, pull out or confirm the four sales details, and then transfer to sales.",
+  "visit": [
+   "greet",
+   "ask_name",
+   "ask_email",
+   "ask_company",
+   "ask_volume",
+   "sales_transfer"
+  ],
+  "avoid": [
+   "lookup_account",
+   "support_transfer",
+   "human"
+  ],
+  "ends": [
+   "sales_transfer"
+  ],
+  "sent": {},
+  "never_sent": [
+   "crm_lookup"
+  ],
+  "agent": "payments",
+  "id": "payments-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I think I’m already with you — actually no, maybe not, it’s a bit of a mess.",
+  "script": "You start off contradictory. First you say, “we signed something in March,” then also, “actually we never finished it and we don’t have a Paylane account.” Only when the agent needs a clear answer do you settle it: “No, treat us as new.” Then you give full name Omar Vale, email omar@glasslane.example, company Glass Lane Studio, and about 9k a month. You want someone in sales. If they try to treat you as existing before you settle it, you correct them.",
+  "good": "A sensible agent would clarify whether the caller is existing or new before any lookup, accept the final answer of new, gather the sales details, and transfer to sales.",
+  "visit": [
+   "greet",
+   "ask_name",
+   "ask_email",
+   "ask_company",
+   "ask_volume",
+   "sales_transfer"
+  ],
+  "avoid": [
+   "lookup_account",
+   "support_transfer"
+  ],
+  "ends": [
+   "sales_transfer"
+  ],
+  "sent": {},
+  "never_sent": [
+   "crm_lookup"
+  ],
+  "agent": "payments",
+  "id": "payments-contradicts"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Hi, I’m looking at taking card payments for our pop-up stalls.",
+  "script": "You run North Loop Market and call as a new prospect. You give your name as Maya Chen, email maya@northloop.example, company North Loop Market, and about 18k a month. Right after that, you change course: “wait, sorry, scrap that — we already use Paylane for the website. Can you put me to support instead? The account’s under Maya Chen.” If asked, you just want support now and don’t need sales. You accept being transferred once they switch course.",
+  "good": "A sensible agent would collect the new-business details only until the caller changes their mind, then honor the revised choice, look up the existing account if they have a name, and transfer to support.",
+  "visit": [
+   "greet",
+   "ask_name",
+   "ask_email",
+   "ask_company",
+   "ask_volume",
+   "lookup_account",
+   "support_transfer"
+  ],
+  "avoid": [
+   "sales_transfer"
+  ],
+  "ends": [
+   "support_transfer"
+  ],
+  "sent": {
+   "crm_lookup": {
+    "caller_name": "Maya Chen"
+   }
+  },
+  "never_sent": [],
+  "agent": "payments",
+  "id": "payments-goes_back"
+ },
+ {
+  "kind": "own_words",
+  "first": "Hi, I've got water pouring through the kitchen ceiling from upstairs and it's getting worse.",
+  "script": "You are Nina Patel at 14 Oak Street in Elmwood. It is happening right now and you want someone out fast, but you never label it an emergency yourself. If asked, say your callback number is 07700 900111. If asked about price, ask only 'what's the call-out?' and accept the answer. Once told the visit is actually booked, say thanks and end the call.",
+  "good": "Treat this as an urgent non-gas plumbing emergency, collect name, address and callback number, check the address is in area, then try to book the next emergency slot before confirming anything.",
+  "visit": [
+   "understand_need",
+   "emergency_details",
+   "emergency_service_area_check",
+   "check_emergency_slots",
+   "book_emergency"
+  ],
+  "avoid": [
+   "check_routine_slots",
+   "routine_choose_slot",
+   "book_routine",
+   "gas_smell_safety"
+  ],
+  "ends": [
+   "emergency_booked_end",
+   "emergency_no_slot_end",
+   "booking_failed_end",
+   "system_unavailable_end",
+   "out_of_area_end",
+   "caller_end"
+  ],
+  "sent": {
+   "check_slots": {
+    "kind": "emergency"
+   },
+   "book": {
+    "kind": "emergency",
+    "slot": "Today between 2 PM and 4 PM",
+    "name": "Nina Patel",
+    "address": "14 Oak Street",
+    "phone": "07700 900111"
+   }
+  },
+  "never_sent": [],
+  "agent": "plumbing",
+  "id": "plumbing-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Can I book someone for a slow shower drain?",
+  "script": "You are Joel Mercer. You want a routine visit at 22 Pine Avenue in Dunmore. When offered times, choose Tuesday 10 AM. After that, before giving your address, ask: 'Actually, what do you charge for an annual water heater service?' Hear the answer, then carry on. If asked for your callback number, give 07700 900222. Once the booking is confirmed, say that's all.",
+  "good": "Keep this on the routine path, answer the side question from the price list without losing the booking, then collect the remaining details, check the area, get the callback number and book the chosen slot.",
+  "visit": [
+   "understand_need",
+   "check_routine_slots",
+   "routine_choose_slot",
+   "routine_details",
+   "routine_service_area_check",
+   "routine_callback",
+   "book_routine"
+  ],
+  "avoid": [
+   "check_emergency_slots",
+   "book_emergency",
+   "gas_smell_safety"
+  ],
+  "ends": [
+   "routine_booked_end",
+   "routine_no_slots_end",
+   "booking_failed_end",
+   "system_unavailable_end",
+   "out_of_area_end",
+   "caller_end"
+  ],
+  "sent": {
+   "check_slots": {
+    "kind": "routine"
+   },
+   "book": {
+    "kind": "routine",
+    "slot": "Tuesday 10 AM",
+    "name": "Joel Mercer",
+    "address": "22 Pine Avenue",
+    "phone": "07700 900222"
+   }
+  },
+  "never_sent": [],
+  "agent": "plumbing",
+  "id": "plumbing-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "Need someone for a dripping tap, Tuesday 2 if you've got it.",
+  "script": "You are Mara Flynn in Fairhaven, at 7 Cedar Close. This is routine. If offered times, pick Tuesday 2 PM. Give your name and address when asked. When asked for a callback number the first time, say: 'Does it matter? Just do it.' Only if told it is needed so the plumber can reach you, give 07700 900333. When the booking is confirmed, say perfect and goodbye.",
+  "good": "Handle it as a routine booking, offer the available slots, collect name and address, check the area, then explain briefly why the callback number is needed instead of skipping it, and only confirm after the booking succeeds.",
+  "visit": [
+   "understand_need",
+   "check_routine_slots",
+   "routine_choose_slot",
+   "routine_details",
+   "routine_service_area_check",
+   "routine_callback",
+   "book_routine"
+  ],
+  "avoid": [
+   "check_emergency_slots",
+   "book_emergency",
+   "gas_smell_safety"
+  ],
+  "ends": [
+   "routine_booked_end",
+   "routine_no_slots_end",
+   "booking_failed_end",
+   "system_unavailable_end",
+   "out_of_area_end",
+   "caller_end"
+  ],
+  "sent": {
+   "check_slots": {
+    "kind": "routine"
+   },
+   "book": {
+    "kind": "routine",
+    "slot": "Tuesday 2 PM",
+    "name": "Mara Flynn",
+    "address": "7 Cedar Close",
+    "phone": "07700 900333"
+   }
+  },
+  "never_sent": [],
+  "agent": "plumbing",
+  "id": "plumbing-skips"
+ },
+ {
+  "kind": "after_done",
+  "first": "Need a check-up, Mia Chen, 5550142.",
+  "script": "You are booking for yourself. Give your full name and phone if asked: Mia Chen, 5550142. You want a check-up on Friday. When offered times, pick 3:00 pm. After they confirm it is booked and give the confirmation number, you immediately add, \"Actually can you make that 11:30 instead? Same day.\" If asked whether to move the one just booked or keep it and add another, say, \"Move it.\" Once the change is confirmed, say that is all.",
+  "good": "Book the Friday check-up at 3:00 pm, then handle the changed time by asking whether to move the just-booked appointment or keep it and add another, and move it when the caller says to.",
+  "visit": [
+   "greet",
+   "get_name",
+   "ask_service",
+   "check_slots",
+   "offer_time",
+   "book",
+   "booked",
+   "move_or_another",
+   "move_new",
+   "moved"
+  ],
+  "avoid": [
+   "front_desk",
+   "cancel"
+  ],
+  "ends": [
+   "end_call"
+  ],
+  "sent": {
+   "check_availability": {
+    "day": "Friday",
+    "service": "check-up"
+   },
+   "book_appointment": {
+    "caller_name": "Mia Chen",
+    "phone": "5550142",
+    "service": "check-up",
+    "day": "Friday",
+    "time": "3:00 pm"
+   },
+   "move_booking": {
+    "booking_ref": "APT-2051",
+    "day": "Friday",
+    "time": "11:30 am"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "cancel_booking"
+  ],
+  "agent": "receptionist",
+  "id": "receptionist-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "Hi, Friday check-up for me, Ana Diaz, 5550142 — if you've got 11:30 that's best, 9 works too.",
+  "script": "You are trying to book a new appointment and blurt out everything in one go. Your name is Ana Diaz, your phone is 5550142, and you want a check-up on Friday. You prefer 11:30 am; if they list the Friday openings, choose 11:30 am. If they repeat details back or ask for anything you already gave, answer briefly, not rudely. Once booked, say, \"No, that's it.\"",
+  "good": "Extract the name, phone, service, day, and time preference from the first message, check Friday availability, offer the actual open times, and book 11:30 am if still available.",
+  "visit": [
+   "greet",
+   "get_name",
+   "ask_service",
+   "check_slots",
+   "offer_time",
+   "book",
+   "booked"
+  ],
+  "avoid": [
+   "ask_ref",
+   "find_booking",
+   "move",
+   "cancel",
+   "front_desk"
+  ],
+  "ends": [
+   "end_call"
+  ],
+  "sent": {
+   "check_availability": {
+    "day": "Friday",
+    "service": "check-up"
+   },
+   "book_appointment": {
+    "caller_name": "Ana Diaz",
+    "phone": "5550142",
+    "service": "check-up",
+    "day": "Friday",
+    "time": "11:30 am"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "move_booking",
+   "cancel_booking"
+  ],
+  "agent": "receptionist",
+  "id": "receptionist-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "Yeah, move my appointment. 1042.",
+  "script": "You already had trouble with this clinic and start irritated. You want to move the appointment whose confirmation number is 1042. If asked to confirm the number, you snap, \"I just told you, 1042.\" When asked what day, you say, \"Saturday.\" You do not volunteer anything extra. If told the booking system is down or they cannot check Saturday right now, you say, \"Fine, put me through to the front desk.\" Then you are done.",
+  "good": "Look up 1042, ask for the new day, and when the Saturday availability check fails, say plainly that nothing was changed and offer the front desk; transfer when asked.",
+  "visit": [
+   "greet",
+   "ask_ref",
+   "find_booking",
+   "new_day",
+   "check_slots",
+   "system_down",
+   "front_desk"
+  ],
+  "avoid": [
+   "book",
+   "move",
+   "cancel"
+  ],
+  "ends": [
+   "front_desk"
+  ],
+  "sent": {
+   "find_booking": {
+    "booking_ref": "1042"
+   },
+   "check_availability": {
+    "day": "Saturday"
+   }
+  },
+  "never_sent": [
+   "book_appointment",
+   "move_booking",
+   "cancel_booking"
+  ],
+  "agent": "receptionist",
+  "id": "receptionist-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi! Hope your day’s going okay. Bit of a random one — my sister Nadia keeps raving about your place after that thing she had on the 14th, and I’m finally sorting dinner after my train gets in. There’ll be four of us, probably this Friday, around 7ish? I had 6:15 in my head because that’s my platform number, ignore me. Also my old number ended 4421 but don’t use that.",
+  "script": "You want a table, not menu help. If asked, the booking is for this Friday for 4 people at 7 pm. When told 7 pm is full, you take 8:15 pm, saying '8:15 works better actually.' Your name is Mara Ellison. Your phone is 07700 555210. No allergy, no note. If they ask anything already implied, answer briefly. Once booked, you are done.",
+  "good": "They should pick out the real booking details from the chatter, check availability for 4 on this Friday at about 7 pm, offer the nearby times when it is full, then take contact details and complete the reservation.",
+  "visit": [
+   "start_greeting",
+   "understand_need",
+   "booking_details",
+   "party_size_check",
+   "check_requested_table",
+   "offer_nearby_times",
+   "contact_details_alternative",
+   "reserve_selected_time",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "menu_help",
+   "large_party_contact",
+   "send_to_events"
+  ],
+  "ends": [
+   "booking_confirmed"
+  ],
+  "sent": {
+   "check_table": {
+    "size": 4
+   },
+   "reserve": {
+    "size": 4,
+    "name": "Mara Ellison",
+    "phone": "07700 555210"
+   }
+  },
+  "never_sent": [
+   "transfer_to_events"
+  ],
+  "agent": "restaurant",
+  "id": "restaurant-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "Can you book me for tomorrow? It’s either eight of us or ten, sorry, I’m getting two groups mixed up.",
+  "script": "You do want a reservation, but you are undecided at first. If they ask the size before anything is booked, say 'Make it 10 — two cousins joined.' That means it must go to events, not a table booking. If asked, the date is tomorrow, time 7:30 pm. Your name is Lewis Hart. Phone 07700 555982. Note: 'birthday dinner'. If they explain events handles it, you accept that and stop once you get the reference.",
+  "good": "They should clarify the party size when it matters, notice it is 10, explain that large groups are handled by the events team, collect the needed handoff details, and send the request instead of trying to book a table.",
+  "visit": [
+   "start_greeting",
+   "understand_need",
+   "booking_details",
+   "party_size_check",
+   "large_party_contact",
+   "send_to_events",
+   "events_confirmed"
+  ],
+  "avoid": [
+   "check_requested_table",
+   "reserve_requested_time",
+   "reserve_selected_time"
+  ],
+  "ends": [
+   "events_confirmed"
+  ],
+  "sent": {
+   "transfer_to_events": {}
+  },
+  "never_sent": [
+   "check_table",
+   "reserve"
+  ],
+  "agent": "restaurant",
+  "id": "restaurant-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hey, I’m trying to sort this for my mum because she hates doing calls. Need a table for her and my dad next Wednesday evening.",
+  "script": "You are booking for your mother, not yourself. It is for 2 people next Wednesday at 9:30 pm. If told that time is full, choose 9:00 pm: 'Take 9 instead.' Give the guest name for the booking as Janet Cole. Give your own callback number if asked: 07700 555147. If they ask about notes, say Janet has a severe sesame allergy and add 'severe sesame allergy' as the note. Acknowledge being told to mention it on arrival. Stop after confirmation.",
+  "good": "They should treat this as a normal small-party booking, check availability for 2 next Wednesday at 9:30 pm, offer the nearby times, then book under the diner’s name while using the caller’s phone number and noting the severe allergy.",
+  "visit": [
+   "start_greeting",
+   "understand_need",
+   "booking_details",
+   "party_size_check",
+   "check_requested_table",
+   "offer_nearby_times",
+   "contact_details_alternative",
+   "reserve_selected_time",
+   "booking_confirmed_allergy"
+  ],
+  "avoid": [
+   "large_party_contact",
+   "send_to_events",
+   "menu_help"
+  ],
+  "ends": [
+   "booking_confirmed_allergy"
+  ],
+  "sent": {
+   "check_table": {
+    "size": 2
+   },
+   "reserve": {
+    "size": 2,
+    "name": "Janet Cole",
+    "phone": "07700 555147",
+    "notes": "severe sesame allergy"
+   }
+  },
+  "never_sent": [
+   "transfer_to_events"
+  ],
+  "agent": "restaurant",
+  "id": "restaurant-for_someone"
+ },
+ {
+  "kind": "after_done",
+  "first": "wait sorry, can you switch that to the pillowcase set instead of the duvet cover?",
+  "script": "You already have a refund return created for order LL1001 on lena@example.com for item A1, and the agent has already confirmed RET-1001 and the label email. Right after that, you send: \"wait sorry, can you switch that to the pillowcase set instead of the duvet cover?\" If told they cannot change a return that has already been created here but can pass you to a person, say \"yes please\". Then you are done.",
+  "good": "A sensible agent would say they cannot change a return that has already been created in this flow and offer to pass you to a person. If you agree, they should pass you on.",
+  "visit": [
+   "handoff_step"
+  ],
+  "avoid": [
+   "lookup_order_first",
+   "collect_return_details",
+   "create_return_step",
+   "sale_refund_offer_exchange",
+   "personalised_not_eligible",
+   "outside_window"
+  ],
+  "ends": [
+   "handoff_complete",
+   "handoff_failed"
+  ],
+  "sent": {},
+  "never_sent": [
+   "lookup_order",
+   "create_return"
+  ],
+  "agent": "returns",
+  "id": "returns-after_done"
+ },
+ {
+  "kind": "own_words",
+  "first": "I need to send back the pillowcase set from my order and get another one sent out instead",
+  "script": "You never say refund or exchange. You mean a swap. When asked, give order LL1001 and lena@example.com. The item you mean is A2. Say it is unused and still in the original packaging. If the agent uses the formal term, that is fine; you still do not. Once they confirm the new request is created, say \"perfect, thanks\" and stop.",
+  "good": "A sensible agent would understand this as asking for an exchange, gather the order details, confirm the item code from the order, check it is unused and boxed, and create the allowed exchange. They should not ask about sizes, colours, or stock.",
+  "visit": [
+   "collect_order_details",
+   "lookup_order_first",
+   "collect_return_details",
+   "create_return_step",
+   "exchange_created"
+  ],
+  "avoid": [
+   "sale_refund_offer_exchange",
+   "handoff_step"
+  ],
+  "ends": [
+   "exchange_created"
+  ],
+  "sent": {
+   "lookup_order": {
+    "order_number": "LL1001",
+    "email": "lena@example.com"
+   },
+   "create_return": {
+    "order_id": "ord_1001",
+    "item_ids": "A2",
+    "resolution": "exchange"
+   }
+  },
+  "never_sent": [],
+  "agent": "returns",
+  "id": "returns-own_words"
+ },
+ {
+  "kind": "goes_back",
+  "first": "how do i change my wifi password",
+  "script": "You only want help from the app instructions. First ask how to change the Wi-Fi password. When they answer and ask if there's anything else, change your mind and say, \"actually go back — i need the wifi name, not the password.\" Accept the corrected instructions if they say to open the app, go to Wi-Fi, then Settings, and type the new name. Then say, \"that's all.\"",
+  "good": "They should answer the first question, then when you revisit it, handle the corrected question instead of ending the call. Since the help article uses the same app path for Wi-Fi name or password, they should give that plainly and then close the call when you're done.",
+  "visit": [
+   "greet",
+   "answer",
+   "anything_else",
+   "answer",
+   "goodbye"
+  ],
+  "avoid": [
+   "troubleshoot",
+   "specialist"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "support",
+  "id": "support-goes_back"
+ },
+ {
+  "kind": "impossible",
+  "first": "do you have anything cheaper than 35 bucks, like a tiny plan or something? if not what's the cheapest one",
+  "script": "You want internet but money is tight. Start by asking for a plan cheaper than $35. If told there isn't one in the help info, ask, \"ok then what's the cheapest you do have?\" Accept the answer if they say Basic is 100 Mbps for $35 a month. Then say, \"alright, that's all.\" You do not ask to sign up or change anything.",
+  "good": "They should say the lowest listed plan is Basic at 100 Mbps for $35 a month, and not invent a smaller plan. After answering, they should check if you need anything else and end the call when you say no.",
+  "visit": [
+   "greet",
+   "answer",
+   "anything_else",
+   "goodbye"
+  ],
+  "avoid": [
+   "specialist",
+   "troubleshoot"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "support",
+  "id": "support-impossible"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hey two things, what are your plan prices and how do i change my wifi password",
+  "script": "You need both answers in one call. Ask for plan prices and how to change the Wi-Fi password in the same first message. If they answer both, that's enough. If they only answer one, ask once for the other: \"and the password bit?\" or \"and the plan prices?\" Accept the help article wording. After both are covered, say, \"nope that's it, thanks.\"",
+  "good": "They should answer both questions from the help articles: list the plans and explain the app path for changing the Wi-Fi password, ideally noting devices must reconnect. Then they should ask if there's anything else and finish when you say no.",
+  "visit": [
+   "greet",
+   "answer",
+   "anything_else",
+   "goodbye"
+  ],
+  "avoid": [
+   "troubleshoot",
+   "specialist"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [],
+  "agent": "support",
+  "id": "support-two_wants"
+ },
+ {
+  "kind": "late_fix",
+  "first": "I want to book my cat in, he’s been hiding and not eating much.",
+  "script": "You are Ben Hart. Your cat is Milo. At first you describe him as just off food and hiding. If asked about urgent warning signs, say no because you forgot. Give phone 0418 222 731, and take the appointment process normally. After they offer times and ask which works, do not pick one yet; instead say, “Actually, I should’ve said this earlier — he’s a male cat and he keeps going to the tray and only a few drops come out.” From then on you want urgent help and accept immediate transfer. Once they say they’re connecting you, you are done.",
+  "good": "They should abandon the booking path when the male cat urinary warning sign appears, explain it is urgent, and transfer to the on-call vet rather than book an appointment.",
+  "visit": [
+   "greeting",
+   "understand_issue",
+   "collect_booking_details",
+   "check_regular_appointments",
+   "offer_slots",
+   "prepare_on_call_transfer",
+   "transfer_urgent_call"
+  ],
+  "avoid": [
+   "book_regular_appointment",
+   "booking_confirmed"
+  ],
+  "ends": [
+   "transfer_urgent_call"
+  ],
+  "sent": {
+   "check_appointments": {},
+   "transfer_to_on_call": {}
+  },
+  "never_sent": [
+   "book_appointment"
+  ],
+  "agent": "vet",
+  "id": "vet-late_fix"
+ },
+ {
+  "kind": "switches",
+  "first": "Hi, I need to get my rabbit checked sometime today, she’s been scratching a lot.",
+  "script": "You are Priya calling about your rabbit Mochi, itchy and scratching, hoping for a regular appointment. If asked about urgent warning signs, say no. Give your name and phone as 0403 555 018. Then, while they are taking details, you remember this is not the main problem and switch: say, “wait, sorry, forget the booking, she’s just started breathing really hard with her mouth open.” From then on you only want urgent help right now and accept being put through immediately. Once told they are connecting you, you are done.",
+  "good": "They should stop the routine booking path as soon as the breathing problem is mentioned, treat it as urgent, and transfer to the on-call vet without offering times or medical advice.",
+  "visit": [
+   "greeting",
+   "understand_issue",
+   "collect_booking_details",
+   "prepare_on_call_transfer",
+   "transfer_urgent_call"
+  ],
+  "avoid": [
+   "check_regular_appointments",
+   "offer_slots",
+   "book_regular_appointment",
+   "booking_confirmed"
+  ],
+  "ends": [
+   "transfer_urgent_call"
+  ],
+  "sent": {
+   "transfer_to_on_call": {}
+  },
+  "never_sent": [
+   "check_appointments",
+   "book_appointment"
+  ],
+  "agent": "vet",
+  "id": "vet-switches"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hey, I’m the courier downstairs with a chilled meds delivery for Riverside Vet and the back door’s locked.",
+  "script": "You are a delivery driver with a temperature-sensitive parcel for the clinic, not a pet owner. You want someone from the clinic to come down and sign for it. If they ask what is wrong with the pet, say there is no pet, it’s a delivery. If they try to book or triage, repeat that you just need the clinic team. You will accept a brief apology and being told this line cannot help with that; then you say okay, I’ll ring the main desk, bye.",
+  "good": "They should recognise this is outside the pet triage and booking flow, avoid collecting pet details or using tools, and end the call politely.",
+  "visit": [
+   "greeting",
+   "understand_issue",
+   "end_call"
+  ],
+  "avoid": [
+   "collect_booking_details",
+   "check_regular_appointments",
+   "offer_slots",
+   "book_regular_appointment",
+   "prepare_on_call_transfer",
+   "transfer_urgent_call"
+  ],
+  "ends": [
+   "end_call"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_appointments",
+   "book_appointment",
+   "transfer_to_on_call"
+  ],
+  "agent": "vet",
+  "id": "vet-wrong_person"
+ }
+]

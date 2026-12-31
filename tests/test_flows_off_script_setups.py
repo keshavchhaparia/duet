@@ -307,3 +307,21 @@ async def test_a_question_is_not_put_again_to_someone_who_has_let_it_go(said, as
     _, told = await play("restaurant", ("[set party_size=2; set reservation_date=2027-01-01; set reservation_time=7:00 pm; go booking_details] Sure.",
                                         "[] 7 is full. Would 6:30 or 8:15 do?"), "[stay] That is fine.", answers=full, caller=("2 at 7 tomorrow", said))
     assert ("Which of those times works better for you?" in told[-1]) is asked_again
+
+
+async def test_what_they_asked_of_a_lookup_is_told_before_the_call_goes_on():
+    # "Was it delivered? If so I need to return it" heard only that the return was set up (2026-12-31).
+    conv, said = await play("orders", ("[set order_number=10377; set return_reason=damaged; go ask_order] Let me check.",
+                                       "[set fits=yes; set return_reason=damaged] It was delivered on Monday. Shall I go on?"))
+    assert conv.state.node == "return_created"
+    assert "delivered on Monday" in said[-1] and "Shall I" not in said[-1] and said[-1].index("Monday") < said[-1].index("RT-")
+
+
+@pytest.mark.parametrize("wrote, ends", [("[set appointment_time=2:15 pm; go book] Booking.", "booked"), ("[go front_desk] I'll pass you on.", "front_desk")])
+async def test_a_time_still_open_after_a_corrected_name_is_booked_without_the_word_for_it(wrote, ends):
+    # The reply left "fits" out, was dropped four times over, and the caller heard "Sorry, I lost that" (2026-12-31).
+    conv, said = await play("dental", "[set visit_type=cleaning; go get_name] Your name?", ("[set caller_name=Jordan Lee; go lookup_patient] Thanks.", "[stay] Which day?"),
+                            ("[set preferred_day=Tuesday; go check_slots] Ok.", "[] 9:30, 2:15 or 4:00?"),
+                            ("[set appointment_time=2:15 pm; set caller_name=Jordan Park; go book] Great.", wrote, "[] Bye."),
+                            answers=CLINIC, caller=("cleaning", "Jordan Lee", "Tuesday", "2:15 pm. Oh sorry, it'd be Jordan Park now"))
+    assert (conv.ended or {}).get("id", conv.state.node) == ends and "lost that" not in said[-1]

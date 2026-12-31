@@ -11,6 +11,9 @@ flow until fixed here:
 The model's replies are scripted, as in test_flows_code_readback.py."""
 
 import asyncio
+from datetime import date
+
+import pytest
 
 from duet.flows.asking import Questions
 from duet.flows.conversation import FlowConversation
@@ -343,3 +346,82 @@ def test_a_global_condition_written_like_an_edges_is_read_as_its_sentence():
     store = SqliteAgentStore(connect(":memory:"))
     store.save("hotel", flow, "")
     assert store.get("hotel")["nodes"][-1]["global"]["condition"] == "They need the desk"    # what the builder shows
+
+
+# ---- what the hard callers found (2026-12-31) ------------------------------------------------------------
+
+def _dated() -> CallState:
+    flow = _hotel()
+    flow["variables"][0] = {"id": "room", "description": "The day they arrive, YYYY-MM-DD", "type": "text", "question": "Which day?"}
+    return CallState(load_flow(flow), node="need")
+
+
+@pytest.mark.parametrize("written", ["Wednesday 24 March", "2027-03-24", "24 March"])
+def test_a_day_the_caller_got_wrong_is_not_put_right_for_them(monkeypatch, written):
+    monkeypatch.setattr("duet.flows.graph._call_day", lambda st: date(2026, 12, 31))
+    st = _dated()
+    st.just_said = "Monday 24 March, please."          # a Wednesday
+    st.apply_values([("set", "room", written)])
+    assert not st.vars["room"].value and "Wednesday" in st.not_taken["room"][0]
+
+
+@pytest.mark.parametrize("said, written", [("Wednesday 24 March", "2027-03-24"), ("the 24th then", "2027-03-24"),
+                                           ("not Monday, Wednesday 24 March", "2027-03-24"), ("Not Monday 24 March, the 22nd", "2027-03-22")])
+def test_a_day_the_caller_settled_is_taken(monkeypatch, said, written):
+    monkeypatch.setattr("duet.flows.graph._call_day", lambda st: date(2026, 12, 31))
+    st = _dated()
+    st.just_said = said
+    st.apply_values([("set", "room", written)])
+    assert st.vars["room"].value == written
+
+
+def test_a_step_refused_for_a_detail_names_it_to_the_model():
+    # "for two nights", said first, was never noted: read again without being told what to look for, it was asked for at the end.
+    flow = _hotel()
+    flow["variables"].append({"id": "nights", "description": "How many nights", "type": "text", "question": "How many nights?"})
+    need = flow["nodes"][0]
+    need["collects"].append("nights")
+    need["edges"][0]["condition"]["rules"].append(["nights", "exists"])
+    prompts, replies = [], ["[] Which room?", "[stay] Lovely. Which room?", "[set room=twin; go check_room] Let me see.",
+                            "[set nights=2; go check_room] Lovely.", "[] It is 220 dollars."]
+
+    def model(system, messages, m):
+        prompts.append(system)
+
+        async def gen():
+            yield replies.pop(0)
+        return gen()
+
+    async def said(pieces):
+        return "".join([p async for p in pieces])
+    conv = FlowConversation(load_flow(flow), "voice", stream=model, tool=mock_tool)
+    for pieces in (conv.start, lambda: conv.send("We need two nights"), lambda: conv.send("A twin")):
+        words = asyncio.run(said(pieces()))
+    assert "It still needs: nights" in prompts[3]
+    assert conv.state.vars["nights"].value == "2" and conv.state.node == "quote" and "How many nights" not in words
+
+
+def test_words_for_this_step_are_not_said_when_the_call_is_handed_over_instead():
+    # "Let me check what times we have on Monday. Sure, I'll pass you to our front desk now."
+    flow = _hotel()
+    flow["nodes"].append({"id": "desk", "type": "transfer", "destination": "+15550100142", "say": "I'll pass you to the desk."})
+    flow["nodes"][4]["edges"] = [{"to": "desk", "condition": {"type": "equation", "match": "all", "rules": [["guest", "exists"]]}}]
+    flow["nodes"][0]["edges"][1]["to"] = "booked"
+    del flow["tools"][2], flow["nodes"][5:8]
+    conv, said = _run(flow, ["[] Which room?", "[go booked] Anything else?", "[set guest=Ana; stay] Let me check that for you.",
+                             "[] I'll pass you to the desk."], ["I have a booking", "Change the name to Ana"], tool=mock_tool)
+    assert conv.state.node == "desk"
+    assert "check" not in said[1] and "desk" in said[1]
+
+
+def test_the_model_reads_what_each_tool_was_sent():
+    # A double was looked up and only new dates were sent, and the caller was told they had the twin they asked for (2026-12-31).
+    st = CallState(load_flow(_hotel()), node="booked")
+    st.file_result({"tool": "check", "args": {"room": "double"}, "result": {"price": "220 dollars"}})
+    st.file_result({"tool": "book", "args": {"room": "double"}, "result": {"reference": "SG-1"}, "sent_for": {}})
+    prompt = system_prompt(st)
+    assert "check (looked up with room=double)" in prompt
+    assert "book (sent with room=double; this answer is about that alone" in prompt
+    assert "Nothing was sent just now" not in system_prompt(st, recorded=True)
+    st.file_result({"tool": "book", "args": {"room": "double"}, "result": {"reference": "SG-1"}, "sent_for": {}})
+    assert "Nothing was sent just now: book had already answered" in system_prompt(st, recorded=True, said="One moment.")

@@ -393,12 +393,13 @@ class Turn:
                                                   if e["condition"]["type"] == "equation"}
         # Words for another step do not tell the caller that the call ends or is handed over here: "you want Monday instead" was
         # the last thing heard before a transfer nobody mentioned (2026-12-30).
-        self.foreseen = node["type"] not in TERMINAL or dest == expected or one_hop
+        self.foreseen = node["type"] not in TERMINAL or dest == expected
         # The model now says a transfer, ending or "checking" in its own words, so words written
         # for a system step the call did not reach would announce something that is not happening.
         promised = expected != before and _system_step(st.nodes[expected], st.channel)
-        if not st.not_sent and why != "agreed" and promised and dest != expected and st.asks_first(expected):
-            # Refused because the step it left still needs something the model may well have said without noting.
+        if not st.not_sent and why != "agreed" and promised and dest != expected and st.nodes[expected]["type"] == "function":
+            # Refused because the step it left still needs something the caller may have said long before it, or the model may
+            # have said without noting: "two nights", in a caller's first words, was asked for again at the end (2026-12-31).
             missing = [v for v in node.get("collects", []) if st.vars[v].value is None and v not in st.found_by_system]
             if missing and not self.tried:
                 st.not_sent = {"tool": st.nodes[expected]["tool"], "args": {}, "missing": missing, "wrong": "", "earlier": []}
@@ -421,7 +422,8 @@ class Turn:
             mode = "redo"
         elif run.moved_this_turn and _system_step(node, st.channel) and not self._been_said(node):
             # Words for another system step ("I'm booking that now", and the changed day led to its price) are not said.
-            mode = "land" if promised and dest != expected else "ack"
+            # Nor are words for this step when the call is handed over: "Let me check Monday. I'll pass you to our front desk."
+            mode = "land" if promised and dest != expected or not self.foreseen else "ack"
             if st.nets()["drop_unchecked_detail"]:
                 self.unchecked = self._about_to_check(node, {op[1] for op in ops if op[0] == "set"})
             # A fixed line follows the system step at once: the model's words wait, and are said only if
@@ -586,14 +588,18 @@ class Turn:
         await run.look_up(messages)
         reply = "".join([delta async for delta in self.stream(
             system_prompt(run.state, recorded=True, said=self.said(), asked=asked), messages + self._said_so_far(), run.model())])
-        words = parse_notes(reply)[1].strip()
+        self._tell(parse_notes(reply)[1])
+        for piece in self._drain():
+            yield piece
+
+    def _tell(self, words: str) -> None:
+        """Say the answer to something they asked on the side. It asks nothing itself: what comes next does."""
+        words = words.strip()
         if words and self.spoken and not self.spoken[-1][1].endswith(" "):
             self._say(" ")
         rest = self._shape(words, "ack", "").strip()
         if rest and not rest.endswith("?") and not self._false_handoff(rest):
             self._speak_ack(rest)
-        for piece in self._drain():
-            yield piece
 
     async def _model(self, messages: list[dict], may_call: bool = False, again: bool = True) -> AsyncIterator[tuple[str, str]]:
         """One more reply in the same turn, from the node the call is in now. Its notes are
@@ -611,14 +617,18 @@ class Turn:
         await run.look_up(messages)  # the call may now be in a step with other knowledge bases
         stream = self.stream(system_prompt(run.state, recorded=True, said=self.said(), may_call=bool(tools)),
                              messages + self._said_so_far(), run.model())
-        head, speaking, held, moved = "", False, False, False
+        head, told, speaking, held, moved = "", "", False, False, False
         async for delta, done in _pieces(stream):
             if not speaking:
                 head += delta
                 if split_notes(head, done or len(head) > NOTES_WINDOW_CHARS) is None:
                     continue
                 ops, rest, found = parse_notes(head)
-                if self._checked(ops) or self._given_early(ops):   # the call went on, and these words were for this step
+                if self._checked(ops):      # the call went on. Its words answer what else they asked, before what comes next
+                    moved, told = True, rest
+                    speaking = True
+                    continue
+                if self._given_early(ops):  # the call went on, and these words were for this step
                     moved = True
                     break
                 elsewhere = self._exit_after_system_step(ops)
@@ -638,11 +648,17 @@ class Turn:
                 self._mark("second_first_text_ms")
                 if self.spoken and delta and not self.spoken[-1][1].endswith(" "):
                     delta = " " + delta  # after a "one moment" line or a tool's line
+            if moved:
+                told += delta
+                continue
             self._shape(delta, "speak", "")
             for piece in self._drain():
                 yield piece
         await _close(stream)
         if moved:
+            self._tell(told)
+            for piece in self._drain():
+                yield piece
             async for piece in self._land(messages, entered=True):
                 yield piece
             return
@@ -662,6 +678,9 @@ class Turn:
         (CallState.chosen_unseen). Returns whether the call went on with it."""
         st = self.run.state
         fits = next((op[2].lower() for op in ops if op[0] == "set" and op[1] == FITS), None)
+        go = next((op[1] for op in st.by_id(ops) if op[0] == "go"), None)
+        if fits is None and go in st.nodes and go not in st.exits_after_system_step() and st.all_offered(st.to_check):
+            fits = "yes"    # on with it, and it is one of those found: left unsaid, each reply was dropped, and "Sorry, I lost that" said
         if not st.to_check or fits not in ("yes", "no"):
             return False
         details, start = st.to_check, len(st.visited)
@@ -940,7 +959,7 @@ class Turn:
         self.tried = False                  # the model was asked once more for notes it left out
         self.foreseen = True                # its words were written for where the call went
         self.run.moved_this_turn, self.run.notes = False, None
-        self.run.state.not_sent = self.run.state.ask_anew = self.run.state.unsettled = self.run.state.no_step = None
+        self.run.state.asked_again = self.run.state.not_sent = self.run.state.ask_anew = self.run.state.unsettled = self.run.state.no_step = None
         self.run.state.answered_read_back = False
         self.run.state.found_now, self.run.state.to_check = set(), []
         self.returned = None                # the step an aside led back to, whose set line was said when it began

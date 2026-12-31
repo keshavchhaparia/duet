@@ -97,6 +97,7 @@ class CallState:
     # A value that was not taken: detail -> [why, for the model; the fact to tell the caller, or ""]. Until another one is given.
     not_taken: dict[str, list[str]] = field(default_factory=dict)
     no_step: str | None = None     # a step the model's last notes moved to that does not exist: it is told, and asked once more
+    asked_again: dict | None = None     # a request made again in this turn with the same details: not sent, its answer stands
     unsettled: str | None = None   # the tool whose answer the model left out of its notes, and is asked for once more
     went: list[str] = field(default_factory=list)   # tools agreed to and sent in a turn that was cut off or lost
     # The call's clock, fixed when it starts: built-in time values stay the same all call, so the
@@ -389,8 +390,10 @@ class CallState:
                 if vid in self.days and not any(c.isdigit() for c in value):
                     continue    # no date in it: which day is still to be asked
                 self.not_taken.pop(vid, None)
-                if fact := wrong_weekday(value, _call_day(self)):
-                    self.not_taken[vid] = [f'"{value}" is no such day: {fact}. Tell them that, ask which day they mean, and set the one they agree to', fact]
+                # Told that the 24th is a Wednesday, a caller said "Monday 24 March" again: the model wrote Wednesday, and it was booked.
+                day = self.just_said if day_and_month(value) and day_and_month(value) == day_and_month(self.just_said) else value
+                if fact := wrong_weekday(value, _call_day(self)) or wrong_weekday(day, _call_day(self)):
+                    self.not_taken[vid] = [f'"{day}" is no such day: {fact}. Tell them that, ask which day they mean, and set the one they agree to', fact]
                     continue
                 if no_clock_time(value, d["description"]):
                     self.not_taken[vid] = [f'"{value}" is no clock time, which this has to be: ask for one', ""]
@@ -443,6 +446,10 @@ class CallState:
             return []
         looked_up_with = {d for v in TEMPLATE.findall(offers["options"]) for d in self.found_with.get(v, [])}
         return [] if looked_up_with & changing else component_options(self, offers) or []
+
+    def all_offered(self, details: list[str]) -> bool:
+        """Whether each of these is one of the choices this step has looked up for it."""
+        return all(self.vars[v].value in self.found_options(v, set()) for v in details)
 
     def drop_dependents(self, changed: set[str], keep: set[str] = frozenset()) -> set[str]:
         """Clear every value that was given or looked up for a detail that has just changed (``given_for``), and
@@ -599,6 +606,8 @@ class CallState:
         result is news."""
         same = [r for r in self.tool_results if "sent_for" in r and "sent_for" in entry
                 and (r["tool"], r["args"]) == (entry["tool"], entry["args"])]
+        if entry["result"] and not failed(entry["result"]) and any(r["result"] == entry["result"] for r in same):
+            self.asked_again = entry
         if entry["result"] is None and any(r["result"] is not None and not failed(r["result"]) for r in same):
             return False   # already done: its saved result comes next
         self.tool_results[:] = [r for r in self.tool_results if r not in same] + [entry]
@@ -1333,6 +1342,14 @@ def full_date(value: str, today: date) -> str:
     return value if ahead is None else str(today + timedelta(days=ahead))
 
 
+def day_and_month(text: str) -> tuple[int, int] | None:
+    """The one date in a text, however it is written ("24 March", "2027-03-24"). None without one, or with several."""
+    found = {(int(d[8:]), int(d[5:7])) for d in ISO_DATE.findall(text)}
+    found |= {(int(before or after), MONTHS.index(month[:3].lower()) + 1)
+              for before, month, after in (m.groups() for m in DAY_OF_MONTH.finditer(text)) if before or after}
+    return found.pop() if len(found) == 1 else None
+
+
 def wrong_weekday(value: str, today: date) -> str:
     """The weekday a date really is, when a day is none: its weekday and its date do not go together, this time round or the last. "Tuesday 16 December" was
     booked with the 16th a Wednesday (2026-12-31), and either half may be the slip, so it is theirs to settle. Reads English
@@ -1434,10 +1451,15 @@ def _results_shown(st: CallState) -> list[dict]:
     return [r for i, r in enumerate(st.tool_results) if i >= latest or "sent_for" in r]
 
 
+def _sent(r: dict) -> str:
+    """What a tool was sent, for the model to read beside its answer."""
+    return ", ".join(f"{k}={v}" for k, v in (r.get("args") or {}).items() if str(v).strip())
+
+
 def _change_line(st: CallState, r: dict) -> str:
     """One request that changes something outside: what it was sent with, what came back, and whether the call
     has moved on from it (the caller changed the day while the booking for the old one was being made)."""
-    sent = ", ".join(f"{k}={v}" for k, v in r["args"].items() if str(v).strip())
+    sent, only = _sent(r), ""
     if r["result"] is None:
         said = "no answer yet, so it may or may not have gone through"
     elif unknown(r["result"]):
@@ -1446,10 +1468,12 @@ def _change_line(st: CallState, r: dict) -> str:
         said = f"FAILED, so it was not done ({r['result']['error'][:200]})"
     else:
         said = json.dumps(r["result"])[:1500]
+        # Asked for a twin, a booking system that takes only new dates was sent those, and the caller was told they had a twin.
+        only = "; this answer is about that alone, and nothing else the caller asked for"
     changed = st.changed_since(r)
     late = (f" (sent with another {' and '.join(changed)} than the details above hold now, so it is not about those; it "
             "still stands unless something here undid it)") if changed else ""
-    return f"- {r['tool']} (sent with {sent or 'nothing'}): {said}{days_text(st, said)}{late}"
+    return f"- {r['tool']} (sent with {sent or 'nothing'}{only}): {said}{days_text(st, said)}{late}"
 
 
 def _result_line(st: CallState, r: dict) -> str:
@@ -1461,8 +1485,9 @@ def _result_line(st: CallState, r: dict) -> str:
         return f"- {r['tool']}: FAILED, the system did not answer, so nothing was found, checked or saved ({r['result']['error'][:200]})"
     if not r["result"]:     # "{}" beside a step that says "give the result plainly" asks for one to be made up
         return f"- {r['tool']}: the system answered with nothing, so there is no result: say it found nothing, never suggest one"
-    said = json.dumps(r["result"])[:1500]
-    return f"- {r['tool']}: {said}{days_text(st, said)}"
+    said, sent = json.dumps(r["result"])[:1500], _sent(r)
+    # "available", looked up for a double room, was told to the caller as the twin they had asked for (2026-12-31).
+    return f"- {r['tool']}{f' (looked up with {sent})' if sent else ''}: {said}{days_text(st, said)}"
 
 
 def app_events_text(flow: dict) -> str:
@@ -1666,7 +1691,10 @@ def _recorded_notes(st: CallState) -> str:
     # (2026-12-30).
     given = ", ".join(f"{v} ({st.vars[v].value})" for v in st.to_check)
     read_back = any(st.vars[v].status == HEARD for v in st.to_check)
-    then = ("Then ask them if it is right." if read_back else "Write nothing after it: the call goes on by itself.")
+    then = ("Then ask them if it is right." if read_back else
+            # "Was it delivered? If so I need to return it" heard only of the return (4 of 5 runs, 2026-12-31).
+            "Then, only if they also asked something that the results above answer (whether it has arrived, what it costs), tell them "
+            "that in one short sentence, and nothing of what happens next. If not, write nothing after it: the call goes on by itself.")
     as_shown = "; ".join(f"set {v}=..." for v in st.to_check)
     return f"""# Reply format
 The caller gave this before the system found what this step shows: {given}. Look at both before anything else, and always
@@ -1688,6 +1716,16 @@ def _exits_note(st: CallState) -> str:
                 f"right to do now, write [go STEP] instead and say so: {names}. If not, do not say it: carry on with this step.")
     return (" Only if the caller has already said what this needs (they are done, or want a person) and one of "
             f"these steps fits, write [go STEP] instead and speak as that step: {names}.")
+
+
+def _same_again(st: CallState) -> str:
+    """Said last, before a reply about a request that was made again with the same details. Beside the other results it was
+    read past: a return refused twice was "now set up" in 2 of 3 calls (2026-12-31)."""
+    r = st.asked_again
+    return "" if r is None else (
+        f"\nNothing was sent just now: {r['tool']} had already answered this very request, and its answer still stands: "
+        f"{json.dumps(r['result'])[:500]}. If that says it was refused or not found, it is NOT done: tell them plainly that it did not go "
+        "through again, and what else this step or a person can do. Never say it is being done or set up.")
 
 
 def _screen_reminder(st: CallState) -> str:
@@ -1716,9 +1754,9 @@ def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = 
         # answered the caller afresh, re-acknowledging and saying "I'm checking now" again (2026-12-11).
         return (f"{_recorded_notes(st)}\n\n# You are in the middle of a reply\n"
                 f'You have just said: "{said.strip()}"\nSince then the system did its part; anything it found '
-                f"is under the results above. {rules['after_system_step']}{_screen_reminder(st)}\n\n{ground_rules(st.flow)}")
+                f"is under the results above. {rules['after_system_step']}{_same_again(st)}{_screen_reminder(st)}\n\n{ground_rules(st.flow)}")
     if recorded:
-        notes = _recorded_notes(st)
+        notes = _recorded_notes(st) + _same_again(st)
         if tools and may_call:
             # The call went somewhere the model did not expect, often because it wrote "go" to the step a
             # tool's result leads to instead of calling the tool. Unable to call here, it then said the
