@@ -18,6 +18,7 @@ from duet.flows.flow_config import load_flow
 from duet.flows.graph import CallState, system_prompt
 from duet.flows.graph_turn import claims_handoff
 from duet.flows.mocks import mock_tool
+from duet.flows.store import SqliteAgentStore, connect
 
 
 def _yes_no(vid: str) -> dict:
@@ -331,3 +332,14 @@ def test_anything_else_in_the_question_stays_as_it_is():
     assert _asked_about("Tuesday") == "Shall I book Tuesday?"
     assert _asked_about("2027-02-31") == "Shall I book 2027-02-31?"
     assert _asked_about("2027-03-14", ask_first="¿Confirmo? {request}") == "Shall I book 2027-03-14?"   # not an English agent
+
+
+def test_a_global_condition_written_like_an_edges_is_read_as_its_sentence():
+    # The model was shown "when {'type': 'prompt', 'text': ...}" for every way to a person (2026-12-31).
+    flow = _hotel()
+    flow["nodes"].append({"id": "desk", "type": "end", "say": "Bye.", "global": {"condition": {"type": "prompt", "text": "They need the desk"}}})
+    prompt = system_prompt(CallState(load_flow(flow), node="need"))
+    assert "when They need the desk" in prompt and "'type'" not in prompt
+    store = SqliteAgentStore(connect(":memory:"))
+    store.save("hotel", flow, "")
+    assert store.get("hotel")["nodes"][-1]["global"]["condition"] == "They need the desk"    # what the builder shows

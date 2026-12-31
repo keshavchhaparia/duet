@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Protocol
 
 from . import agents
-from .flow_config import AGENTS_DIR, ID_RE, edges_of
+from .flow_config import AGENTS_DIR, ID_RE, edges_of, global_as_text
 
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = Path(os.getenv("DUET_FLOWS_DB_PATH", ROOT / "data" / "flows.db"))
@@ -132,7 +132,8 @@ class SqliteAgentStore:
             WHERE a.id = ?""", (agent_id,)).fetchone()
         if row is None:
             raise UnknownAgent(agent_id)
-        return json.loads(row["doc"])
+        doc = json.loads(row["doc"])
+        return {**doc, "nodes": [global_as_text(n) for n in doc["nodes"]]} if doc.get("nodes") else doc
 
     def save(self, agent_id: str, doc: dict, note: str) -> int:
         if not ID_RE.match(agent_id):

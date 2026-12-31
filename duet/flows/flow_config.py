@@ -460,6 +460,13 @@ def _event_errors(events: list, variables: dict) -> list[str]:
     return errors
 
 
+def global_as_text(node: dict) -> dict:
+    """The node with its global condition as a sentence. Pilot wrote it in the shape of an edge's ({"type": "prompt", "text"}) in
+    2 of 6 agents: the model was shown the dict, and the builder "[object Object]" (2026-12-31)."""
+    when = (node.get("global") or {}).get("condition")
+    return {**node, "global": {**node["global"], "condition": str(when.get("text") or "")}} if isinstance(when, dict) else node
+
+
 def with_defaults(raw: dict) -> dict:
     cfg = _merged(DEFAULTS["flow"], raw)
     cfg.pop("memory", None)   # summary settings of agents saved before 2026-12-29; nothing ever read them
@@ -475,7 +482,7 @@ def with_defaults(raw: dict) -> dict:
     nodes = []
     for n in cfg.get("nodes", []):
         base = {k: v for k, v in DEFAULTS["node"].items() if k not in NODE_TYPES}
-        node = _merged({**base, **DEFAULTS["node"].get(n.get("type"), {})}, n)
+        node = global_as_text(_merged({**base, **DEFAULTS["node"].get(n.get("type"), {})}, n))
         if "components" in node:
             node["components"] = [_merged(DEFAULTS["component"], c) for c in node["components"]]
         if node.get("failure_edge") is not None and not str(node["failure_edge"].get("to") or "").strip():
