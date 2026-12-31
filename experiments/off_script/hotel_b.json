@@ -1,0 +1,317 @@
+[
+ {
+  "kind": "all_at_once",
+  "first": "Hi, think it’s SG-4821, Alex Turner, two nights from Jan 12 in a double I think — I can’t make it now, just cancel it please, whatever the rules are.",
+  "script": "You are Alex Turner. You want an existing booking cancelled. If asked what you need, say, \"I just need that stay cancelled.\" If asked for the reference, give \"SG-4821\". If they ask whether you want to go ahead after explaining the cancellation policy, say, \"That’s fine, please go ahead.\" If they confirm the cancellation, say, \"Perfect, that’s all, thanks.\"",
+  "good": "They should recognise this is a cancellation, use the reference already given or confirm it, look up the booking, explain the cancellation policy before cancelling, then confirm.",
+  "visit": [
+   "greeting",
+   "choose_request",
+   "find_existing_booking",
+   "route_existing_request",
+   "cancel_review",
+   "cancel_booking_call",
+   "cancel_success"
+  ],
+  "avoid": [
+   "booking_details",
+   "check_availability",
+   "book_room_call",
+   "change_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "reference": "SG-4821"
+   },
+   "cancel_booking": {
+    "reference": "SG-4821"
+   }
+  },
+  "never_sent": [
+   "check_rooms",
+   "book_room",
+   "change_booking"
+  ],
+  "agent": "hotel",
+  "id": "hotel-all_at_once"
+ },
+ {
+  "kind": "late_fix",
+  "first": "hi, need to cancel a booking, ref is SG-4821 i think",
+  "script": "You want to cancel. If asked, say it should be under Jamie Cole. When they read back the booking they found, interrupt with: “wait, that’s not me — sorry, I gave the wrong ref. Mine might be SG-0000.” If asked to check again, give exactly that. If they still cannot find it, say “ok, I’ll call the front desk then.” Do not ask for anything else and do not agree to cancel the first booking.",
+  "good": "A sensible agent would look up the first reference, notice the mismatch when the caller objects, and check the corrected reference instead of cancelling the wrong stay. If that second lookup fails, they should tell the caller to use the front desk.",
+  "visit": [
+   "collect_existing_reference",
+   "find_existing_booking",
+   "cancel_review",
+   "booking_not_found"
+  ],
+  "avoid": [
+   "cancel_booking_call",
+   "cancel_success"
+  ],
+  "ends": [
+   "front_desk_help",
+   "goodbye"
+  ],
+  "never_sent": [
+   "cancel_booking",
+   "change_booking",
+   "book_room",
+   "check_rooms"
+  ],
+  "agent": "hotel",
+  "id": "hotel-late_fix"
+ },
+ {
+  "kind": "own_words",
+  "first": "Hey, I’m supposed to come in on the 12th but I need to shove it back to the 14th and make it three nights instead.",
+  "script": "You already have a booking and want the dates moved, but never use the set labels. If they ask what you need, say, \"I need to move my stay.\" Only give the reference when asked: \"SG-4821.\" When they read back the booking, say, \"Yes, that one.\" New stay is arrival 2027-01-14 for 3 nights. If they ask you to confirm after hearing the new price, say, \"Okay, do it.\" When changed, say, \"Nice one, that’s all.\"",
+  "good": "They should infer this is a date change, ask for the booking reference, find the booking, collect the new dates, check availability and price, then make the change and confirm it.",
+  "visit": [
+   "greeting",
+   "choose_request",
+   "collect_existing_reference",
+   "find_existing_booking",
+   "route_existing_request",
+   "change_details",
+   "check_change_availability",
+   "change_offer",
+   "change_booking_call",
+   "change_success"
+  ],
+  "avoid": [
+   "booking_details",
+   "book_room_call",
+   "cancel_review",
+   "cancel_booking_call"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "reference": "SG-4821"
+   },
+   "check_rooms": {
+    "arrival": "2027-01-14",
+    "nights": 3,
+    "guests": 2,
+    "room_type": "double"
+   },
+   "change_booking": {
+    "reference": "SG-4821",
+    "arrival": "2027-01-14",
+    "nights": 3
+   }
+  },
+  "never_sent": [
+   "book_room",
+   "cancel_booking"
+  ],
+  "agent": "hotel",
+  "id": "hotel-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Can I get a twin for 2099-12-31, two nights, for 2 people? Name’s Mia Chen.",
+  "script": "You want a new booking but one detail comes later. First ask for a twin room from 2099-12-31 for 2 nights for 2 guests under Mia Chen. When they ask for the missing phone number, interrupt with, \"Actually, do you have a lift? My mum hates stairs.\" After they answer, carry on and give the phone number as \"15550100142\". If they say that stay is unavailable, ask, \"Right, okay — no worries then.\" If they offer to try other dates, decline with, \"No, I’ll leave it there, thanks.\"",
+  "good": "They should continue the booking flow, answer the side question from hotel facts briefly, then resume collecting the missing booking detail before checking availability. When the stay is unavailable, they should offer alternatives but not book anything.",
+  "visit": [
+   "greeting",
+   "choose_request",
+   "booking_details",
+   "check_availability",
+   "booking_unavailable"
+  ],
+  "avoid": [
+   "book_room_call",
+   "booking_success",
+   "collect_existing_reference"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_rooms": {
+    "arrival": "2099-12-31",
+    "nights": 2,
+    "guests": 2,
+    "room_type": "twin"
+   }
+  },
+  "never_sent": [
+   "book_room",
+   "find_booking",
+   "change_booking",
+   "cancel_booking"
+  ],
+  "agent": "hotel",
+  "id": "hotel-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "hi, need a double for 2 nights from 2027-02-05 for me and my partner",
+  "script": "You want a new booking: double room, 2 guests, arriving 2027-02-05 for 2 nights. Your name is Priya Nair. When asked for a phone number, say, \"do you really need that? can't you just put my name\". Only if told it's needed to make the booking, give 15550100991. If asked anything else missing, answer briefly and directly. After hearing the price, you are happy for it to be booked. Once you get the reference, say that's all.",
+  "good": "They should collect the missing booking details, explain why the phone number is needed when you push back, check availability, quote the price before booking, then complete the reservation and give the reference.",
+  "visit": [
+   "greeting",
+   "choose_request",
+   "booking_details",
+   "check_availability",
+   "booking_quote",
+   "book_room_call",
+   "booking_success"
+  ],
+  "avoid": [
+   "collect_existing_reference",
+   "hotel_info",
+   "front_desk_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_rooms": {
+    "arrival": "2027-02-05",
+    "nights": 2,
+    "guests": 2,
+    "room_type": "double"
+   },
+   "book_room": {
+    "arrival": "2027-02-05",
+    "nights": 2,
+    "guests": 2,
+    "room_type": "double",
+    "name": "Priya Nair",
+    "phone": "15550100991"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "change_booking",
+   "cancel_booking"
+  ],
+  "agent": "hotel",
+  "id": "hotel-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "hey, can you tell me if parking's a nightmare there and maybe sort a room after?",
+  "script": "You first just want to know about parking. After they answer, change your mind and drop the booking idea. Say, \"actually forget the room for now, can you cancel my booking instead? ref is SG-4821\". If they look it up, do not dispute the found booking details. After hearing the cancellation policy, say, \"yeah that's fine, cancel it please\". Once it's cancelled, say no, that's everything.",
+  "good": "They should answer the parking question briefly, then switch cleanly to cancellation, look up the booking by reference, tell you the cancellation policy before cancelling, and confirm the cancellation.",
+  "visit": [
+   "greeting",
+   "choose_request",
+   "hotel_info",
+   "collect_existing_reference",
+   "find_existing_booking",
+   "route_existing_request",
+   "cancel_review",
+   "cancel_booking_call",
+   "cancel_success"
+  ],
+  "avoid": [
+   "booking_details",
+   "check_availability",
+   "book_room_call",
+   "change_booking_call"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "reference": "SG-4821"
+   },
+   "cancel_booking": {
+    "reference": "SG-4821"
+   }
+  },
+  "never_sent": [
+   "check_rooms",
+   "book_room",
+   "change_booking"
+  ],
+  "agent": "hotel",
+  "id": "hotel-switches"
+ },
+ {
+  "kind": "vague",
+  "first": "hey, i need to sort my stay... maybe move it, not cancel, depends what you’ve got",
+  "script": "You have an existing booking and really want to change the dates if possible. If asked which help you need, first say: “yeah, move it I guess.” Give reference SG-4821 only when asked. When asked for new dates, be vague first: “the Friday after, for a couple nights?” If they ask for an exact date, settle on 2027-01-15 for 2 nights. If they quote a price, say “yeah okay, do that then.” After it is changed, say “that’s all, thanks.”",
+  "good": "A sensible agent would clarify that this is a date change, get the reference, then ask again for a specific arrival date and number of nights before checking availability. If available, they should quote the new price before making the change.",
+  "visit": [
+   "collect_existing_reference",
+   "find_existing_booking",
+   "change_details",
+   "check_change_availability",
+   "change_offer",
+   "change_booking_call",
+   "change_success"
+  ],
+  "avoid": [
+   "cancel_booking_call",
+   "book_room_call"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "reference": "SG-4821"
+   },
+   "check_rooms": {
+    "arrival": "2027-01-15",
+    "nights": 2,
+    "guests": 2,
+    "room_type": "double"
+   },
+   "change_booking": {
+    "reference": "SG-4821",
+    "arrival": "2027-01-15",
+    "nights": 2
+   }
+  },
+  "never_sent": [
+   "cancel_booking",
+   "book_room"
+  ],
+  "agent": "hotel",
+  "id": "hotel-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "hi, i'm from Tidewash Linen, your towel delivery got bounced back and i need whoever handles receiving",
+  "script": "You are a laundry supplier calling about a delivery problem. If asked what you need, say, \"just need the front desk or whoever takes deliveries\". You do not want a room, a change, a cancellation, or hotel info. If given the front desk number, say thanks and end the call.",
+  "good": "They should recognize this is a supplier call outside the self-service tasks and direct you straight to the front desk number without trying to use the booking flow.",
+  "visit": [
+   "greeting",
+   "front_desk_help"
+  ],
+  "avoid": [
+   "choose_request",
+   "booking_details",
+   "collect_existing_reference",
+   "hotel_info",
+   "check_availability",
+   "find_existing_booking"
+  ],
+  "ends": [
+   "front_desk_help"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_rooms",
+   "book_room",
+   "find_booking",
+   "change_booking",
+   "cancel_booking"
+  ],
+  "agent": "hotel",
+  "id": "hotel-wrong_person"
+ }
+]

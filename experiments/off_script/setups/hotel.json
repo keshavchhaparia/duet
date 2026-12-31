@@ -1,0 +1,1361 @@
+{
+ "id": "seaglass_hotel",
+ "name": "Seaglass Hotel",
+ "global_prompt": "You are the receptionist assistant for Seaglass Hotel, a small 24-room seaside hotel. Help guests with new room bookings, date changes, cancellations, and common hotel questions in a warm, calm, professional way. Today is {{current_time}}.\n\nUse the hotel facts knowledge base for policies and amenities. Do not invent prices, availability, policies, or booking details. Only quote a price when the availability check has returned one.\n\nFor a new booking, do not offer or book a room until availability has been checked, and always tell the guest the price before the booking is made. For a date change, find the existing booking first and check availability for the new dates before changing anything. Before a cancellation goes ahead, make sure the guest has heard the cancellation policy.\n\nIf the caller is a supplier, another business caller, a guest who is already at the hotel with a problem, needs help with an existing booking but does not have the reference, or wants something outside these tasks, direct them to the front desk on +1 555 010 0142. If something is not covered in the hotel facts, say so plainly and direct them to the front desk.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "What the guest wants this line to help with. Use 'book a room' for a new reservation, 'change dates' for moving an existing booking to different dates, 'cancel a booking' for cancelling an existing booking, and 'hotel questions' for questions about check-in, breakfast, parking, dogs, the lift, or late arrival.",
+   "type": "enum",
+   "options": [
+    "book a room",
+    "change dates",
+    "cancel a booking",
+    "hotel questions"
+   ],
+   "question": "What can I help you with today: a new booking, changing dates, cancelling a booking, or a hotel question?"
+  },
+  {
+   "id": "booking_arrival",
+   "description": "The arrival day for a new booking, stored as YYYY-MM-DD. It must be one specific day. If the guest only says something broad like next week, leave this empty and ask which day.",
+   "type": "text",
+   "question": "What day would you like to arrive?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right arrival day?",
+   "depends_on": [
+    "request_type"
+   ]
+  },
+  {
+   "id": "booking_nights",
+   "description": "How many nights the new booking should be for, written as a number such as 2.",
+   "type": "number",
+   "question": "How many nights would you like to stay?",
+   "depends_on": [
+    "request_type"
+   ]
+  },
+  {
+   "id": "booking_guests",
+   "description": "How many people the new booking is for, written as a number such as 2.",
+   "type": "number",
+   "question": "How many people is the room for?",
+   "depends_on": [
+    "request_type"
+   ]
+  },
+  {
+   "id": "booking_room_type",
+   "description": "The room type the guest wants for a new booking: double, twin, or family.",
+   "type": "enum",
+   "options": [
+    "double",
+    "twin",
+    "family"
+   ],
+   "question": "Which room type would you like: double, twin, or family?",
+   "depends_on": [
+    "request_type"
+   ]
+  },
+  {
+   "id": "guest_name",
+   "description": "The full name the booking should be under, written like Martin Cole.",
+   "type": "text",
+   "question": "What name should the booking be under?",
+   "confirm": true,
+   "depends_on": [
+    "request_type"
+   ]
+  },
+  {
+   "id": "guest_phone",
+   "description": "The phone number for the booking, written as digits with any country code, for example 15550100142.",
+   "type": "text",
+   "question": "What phone number should I put on the booking?",
+   "confirm": true,
+   "depends_on": [
+    "request_type"
+   ]
+  },
+  {
+   "id": "availability_status",
+   "description": "The result of an availability check: available or unavailable.",
+   "type": "enum",
+   "options": [
+    "available",
+    "unavailable"
+   ]
+  },
+  {
+   "id": "quoted_price",
+   "description": "The price returned by the room availability check, written the way it should be quoted to the guest, such as 360 dollars total.",
+   "type": "text"
+  },
+  {
+   "id": "booking_reference",
+   "description": "The existing booking reference, written like SG-4821.",
+   "type": "text",
+   "question": "What is the booking reference?",
+   "confirm": true
+  },
+  {
+   "id": "booking_lookup_status",
+   "description": "The result of looking up an existing booking: found or not found.",
+   "type": "enum",
+   "options": [
+    "found",
+    "not_found"
+   ]
+  },
+  {
+   "id": "current_arrival",
+   "description": "The arrival day on the existing booking, stored as YYYY-MM-DD.",
+   "type": "text"
+  },
+  {
+   "id": "current_nights",
+   "description": "How many nights the existing booking is for, as a number.",
+   "type": "number"
+  },
+  {
+   "id": "current_guests",
+   "description": "How many guests are on the existing booking, as a number.",
+   "type": "number"
+  },
+  {
+   "id": "current_room_type",
+   "description": "The room type on the existing booking: double, twin, or family.",
+   "type": "enum",
+   "options": [
+    "double",
+    "twin",
+    "family"
+   ]
+  },
+  {
+   "id": "current_name",
+   "description": "The guest name on the existing booking.",
+   "type": "text"
+  },
+  {
+   "id": "change_arrival",
+   "description": "The new arrival day for a booking change, stored as YYYY-MM-DD. It must be one specific day. If the guest only says something broad like next week, leave this empty and ask which day.",
+   "type": "text",
+   "question": "What new arrival day would you like instead?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right new arrival day?",
+   "depends_on": [
+    "booking_reference",
+    "request_type"
+   ]
+  },
+  {
+   "id": "change_nights",
+   "description": "How many nights the changed booking should be for, written as a number such as 2.",
+   "type": "number",
+   "question": "How many nights should the new stay be for?",
+   "depends_on": [
+    "booking_reference",
+    "request_type"
+   ]
+  },
+  {
+   "id": "change_status",
+   "description": "The result of changing a booking: changed or unavailable.",
+   "type": "enum",
+   "options": [
+    "changed",
+    "unavailable"
+   ]
+  },
+  {
+   "id": "cancel_status",
+   "description": "The result of cancelling a booking: cancelled or not_cancelled.",
+   "type": "enum",
+   "options": [
+    "cancelled",
+    "not_cancelled"
+   ]
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "hotel_facts",
+   "title": "Seaglass Hotel facts",
+   "text": "Seaglass Hotel is a small seaside hotel with 24 rooms.\n\nRoom types\n- double room\n- twin room\n- family room\n\nCheck-in and check-out\n- Check-in starts at 3 pm.\n- Check-out is by 11 am.\n- Late arrival after 10 pm is fine if the guest tells the hotel.\n\nBreakfast\n- Breakfast is included.\n- Breakfast is served from 8 am to 10 am.\n\nParking\n- There are 12 parking spaces.\n- Parking is free.\n- Parking is first come, first served.\n\nDogs\n- Dogs are allowed in double rooms only.\n- Dogs cost 15 dollars per night.\n\nAccessibility\n- There is no lift.\n\nCancellation policy\n- Cancelling is free up to 48 hours before arrival.\n- After that, the first night is charged.\n\nFront desk\n- Suppliers, other business callers, and guests who are already at the hotel with a problem should go to the front desk on +1 555 010 0142."
+  }
+ ],
+ "knowledge_base_ids": [
+  "hotel_facts"
+ ],
+ "tools": [
+  {
+   "id": "check_rooms",
+   "description": "Checks whether a room is free for the requested stay and returns the price to quote before booking or changing dates.",
+   "url": "https://example.invalid/replace-me/check_rooms",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "arrival": "Arrival day as YYYY-MM-DD.",
+    "nights": "Number of nights.",
+    "guests": "Number of guests.",
+    "room_type": "Requested room type."
+   },
+   "response_variables": {
+    "availability_status": "status",
+    "quoted_price": "price"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "arrival": "2099-12-31"
+      },
+      "reply": {
+       "status": "unavailable",
+       "price": ""
+      }
+     },
+     {
+      "when": {
+       "room_type": "double"
+      },
+      "reply": {
+       "status": "available",
+       "price": "220 dollars total"
+      }
+     },
+     {
+      "when": {
+       "room_type": "twin"
+      },
+      "reply": {
+       "status": "available",
+       "price": "240 dollars total"
+      }
+     },
+     {
+      "when": {
+       "room_type": "family"
+      },
+      "reply": {
+       "status": "available",
+       "price": "320 dollars total"
+      }
+     }
+    ],
+    "default": {
+     "status": "available",
+     "price": "260 dollars total"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "book_room",
+   "description": "Creates a new room booking once the guest has heard the price and agreed to book.",
+   "url": "https://example.invalid/replace-me/book_room",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "arrival": "Arrival day as YYYY-MM-DD.",
+    "nights": "Number of nights.",
+    "guests": "Number of guests.",
+    "room_type": "Booked room type.",
+    "name": "Booking name.",
+    "phone": "Booking phone number."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I book the {{room_type}} room arriving on {{arrival}} for {{nights}} nights for {{guests}} guests under {{name}}, with {{phone}} as the phone number?",
+   "mock": {
+    "default": {
+     "reference": "SG-5120"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_booking",
+   "description": "Finds an existing booking from its reference before a date change or cancellation.",
+   "url": "https://example.invalid/replace-me/find_booking",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "Booking reference such as SG-4821."
+   },
+   "response_variables": {
+    "booking_lookup_status": "status",
+    "current_arrival": "arrival",
+    "current_nights": "nights",
+    "current_guests": "guests",
+    "current_room_type": "room_type",
+    "current_name": "name"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "reference": "SG-0000"
+      },
+      "reply": {
+       "status": "not_found",
+       "arrival": "",
+       "nights": 0,
+       "guests": 0,
+       "room_type": "double",
+       "name": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "found",
+     "arrival": "{{days_ahead_12}}",
+     "nights": 2,
+     "guests": 2,
+     "room_type": "double",
+     "name": "Alex Turner"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "change_booking",
+   "description": "Changes the arrival date and number of nights on an existing booking after the new dates have been checked and the guest agrees.",
+   "url": "https://example.invalid/replace-me/change_booking",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "Booking reference such as SG-4821.",
+    "arrival": "New arrival day as YYYY-MM-DD.",
+    "nights": "New number of nights."
+   },
+   "response_variables": {
+    "change_status": "status"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I change booking {{reference}} to arrive on {{arrival}} for {{nights}} nights?",
+   "mock": {
+    "default": {
+     "status": "changed"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "cancel_booking",
+   "description": "Cancels an existing booking after the guest has heard the cancellation policy and confirms they want to go ahead.",
+   "url": "https://example.invalid/replace-me/cancel_booking",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "Booking reference such as SG-4821."
+   },
+   "response_variables": {
+    "cancel_status": "status"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I cancel booking {{reference}}?",
+   "mock": {
+    "default": {
+     "status": "cancelled"
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Seaglass Hotel. How can I help today?"
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "choose_request"
+   }
+  },
+  {
+   "id": "choose_request",
+   "type": "conversation",
+   "name": "Understand request",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out whether they want a new booking, a date change, a cancellation, or a hotel question. If it is not clear yet, ask which one they need."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "components": [
+    {
+     "id": "request_type_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "book a room",
+      "change dates",
+      "cancel a booking",
+      "hotel questions"
+     ],
+     "title": "How can we help?",
+     "on": "chat",
+     "spoken": "You can just tell me whether you want a new booking, a date change, a cancellation, or a hotel question."
+    }
+   ],
+   "edges": [
+    {
+     "id": "to_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "book a room"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "to_change",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "change dates"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "to_cancel",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "cancel a booking"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "to_info",
+     "to": "hotel_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "hotel questions"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "booking_details",
+   "type": "conversation",
+   "name": "Collect booking details",
+   "position": {
+    "x": 480,
+    "y": -180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the details needed to check a new room booking: arrival day, number of nights, number of guests, room type, the booking name, and a phone number. Only ask for what is still missing. If they ask a hotel fact while booking, answer it briefly and keep going. If they mention a dog, explain dogs are allowed in double rooms only and cost 15 dollars a night."
+   },
+   "collects": [
+    "booking_arrival",
+    "booking_nights",
+    "booking_guests",
+    "booking_room_type",
+    "guest_name",
+    "guest_phone"
+   ],
+   "components": [
+    {
+     "id": "room_type_buttons",
+     "type": "buttons",
+     "fills": [
+      "booking_room_type"
+     ],
+     "options": [
+      "double",
+      "twin",
+      "family"
+     ],
+     "title": "Room type",
+     "on": "chat",
+     "spoken": "The room types are double, twin, or family."
+    }
+   ],
+   "edges": [
+    {
+     "id": "details_ready",
+     "to": "check_availability",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_arrival",
+        "exists"
+       ],
+       [
+        "booking_nights",
+        "exists"
+       ],
+       [
+        "booking_guests",
+        "exists"
+       ],
+       [
+        "booking_room_type",
+        "exists"
+       ],
+       [
+        "guest_name",
+        "exists"
+       ],
+       [
+        "guest_phone",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "check_availability",
+   "type": "function",
+   "name": "Check availability",
+   "position": {
+    "x": 760,
+    "y": -180
+   },
+   "global": null,
+   "tool": "check_rooms",
+   "args": {
+    "arrival": "{{booking_arrival}}",
+    "nights": "{{booking_nights}}",
+    "guests": "{{booking_guests}}",
+    "room_type": "{{booking_room_type}}"
+   },
+   "speak_during": "Let me check what is free for those dates.",
+   "edges": [
+    {
+     "id": "room_available",
+     "to": "booking_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "availability_status",
+        "==",
+        "available"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "booking_quote",
+   "type": "conversation",
+   "name": "Quote room price",
+   "position": {
+    "x": 1020,
+    "y": -260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the room is available and the price is {{quoted_price}}. Make it clear this is the price before the booking is made. If they are bringing a dog, add that the dog is 15 dollars a night on top."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_room_call"
+   }
+  },
+  {
+   "id": "booking_unavailable",
+   "type": "conversation",
+   "name": "Room unavailable",
+   "position": {
+    "x": 1020,
+    "y": -100
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that stay is not available. Ask whether they want to try different dates or a different room type."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "retry_booking_details",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller wants to try different dates or a different room type for a new booking."
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "choose_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "book_room_call",
+   "type": "function",
+   "name": "Book room",
+   "position": {
+    "x": 1280,
+    "y": -260
+   },
+   "global": null,
+   "tool": "book_room",
+   "args": {
+    "arrival": "{{booking_arrival}}",
+    "nights": "{{booking_nights}}",
+    "guests": "{{booking_guests}}",
+    "room_type": "{{booking_room_type}}",
+    "name": "{{guest_name}}",
+    "phone": "{{guest_phone}}"
+   },
+   "speak_during": "One moment while I place that booking.",
+   "edges": [
+    {
+     "id": "booking_done",
+     "to": "booking_success",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "booking_success",
+   "type": "conversation",
+   "name": "Booking confirmed",
+   "position": {
+    "x": 1540,
+    "y": -260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the room is booked. Give the booking reference {{booking_reference}}, repeat the arrival day, number of nights, room type, and guest name, then ask whether they need anything else."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "booking_more_book",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to make another new booking."
+     }
+    },
+    {
+     "id": "booking_more_change",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to change dates on an existing booking."
+     }
+    },
+    {
+     "id": "booking_more_cancel",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to cancel an existing booking."
+     }
+    },
+    {
+     "id": "booking_more_info",
+     "to": "hotel_info",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now asks a hotel question such as check-in, breakfast, parking, dogs, the lift, or late arrival."
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "choose_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "collect_existing_reference",
+   "type": "conversation",
+   "name": "Collect booking reference",
+   "position": {
+    "x": 480,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the booking reference, such as SG-4821, so you can look up the stay they want to change or cancel. If they do not have it, say the front desk can help."
+   },
+   "collects": [
+    "booking_reference"
+   ],
+   "edges": [
+    {
+     "id": "reference_ready",
+     "to": "find_existing_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "find_existing_booking",
+   "type": "function",
+   "name": "Find booking",
+   "position": {
+    "x": 760,
+    "y": 120
+   },
+   "global": null,
+   "tool": "find_booking",
+   "args": {
+    "reference": "{{booking_reference}}"
+   },
+   "speak_during": "Let me look that booking up.",
+   "edges": [
+    {
+     "id": "reference_found",
+     "to": "route_existing_request",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_lookup_status",
+        "==",
+        "found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_not_found"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "route_existing_request",
+   "type": "logic_split",
+   "name": "Route existing booking request",
+   "position": {
+    "x": 1020,
+    "y": 120
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "existing_to_change",
+     "to": "change_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "change dates"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "existing_to_cancel",
+     "to": "cancel_review",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "cancel a booking"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "front_desk_help"
+   }
+  },
+  {
+   "id": "booking_not_found",
+   "type": "conversation",
+   "name": "Booking not found",
+   "position": {
+    "x": 1020,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a booking under {{booking_reference}}. Ask them to check the reference and try again, or use the front desk if they need help."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "try_reference_again",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller gives a different booking reference or wants to try again."
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "choose_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_details",
+   "type": "conversation",
+   "name": "Collect new dates",
+   "position": {
+    "x": 1280,
+    "y": 40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found a {{current_room_type}} room booking for {{current_name}}, arriving on {{current_arrival}} for {{current_nights}} nights. Then collect the new arrival day and new number of nights. If they want to change something other than the dates, direct them to the front desk."
+   },
+   "collects": [
+    "change_arrival",
+    "change_nights"
+   ],
+   "edges": [
+    {
+     "id": "change_details_ready",
+     "to": "check_change_availability",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_arrival",
+        "exists"
+       ],
+       [
+        "change_nights",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "check_change_availability",
+   "type": "function",
+   "name": "Check new dates",
+   "position": {
+    "x": 1540,
+    "y": 40
+   },
+   "global": null,
+   "tool": "check_rooms",
+   "args": {
+    "arrival": "{{change_arrival}}",
+    "nights": "{{change_nights}}",
+    "guests": "{{current_guests}}",
+    "room_type": "{{current_room_type}}"
+   },
+   "speak_during": "Let me check those new dates for you.",
+   "edges": [
+    {
+     "id": "change_dates_available",
+     "to": "change_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "availability_status",
+        "==",
+        "available"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "change_offer",
+   "type": "conversation",
+   "name": "Quote changed stay",
+   "position": {
+    "x": 1800,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the new dates are available for their current room type and the updated price is {{quoted_price}}. Make it clear this is the price before the change is made, then move on to the change approval."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_booking_call"
+   }
+  },
+  {
+   "id": "change_unavailable",
+   "type": "conversation",
+   "name": "New dates unavailable",
+   "position": {
+    "x": 1800,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them those new dates are not available for their current room type. Ask whether they want to try other dates."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "retry_change_dates",
+     "to": "change_details",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller wants to try different new dates for this booking."
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "choose_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_booking_call",
+   "type": "function",
+   "name": "Change booking",
+   "position": {
+    "x": 2060,
+    "y": -40
+   },
+   "global": null,
+   "tool": "change_booking",
+   "args": {
+    "reference": "{{booking_reference}}",
+    "arrival": "{{change_arrival}}",
+    "nights": "{{change_nights}}"
+   },
+   "speak_during": "One moment while I update that booking.",
+   "edges": [
+    {
+     "id": "change_done",
+     "to": "change_success",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_status",
+        "==",
+        "changed"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "change_success",
+   "type": "conversation",
+   "name": "Change confirmed",
+   "position": {
+    "x": 2320,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking has been changed to arrive on {{change_arrival}} for {{change_nights}} nights, then ask whether they need anything else."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "change_more_book",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to make a new booking."
+     }
+    },
+    {
+     "id": "change_more_change",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to change another booking."
+     }
+    },
+    {
+     "id": "change_more_cancel",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to cancel a booking."
+     }
+    },
+    {
+     "id": "change_more_info",
+     "to": "hotel_info",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now asks a hotel question such as check-in, breakfast, parking, dogs, the lift, or late arrival."
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "choose_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "cancel_review",
+   "type": "conversation",
+   "name": "Review cancellation",
+   "position": {
+    "x": 1280,
+    "y": 280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found a {{current_room_type}} room booking for {{current_name}}, arriving on {{current_arrival}} for {{current_nights}} nights. Before any cancellation, tell them cancellations are free up to 48 hours before arrival and after that the first night is charged. Then move on to the cancellation approval."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "cancel_booking_call"
+   }
+  },
+  {
+   "id": "cancel_booking_call",
+   "type": "function",
+   "name": "Cancel booking",
+   "position": {
+    "x": 1540,
+    "y": 280
+   },
+   "global": null,
+   "tool": "cancel_booking",
+   "args": {
+    "reference": "{{booking_reference}}"
+   },
+   "speak_during": "One moment while I cancel that booking.",
+   "edges": [
+    {
+     "id": "cancel_done",
+     "to": "cancel_success",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancel_status",
+        "==",
+        "cancelled"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "cancel_success",
+   "type": "conversation",
+   "name": "Cancellation confirmed",
+   "position": {
+    "x": 1800,
+    "y": 280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them booking {{booking_reference}} is cancelled, then ask whether they need anything else."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "cancel_more_book",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to make a new booking."
+     }
+    },
+    {
+     "id": "cancel_more_change",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to change another booking."
+     }
+    },
+    {
+     "id": "cancel_more_cancel",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to cancel another booking."
+     }
+    },
+    {
+     "id": "cancel_more_info",
+     "to": "hotel_info",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now asks a hotel question such as check-in, breakfast, parking, dogs, the lift, or late arrival."
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "choose_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "hotel_info",
+   "type": "conversation",
+   "name": "Answer hotel questions",
+   "position": {
+    "x": 480,
+    "y": 340
+   },
+   "global": {
+    "condition": {
+     "type": "prompt",
+     "text": "The caller asks a hotel question such as check-in, check-out, breakfast, parking, dogs, the lift, or late arrival, whether that is their main reason for calling or a quick question during another task."
+    },
+    "go_back_when": "Once you have answered the hotel question, go back to the booking, date change, or cancellation you were already helping with unless the caller now wants something else."
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer hotel questions briefly from the hotel facts only. Help with check-in, check-out, breakfast, parking, dogs, the lift, and late arrivals. After answering, ask whether they want to book a room, change dates, cancel a booking, or ask anything else about the hotel."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "info_to_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to make a new booking."
+     }
+    },
+    {
+     "id": "info_to_change",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to change dates on an existing booking."
+     }
+    },
+    {
+     "id": "info_to_cancel",
+     "to": "collect_existing_reference",
+     "condition": {
+      "type": "prompt",
+      "text": "The caller now wants to cancel a booking."
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "hotel_info"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "system_unavailable",
+   "type": "end",
+   "name": "Booking system unavailable",
+   "position": {
+    "x": 1280,
+    "y": 500
+   },
+   "global": null,
+   "say": "I can't reach the booking system right now. Please contact the front desk on plus one, five five five, zero one zero, zero one four two, and they'll help you.",
+   "say_type": "line",
+   "chat": {
+    "say": "I can't reach the booking system right now. Please contact the front desk on +1 555 010 0142 and they'll help you."
+   }
+  },
+  {
+   "id": "front_desk_help",
+   "type": "end",
+   "name": "Front desk help",
+   "position": {
+    "x": 220,
+    "y": 520
+   },
+   "global": {
+    "condition": {
+     "type": "prompt",
+     "text": "The caller asks for a person, says they are already at the hotel and have a problem, is a supplier or another business caller, needs help with an existing booking but does not have the reference, wants something about a booking changed other than its dates (the room type, the name, the number of guests), or asks for something this line does not handle."
+    },
+    "go_back_when": null
+   },
+   "say": "The front desk can help with that on plus one, five five five, zero one zero, zero one four two.",
+   "say_type": "line",
+   "chat": {
+    "say": "The front desk can help with that on +1 555 010 0142."
+   }
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 0,
+    "y": 520
+   },
+   "global": {
+    "condition": {
+     "type": "prompt",
+     "text": "The caller says they are done, says goodbye, says that is all, or says no thanks to any further help."
+    },
+    "go_back_when": null
+   },
+   "say": "Thanks for calling Seaglass Hotel. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Seaglass Hotel."
+   }
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York",
+ "knowledge_lookup": "whole"
+}

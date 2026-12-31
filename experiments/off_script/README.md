@@ -224,3 +224,23 @@ The name was tried four ways, 8 runs each. "Full name" and "first and last name"
 
 Not changed: a day in a past year is taken when its weekday is right; a table "held" before it is; the vet agent has no number for couriers; the lead agent passed someone on who did not want to give a phone number. Spend: $9.19 of $10.
 
+
+## A new agent built by Pilot, and the rest again (`hotel_a`, `hotel_b`, `round_d`, 2026-12-31)
+
+Pilot built a hotel agent from a plain description, with its own test calls left out: 25 steps, $0.65. It was then played by callers nobody had seen, next to three new callers for most of the other agents.
+
+| Set | Callers | Handled, by the judge | By reading every call |
+|---|---|---|---|
+| Hotel, as Pilot built it | 10 | 7 | 7 |
+| The other eleven agents | 26 | 22 | 24 |
+| Hotel, the same callers after the fixes | 10 | 8 | 9 |
+| Hotel, new callers after the fixes | 8 | 8 | 8 |
+
+A new agent found faults hundreds of callers of the older ones could not, because none of those has its shape:
+
+- **Engine: "SG-4821" was thrown away 17 times.** Booking returns a reference and changing a booking asks for one. What a tool fills could not be set by the caller, so the answer was dropped and asked for again. A detail that a step asks for is now the caller's to give too; what only a tool fills still is not.
+- **Engine: every booking took two yeses (6 of 6, now 1 each).** "The price is 220 dollars, shall we book it?", then the engine's own question. A step that only tells what was looked up and always leads to a tool with `ask_first` now has that question in the same reply. No judge marked this down.
+- **Engine: "arriving on 2027-03-14".** The question names the day as people say it. What is sent is unchanged.
+- **Setup: a room type "changed" by a tool that only moves dates.** The way to the front desk now names what the tool cannot change. The build assistant is told to do this.
+
+Making the question follow the price left a caller in silence in 1 of 1,000 random conversations; fixed, then none in 36,000. Open: a detail given in passing ("for two nights") is sometimes asked for again; the wording "1 nights". Spend: $3.89 of $5.

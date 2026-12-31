@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import copy
 import re
+from datetime import date
 
 from . import phrasing
 from .flow_config import DEFAULTS
@@ -34,11 +35,23 @@ from .tools import TEMPLATE, failed, render
 APP_EVENT = "App event:"                # how conversation.event writes what the website reported: not the person speaking
 
 
+ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 SENTENCES = re.compile(r"(?<=[.!?\u0964\u3002\uff01\uff1f])\s*")
 
 
 def _given(args: dict) -> dict:
     return {name: str(value) for name, value in plain(args).items() if str(value).strip()}
+
+
+def _as_said(given: dict) -> dict:
+    """The arguments with a date written the way people say it. A person was asked about "2027-03-14" (2026-12-31)."""
+    def said(value: str) -> str:
+        try:
+            day = date.fromisoformat(value) if ISO_DAY.fullmatch(value) else None
+        except ValueError:
+            day = None
+        return f"{day:%A, %B} {day.day}, {day.year}" if day else value
+    return {name: said(value) for name, value in given.items()}
 
 
 def line_for(tool: dict, args: dict, rule: str, show=lambda name, value: value) -> str:
@@ -52,10 +65,11 @@ def line_for(tool: dict, args: dict, rule: str, show=lambda name, value: value) 
     return rule.replace("{request}", request)
 
 
-def wording(tool: dict, args: dict, rule: str) -> str:
-    """The question as it is asked."""
-    line = line_for(tool, args, rule)
-    return render(line, _given(args)).strip() if line == tool["question"].strip() else line
+def wording(tool: dict, args: dict, rule: str, given: dict | None = None) -> str:
+    """The question as it is asked. ``given``: the arguments as they appear in it, when not as they are."""
+    given = given or _given(args)
+    line = line_for(tool, args, rule, lambda name, value: given[name])
+    return render(line, given).strip() if line == tool["question"].strip() else line
 
 
 MORE = "{request}."      # a request with others after it in the same question
@@ -75,6 +89,7 @@ class Questions:
         self.tools = {t["id"]: t for t in agent["tools"]}
         self.rule = agent["rules"]["ask_first"]
         own_rule = self.rule != DEFAULTS["flow"]["rules"]["ask_first"]
+        self.english = not own_rule     # an agent in another language has a rule of its own
         self.action_rule = None if own_rule else agent["rules"]["ask_first_action"]
         self.open: dict[str, dict] = {}
         self.turns = 0
@@ -120,21 +135,25 @@ class Questions:
         """The tools the question of this one is about, those already settled left out."""
         return [t for t in self.open.get(tool_id, {}).get("with", []) if t in self.open] or [tool_id]
 
+    def _shown(self, args: dict, translated: bool = False) -> dict:
+        given = _given(args)
+        return _as_said(given) if self.english and not translated else given
+
     def words(self, tool_id: str, args: dict, last: bool = True) -> str:
-        return wording(self.tools[tool_id], args, self.rule if last else MORE)
+        return wording(self.tools[tool_id], args, self.rule if last else MORE, self._shown(args))
 
     def text(self, tool_id: str) -> str:
         """The whole question this tool's request is asked about in."""
         tools = self.together(tool_id)
         questions = [self.open[t] for t in tools]
         if all(q.get("action") and not q.get("line") for q in questions):       # as one sentence
-            return self._with_actions(", and ".join(render(q["action"], _given(q["args"])) for q in questions))
+            return self._with_actions(", and ".join(render(q["action"], self._shown(q["args"])) for q in questions))
         return " ".join(self._part(t, last=t == tools[-1]) for t in tools)
 
     def _part(self, tool_id: str, last: bool) -> str:
         q = self.open[tool_id]
         line = q.get("line") or (self._with_actions(q["action"]) if q.get("action") else None)
-        return render(line, _given(q["args"])).strip() if line else self.words(tool_id, q["args"], last)
+        return render(line, self._shown(q["args"], translated=bool(q.get("line")))).strip() if line else self.words(tool_id, q["args"], last)
 
     def _with_actions(self, actions: str) -> str:
         return self.action_rule.replace("{action}", actions)
@@ -145,7 +164,7 @@ class Questions:
         if action := self.action(tool_id, args):
             return self._with_actions(action)
         line = line_for(self.tools[tool_id], args, self.rule if last else MORE, lambda name, value: "{{" + name + "}}")
-        return line if render(line, _given(args)).strip() == self.words(tool_id, args, last) else None
+        return line if render(line, self._shown(args)).strip() == self.words(tool_id, args, last) else None
 
     def asked(self) -> None:
         """The question of this reply is out."""
@@ -259,7 +278,7 @@ class Questions:
         if tool_id is None:
             return False
         asked, values = self.text(tool_id), [
-            str(v) for t in self.together(tool_id) for v in self.open[t]["args"].values()]
+            v for t in self.together(tool_id) for v in self._shown(self.open[t]["args"], bool(self.open[t].get("line"))).values()]
         requests = [s for s in SENTENCES.split(asked) if any(says(s, v) for v in values)]
         return says(asked, sentence) or any(says(sentence, s) for s in requests)
 

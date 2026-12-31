@@ -1,5 +1,5 @@
-"""The flows the callers are played against: Duet's templates, two demo agents and the five Pilot built on its own.
-Those five are copies with a fault in their setup put right (setups/); the study keeps the originals."""
+"""The flows the callers are played against: Duet's templates, two demo agents and the six Pilot built on its own.
+Those six are copies with a fault in their setup put right (setups/); the study keeps the originals."""
 
 import json
 import re
@@ -21,6 +21,7 @@ AGENTS = {
     "restaurant": "experiments/off_script/setups/restaurant.json",
     "returns": "experiments/off_script/setups/returns.json",
     "vet": "experiments/off_script/setups/vet.json",
+    "hotel": "experiments/off_script/setups/hotel.json",
 }
 # The pilot study's documents, by the id they had in the study's own search service. It is gone, and every caller up to
 # 2026-12-30 was played without them. One page each, so they go into the prompt whole: the search is not what is tested.

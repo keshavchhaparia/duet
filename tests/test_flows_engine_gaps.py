@@ -12,10 +12,12 @@ The model's replies are scripted, as in test_flows_code_readback.py."""
 
 import asyncio
 
+from duet.flows.asking import Questions
 from duet.flows.conversation import FlowConversation
 from duet.flows.flow_config import load_flow
 from duet.flows.graph import CallState, system_prompt
 from duet.flows.graph_turn import claims_handoff
+from duet.flows.mocks import mock_tool
 
 
 def _yes_no(vid: str) -> dict:
@@ -50,7 +52,7 @@ def _flow(**over) -> dict:
     return {**flow, **over}
 
 
-def _run(flow: dict, replies: list[str], caller: list[str], events: list | None = None) -> tuple[FlowConversation, list[str]]:
+def _run(flow: dict, replies: list[str], caller: list[str], events: list | None = None, **more) -> tuple[FlowConversation, list[str]]:
     """The conversation after the caller's turns, and what the agent said on each of them."""
     def model(system, messages, m):
         reply = replies.pop(0) if replies else "[] Okay."
@@ -62,7 +64,7 @@ def _run(flow: dict, replies: list[str], caller: list[str], events: list | None 
     async def said(pieces):
         return "".join([p async for p in pieces])
 
-    conv = FlowConversation(load_flow(flow), "voice", stream=model)
+    conv = FlowConversation(load_flow(flow), "voice", stream=model, **more)
     if events is not None:
         conv.run.on_event = events.append
     asyncio.run(said(conv.start()))
@@ -229,3 +231,103 @@ def test_the_reply_after_a_read_back_is_not_offered_the_steps_own_exits():
     assert "sales" not in st.exits_after_system_step()
     st.transition([])   # the next turn answers no read-back: the step's endings are exits again
     assert "sales" in st.exits_after_system_step()
+
+
+def _hotel() -> dict:
+    """A room is looked up, its price told in a step of its own, then booked with a yes. A booking is changed by its reference."""
+    def tool(tid: str, reply: dict, fills: dict, **more) -> dict:
+        return {"id": tid, "description": tid, "url": "https://example.com/x", "parameters": more.pop("parameters"),
+                "response_variables": fills, "mock": {"default": reply}, **more}
+    def done(var: str, to: str) -> list[dict]:
+        return [{"to": to, "condition": {"type": "equation", "match": "all", "rules": [[var, "exists"]]}}]
+    return {"id": "hotel", "name": "Hotel", "global_prompt": "Hotel.", "start_node_id": "need", "channels": ["voice", "chat"],
+            "variables": [{"id": "room", "description": "The room", "type": "text", "question": "Which room?"},
+                          {"id": "price", "description": "The price", "type": "text"},
+                          {"id": "reference", "description": "The booking reference", "type": "text", "confirm": True,
+                           "question": "What is the booking reference?"},
+                          {"id": "guest", "description": "The guest", "type": "text"}],
+            "tools": [tool("check", {"price": "220 dollars"}, {"price": "price"}, parameters={"room": "Room"}, changes=False),
+                      tool("book", {"reference": "SG-1"}, {"reference": "reference"}, parameters={"room": "Room"},
+                           ask_first=True, changes=True, question="Shall I book the {{room}} room?"),
+                      tool("find", {"guest": "Ana"}, {"guest": "guest"}, parameters={"reference": "Reference"}, changes=False)],
+            "nodes": [
+                {"id": "need", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask which room."}, "collects": ["room"],
+                 "edges": [*done("room", "check_room"), {"to": "ask_reference", "condition": {"type": "prompt", "text": "They have a booking"}}]},
+                {"id": "check_room", "type": "function", "tool": "check", "args": {"room": "{{room}}"}, "else_edge": {"to": "quote"}},
+                {"id": "quote", "type": "conversation", "instruction": {"type": "prompt", "text": "Tell them the price: {{price}}."},
+                 "always_edge": {"to": "book_room"}},
+                {"id": "book_room", "type": "function", "tool": "book", "args": {"room": "{{room}}"}, "else_edge": {"to": "booked"}},
+                {"id": "booked", "type": "conversation", "instruction": {"type": "prompt", "text": "Say it is booked."}, "edges": []},
+                {"id": "ask_reference", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask for the reference."},
+                 "collects": ["reference"], "edges": done("reference", "find_it")},
+                {"id": "find_it", "type": "function", "tool": "find", "args": {"reference": "{{reference}}"}, "else_edge": {"to": "found"}},
+                {"id": "found", "type": "conversation", "instruction": {"type": "prompt", "text": "Say what was found."}, "edges": []}]}
+
+
+def test_a_detail_a_step_asks_for_is_taken_though_a_tool_fills_it_too():
+    # Booking returns a reference, changing a booking asks for one: it was thrown away and asked for 17 times (2026-12-31).
+    conv, said = _run(_hotel(), ["[] Which room?", "[go ask_reference] What is your reference?",
+                                  "[set reference=SG-4821] SG-4821, is that right?",
+                                 "[confirm reference] One moment.", "[] I found it, Ana."], ["I have a booking", "SG-4821", "Yes"], tool=mock_tool)
+    assert conv.state.vars["reference"].value == "SG-4821"
+    assert conv.state.node == "found" and conv.state.vars["guest"].value == "Ana"
+
+
+def test_what_only_a_tool_fills_is_still_not_the_callers_to_set():
+    st = CallState(load_flow(_hotel()))
+    st.store("price", "220 dollars")
+    st.apply_values([("set", "price", "10 dollars")])
+    assert st.vars["price"].value == "220 dollars"
+
+
+def test_what_a_tool_gave_needs_no_read_back_though_a_step_asks_for_it_too():
+    st = CallState(load_flow(_hotel()), channel="voice")
+    st.store("reference", "SG-1")
+    assert st.settled("reference") == "SG-1"
+
+
+def test_the_yes_before_booking_is_asked_right_after_the_price():
+    conv, said = _run(_hotel(), ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.",
+                                  "[set book=yes] Booking it.", "[] It is booked."], ["A twin", "Yes please"], tool=mock_tool)
+    assert said[-2].endswith("Shall I book the twin room?") and "220 dollars" in said[-2]
+    assert conv.state.node == "booked" and conv.state.vars["reference"].value == "SG-1"    # one yes was enough
+
+
+def test_a_no_to_the_question_after_the_price_books_nothing():
+    conv, said = _run(_hotel(), ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.",
+                                  "[set book=no] No problem."], ["A twin", "No, too much"], tool=mock_tool)
+    assert conv.state.node == "quote" and conv.state.vars["reference"].value is None
+
+
+def test_a_question_instead_of_a_yes_after_the_price_books_nothing_and_it_is_asked_again():
+    conv, said = _run(_hotel(), ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.",
+                                  "[set book=open; asked about breakfast; stay] Breakfast is included."], ["A twin", "Is breakfast included?"], tool=mock_tool)
+    assert conv.state.vars["reference"].value is None
+    assert "Breakfast is included" in said[-1] and said[-1].endswith("Shall I book the twin room?")
+
+
+def test_a_reply_that_leaves_after_the_price_is_still_heard():
+    flow = _hotel()
+    flow["nodes"].append({"id": "desk", "type": "end", "say": "The desk can help.", "global": {"condition": "They need the desk"}})
+    conv, said = _run(flow, ["[] Which room?", "[set room=twin] Let me check.", "[go desk] Shall the desk call you?"], ["A twin"], tool=mock_tool)
+    assert conv.state.ended and said[-1].strip() and "Shall I book" not in said[-1]
+
+
+def _asked_about(day: str, **rules) -> str:
+    flow = _hotel()
+    flow["tools"][1].update(parameters={"day": "Day"}, question="Shall I book {{day}}?")
+    flow["nodes"][3]["args"] = {"day": "{{room}}"}
+    asks = Questions(load_flow({**flow, "rules": rules}))
+    asks.wait("book", {"day": day})
+    assert asks.open["book"]["args"] == {"day": day}      # what is sent stays as it was
+    return asks.text("book")
+
+
+def test_a_date_in_the_question_is_written_as_people_say_it():
+    assert _asked_about("2027-03-14") == "Shall I book Sunday, March 14, 2027?"
+
+
+def test_anything_else_in_the_question_stays_as_it_is():
+    assert _asked_about("Tuesday") == "Shall I book Tuesday?"
+    assert _asked_about("2027-02-31") == "Shall I book 2027-02-31?"
+    assert _asked_about("2027-03-14", ask_first="¿Confirmo? {request}") == "Shall I book 2027-03-14?"   # not an English agent

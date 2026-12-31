@@ -537,6 +537,8 @@ class Turn:
                 async for piece in self._model(messages):
                     yield piece
             return
+        if runs:
+            self._ask_ahead()
         # A set line may call it done or failed. When the system never answered it is neither: the model says so.
         unsure = st.no_answer() and (runs or not st.ended)
         # Back from a question answered on the side, the step goes on: said again, the greeting started the call over.
@@ -556,6 +558,23 @@ class Turn:
         else:
             async for piece in self._model(messages):
                 yield piece
+
+    def _ask_ahead(self) -> None:
+        """A step that only tells what the system found (a price) and always leads to a request that waits for a yes: its
+        question ends this reply. Asked in the next one, callers said yes twice, to the model's "shall we book it?" and
+        then to this one, in 6 of 6 bookings (2026-12-31)."""
+        st, node = self.run.state, self.run.state.cur()
+        if node["type"] != "conversation" or st.to_check or st.no_answer() or st.pending(node) or not node.get("always_edge"):
+            return
+        step = st.way_out(node, None, after_reply=True)
+        if step != node["always_edge"]["to"] or not st.asks_first(step) or st.missing(step):
+            return
+        tool, args = st.tool(st.nodes[step]["tool"]), fill(st.nodes[step]["args"], st.values())
+        if self.runs.done(tool["id"], args) or self.runs.overlapping(tool["id"], args) or card_number_in(args):
+            return      # nothing to ask, or something to say first: the step itself sees to it
+        st.hop = step
+        st.hold(tool, args, step)
+        self.run.emit("asked_ahead", tool=tool["id"], args=args)
 
     async def _answer_first(self, messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
         """What the caller also asked, answered in front of the set line that follows a system step. The line knows nothing
@@ -682,6 +701,8 @@ class Turn:
         dest, why = st.transition([("go", go)])
         if dest == before:     # it still waits for something, such as a yes: words for the ending would come too soon
             return True
+        if st.questions.now:   # asked ahead for the step it leaves: left open, these words were held back for it, and nothing was said
+            st.questions.close(st.questions.now)
         self.run.moved_this_turn = True
         self.run.emit("enter", path=st.visited[start:] or [dest], why=f"after a system step ({why}, from {before})")
         return False

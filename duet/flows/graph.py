@@ -120,7 +120,10 @@ class CallState:
         # Variables a tool fills: the model reads them but never writes them.
         # A detail a date picker fills is a day. "next week sometime" was sent to a calendar as one, and an appointment moved to it.
         self.days = {v for n in self.flow["nodes"] for c in n.get("components", []) if c["type"] == "date" for v in c["fills"]}
-        self.system_vars = {v for t in self.flow["tools"] for v in t["response_variables"]}
+        self.tool_filled = {v for t in self.flow["tools"] for v in t["response_variables"]}
+        # But one a step asks for is the caller's to give too. A booking tool returned a reference, the step for changing a booking
+        # asked for one, and "SG-4821" was thrown away 17 times (2026-12-31).
+        self.system_vars = self.tool_filled - {v for n in self.flow["nodes"] for v in n.get("collects", [])}
         # Those and what a code step or an app event fills: nobody asks the caller for them.
         self.found_by_system = self.system_vars | {v for x in [*self.flow["nodes"], *self.flow["events"]] for v in x.get("response_variables") or x.get("sets") or {}}
         for vid in self.var_defs:
@@ -569,7 +572,7 @@ class CallState:
         accepted (2026-12-14). Tool values are the system's and are never read back."""
         if vid in self.vars and value is not None:
             d = self.var_defs.get(vid)
-            heard = d is not None and vid not in self.system_vars and self.reads_back(d) and str(value).strip()
+            heard = d is not None and vid not in self.tool_filled and self.reads_back(d) and str(value).strip()
             if norm(value) != norm(self.vars[vid].value):
                 # Said before this was known, it was no answer to it: "I need to cancel" was taken for turning down an offer the
                 # member had not heard, and the membership was gone. A step that shows this compares the two (chosen_unseen).

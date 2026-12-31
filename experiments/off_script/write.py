@@ -107,14 +107,15 @@ async def write(name: str, kinds: list[str], start: int) -> list[dict]:
     return kept
 
 
-async def main(out: str, per_agent: int, start: int) -> None:
+async def main(out: str, per_agent: int, start: int, only: set[str]) -> None:
+    names = [n for n in AGENTS if not only or n in only]
     kinds, path, done = list(KINDS), HERE / f"{out}.json", []
 
     async def one(a: int, name: str) -> None:
         done.extend(await write(name, [kinds[(start + a * 5 + i) % len(kinds)] for i in range(per_agent)], start))
         path.write_text(json.dumps(sorted(done, key=lambda c: c["id"]), indent=1, ensure_ascii=False) + "\n")   # kept as it comes
-    await asyncio.gather(*(one(a, name) for a, name in enumerate(AGENTS)))
-    print(f"{out}: {len(done)} of {len(AGENTS) * per_agent} callers written")
+    await asyncio.gather(*(one(a, name) for a, name in enumerate(names)))
+    print(f"{out}: {len(done)} of {len(names) * per_agent} callers written")
 
 
 if __name__ == "__main__":
@@ -122,6 +123,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", required=True)
     parser.add_argument("--per-agent", type=int, default=6)
     parser.add_argument("--start", type=int, default=0)
+    parser.add_argument("--only", default="", help="agents to write for, with commas; all of them when left out")
     args = parser.parse_args()
     with metered(f"write {args.out}"):
-        asyncio.run(main(args.out, args.per_agent, args.start))
+        asyncio.run(main(args.out, args.per_agent, args.start, set(filter(None, args.only.split(",")))))
