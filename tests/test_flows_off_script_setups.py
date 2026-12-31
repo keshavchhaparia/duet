@@ -8,7 +8,7 @@ import pytest
 
 from duet.flows.assistant.lint import lint
 from duet.flows.conversation import FlowConversation
-from duet.flows.graph import CallState, system_prompt, today_text
+from duet.flows.graph import CallState, days_text, system_prompt, today_text
 from duet.flows.mocks import mock_tool
 from experiments.off_script.agents import ROOT, load
 
@@ -174,3 +174,19 @@ async def test_a_severe_allergy_is_not_booked_without_the_note_the_guest_is_told
     conv, _ = await play("restaurant", "[set party_size=2; set reservation_date=2027-03-12; set reservation_time=6 pm; go booking_details] Sure.",
                          f"[set guest_name=Amit Sen; set phone=07700900155; set severe_allergy=yes{note}] Thanks.")
     assert any(r["tool"] == "reserve" for r in conv.state.tool_results) is booked
+
+
+@pytest.mark.parametrize("shown, says", [
+    ('{"delivery_date": "2026-11-20"}', " (counted from today: 2026-11-20 is 40 days ago)"),
+    ('{"at": "2026-12-31T09:00:00Z", "again": "2026-12-31", "paid": "2026-12-30"}', " (counted from today: 2026-12-31 is 1 day from now; 2026-12-30 is today)"),
+    ('{"code": "2026-02-30", "phone": "12026-11-201", "day": "Tuesday"}', ""),
+])
+def test_the_agent_is_told_how_far_a_date_in_a_result_is(shown, says):
+    st = CallState(load("returns"), "chat")
+    st.started = datetime(2026, 12, 30, 17, tzinfo=timezone.utc)
+    assert days_text(st, shown) == says
+
+
+async def test_an_order_is_shown_with_the_days_since_its_delivery():
+    conv, _ = await play("returns", "[set order_number=LL1001; set email=lena@example.com; go collect_order_details] Sure.")
+    assert "is 10 days ago" in system_prompt(conv.state)

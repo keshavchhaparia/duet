@@ -2,6 +2,8 @@
 Those five are copies with a fault in their setup put right (setups/); the study keeps the originals."""
 
 import json
+import re
+from datetime import date, timedelta
 from pathlib import Path
 
 from duet.flows import agents
@@ -34,7 +36,14 @@ def with_documents(bases: list[dict]) -> list[dict]:
             if kb.get("quarry_kb_id") in DOCUMENTS else kb for kb in bases]
 
 
+def with_dates(text: str) -> str:
+    """{{days_ago_10}} and {{days_ahead_10}} as dates. With fixed ones, an order "within 30 days" was 40 days old when it
+    was next played."""
+    return re.sub(r"\{\{days_(ago|ahead)_(\d+)\}\}",
+                  lambda m: str(date.today() + timedelta(days=int(m[2]) * (1 if m[1] == "ahead" else -1))), text)
+
+
 def load(name: str) -> dict:
     """The agent, allowed in chat and by voice whatever it was made for: the flow is what is tested."""
-    raw = json.loads((ROOT / AGENTS.get(name, name)).read_text())
+    raw = json.loads(with_dates((ROOT / AGENTS.get(name, name)).read_text()))
     return agents.load_agent({**raw, "channels": ["voice", "chat"], "knowledge_bases": with_documents(raw.get("knowledge_bases") or [])})

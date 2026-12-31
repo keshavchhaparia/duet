@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from itertools import takewhile
 from typing import Iterator
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -1232,6 +1232,7 @@ def _var_line(st: CallState, vid: str) -> str:
 
 
 # {{name}} in prompt text: a call value, or a built-in. Unknown names stay as written.
+ISO_DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
 PROMPT_VALUE = re.compile(r"\{\{\s*([A-Za-z][A-Za-z0-9_/+-]*)\s*\}\}")
 TIME_FORMAT = "%A, %B %-d, %Y at %-I:%M %p %Z"
 
@@ -1251,12 +1252,30 @@ def builtin(st: CallState, name: str) -> str | None:
         return None
 
 
+def _call_day(st: CallState) -> date:
+    return st.started.astimezone(ZoneInfo(st.flow["timezone"])).date()
+
+
+def days_text(st: CallState, shown: str) -> str:
+    """How far every full date in a result is from the day of the call. Left to the model, an order delivered 40 days
+    before was "within the 30-day return window" (2026-12-30)."""
+    today, said = _call_day(st), []
+    for text in dict.fromkeys(ISO_DATE.findall(shown)):
+        try:
+            days = (date.fromisoformat(text) - today).days
+        except ValueError:      # 2026-02-30, or a number that only looks like a date
+            continue
+        away = "today" if not days else f"{abs(days)} day{'s' * (abs(days) != 1)} {'from now' if days > 0 else 'ago'}"
+        said.append(f"{text} is {away}")
+    return f" (counted from today: {'; '.join(said)})" if said else ""
+
+
 def today_text(st: CallState) -> str:
     """The day the call started, for every agent: with no date to go by, "June 12" was booked in the wrong year. The
     day only, and fixed for the call, so the prompt stays the same. The years are worked out here: with the date alone,
     "14 March" said on 30 December was booked for the March that had gone, 6 of 6 times, and a rule about it in words
     changed nothing (2026-12-30)."""
-    today = st.started.astimezone(ZoneInfo(st.flow["timezone"]))
+    today = _call_day(st)
     text = f"Today is {today:%A, %B} {today.day}, {today.year}."
     if (today.month, today.day) != (1, 1):
         before = today - timedelta(days=1)
@@ -1320,7 +1339,7 @@ def _change_line(st: CallState, r: dict) -> str:
     changed = st.changed_since(r)
     late = (f" (sent with another {' and '.join(changed)} than the details above hold now, so it is not about those; it "
             "still stands unless something here undid it)") if changed else ""
-    return f"- {r['tool']} (sent with {sent or 'nothing'}): {said}{late}"
+    return f"- {r['tool']} (sent with {sent or 'nothing'}): {said}{days_text(st, said)}{late}"
 
 
 def _result_line(st: CallState, r: dict) -> str:
@@ -1332,7 +1351,8 @@ def _result_line(st: CallState, r: dict) -> str:
         return f"- {r['tool']}: FAILED, the system did not answer, so nothing was found, checked or saved ({r['result']['error'][:200]})"
     if not r["result"]:     # "{}" beside a step that says "give the result plainly" asks for one to be made up
         return f"- {r['tool']}: the system answered with nothing, so there is no result: say it found nothing, never suggest one"
-    return f"- {r['tool']}: {json.dumps(r['result'])[:1500]}"
+    said = json.dumps(r["result"])[:1500]
+    return f"- {r['tool']}: {said}{days_text(st, said)}"
 
 
 def app_events_text(flow: dict) -> str:

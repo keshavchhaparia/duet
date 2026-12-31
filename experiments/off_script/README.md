@@ -108,6 +108,10 @@ Tested with scripted replies, not live.
 
 Spend: $0.52, $0.02 over the $0.50 agreed: the replay script checked the total before the run, not what the run would add.
 
+**Found afterwards, by reading the numbers: a delivery 40 days old was "within the 30-day return window"** (one of the two extra replays of `returns-two_wants`, which had been called fine, and one older saved call). The lookup gives a bare date and the model did the sum. Engine: every full date in a lookup's result now comes with how many days ago or ahead it is, worked out in code (`days_text` in `duet/flows/graph.py`). Scripted tests only, not tried live. It hid because the pretend orders and gym payments had fixed dates that had grown old; they are now counted from the day of the run. The 8 of 11 stands, but its two returns calls that passed also sent back items 40 days old: the pretend system allowed it and nobody noticed.
+
+**Ready, not played: 33 more callers** in `newest.json`, three for each agent, written before the version they will meet has seen any of them.
+
 Looked at and not built: remembering a second wish until the first is done. The model notes it ("asked booking for a check-up"), the note is used in the same reply only. In the saved calls such a note was followed by a later set line 5 times, and only this once was the wish still open. It cost the caller one message.
 
 The callers were written by hand by the one who made the fixes, before any was played, and are known from now on.

@@ -182,7 +182,7 @@
       "reply": {
        "found": true,
        "order_id": "ord_1001",
-       "delivery_date": "2026-11-20",
+       "delivery_date": "{{days_ago_10}}",
        "items_text": "A1 - Stonewashed Duvet Cover, full-price, not personalised. A2 - Oat Linen Pillowcase Set, full-price, not personalised.",
        "items": [
         {
@@ -208,7 +208,7 @@
       "reply": {
        "found": true,
        "order_id": "ord_1002",
-       "delivery_date": "2026-11-18",
+       "delivery_date": "{{days_ago_12}}",
        "items_text": "S1 - Waffle Throw, sale item, not personalised.",
        "items": [
         {
@@ -228,7 +228,7 @@
       "reply": {
        "found": true,
        "order_id": "ord_1003",
-       "delivery_date": "2026-11-22",
+       "delivery_date": "{{days_ago_8}}",
        "items_text": "P1 - Monogrammed Pillowcase, full-price, personalised.",
        "items": [
         {
@@ -248,7 +248,7 @@
       "reply": {
        "found": true,
        "order_id": "ord_1004",
-       "delivery_date": "2026-09-15",
+       "delivery_date": "{{days_ago_106}}",
        "items_text": "O1 - Linen Tablecloth, full-price, not personalised.",
        "items": [
         {
