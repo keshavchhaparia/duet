@@ -366,6 +366,7 @@ class CallState:
         touched: set[str] = set()
         set_now = {op[1] for op in ops if op[0] == "set"}
         given: set[str] = set()         # the values taken, new or not
+        changing = {op[1] for op in ops if op[0] == "set" and op[1] in self.vars and norm(op[2]) != norm(self.vars[op[1]].value or "")}
         had = {vid for vid, v in self.vars.items() if v.value}
         for op in ops:
             kind, vid = op[0], op[1] if len(op) > 1 else ""
@@ -386,6 +387,8 @@ class CallState:
                     value = full_date(value, _call_day(self))
                 if d["type"] == "enum":
                     value = next(o for o in d["options"] if norm(o) == norm(value))
+                if (found := self.found_options(vid, changing)) and not (value := as_offered(value, found)):
+                    continue    # not one of the times the calendar gave: "10 am" was booked with only 9:30, 2:15 and 4:00 open
                 given.add(vid)
                 if norm(value) != norm(v.value or "") or v.status == EMPTY:
                     v.value, v.status = value, HEARD if self.reads_back(d) or self.picked_for_them(vid) else DONE
@@ -407,13 +410,27 @@ class CallState:
     def picked_for_them(self, vid: str) -> bool:
         """The caller said yes when this step offers several things and no one of them had been put to them. "Which time?",
         "yes that's fine", and 9:30 was booked (2026-12-31): which one it is has to be read back first."""
-        node = self.nodes.get(self.node) or {}
-        offers = next((c for c in node.get("components", []) if c["type"] == "buttons" and c["fills"] == [vid]), None)
+        offers = self.offers(vid)
         options = component_options(self, offers) or [] if offers else []
         said = re.match(r"\w+", self.just_said)
         return (len(options) > 1 and bool(said) and _yes_or_no(said[0]) == "yes"
                 and not any(spoken(o, self.just_said) for o in options)
                 and sum(spoken(o, self.just_asked) for o in options) != 1)
+
+    def offers(self, vid: str) -> dict | None:
+        """The buttons of this step that fill just this detail."""
+        node = self.nodes.get(self.node) or {}
+        return next((c for c in node.get("components", []) if c["type"] == "buttons" and c["fills"] == [vid]), None)
+
+    def found_options(self, vid: str, changing: set[str]) -> list[str]:
+        """The choices this step offers for a detail when they were looked up (``{{available_slots}}``): what there is, so nothing
+        else can be chosen. A list written into the step may be suggestions, and is left to the model. None while what they
+        were looked up with is ``changing`` ("Monday at 10 then"): they are looked up again."""
+        offers = self.offers(vid)
+        if not offers or not isinstance(offers["options"], str):
+            return []
+        looked_up_with = {d for v in TEMPLATE.findall(offers["options"]) for d in self.found_with.get(v, [])}
+        return [] if looked_up_with & changing else component_options(self, offers) or []
 
     def drop_dependents(self, changed: set[str], keep: set[str] = frozenset()) -> set[str]:
         """Clear every value that was given or looked up for a detail that has just changed (``given_for``), and
@@ -904,6 +921,16 @@ class CallState:
 DIGIT_WORDS = {"zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
                "six": "6", "seven": "7", "eight": "8", "nine": "9"}
 _DIGIT_WORD = re.compile(r"\b(double\s+)?(" + "|".join(DIGIT_WORDS) + r")\b")
+
+
+def as_offered(value: str, options: list[str]) -> str | None:
+    """``value`` as the option it means is written, or None when it is none of them. "4 pm" and "4" mean "4:00 pm". One that fits
+    several ("am") stays as it is."""
+    def words(text: str) -> set[str]:
+        text = re.sub(r"(?<=\d)\.(?=\d\d)", ":", str(text).lower()).replace(".", "")      # 9.30 and p.m.
+        return set(re.findall(r"\d+(?::\d+)?|[^\W\d_]+", re.sub(r"(?<=\d):00\b", "", text)))
+    fits = [o for o in options if words(value) and (words(value) <= words(o) or words(o) <= words(value))]
+    return fits[0] if len(fits) == 1 else value if fits else None
 
 
 def spoken(value: str, said: str) -> bool:

@@ -8,7 +8,7 @@ import pytest
 
 from duet.flows.assistant.lint import lint
 from duet.flows.conversation import FlowConversation
-from duet.flows.graph import CallState, days_text, full_date, system_prompt, today_text
+from duet.flows.graph import CallState, as_offered, days_text, full_date, system_prompt, today_text
 from duet.flows.mocks import mock_tool
 from experiments.off_script.agents import ROOT, load
 
@@ -223,3 +223,30 @@ async def test_a_table_for_saturday_is_asked_for_by_its_date():
     conv, _ = await play("restaurant", "[set party_size=5; set reservation_date=Saturday; set reservation_time=6 pm; go booking_details] Sure.")
     sent = next(r["args"]["date"] for r in conv.state.tool_results if r["tool"] == "check_table")
     assert sent == "Saturday" if date.today().weekday() == 5 else date.fromisoformat(sent).weekday() == 5
+
+
+CLINIC = {"patient_lookup": {"patient": {"found": "yes"}}, "check_availability": {"slots": "9:30 am, 2:15 pm or 4:00 pm"},
+          "book_appointment": {"booking": {"id": "BSD-1", "status": "confirmed"}}}
+
+
+async def test_a_time_that_is_not_open_is_not_booked_and_the_agent_says_so():
+    conv, said = await play("dental", "[set visit_type=checkup; set preferred_day=Wednesday; go get_name] Your name?",
+                            ("[set caller_name=Irena Horak; go lookup_patient] Thanks.", "[stay] What time works best for you?"),
+                            "[set appointment_time=10 am; stay] 10 am isn't open right now, but we do have 9:30 am.",
+                            "[set appointment_time=9:30; go book] Great.", answers=CLINIC, caller=("checkup", "Irena Horak", "10 am", "9:30 then"))
+    assert "10 am isn't open" in said[3] and "all set" not in said[3]
+    assert [r["args"]["time"] for r in conv.state.tool_results if r["tool"] == "book_appointment"] == ["9:30 am"]
+
+
+@pytest.mark.parametrize("said, taken", [("10 am", None), ("4", "4:00 pm"), ("4 pm", "4:00 pm"), ("4pm", "4:00 pm"), ("4 p.m.", "4:00 pm"),
+                                         ("2:15", "2:15 pm"), ("9.30", "9:30 am"), ("Tuesday 9:30 am", "9:30 am"), ("2 pm", None), ("9:30 AM", "9:30 am"), ("", None)])
+def test_a_choice_is_kept_as_it_was_offered(said, taken):
+    assert as_offered(said, ["9:30 am", "2:15 pm", "4:00 pm"]) == taken
+
+
+async def test_a_new_day_and_time_together_are_looked_up_not_measured_against_the_old_day():
+    conv, _ = await play("dental", "[set visit_type=checkup; set preferred_day=Wednesday; go get_name] Your name?",
+                         ("[set caller_name=Irena Horak; go lookup_patient] Thanks.", "[stay] What time works best for you?"),
+                         ("[set preferred_day=Monday; set appointment_time=4:00 pm; stay] Let me look.", "[set fits=yes] Good."),
+                         answers=CLINIC, caller=("checkup", "Irena Horak", "Monday at 4 then"))
+    assert conv.state.values()["preferred_day"] == "Monday" and conv.state.values()["appointment_time"] == "4:00 pm"

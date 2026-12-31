@@ -39,6 +39,7 @@ description: How to design end and transfer nodes - fixed line vs prompted endin
 
 ## Global endings
 - A global node "caller wants to end the call", leading to an end node, lets callers leave politely from anywhere.
+- Let that ending also cover someone who only wanted to know something, or wants to think it over. With only "says goodbye", a person asking a price was led step by step into a booking.
 - A step where the caller picks what they want (cancel, freeze, book) needs a way from each choice to the others, for the caller who says "just cancel it" halfway. Make the first step of each choice global ("the member now wants to cancel instead"), or keep the choice in a detail that equation edges read: changing it then goes back by itself. Always make a safety step global: a smell of gas is often mentioned while a time is being picked.
 - When a booking is refused because the time has just gone, lead to a step that offers the other times, not to an ending.
 - A global node "caller asks for a person", leading to a transfer or a callback, should exist in almost every agent.

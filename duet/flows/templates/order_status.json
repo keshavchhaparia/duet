@@ -102,7 +102,7 @@
      "edges": [{"id": "create_return_e1", "to": "return_created", "condition": {"type": "equation", "match": "all", "rules": [["return_id", "exists"]]}}],
      "else_edge": {"to": "team"}, "failure_edge": {"to": "system_down"}},
     {"id": "return_created", "type": "conversation", "name": "Return set up", "position": {"x": 2940, "y": 500},
-     "instruction": {"type": "static_text", "text": "Your return is set up: the return number is {{return_id}}, and a prepaid label is on its way to the email on your order. Your refund comes 3 to 5 business days after it arrives back with us. Is there anything else I can help with?"},
+     "instruction": {"type": "static_text", "text": "Your return is set up with the reason \"{{return_reason}}\": the return number is {{return_id}}, and a prepaid label is on its way to the email on your order. Your refund comes 3 to 5 business days after it arrives back with us. Is there anything else I can help with?"},
      "edges": [{"id": "return_created_done", "to": "goodbye", "condition": {"type": "prompt", "text": "the caller wants nothing else"}}]},
     {"id": "no_return", "type": "conversation", "name": "Can't return", "position": {"x": 2100, "y": 1000},
      "instruction": {"type": "prompt", "text": "Order {{order_number}} can't be returned right now: {{return_note}}. Explain this kindly in a sentence or two, and offer to put them through to the team if they would like to ask about an exception."},

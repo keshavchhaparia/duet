@@ -6,7 +6,7 @@
  "variables": [
   {
    "id": "customer_name",
-   "description": "The caller's full name for the booking.",
+   "description": "The full name of the person the plumber will meet, for the booking: the caller, unless someone else will be there.",
    "type": "text",
    "question": "Can I take your name?",
    "confirm": true

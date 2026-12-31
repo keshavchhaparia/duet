@@ -175,6 +175,18 @@ None of the 11 tools that book, cancel or pass something on in the five agents i
 
 Run over all our agents, the check gave advice that would have made them worse. A way out to a person ("doesn't have the number") was told off in all four flow starters that have one, though a global transfer is open to every caller anyway. "Wants to cancel" was taken for a tool named `cancel`. A loop was warned of that the engine has stopped by itself since 30 December. The first two are now told apart, the third is gone, and several endings of one step make one warning. It was right about the onboarding starter: from one topic to another worked in 5 of 9 cases, now 9 of 9 (scripted). No model was called.
 
-## The next callers (written 2026-12-31, not played yet)
+## 33 callers of new kinds (`january.json`, 2026-12-31)
 
-`january.json`: 33 callers, 3 for each agent, of kinds not tried before: people who contradict themselves, write for someone else, leave halfway, are angry, or ask about something else. Written before any call was played or traced through a flow with them, so the first run is a blind one. About $1.30.
+`january.json`: 33 callers, 3 for each agent, of kinds not tried before: people who contradict themselves, write for someone else, leave halfway, are angry, or ask about something else. Written before any call was played or traced through a flow with them, so the first run is a blind one.
+
+First run (`j1`, $1.05): **29 of 33 by the judge, 28 by reading every call**, no false claims by the judge. It passed a vet call where someone who only asked a price, and said twice they would think about it, was led into a booking.
+
+| What went wrong | Where | Now |
+|---|---|---|
+| "10 am" booked with only 9:30, 2:15 and 4:00 open. The model had written "10 am isn't open", the engine saw a time and went on, and dropped that sentence | Engine | Where a step shows looked-up choices as buttons, a value that is none of them is not taken, and the model's words stand. The live agent refused 10 am in 2 of 2 replays that got that far |
+| The same appointment booked under the husband who wrote, not the wife | Setup: it asked "your full name" | "What full name is the appointment under?", and a clearer way from the patient's file to a booking. Wife's name in 2 of 2, after a first wording that got stuck once in 2 |
+| The vet's price question | Setup: the ending was only for a goodbye | It also covers someone who only wanted to know or wants to think: 2 of 2 let go (before: 1 of 2 in a replay) |
+| "It came with a hole in it", after the return was set up as wrong size, got the same line again | Setup | The line says the reason: 2 of 2. The return is still sent a second time with the new reason, which a real shop may count as two |
+| "First time", meaning the first slot, saved as the customer's name | Model | Clearer description. The old one did not fail in 2 replays either, so nothing is shown |
+
+One more was marked down: an angry customer was put through without hearing where the parcel had been left. Not changed. Replays: $0.34. A step that offers times in words only, without buttons, is not covered by the engine fix.

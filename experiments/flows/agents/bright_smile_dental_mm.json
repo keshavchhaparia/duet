@@ -8,7 +8,7 @@
       "id": "caller_name",
       "description": "the full name of the person the appointment is for, first and last: the caller, unless they are booking for someone else. When someone who asked about another patient now books for themselves, it is the name they already gave as their own",
       "type": "text",
-      "question": "Can I get your full name, please?",
+      "question": "What full name is the appointment under?",
       "confirm": true,
       "confirm_question": "Just to confirm, that's {value}?"
     },
@@ -891,7 +891,7 @@
       },
       "instruction": {
         "type": "prompt",
-        "text": "Tell the caller {{patient_name}} is a patient here. You can't read out anything from the file on this line: if they want more, offer to put them through to the front desk, who check who is asking first. If they also want an appointment for themselves, their name is {{asker_name}}: do not ask for it again."
+        "text": "Tell the caller {{patient_name}} is a patient here. You can't read out anything from the file on this line: if they want more, offer to put them through to the front desk, who check who is asking first. An appointment is booked in the next step, not here: go there as soon as they want one. If it is for {{patient_name}}, that is the name it is under; if it is for themselves, it is {{asker_name}}: do not ask for either again."
       },
       "collects": [],
       "knowledge_base_ids": [],
@@ -918,7 +918,7 @@
           "to": "get_name",
           "condition": {
             "type": "prompt",
-            "text": "the caller wants to book an appointment"
+            "text": "the caller wants to book an appointment, for themselves or for the patient, or says which day or time they want"
           }
         }
       ]

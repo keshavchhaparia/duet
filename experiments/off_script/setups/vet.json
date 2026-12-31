@@ -528,7 +528,7 @@
    "global": {
     "condition": {
      "type": "prompt",
-     "text": "caller wants to end the call or says goodbye"
+     "text": "caller wants to end the call, says goodbye, only wanted to know something and has the answer there is, or wants to think it over"
     }
    },
    "say_type": "line",

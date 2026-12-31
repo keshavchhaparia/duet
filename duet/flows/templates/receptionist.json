@@ -15,7 +15,7 @@
     {"id": "intent", "description": "what the caller wants to do about an appointment", "type": "enum",
      "options": ["book", "reschedule", "cancel"],
      "question": "Would you like to book a new appointment, move one or cancel one?"},
-    {"id": "caller_name", "description": "the caller's full name, first and last", "question": "Can I get your full name, please?",
+    {"id": "caller_name", "description": "the full name of the person the appointment is for, first and last: the caller, unless they are booking for someone else", "question": "What full name is the appointment under?",
      "confirm": true, "confirm_question": "Just to confirm, that's {value}?"},
     {"id": "phone", "description": "the best phone number to reach the caller, written as digits only (5550142)",
      "question": "What's the best phone number to reach you?", "confirm": true, "confirm_question": "I have {value}. Is that right?"},

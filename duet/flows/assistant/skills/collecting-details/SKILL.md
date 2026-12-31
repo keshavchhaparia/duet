@@ -70,6 +70,8 @@ When a code or function node checks a detail (a company email, an order number),
 ## What the options cover, and when a yes needs a detail
 - In the description of a detail with options, say what each one is for ("a follow-up when they have been seen about this before"). Callers describe a problem, not an option.
 - Leave no gap between options. With "this month" and "this quarter" only, next month was saved as this month.
+- People book for a wife, a father, a tenant. Ask "What full name is the appointment under?", not "your name", and say in the description whose name it is. Asked for "your full name", a husband gave his, and his wife's checkup was booked under it.
+- Show times or other choices a tool found as buttons with `"options": "{{available_slots}}"`: the engine then takes only one of those. Offered in words alone, a time that is not open can be taken.
 - When a yes means something must be passed on (a severe allergy, a gate code), the way out needs the yes and that detail. With the yes alone, the booking goes through without it and the caller is told it was noted.
 
 ## Don't
