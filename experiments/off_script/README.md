@@ -194,3 +194,33 @@ One more was marked down: an angry customer was put through without hearing wher
 ### A correction after the request has gone out
 
 The corrected return led to a worse one, found without the model: once the dentist's booking was made, "actually, 2:15" booked a second appointment and the first stood. A new day, visit or name already went to the front desk; the time did not. Both agents now hand a change to a person once it is done (1 request in 5 of 5 scripted changes; before, 2 of the 5 sent a second). The setup check names a step whose detail goes straight into such a request on a call that stays open. The engine does not stop it by itself: a corrected email should save the lead again, and only the business knows which it is. `ask_first` is safe as it is, because it asks again with the new detail.
+
+## Three sets written by a model (`round_a`, `round_b`, `round_c`, 2026-12-31)
+
+`write.py` now also writes the newer kinds and people who change a detail after it is done. Each set was new to the engine, and each was played once after the fixes from the one before.
+
+| Set | Callers | Handled, by the judge | By reading every call |
+|---|---|---|---|
+| a | 48 | 44 | 46 |
+| b | 52 | 44 | 46 |
+| c | 39 | 29 | 32 |
+
+**The rate did not go up from set to set.** The kinds differ between them, so they do not compare directly, and what fails is new each time. None of the faults fixed came back in the same agent; the name fault turned up in another one. The judge was wrong both ways: it passed a booking for a day that had gone by, and it failed two calls where "today by 8 pm" was right.
+
+| What went wrong | Where | Before | Now |
+|---|---|---|---|
+| "I'm passing this chat to a specialist now", and nobody was told | Engine: the check for such promises only knew "you", not "this chat" | 0 of 8 | 8 of 8 |
+| "Tuesday 16 December" looked up and booked, with the 16th a Wednesday | Engine: a weekday and date that do not go together are not taken, and the model is told what the date really is | 0 of 8 | 8 of 8 |
+| The caller asked for the day three times without hearing what was wrong with it | Engine: brought in by the fix above, found in set b. The engine's own question now says it too | 1 call | 4 of 4 |
+| A table booked for "after work" | Engine: a detail described with a clock time takes only one | 1 call | 4 of 4 |
+| "7 was the only time that worked" got a goodbye, and then "Which of those times works better for you?" | Engine: it does not put its question again to someone who was just asked and gave neither a detail nor a question | 1 call | 8 of 8 |
+| A visit booked under "your dad" | Setup: the description | 1 of 8 | 7 of 8 |
+| "For my boss" saved as what the software is for | Setup: the same | 1 call | 8 of 8 |
+| A courier could only get through by asking for a person | Setup: no way for people who are not customers | 1 call | 4 of 4 |
+
+"1 call" means seen once and not replayed on the old version.
+
+The name was tried four ways, 8 runs each. "Full name" and "first and last name": 1 of 8. "Written like Martin Cole ... leave it empty until you have been told that person's own name": 7 of 8. The same sentence from the engine for every detail: 0 of 8, taken out again. Quoting the wrong answer ("'my dad' is not a name") made the model write it down, 4 of 4.
+
+Not changed: a day in a past year is taken when its weekday is right; a table "held" before it is; the vet agent has no number for couriers; the lead agent passed someone on who did not want to give a phone number. Spend: $9.19 of $10.
+

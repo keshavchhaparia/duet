@@ -12,7 +12,7 @@
   "channels": ["voice", "chat"],
   "screen": false,
   "variables": [
-    {"id": "need", "description": "what a new customer wants the software for, in a few words",
+    {"id": "need", "description": "what a new customer wants the software for, in a few words, like staff shift scheduling. Leave it empty until they have said what it is to be used for",
      "question": "What are you hoping the software will help with?"},
     {"id": "team_size", "description": "how many people would use it, as a number (25)", "type": "number",
      "question": "Roughly how many people would be using it?"},

@@ -94,6 +94,8 @@ class CallState:
     just_asked: str = ""       # and the agent's before them
     to_check: list[str] = field(default_factory=list)  # details given before what this step shows of it was found
     announced: bool = False        # this reply told the caller of a transfer it did not make: it is asked which it was
+    # A value that was not taken: detail -> [why, for the model; the fact to tell the caller, or ""]. Until another one is given.
+    not_taken: dict[str, list[str]] = field(default_factory=dict)
     no_step: str | None = None     # a step the model's last notes moved to that does not exist: it is told, and asked once more
     unsettled: str | None = None   # the tool whose answer the model left out of its notes, and is asked for once more
     went: list[str] = field(default_factory=list)   # tools agreed to and sent in a turn that was cut off or lost
@@ -383,6 +385,13 @@ class CallState:
                     continue    # "4, maybe 5" went to a booking system as the number of guests: which one is still to be asked
                 if vid in self.days and not any(c.isdigit() for c in value):
                     continue    # no date in it: which day is still to be asked
+                self.not_taken.pop(vid, None)
+                if fact := wrong_weekday(value, _call_day(self)):
+                    self.not_taken[vid] = [f'"{value}" is no such day: {fact}. Tell them that, ask which day they mean, and set the one they agree to', fact]
+                    continue
+                if no_clock_time(value, d["description"]):
+                    self.not_taken[vid] = [f'"{value}" is no clock time, which this has to be: ask for one', ""]
+                    continue
                 if FULL_DATE in d["description"]:
                     value = full_date(value, _call_day(self))
                 if d["type"] == "enum":
@@ -1129,8 +1138,11 @@ def question(st: CallState, node: dict) -> str:
     p = st.pending(node)
     if not p:
         return ""
-    d = st.var_defs[p[1]]
-    return d["confirm_question"].format(value=st.vars[p[1]].value) if p[0] == "confirm" else d["question"]
+    d, fact = st.var_defs[p[1]], st.not_taken.get(p[1], ["", ""])[1]
+    if p[0] == "confirm":
+        return d["confirm_question"].format(value=st.vars[p[1]].value)
+    # Asked for the day again without a word on what was wrong with it, a caller gave the same one three times (2026-12-31).
+    return f"{fact}. {d['question']}" if fact and d["question"] else d["question"]
 
 
 # Said of a tool with ``ask_first``, wherever the model may reach for it.
@@ -1260,7 +1272,9 @@ def _question_line(st: CallState, tool_id: str) -> str:
 
 def _var_line(st: CallState, vid: str) -> str:
     d, v = st.var_defs[vid], st.vars[vid]
-    if v.status == EMPTY:
+    if vid in st.not_taken:
+        status = f"not taken: {st.not_taken[vid][0]}"
+    elif v.status == EMPTY:
         status = NOT_GIVEN
     elif v.status == HEARD:
         status = f'heard "{v.value}", not yet read back and confirmed'
@@ -1276,6 +1290,12 @@ def _var_line(st: CallState, vid: str) -> str:
 # {{name}} in prompt text: a call value, or a built-in. Unknown names stay as written.
 FULL_DATE = "YYYY-MM-DD"
 ISO_DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
+MONTHS = [m.lower() for m in calendar.month_abbr[1:]]
+_MONTH = r"(" + "|".join(f"{calendar.month_name[i]}|{calendar.month_abbr[i]}" for i in range(1, 13)) + r"|Sept)\b"
+WEEKDAY = re.compile(r"\b(" + "|".join(calendar.day_name) + r"|mon|tues?|wed|thur?s?|fri|sat|sun)\b", re.I)
+_DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
+DAY_OF_MONTH = re.compile(rf"(?:\b{_DAY}\s+(?:of\s+)?)?\b{_MONTH}(?:\.?\s+(?:the\s+)?{_DAY}\b)?", re.I)
+CLOCK_TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
 PROMPT_VALUE = re.compile(r"\{\{\s*([A-Za-z][A-Za-z0-9_/+-]*)\s*\}\}")
 TIME_FORMAT = "%A, %B %-d, %Y at %-I:%M %p %Z"
 
@@ -1308,6 +1328,39 @@ def full_date(value: str, today: date) -> str:
     if ahead is None and said in (names := [n.lower() for n in calendar.day_name]):
         ahead = (names.index(said) - today.weekday()) % 7 or None
     return value if ahead is None else str(today + timedelta(days=ahead))
+
+
+def wrong_weekday(value: str, today: date) -> str:
+    """The weekday a date really is, when a day is none: its weekday and its date do not go together, this time round or the last. "Tuesday 16 December" was
+    booked with the 16th a Wednesday (2026-12-31), and either half may be the slip, so it is theirs to settle. Reads English
+    names only; "" for anything else, and for a day that is right."""
+    weekdays, dates = WEEKDAY.findall(value), [m.groups() for m in DAY_OF_MONTH.finditer(value)]
+    if len(weekdays) != 1 or len(dates) != 1:
+        return ""
+    before, month, after = dates[0]
+    if not (before or after):
+        return ""
+    said_year, month = re.search(r"\b(19|20)\d\d\b", value), MONTHS.index(month[:3].lower()) + 1
+    known = []
+    for year in [int(said_year[0])] if said_year else [today.year - 1, today.year, today.year + 1]:
+        try:
+            known.append(date(year, month, int(before or after)))
+        except ValueError:      # 29 February, most years
+            continue
+    if not said_year:           # the next to come, and the last gone by when that is nearer
+        gone, ahead = [d for d in known if d < today][-1:], [d for d in known if d >= today][:1]
+        known = ahead if gone and ahead and ahead[0] - today < today - gone[0] else gone + ahead
+    if not known or any(d.strftime("%a").lower() == weekdays[0][:3].lower() for d in known):
+        return ""
+    real = " and ".join(f"{d:%B} {d.day}, {d.year} {'is' if d >= today else 'has gone by and was'} a {d:%A}" for d in known)
+    return real
+
+
+def no_clock_time(value: str, description: str) -> bool:
+    """Whether a detail described with a time of the clock ("such as 6:30 pm") was given in words that name none: a table was
+    booked for "after work" (2026-12-31). Words the description itself uses are fine."""
+    return bool(CLOCK_TIME.search(description) and not re.search(r"\d|\b(noon|midday|midnight)\b", value, re.I)
+                and norm(value) not in norm(description))
 
 
 def days_text(st: CallState, shown: str) -> str:

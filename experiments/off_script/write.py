@@ -40,6 +40,11 @@ KINDS = {
     "two_wants": "wants two separate things in one message, both within what the agent does, and expects both",
     "goes_back": "after the main thing is done or nearly done, wants an earlier choice redone",
     "chatty": "tells a long story with small talk in which the needed details are hidden, some of them irrelevant numbers and names",
+    "contradicts": "says two things that cannot both be true, in one message or two, and settles on one only when it matters",
+    "for_someone": "does it for someone else (a parent, a partner, a tenant, a boss), so two names and perhaps two numbers come up",
+    "walks_away": "gives up or decides against it halfway, politely or not, and must not end up with anything booked, changed or sent",
+    "angry": "is cross about something that already went wrong, in few words, and does not answer questions kindly",
+    "after_done": "once it is all done and confirmed, changes one detail of it",
 }
 WRITER = """You write pretend callers to test a conversation flow. You see the flow; a caller does not: they have a problem, know nothing
 about steps, options or systems, and talk the way people type and speak (short, untidy, no perfect sentences).

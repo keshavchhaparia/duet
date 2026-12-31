@@ -72,13 +72,16 @@ SENTENCE_GAP = re.compile(r"((?<=[.!?])\s+)")  # the same, keeping the gap (a ch
 # email") is not one. Used by the drop_false_handoff safety net.
 # An offer ("I can put you through to sales.") is not one either: only a hand-off said as under way, or about to
 # be ("let me", "I'll").
-_HAND_OFF = r"(connect|transfer)\s+you|put\s+you\s+through|(pass|hand)\s+you\s+(on|over|along|off|to)"
+# In a chat it is the chat that is passed on: "I'm passing this chat to a specialist now" went out with no transfer (2026-12-31).
+_WHOM = r"(you|(this|the|our|your)\s+(chat|call|conversation))"
+_ONWARD = r"(on|over|along|off|to)"
+_HAND_OFF = rf"(connect|transfer)\s+{_WHOM}|put\s+{_WHOM}\s+through|(pass|hand)\s+{_WHOM}\s+{_ONWARD}"
 # Said as already done, it must name a person: "you're connected to the internet" is not a hand-off.
 _PERSON = (r"(a|an|the|our|one\s+of\s+our)\s+(\w+\s+)?(person|human|agent|advis[eo]r|specialist|representative|colleague"
            r"|team|teammate)|someone")
 _CONNECTED = r"you(\s+are|[’']re|\s+have\s+been|[’']ve\s+been)\s+(now\s+|already\s+)?(connected|transferred|put\s+through)"
 HANDOFF_CLAIM = re.compile(
-    r"\b((connect|transferr)ing\s+you|putting\s+you\s+through|(passing|handing)\s+you\s+(on|over|along|off|to))\b"
+    rf"\b((connect|transferr)ing\s+{_WHOM}|putting\s+{_WHOM}\s+through|(passing|handing)\s+{_WHOM}\s+{_ONWARD})\b"
     r"|\b(let\s+me|i[’']ll|i\s+will|i[’']m\s+going\s+to|i\s+am\s+going\s+to)\s+(now\s+|just\s+)?(" + _HAND_OFF + r")\b"
     r"|\bbeing\s+(transferred|connected|put\s+through)\b"
     r"|\b" + _CONNECTED + r"\s+(to|with)\s+(" + _PERSON + r")\b"
@@ -344,6 +347,7 @@ class Turn:
         ops = st.by_id(ops)
         self.also_asked = "; ".join(op[1] for op in ops if op[0] == "asked")
         node_before = st.nodes[before]
+        self.gave_nothing = self.gave_nothing is not False and not any(op[0] in ("set", "confirm", "wrong", "answer", "go", "call") for op in ops)
         go = next((op[1] for op in ops if op[0] == "go"), None)
         if go == "back" and st.back:
             go = st.back[-1]
@@ -426,6 +430,8 @@ class Turn:
                 self.deferred = []
         elif promised and dest != expected:
             mode = "redo"
+        elif any(op[0] == "set" and op[1] in st.not_taken for op in ops):
+            mode = "redo"   # its words take the value as given: "You'd like Monday 24 March, is that right?", with the 24th a Wednesday
         elif dest == expected or readback or one_hop or why == "implied":
             mode = "speak"
         else:
@@ -745,7 +751,10 @@ class Turn:
         # Added once, not again for as long as the caller gives nothing: "I don't have it to hand" was told that is fine, and
         # then asked for the number again in the same breath, three times over (2026-12-30). Not after a system step: the
         # words may be only "One moment."
-        if q and q == st.pressed and self.said() and not (self.tag or self.owed or "tools" in self.timing):
+        # Nor when the agent has just asked and was told something that is neither a detail nor a question: "7 was the only time
+        # that worked" got a goodbye with "Which of those times works better for you?" after it (2026-12-31).
+        put_aside = self.gave_nothing and "?" in st.just_asked and "?" not in st.just_said and not self.dropped_handoff
+        if q and (q == st.pressed or put_aside) and self.said() and not (self.tag or self.owed or "tools" in self.timing):
             return ""
         # A dropped hand-off on a step with no question of its own left the caller with silence, turn
         # after turn (2026-12-15): say the agent's held line instead.
@@ -906,6 +915,7 @@ class Turn:
         self.also_asked = ""                # what the caller asked beside what their message had the system do
         self.unchecked = []                 # values the system step ahead is about to check: not said back yet
         self.dropped_handoff = False        # a sentence announcing a transfer that is not happening was dropped
+        self.gave_nothing = None            # whether no notes of this turn took anything from the caller or moved the call
         self.tried = False                  # the model was asked once more for notes it left out
         self.foreseen = True                # its words were written for where the call went
         self.run.moved_this_turn, self.run.notes = False, None

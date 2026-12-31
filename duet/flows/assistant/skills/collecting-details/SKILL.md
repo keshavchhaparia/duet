@@ -8,6 +8,8 @@ description: How to define variables (types, questions, confirmation, start valu
 ## Define each detail as a variable
 - **id:** lower_snake_case, named for what it is (`email`, `service_address`, `preferred_time`).
 - **description:** what counts as a valid value, in plain words. The model uses it to decide what to `set`.
+  Show a right value ("written like Martin Cole"). Where people may answer beside the question, say when to leave it empty: "Leave it empty until you have been told that person's own name". Never quote a wrong value: "'my dad' is not a name" got "my dad" written down.
+  A time of the clock needs an example in its description ("such as 6:30 pm"): the engine then takes no "after work" for it.
   Say how to write it whenever a tool or a rule reads it: "the caller's phone number, written as digits only (5550142)", "how many people, as a number (25)", "the time they picked, written as it was offered". Told only "the caller's phone number", the agent sent "oh seven triple eight..." to the booking system 8 of 8 times.
 - **type:**
   - `text`;

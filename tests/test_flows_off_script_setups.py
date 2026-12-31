@@ -8,14 +8,15 @@ import pytest
 
 from duet.flows.assistant.lint import lint
 from duet.flows.conversation import FlowConversation
-from duet.flows.graph import CallState, as_offered, days_text, full_date, system_prompt, today_text
+from duet.flows.graph import CallState, as_offered, days_text, full_date, system_prompt, today_text, wrong_weekday
 from duet.flows.mocks import mock_tool
 from experiments.off_script.agents import ROOT, load
 
 VOMITING = "[set pet_issue=keeps vomiting; set pet_name=Juniper; set pet_species=cat; go collect_booking_details] I'll book that."
 
 
-async def play(name: str, *turns: str | tuple[str, ...], answers: dict | None = None, caller: tuple[str, ...] = ()):
+async def play(name: str, *turns: str | tuple[str, ...], answers: dict | None = None, caller: tuple[str, ...] = (),
+               started: datetime | None = None):
     """The agent after each of these replies of the model, one to a message of the caller's (or several, in a
     tuple). ``answers``: what a tool returns, in place of its own test answer. ``caller``: their messages, when it matters what they are."""
     replies: list[str] = []
@@ -28,6 +29,7 @@ async def play(name: str, *turns: str | tuple[str, ...], answers: dict | None = 
     async def tool(spec, args):
         return (answers or {}).get(spec["id"]) or (await mock_tool(spec, args) if spec.get("mock") else {})
     conv, said = FlowConversation(load(name), "chat", stream=model, tool=tool), []
+    conv.state.started = started or conv.state.started
     said.append("".join([p async for p in conv.start()]))
     for i, reply in enumerate(turns):
         replies[:] = [reply] if isinstance(reply, str) else reply
@@ -265,3 +267,43 @@ async def test_a_return_reason_corrected_afterwards_makes_no_second_return():
     conv, _ = await play("orders", ("[set order_number=10377; set return_reason=wrong size; go ask_order] Let me check.", "[set fits=yes] Good."),
                          "[set return_reason=damaged; stay] Sorry.")
     assert [r["tool"] for r in conv.state.tool_results].count("create_return") == 1 and conv.ended["id"] == "team"
+
+
+@pytest.mark.parametrize("said, right", [
+    ("Tuesday 16 December", False), ("Wednesday 16 December", True), ("Thursday, December 16th", True),     # gone by, and the next
+    ("Tuesday 5 January", True), ("Mon 5 Jan", False), ("Tuesday the 5th of January", True), ("Tuesday 5 January 2028", False),
+    ("5 January", True), ("Tuesday", True), ("next Tuesday in January", True), ("Friday 3 September", True), ("Friday May 7 or Monday May 10", True),
+    ("Tuesday Martin", True), ("2027-01-05", True), ("may be Monday", True)])
+def test_a_day_whose_weekday_and_date_do_not_go_together_is_no_day(said, right):
+    assert (wrong_weekday(said, date(2026, 12, 31)) == "") is right
+
+
+async def test_such_a_day_is_not_looked_up_and_the_model_is_told_why():
+    script = ["[set intent=book; set service=check-up; go get_name] Your name and number?", "[set caller_name=Maya Chen; set phone=5550142; go ask_service] Which day?",
+              ("[set preferred_date=Tuesday 16 December; go check_slots] Let me look.", "[] The 16th is a Wednesday. Which day do you mean?")]
+    conv, _ = await play("receptionist", *script, caller=("a check-up", "Maya Chen, 5550142", "Tuesday 16 December"), started=datetime(2026, 12, 31, 18, tzinfo=timezone.utc))
+    assert not conv.state.tool_results and conv.state.vars["preferred_date"].value is None
+    assert "The 16th is a Wednesday" in _[-1]
+    assert "December 16, 2026 has gone by and was a Wednesday" in system_prompt(conv.state)
+
+
+async def test_words_that_take_such_a_day_as_given_are_not_said_and_the_question_names_what_is_wrong():
+    script = ["[set intent=book; set service=check-up; go get_name] Your name and number?", "[set caller_name=Maya Chen; set phone=5550142; go ask_service] Which day?",
+              ("[set preferred_date=Monday 24 March; stay] Monday 24 March, is that right?", "[] "), ("[confirm preferred_date; go check_slots] Let me look.", "[] ")]
+    conv, said = await play("receptionist", *script, caller=("a check-up", "Maya Chen, 5550142", "Monday 24 March", "Yes, that's right"), started=datetime(2026, 12, 31, 18, tzinfo=timezone.utc))
+    assert said[-2:] == ["March 24, 2027 is a Wednesday. Which day works best for you?"] * 2 and not conv.state.tool_results
+
+
+@pytest.mark.parametrize("given, taken", [("after work", False), ("7 pm", True), ("noon", True)])
+async def test_a_detail_described_as_a_clock_time_takes_only_one(given, taken):
+    conv, _ = await play("restaurant", (f"[set party_size=2; set reservation_time={given}; go booking_details] Sure.", "[] What time?"))
+    assert bool(conv.state.vars["reservation_time"].value) is taken
+    assert ("is no clock time" in system_prompt(conv.state)) is not taken
+
+
+@pytest.mark.parametrize("said, asked_again", [("Ah, no worries then, 7 was the only time that worked.", False), ("Do you have parking?", True)])
+async def test_a_question_is_not_put_again_to_someone_who_has_let_it_go(said, asked_again):
+    full = {"check_table": {"available": False, "alternatives": ["6:30 pm", "8:15 pm"]}}
+    _, told = await play("restaurant", ("[set party_size=2; set reservation_date=2027-01-01; set reservation_time=7:00 pm; go booking_details] Sure.",
+                                        "[] 7 is full. Would 6:30 or 8:15 do?"), "[stay] That is fine.", answers=full, caller=("2 at 7 tomorrow", said))
+    assert ("Which of those times works better for you?" in told[-1]) is asked_again

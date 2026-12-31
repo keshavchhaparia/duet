@@ -171,14 +171,15 @@ def test_what_counts_as_announcing_a_hand_off():
                   "You're being transferred.", "I'll pass you over to the team.", "I’ll connect you with sales.",
                   "Transferring you to support now.", "You're connected, a person is joining now.",
                   "You’re connected to a person now.", "You're already connected to our support team.",
-                  "You have been transferred to an agent."):
+                  "You have been transferred to an agent.", "I'm passing this chat to a support specialist now.",
+                  "Transferring your call now.", "I'll put this call through to the front desk."):
         assert claims_handoff(claim), claim
     for not_one in ("Shall I put you through?", "I'll connect you once I have your email.",
                     "I'm putting you down for Tuesday.", "Thanks for your patience.",
                     "I can put you through to sales.", "Our team connects you with an expert.",
                     "Great, you're connected to the internet now.", "You're connected.", "You are not connected yet.",
                     "Nobody is free right now, so you are not connected to a person.",
-                    "Are you connected to a person?"):
+                    "Are you connected to a person?", "I'll pass your note on to the team.", "Our chat is saved for you."):
         assert not claims_handoff(not_one), not_one
 
 

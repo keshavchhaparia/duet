@@ -323,7 +323,7 @@
         "y": 540
       },
       "global": {
-        "condition": "the caller asks to be put through to, or to speak with, a real person or a human. A question about you (\"are you a real person?\", \"is this a bot?\") is a question to answer, not this request"
+        "condition": "the caller asks to be put through to, or to speak with, a real person or a human, or calls about something that is neither help with an account nor our services (a delivery, a job, a message for the staff). A question about you (\"are you a real person?\", \"is this a bot?\") is a question to answer, not this request"
       },
       "say": "Of course. I'm connecting you to a member of our team now.",
       "destination": "team"
