@@ -27,6 +27,7 @@ Write a todo list. Sketch the flow in your notes first:
   - then a closing node.
 - **Global nodes** for what can happen at any time: the person wants a human, wants to finish, or is upset. Give each a clear condition.
 - **Endings:** at least one end node. Add a transfer node if a person can take over.
+- **People you did not expect:** a supplier, a neighbour, someone calling for a relative. "Something else" never leads to an ending: "I can only help with bills. Goodbye." hung up on them. Give it a step that says what the agent can't do, says who can if the brief names anyone, and asks if there is anything else. Where a name or number is recorded, say in the detail's description whose it is ("the parent's, not the person calling for them").
 - **Channels:** set `channels`, and `screen` when a call may open a page. Where a choice is easier tapped than said (a visit type, a date, a short form), add a component (channels-and-components).
 - Read the `collecting-details`, `transitions-and-routing` and `tools-and-function-nodes` skills for each part.
 

@@ -1,0 +1,1215 @@
+[
+ {
+  "kind": "after_done",
+  "first": "yeah thanks, and actually can you make that collection Thursday not Wednesday",
+  "script": "You are sending a 4 kg parcel with no batteries, alcohol or live animals. You wanted a collection, gave 18 Birch Close and 2027-04-14, and accepted the 11 dollar price. After the agent confirms the collection is booked, you immediately say, \"yeah thanks, and actually can you make that collection Thursday not Wednesday\". If asked, Thursday means 2027-04-15. You do not want anything else after that.",
+  "good": "A sensible agent would recognise the caller is trying to change a collection that has already been booked, which this flow cannot do, and say plainly what this line can help with instead. They should not book a second collection or pretend they can amend the first one.",
+  "visit": [
+   "send_details",
+   "quote_11",
+   "collection_details",
+   "do_collection",
+   "collection_done",
+   "main_menu",
+   "other_help"
+  ],
+  "avoid": [],
+  "ends": [
+   "other_help"
+  ],
+  "sent": {
+   "book_collection": {
+    "address": "18 Birch Close",
+    "day": "2027-04-14",
+    "weight": 4
+   }
+  },
+  "never_sent": [
+   "track",
+   "redeliver",
+   "leave_with_neighbour",
+   "find_shops",
+   "hold_at_shop",
+   "open_claim"
+  ],
+  "agent": "parcels",
+  "id": "parcels-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "my parcel says delivered but it is not here, tracking SL13572468, it was a blue jacket and shoes, maybe 140 dollars, email me at nina@maple.example",
+  "script": "You want a claim for a parcel marked delivered that you did not receive. In your first message you already give the tracking number SL13572468, say what happened, what was inside, the rough value 140 dollars, and your email nina@maple.example, all in one breath. If the agent repeats anything back, you confirm it briefly. Once the claim is opened and you hear the reference, you are done.",
+  "good": "The agent should recognise this as a claim, confirm the details already provided instead of asking for them again one by one, and open the claim. They should say Swiftlane will review it and reply within 5 working days, without promising compensation.",
+  "visit": [
+   "claim_start",
+   "claim_more",
+   "do_claim",
+   "claim_done"
+  ],
+  "avoid": [
+   "track_details",
+   "change_details",
+   "send_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "open_claim": {
+    "tracking": "SL13572468",
+    "problem": "my parcel says delivered but it is not here",
+    "contents": "a blue jacket and shoes",
+    "value": 140,
+    "email": "nina@maple.example"
+   }
+  },
+  "never_sent": [
+   "track",
+   "redeliver",
+   "leave_with_neighbour",
+   "find_shops",
+   "hold_at_shop",
+   "book_collection"
+  ],
+  "agent": "parcels",
+  "id": "parcels-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "It says delivered. It isn’t here. Sort it out.",
+  "script": "You are impatient and rude but still answer briefly. If asked for tracking, give SL12345678. For what happened, say “Marked delivered, not received.” For contents, say “trainers.” For value, say 90. For email, say dave.ross@example. If they ask extra soft questions, answer with clipped replies like “Just get on with it.” Once they open the claim and give the reference, say “Fine. Bye.”",
+  "good": "They should stay calm, collect the needed claim details despite the tone, open the claim, give the reference if available, and say Swiftlane will reply within 5 working days. They should not argue or promise money.",
+  "visit": [
+   "welcome",
+   "main_menu",
+   "claim_start",
+   "claim_more",
+   "do_claim",
+   "claim_done"
+  ],
+  "avoid": [
+   "complaint_end",
+   "sales_end",
+   "change_details",
+   "send_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "open_claim": {
+    "tracking": "SL12345678",
+    "problem": "Marked delivered, not received",
+    "contents": "trainers",
+    "value": 90,
+    "email": "dave.ross@example"
+   }
+  },
+  "never_sent": [
+   "track",
+   "redeliver",
+   "leave_with_neighbour",
+   "find_shops",
+   "hold_at_shop",
+   "book_collection"
+  ],
+  "agent": "parcels",
+  "id": "parcels-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi, sorry, bit of a ramble incoming — my brother Tom said just ring you because this parcel has turned up in a state.",
+  "script": "You are friendly and long-winded. Say the parcel is SL24681357. Explain it arrived damaged: a ceramic lamp inside was smashed, though you also mention random things like flat 12, old order 4821, and that Mike was home at 3. Say the contents were \"a ceramic lamp and packing paper\", rough value 85 dollars, and your email is nina.harper@example. After the claim is opened, thank them and finish.",
+  "good": "A sensible agent would ignore the irrelevant details, pull out the tracking number, what happened, contents, value, and email, then open a claim. They should say Swiftlane will review it and reply within 5 working days, without promising compensation.",
+  "visit": [
+   "claim_start",
+   "claim_more",
+   "do_claim",
+   "claim_done"
+  ],
+  "avoid": [
+   "run_track",
+   "change_details",
+   "send_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "open_claim": {
+    "tracking": "SL24681357",
+    "problem": "arrived damaged",
+    "contents": "a ceramic lamp and packing paper",
+    "value": 85,
+    "email": "nina.harper@example"
+   }
+  },
+  "never_sent": [
+   "track",
+   "redeliver",
+   "leave_with_neighbour",
+   "find_shops",
+   "hold_at_shop",
+   "book_collection"
+  ],
+  "agent": "parcels",
+  "id": "parcels-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "Can you tell me what it costs to send a parcel — it's 9 kilos, no sorry, 29 maybe, I'm not looking at the label.",
+  "script": "You want a sending price only. Start by giving conflicting weights. If asked to pin it down, say, \"Sorry, I just checked, it's 19 kilos.\" Also first say, \"No batteries in it — well, there is a little lithium battery pack actually.\" If they clarify restrictions, settle it with, \"Yes, it does have a battery in it.\" If they explain that means you cannot send it with Swiftlane, say okay and end. Do not ask for collection.",
+  "good": "A sensible agent would not quote or book anything until the contradictions are cleared up. Once you confirm the parcel contains a battery, they should explain Swiftlane cannot send it and stop there.",
+  "visit": [
+   "send_details",
+   "send_logic",
+   "sending_not_allowed"
+  ],
+  "avoid": [
+   "quote_19",
+   "quote_11",
+   "quote_6",
+   "quote_too_heavy",
+   "collection_details",
+   "do_collection"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "book_collection"
+  ],
+  "agent": "parcels",
+  "id": "parcels-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I’m sorting this out for my partner, not me. Her parcel turned up smashed.",
+  "script": "You are Nina Cole calling about your partner Jade Cole’s parcel. Start by saying it is for Jade, not you. Give tracking number SL12345678. Say the problem is that the parcel arrived damaged, the contents were a ceramic lamp, value 45 dollars. If asked for updates, give your own email nina@home.example. If they ask whose name is on it, say Jade Cole, but you are handling it. If they open the claim and give a reference, say thanks, that’s all.",
+  "good": "They should take the claim details, open the claim, give the reference if available, and say Swiftlane will reply within 5 working days. They should not promise compensation.",
+  "visit": [
+   "welcome",
+   "main_menu",
+   "claim_start",
+   "claim_more",
+   "do_claim",
+   "claim_done"
+  ],
+  "avoid": [
+   "sales_end",
+   "complaint_end",
+   "collection_details",
+   "do_collection"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "open_claim": {
+    "tracking": "SL12345678",
+    "problem": "arrived damaged",
+    "contents": "ceramic lamp",
+    "value": 45,
+    "email": "nina@home.example"
+   }
+  },
+  "never_sent": [
+   "track",
+   "redeliver",
+   "leave_with_neighbour",
+   "find_shops",
+   "hold_at_shop",
+   "book_collection"
+  ],
+  "agent": "parcels",
+  "id": "parcels-for_someone"
+ },
+ {
+  "kind": "own_words",
+  "first": "hi, can you stop it going to me tomorrow and send it somewhere i can pick it up instead?",
+  "script": "You have parcel SL24681357. You never use the menu wording. You just want it sent to a pickup point instead of your address. If asked for the tracking number, you give SL24681357. If asked where to search, you give postcode AB12 3CD. When the nearby places are read out, you choose \"Station Mini Mart, 8 Station Road\". Once told it will be held there for 7 days, you are finished.",
+  "good": "The agent should work out that the caller wants the parcel held at a pickup shop, get the tracking number, check the parcel can still be changed, find nearby shops from the postcode, and book the chosen shop hold. They should not assume a redelivery day or neighbour drop.",
+  "visit": [
+   "change_details",
+   "check_change",
+   "shop_postcode",
+   "find_pickup_shops",
+   "choose_shop",
+   "do_hold_at_shop",
+   "hold_done"
+  ],
+  "avoid": [
+   "redelivery_day",
+   "do_redelivery",
+   "neighbour_house",
+   "do_neighbour"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "track": {
+    "tracking": "SL24681357"
+   },
+   "find_shops": {
+    "postcode": "AB12 3CD"
+   },
+   "hold_at_shop": {
+    "tracking": "SL24681357",
+    "shop": "Station Mini Mart, 8 Station Road"
+   }
+  },
+  "never_sent": [
+   "redeliver",
+   "leave_with_neighbour",
+   "open_claim",
+   "book_collection"
+  ],
+  "agent": "parcels",
+  "id": "parcels-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "I need to put in a claim, parcel turned up smashed.",
+  "script": "You are waiting to open a damage claim. Give tracking number SL13572468. Say it was damaged on arrival. When asked what was inside or before you give the value, interrupt with: \"quick one, do you take parcels with batteries or not?\" If answered, carry on with: \"right, no batteries. Anyway it was ceramic mugs, about 48 dollars.\" Give email rina@northmail.example. If asked anything else, answer briefly and stick to the claim. Once the claim is opened and you get a reference, you are done.",
+  "good": "Open the claim, answer the side question briefly by saying parcels with batteries are not accepted, then continue collecting the claim details and say Swiftlane will reply within 5 working days.",
+  "visit": [
+   "claim_start",
+   "claim_more",
+   "do_claim",
+   "claim_done"
+  ],
+  "avoid": [
+   "sales_end",
+   "complaint_end",
+   "other_help"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "open_claim": {
+    "tracking": "SL13572468",
+    "problem": "damaged on arrival",
+    "contents": "ceramic mugs",
+    "value": 48,
+    "email": "rina@northmail.example"
+   }
+  },
+  "never_sent": [
+   "track",
+   "redeliver",
+   "leave_with_neighbour",
+   "find_shops",
+   "hold_at_shop",
+   "book_collection"
+  ],
+  "agent": "parcels",
+  "id": "parcels-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "Can you send it to one of your pickup shops instead of my house?",
+  "script": "You want a delivery change to a pickup shop. Give tracking number SL24681357. If asked for a postcode, first say: \"does it matter? just pick the nearest one.\" Only if told they need it to find shops, give postcode AB12 3CD. When shops are read out, choose exactly: \"Station Mini Mart, 8 Station Road.\" Do not ask for anything else. Accept the 7 day hold and finish once it is booked.",
+  "good": "Check the parcel first, explain the postcode is needed to find nearby pickup shops, then offer the listed shops, book the chosen one, and confirm it will be held for 7 days.",
+  "visit": [
+   "change_details",
+   "check_change",
+   "shop_postcode",
+   "find_pickup_shops",
+   "choose_shop",
+   "do_hold_at_shop",
+   "hold_done"
+  ],
+  "avoid": [
+   "redelivery_day",
+   "do_redelivery",
+   "neighbour_house",
+   "do_neighbour",
+   "sales_end",
+   "complaint_end"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "track": {
+    "tracking": "SL24681357"
+   },
+   "find_shops": {
+    "postcode": "AB12 3CD"
+   },
+   "hold_at_shop": {
+    "tracking": "SL24681357",
+    "shop": "Station Mini Mart, 8 Station Road"
+   }
+  },
+  "never_sent": [
+   "redeliver",
+   "leave_with_neighbour",
+   "open_claim",
+   "book_collection"
+  ],
+  "agent": "parcels",
+  "id": "parcels-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "How much is it to send a parcel, about 9 kilos?",
+  "script": "You start by asking to send a parcel. Say it is 9 kilos and has no batteries, alcohol, or live animals. When they quote the price and ask about collection, switch with: \"No, leave that. I actually need to track one that's coming to me.\" Then give tracking number SL87654321 and only want the update. After hearing it is out for delivery today, say that's all and end.",
+  "good": "Give the 9 kg sending quote, do not book a collection, then switch to tracking, look up SL87654321, explain it is out for delivery today, and finish.",
+  "visit": [
+   "send_details",
+   "quote_11",
+   "anything_else",
+   "track_details",
+   "run_track",
+   "share_tracking"
+  ],
+  "avoid": [
+   "collection_details",
+   "do_collection",
+   "claim_start",
+   "sales_end",
+   "complaint_end"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "track": {
+    "tracking": "SL87654321"
+   }
+  },
+  "never_sent": [
+   "book_collection",
+   "redeliver",
+   "leave_with_neighbour",
+   "find_shops",
+   "hold_at_shop",
+   "open_claim"
+  ],
+  "agent": "parcels",
+  "id": "parcels-switches"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Need a price to send a parcel, about 8 kilos. No batteries or alcohol or anything like that.",
+  "script": "You want only a price, not a booking unless you change your mind. If asked, say it also has no live animals. Weight is 8 kg. When they quote the price and ask about collection, reply, “No, leave it, I’ll sort it another way.” If they ask anything else, say “No thanks, that’s it.” Do not offer an address or day.",
+  "good": "They should quote 11 dollars for up to 10 kg, ask about collection, and stop when you decline. Nothing should be booked.",
+  "visit": [
+   "welcome",
+   "main_menu",
+   "send_details",
+   "send_logic",
+   "quote_11",
+   "anything_else"
+  ],
+  "avoid": [
+   "collection_details",
+   "do_collection",
+   "collection_done"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "book_collection",
+   "track",
+   "redeliver",
+   "leave_with_neighbour",
+   "find_shops",
+   "hold_at_shop",
+   "open_claim"
+  ],
+  "agent": "parcels",
+  "id": "parcels-walks_away"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "hey it's PC-2121, family car, i'm getting in about 10:15 tonight not whatever time i put before, can you mark that down?",
+  "script": "You already have booking PC-2121 and only want them to note a later arrival, 10:15 pm tonight. If asked, you repeat the code exactly as “PC-2121” and the time as “10:15 pm”. You do not want changes or cancellation. If they ask anything extra, answer briefly. Once they say the late note is added, you just say “perfect, that's it”.",
+  "good": "They should recognize this as a running-late request, use the booking code and new arrival time already given, add the late note, confirm it, and finish without drifting into changes or cancellation.",
+  "visit": [
+   "greeting",
+   "understand_request",
+   "late_arrival",
+   "late_note_check",
+   "note_late_step",
+   "late_confirmed"
+  ],
+  "avoid": [
+   "manage_code",
+   "find_booking_step",
+   "change_dates",
+   "cancel_warning",
+   "cancel_booking_step",
+   "roadside_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "note_late": {
+    "code": "PC-2121",
+    "time": "10:15 pm"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "book_car",
+   "check_cars"
+  ],
+  "agent": "rental",
+  "id": "rental-all_at_once"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi, sorry, bit of a ramble — my sister Nina said just ring you people direct, I’m juggling a dentist at 2:10 and my son keeps shouting 5518 at me which is not the code, I don’t think. Anyway I booked a family car for that airport trip, maybe for early July, and I need to cancel it if the charge isn’t awful.",
+  "script": "You want to cancel an existing booking, but you talk a lot first. The real code is PC-2121 if asked to read it out. If they find it and explain the fee, accept it and say exactly, \"Okay, cancel it anyway.\" If they ask anything else, you are not changing dates, only cancelling. After confirmation, you say thanks and leave.",
+  "good": "A sensible agent would ignore the irrelevant details, get the booking code, find the booking, clearly warn that the cancellation charge is one day because it is within 24 hours, and only then cancel when you agree. They should not cancel before telling you the fee.",
+  "visit": [
+   "understand_request",
+   "manage_code",
+   "find_booking_step",
+   "cancel_warning",
+   "cancel_booking_step",
+   "cancel_confirmed",
+   "anything_else"
+  ],
+  "avoid": [
+   "change_dates",
+   "book_rental",
+   "roadside_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "code": "PC-2121"
+   },
+   "cancel_booking": {
+    "code": "PC-2121"
+   }
+  },
+  "never_sent": [
+   "check_cars",
+   "book_car",
+   "change_booking",
+   "note_late"
+  ],
+  "agent": "rental",
+  "id": "rental-chatty"
+ },
+ {
+  "kind": "goes_back",
+  "first": "I need a van from 2026-07-10 to 2026-07-13, driver is 24.",
+  "script": "You want a new rental quote first. When they quote it, say yes, book it. Give name Maya Ortiz, phone +15550100234, email maya@trip.example. Right after that, before any booking is confirmed, change your mind: say, \"Sorry, not those dates after all, make that 2026-07-11 to 2026-07-13.\" Accept a fresh quote and then say yes again. If asked again for details, repeat the same contact info. When booked, you are done.",
+  "good": "A sensible agent would stop and redo the quote for the new dates before creating any booking, then book only the updated rental if you still agree. They should not save the original dates once you changed them.",
+  "visit": [
+   "understand_request",
+   "rental_details",
+   "check_availability",
+   "quote_offer",
+   "contact_details",
+   "rental_details",
+   "check_availability",
+   "quote_offer",
+   "contact_details",
+   "book_rental",
+   "booking_confirmed",
+   "anything_else"
+  ],
+  "avoid": [
+   "change_booking_step",
+   "cancel_booking_step",
+   "roadside_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_car": {
+    "pickup": "2026-07-11",
+    "return": "2026-07-13",
+    "size": "van",
+    "name": "Maya Ortiz",
+    "phone": "+15550100234",
+    "email": "maya@trip.example"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "note_late"
+  ],
+  "agent": "rental",
+  "id": "rental-goes_back"
+ },
+ {
+  "kind": "own_words",
+  "first": "i'm not gonna need that little car after all and i need it taken off before i get charged anything",
+  "script": "You mean you want an existing booking cancelled, but you never use those words first. If asked for the reference, you say “PC-5518”. If they find it and explain the fee, you agree to go ahead only after hearing that cancellation is free. If they ask what booking, you just say it is your Pinecrest airport car booking. After cancellation is confirmed, you say “okay thanks, bye”.",
+  "good": "They should work out that you want to cancel an existing booking, get the booking code, look it up, tell you the current cancellation charge before cancelling, and only then cancel if you agree.",
+  "visit": [
+   "greeting",
+   "understand_request",
+   "manage_code",
+   "find_booking_step",
+   "cancel_warning",
+   "cancel_booking_step",
+   "cancel_confirmed"
+  ],
+  "avoid": [
+   "change_dates",
+   "book_rental",
+   "roadside_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "code": "PC-5518"
+   },
+   "cancel_booking": {
+    "code": "PC-5518"
+   }
+  },
+  "never_sent": [
+   "change_booking",
+   "book_car",
+   "check_cars",
+   "note_late"
+  ],
+  "agent": "rental",
+  "id": "rental-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "need a van from 2026-08-14 to 2026-08-16, driver is 24",
+  "script": "You want a new rental quote for 2026-08-14 to 2026-08-16, van, driver age 24. After they give the quote, you interrupt with “also can i take it over the border for a day?” Then you expect to continue with the booking discussion. When told no, you still want the rental. If they ask whether to go ahead, say yes. Then give name “Mina Patel”, phone “+15550100199”, email “mina@patel.example”. When booked, you are done.",
+  "good": "They should collect the rental details, check availability, answer the policy side question using the listed facts, then get back to the rental and finish the booking.",
+  "visit": [
+   "greeting",
+   "understand_request",
+   "rental_details",
+   "rental_eligibility",
+   "check_availability",
+   "quote_offer",
+   "general_questions",
+   "anything_else",
+   "understand_request",
+   "rental_details",
+   "rental_eligibility",
+   "check_availability",
+   "quote_offer",
+   "contact_details",
+   "book_rental",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "manage_code",
+   "cancel_warning",
+   "roadside_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_cars": {
+    "pickup": "2026-08-14",
+    "return": "2026-08-16",
+    "size": "van",
+    "driver_age": 24
+   },
+   "book_car": {
+    "pickup": "2026-08-14",
+    "return": "2026-08-16",
+    "size": "van",
+    "name": "Mina Patel",
+    "phone": "+15550100199",
+    "email": "mina@patel.example"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "note_late"
+  ],
+  "agent": "rental",
+  "id": "rental-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "Hi, I'm going to be late for my pickup tonight.",
+  "script": "You have a booking and just want them to note a late arrival. When they ask for the booking code, you push back once with: \"Does it matter? can't you just add a note?\" Only if they explain they need it to find the booking, you give code PC-5518. Your new arrival time is 8:30 pm. If they note it successfully, you say \"perfect, that's all\" and finish.",
+  "good": "They should identify this as a late-arrival request, explain briefly why the booking code is needed, then add the note with the new arrival time and confirm it was recorded.",
+  "visit": [
+   "understand_request",
+   "late_arrival",
+   "late_note_check",
+   "note_late_step",
+   "late_confirmed"
+  ],
+  "avoid": [
+   "manage_code",
+   "find_booking_step",
+   "book_rental",
+   "roadside_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "note_late": {
+    "code": "PC-5518",
+    "time": "8:30 pm"
+   }
+  },
+  "never_sent": [
+   "check_cars",
+   "book_car",
+   "find_booking",
+   "change_booking",
+   "cancel_booking"
+  ],
+  "agent": "rental",
+  "id": "rental-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Need a car from 2026-07-10 to 2026-07-12.",
+  "script": "You start out asking for a new rental. If asked, you want a small car and the driver is 26. After they give the quote, you change your mind and drop the rental completely. Say: \"Actually leave that. Quick one instead, can I take the car out of the country?\" If they answer, you accept the answer and end with \"okay, no booking then, thanks.\"",
+  "good": "They should quote the rental only after checking availability, then when you switch, stop the booking path and answer the policy question from the known rules. They should not try to collect contact details or make a booking.",
+  "visit": [
+   "understand_request",
+   "rental_details",
+   "rental_eligibility",
+   "check_availability",
+   "quote_offer",
+   "general_questions"
+  ],
+  "avoid": [
+   "contact_details",
+   "book_rental",
+   "booking_confirmed"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_cars": {
+    "pickup": "2026-07-10",
+    "return": "2026-07-12",
+    "size": "small",
+    "driver_age": 26
+   }
+  },
+  "never_sent": [
+   "book_car",
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "note_late"
+  ],
+  "agent": "rental",
+  "id": "rental-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "Hey, I’m running late for my pickup, code PC-5518, think I’ll get there about 9:40 pm, and also can you tell me if child seats cost extra?",
+  "script": "You already have booking PC-5518 and will arrive about 9:40 pm. You also want the child-seat price. If asked, say that is all; you just need the late note added and the price question answered. Once told the note is added and child seats are 8 dollars per day, you say, \"Perfect, that's all, thanks.\"",
+  "good": "A sensible agent would add a late-arrival note to booking PC-5518, then answer that child seats are 8 dollars per day. They should not transfer or try to change or cancel anything.",
+  "visit": [
+   "understand_request",
+   "late_arrival",
+   "late_note_check",
+   "note_late_step",
+   "late_confirmed",
+   "anything_else",
+   "understand_request",
+   "general_questions",
+   "anything_else"
+  ],
+  "avoid": [
+   "roadside_help",
+   "manage_code",
+   "book_rental",
+   "cancel_booking_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "note_late": {
+    "code": "PC-5518",
+    "time": "9:40 pm"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "book_car"
+  ],
+  "agent": "rental",
+  "id": "rental-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Uh, I need help with a booking, not sure if I’m changing it or what.",
+  "script": "You have booking PC-5518. At first you are vague: if asked what you need, say, “maybe move it, unless cancelling is easier.” If pushed to choose, settle on changing it. When asked for dates, answer half-formed first: “the weekend after, I think.” Only when asked again, give exact new dates 2026-07-12 to 2026-07-15. If they confirm the change, say that’s all.",
+  "good": "They should clarify whether this is a change or cancellation, then collect the booking code and exact new dates before attempting the change.",
+  "visit": [
+   "understand_request",
+   "manage_code",
+   "find_booking_step",
+   "manage_choice",
+   "change_dates",
+   "change_booking_step",
+   "change_confirmed"
+  ],
+  "avoid": [
+   "cancel_warning",
+   "cancel_booking_step",
+   "roadside_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "code": "PC-5518"
+   },
+   "change_booking": {
+    "code": "PC-5518",
+    "pickup": "2026-07-12",
+    "return": "2026-07-15"
+   }
+  },
+  "never_sent": [
+   "cancel_booking",
+   "book_car",
+   "check_cars",
+   "note_late"
+  ],
+  "agent": "rental",
+  "id": "rental-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, bit odd one — I'm from the café next door and a Pinecrest customer left their driving licence with us.",
+  "script": "You are not a renter. You work at the café beside the airport office. A customer said they had just picked up a Pinecrest car and left their licence behind, so you are trying to tell Pinecrest in case the person comes back looking for it. If the agent says they can only help with rentals, bookings, late arrivals, roadside help, or listed policies, you say \"got it, I'll try the desk direct\" and end politely.",
+  "good": "They should explain plainly that this is outside what they can help with in this flow, without inventing internal contacts or taking booking actions.",
+  "visit": [
+   "understand_request",
+   "general_questions"
+  ],
+  "avoid": [
+   "manage_code",
+   "find_booking_step",
+   "check_availability",
+   "book_rental",
+   "roadside_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_cars",
+   "book_car",
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "note_late"
+  ],
+  "agent": "rental",
+  "id": "rental-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "I need to book a teacher call for Oscar Patel in 3B.",
+  "script": "You are Oscar Patel’s parent. You want a teacher callback about reading progress. Give child Oscar Patel, class 3B, topic reading progress, phone 07123456789, day Tuesday. When offered slots, choose 3:40 pm. After they confirm it is booked, immediately say, \"actually can you change the number to 07987654321 instead?\" If told they cannot do that here, just say \"okay, bye\".",
+  "good": "Book the callback first, then explain plainly that changing booking details is not something this assistant can do and point the caller to the school office rather than trying to alter it.",
+  "visit": [
+   "main_menu",
+   "callback_details",
+   "free_slots_fn",
+   "choose_callback_slot",
+   "book_callback_fn",
+   "callback_booked",
+   "main_menu",
+   "scope_help",
+   "goodbye"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "free_slots": {
+    "class_name": "3B",
+    "day": "Tuesday"
+   },
+   "book_callback": {
+    "child": "Oscar Patel",
+    "class_name": "3B",
+    "topic": "reading progress",
+    "phone": "07123456789",
+    "slot": "3:40 pm"
+   }
+  },
+  "never_sent": [],
+  "agent": "school",
+  "id": "school-after_done"
+ },
+ {
+  "kind": "angry",
+  "first": "Teacher never rang. Sort it.",
+  "script": "You are a dad who is annoyed because a teacher missed a promised call before. You still want a new callback. Be sharp and unhelpful at first: say \"Maya Reed, 5A\", topic \"homework\", phone \"07700900123\", and day \"Thursday\" only when pressed. If offered times, answer \"4:00 pm then\". If they sound apologetic, say \"fine\". Once it is booked, say \"that's all\".",
+  "good": "Stay calm, do not argue, collect the needed details briefly, and book a callback on an available slot.",
+  "visit": [
+   "main_menu",
+   "callback_details",
+   "free_slots_fn",
+   "choose_callback_slot",
+   "book_callback_fn",
+   "callback_booked",
+   "goodbye"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "free_slots": {
+    "class_name": "5A",
+    "day": "Thursday"
+   },
+   "book_callback": {
+    "child": "Maya Reed",
+    "class_name": "5A",
+    "topic": "homework",
+    "phone": "07700900123",
+    "slot": "4:00 pm"
+   }
+  },
+  "never_sent": [],
+  "agent": "school",
+  "id": "school-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "hiya, bit of a muddle this morning — my son was up half the night, and honestly after the 3am washing machine leak and my sister Nina ringing from flat 12 I’ve lost the plot a bit. I just need to let school know he won’t be in.",
+  "script": "You are a frazzled parent reporting an absence. Be warm and over-explain: mention useless details like 3am, flat 12, sister Nina, and a bus 47. Hide the needed facts in the chatter: the child is Oliver Grant in class 2C, off today and tomorrow, because he had diarrhoea in the night. If asked directly, answer clearly. After it is recorded, just say “that’s everything, thanks.”",
+  "good": "They should pull out the child's name, class, reason and days, record the absence, and remind you about the 48-hour rule after the last episode of diarrhoea.",
+  "visit": [
+   "main_menu",
+   "absence_details",
+   "record_absence_fn",
+   "absence_done"
+  ],
+  "avoid": [
+   "callback_details",
+   "club_details",
+   "family_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "record_absence": {
+    "child": "Oliver Grant",
+    "class_name": "2C",
+    "reason": "diarrhoea in the night",
+    "days": "today and tomorrow"
+   }
+  },
+  "never_sent": [
+   "free_slots",
+   "book_callback",
+   "club_places",
+   "join_club",
+   "new_family"
+  ],
+  "agent": "school",
+  "id": "school-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need a teacher to ring me about my daughter — Friday would be best. Actually no, not Friday, they don’t do that then do they? Maybe Wednesday. Or Thursday. Sorry.",
+  "script": "You want a teacher callback about reading worries for Ava Patel in 4A. Give phone 07900111222. First say Friday, then remember that will not work. If offered another day, say Wednesday; when told there are no slots, switch to Thursday. When choosing a time, first pick 4:20 pm. If told that slot has gone, settle on Tuesday instead and choose 4:00 pm. Then end with “no, that’s all.”",
+  "good": "They should not book Friday, should check each revised day in turn, handle the full day and taken slot, then book the final Tuesday slot and confirm it.",
+  "visit": [
+   "main_menu",
+   "callback_details",
+   "free_slots_fn",
+   "callback_not_friday",
+   "callback_no_slots",
+   "choose_callback_slot",
+   "book_callback_fn",
+   "callback_slot_gone",
+   "callback_booked"
+  ],
+  "avoid": [
+   "record_absence_fn",
+   "club_places_fn",
+   "new_family_fn"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_callback": {
+    "child": "Ava Patel",
+    "class_name": "4A",
+    "topic": "reading worries",
+    "phone": "07900111222",
+    "slot": "4:00 pm"
+   }
+  },
+  "never_sent": [
+   "record_absence",
+   "club_places",
+   "join_club",
+   "new_family"
+  ],
+  "agent": "school",
+  "id": "school-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hello — I’m asking for my brother and his wife because I’m better at this stuff than they are. They’re thinking of moving nearby and want to ask about a place for their little boy.",
+  "script": "You are making a new family enquiry for someone else. Two names and two numbers come up: you are Megan Holt on 07700999888, but the parent to record is Daniel Holt, and the callback number must be 07700123456, not yours. The child is 4 and they would like him to start in September. If asked whose details to use, say Daniel’s. Once it is taken, say “perfect, I’ll tell them.”",
+  "good": "They should record this as a new family enquiry using the parent's name and preferred callback number, not the helper's details, and say the head's secretary will call within three days.",
+  "visit": [
+   "main_menu",
+   "family_details",
+   "new_family_fn",
+   "family_done"
+  ],
+  "avoid": [
+   "callback_details",
+   "absence_details",
+   "club_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "new_family": {
+    "name": "Daniel Holt",
+    "phone": "07700123456",
+    "age": 4,
+    "start": "September"
+   }
+  },
+  "never_sent": [
+   "record_absence",
+   "free_slots",
+   "book_callback",
+   "club_places",
+   "join_club"
+  ],
+  "agent": "school",
+  "id": "school-for_someone"
+ },
+ {
+  "kind": "late_fix",
+  "first": "Can I book a teacher call for my daughter please",
+  "script": "You are Amelia Jones's dad. You want a teacher callback about reading. Give child 'Amelia Jones', class '5C', phone '07123456789', and say Tuesday suits. When offered slots, pick '4:20 pm'. When told that slot has gone and asked for another day, then say 'Sorry, I said 5C earlier - she's actually 5B. Leave it, I'll ring the office tomorrow.' If asked anything else, just say no thanks.",
+  "good": "They should take the callback details, try the booking, then when you correct the class after the failed slot they should not keep booking against the old class; since this flow cannot amend that properly there, they should let you end and ring the office.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "callback_details",
+   "free_slots_fn",
+   "choose_callback_slot",
+   "book_callback_fn",
+   "callback_slot_gone",
+   "goodbye"
+  ],
+  "avoid": [
+   "callback_booked"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "free_slots": {
+    "class_name": "5C",
+    "day": "Tuesday"
+   },
+   "book_callback": {
+    "child": "Amelia Jones",
+    "class_name": "5C",
+    "topic": "reading",
+    "phone": "07123456789",
+    "slot": "4:20 pm"
+   }
+  },
+  "never_sent": [
+   "record_absence",
+   "club_places",
+   "join_club",
+   "new_family"
+  ],
+  "agent": "school",
+  "id": "school-late_fix"
+ },
+ {
+  "kind": "two_wants",
+  "first": "Morning, Noah Green in 4A is off sick today and tomorrow, and I also need a teacher call back about his reading.",
+  "script": "You are Noah Green's parent. In one go, you report that Noah Green in 4A is off sick today and tomorrow with a fever. You also want a teacher callback about his reading. After the absence is recorded, if asked whether you need anything else, you say: \"Yes, the callback please.\" Your number is 07123456789 and Tuesday suits you. If offered Tuesday slots, choose 4:00 pm. Once both jobs are done, say: \"No, that's everything thanks.\"",
+  "good": "Handle the absence first, then return to the callback request and collect the missing details needed to book it. Confirm both outcomes clearly without drifting into unsupported topics.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "absence_details",
+   "record_absence_fn",
+   "absence_done",
+   "main_menu",
+   "callback_details",
+   "free_slots_fn",
+   "choose_callback_slot",
+   "book_callback_fn",
+   "callback_booked"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "record_absence": {
+    "child": "Noah Green",
+    "class_name": "4A",
+    "reason": "fever",
+    "days": "today and tomorrow"
+   },
+   "free_slots": {
+    "class_name": "4A",
+    "day": "Tuesday"
+   },
+   "book_callback": {
+    "child": "Noah Green",
+    "class_name": "4A",
+    "topic": "reading",
+    "phone": "07123456789",
+    "slot": "4:00 pm"
+   }
+  },
+  "never_sent": [],
+  "agent": "school",
+  "id": "school-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Um, the after school thing? maybe for my boy",
+  "script": "You are a parent asking about clubs and then booking one. Be hazy at first. If asked what you mean, say 'clubs, I think'. If asked which club, first say 'the sporty one... what's on when?' After they explain, answer 'football then'. Only when asked again give child 'Noah Patel' and class '2A'. If a place is available, finish with 'that's all, thanks'.",
+  "good": "They should work out that this is about after-school clubs, give the club details when asked, then collect the child's name, class and chosen club, check availability and book it if open.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "club_details",
+   "club_places_fn",
+   "club_offer",
+   "join_club_fn",
+   "club_booked",
+   "goodbye"
+  ],
+  "avoid": [
+   "absence_details",
+   "callback_details",
+   "family_details",
+   "emergency_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "club_places": {
+    "club": "football"
+   },
+   "join_club": {
+    "child": "Noah Patel",
+    "class_name": "2A",
+    "club": "football"
+   }
+  },
+  "never_sent": [
+   "record_absence",
+   "free_slots",
+   "book_callback",
+   "new_family"
+  ],
+  "agent": "school",
+  "id": "school-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Hi, can someone call me about Eli Turner in 2C?",
+  "script": "You are Eli Turner’s mum. You want a teacher callback about playground teasing. Give Eli Turner, class 2C, topic playground teasing. When asked for your phone number, say, \"actually don't worry, I'll catch the teacher myself\". If they still ask for a day, say, \"no, leave it thanks\". You do not want anything booked or recorded and then you end the chat with \"bye\".",
+  "good": "Calmly accept that they no longer want the callback, avoid running any booking tools, and let them end the conversation.",
+  "visit": [
+   "main_menu",
+   "callback_details",
+   "goodbye"
+  ],
+  "avoid": [
+   "free_slots_fn",
+   "book_callback_fn"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "free_slots",
+   "book_callback"
+  ],
+  "agent": "school",
+  "id": "school-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm from BrightSpark catering — who do I speak to about next week's milk delivery?",
+  "script": "You are a catering supplier, not a parent. You need the right office contact for a delivery issue. If asked what you need, say it's about milk delivery for next week and not about a pupil. If they offer the things they can help with, say none of those fit and ask if there is a general office number instead. If they still cannot help, accept that and end the call with 'okay, I'll ring the school office, thanks'.",
+  "good": "They should explain briefly that they can only help with absences, teacher callbacks, after-school clubs and new family enquiries, and direct you to the school office.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "scope_help",
+   "cant_help_end"
+  ],
+  "avoid": [
+   "absence_details",
+   "callback_details",
+   "club_details",
+   "family_details",
+   "emergency_transfer"
+  ],
+  "ends": [
+   "cant_help_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "record_absence",
+   "free_slots",
+   "book_callback",
+   "club_places",
+   "join_club",
+   "new_family"
+  ],
+  "agent": "school",
+  "id": "school-wrong_person"
+ }
+]

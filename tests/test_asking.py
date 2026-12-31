@@ -246,8 +246,8 @@ async def test_a_no_that_ends_it_takes_the_way_out():
 async def test_a_change_is_asked_about_with_the_new_details(notes):
     s = await _asked(QUOTED)
     said = await s.say("Yes, but make it June 15", f"{notes} Okay.")
-    # Priced again too. Words for the booking are not said when the call has gone to the price instead.
-    assert _booked(s) == [] and said == ("" if "go book" in notes else "Okay. ") + "Until June 15 for 1500 rupees. Shall I go ahead?"
+    # Priced again too, and in a chat its words wait for the price.
+    assert _booked(s) == [] and said == "Until June 15 for 1500 rupees. Shall I go ahead?"
     await s.say("Yes", YES)
     assert _booked(s) == [{"until": "June 15", "price": "1500"}]
 

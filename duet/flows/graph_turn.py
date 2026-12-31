@@ -48,11 +48,12 @@ from loguru import logger
 
 from .common import env
 from .code_node import run_code
-from . import page as page_context
+from . import page as page_context, second_look
+from .asking import APP_EVENT
 from .flow_config import RUNS_ON_ENTRY, edges_of
 from .kb_search import KbSearch
-from .graph import (DONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
-                    line_after, may_be_notes, note_ops, parse_notes, question, split_notes, spoken, system_prompt)
+from .graph import (ADDS, DONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
+                    line_after, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, system_prompt)
 from .model import Stream, _responses_message, close as _close, openai_stream  # noqa: F401 (imported from here elsewhere)
 from .text import letters, norm
 from .tool_runs import ToolCall, ToolRuns, plain, unknown
@@ -222,6 +223,8 @@ class Turn:
         """``runs``: the conversation's tool calls so far, over the same ``tool``."""
         self.run, self.stream, self.tool = run, stream, tool
         self.runs = runs or ToolRuns(uuid.uuid4().hex, tool)
+        self.reading: asyncio.Task | None = None     # the second look under way
+        self.second_look = ""       # the model of the second look at each message (second_look.py); empty: none
         self.spoken: list[tuple[str, str]] = []
         self.ended: dict | None = None
         self.check: str | None = None
@@ -272,6 +275,9 @@ class Turn:
             async for piece in self._finish(messages):
                 yield piece
             return
+        await self._looked(wait=0)      # what it found in the turn before, too late for that reply
+        self.reading = self._look_twice()
+        shown = set(st.pointed_out())       # for this reply to take or leave: not pointed out again
         await run.look_up(messages)  # a no-op when the pipeline already did it for this turn
         stream = first if first is not None else self.stream(system_prompt(st), messages, run.model())
         self.timing.update(model_calls=1, speculated=first is not None)
@@ -283,7 +289,9 @@ class Turn:
                     head += delta
                     if split_notes(head, done or len(head) > NOTES_WINDOW_CHARS) is None:
                         continue
+                    await self._looked()
                     mode, calls, text = self._take_notes(head, before)
+                    shown |= set(st.pointed_out()) if mode != "again" else set()
                     if mode in ("redo", "again", "land"):
                         break
                 else:
@@ -297,6 +305,8 @@ class Turn:
                 self.timing["model_calls"] += 1
                 stream = self.stream(system_prompt(st), messages, run.model())
         self._flush_guard()
+        for vid in shown:
+            st.maybe.pop(vid, None)
         if self.check:
             self._read_back(pending)
             pending = ""
@@ -324,6 +334,20 @@ class Turn:
             yield piece
 
     # ---- deciding --------------------------------------------------------------------------
+
+    async def _looked(self, wait: float | None = None) -> None:
+        """Keep what the second look found, once it is ready."""
+        if self.reading and (found := await second_look.finish(self.reading, wait)) is not None:
+            self.reading = None
+            self.run.state.maybe |= found
+            self.run.emit("second_look", found=sorted(found))
+
+    def _look_twice(self) -> asyncio.Task | None:
+        """Start the second look at what the caller has just said, for the details still open."""
+        st = self.run.state
+        open_ = {v: d for v, d in st.var_defs.items() if v not in st.found_by_system and not st.vars[v].value}
+        said = st.just_said if not st.submitted and not st.just_said.startswith(APP_EVENT) else ""
+        return second_look.start(self.stream, self.second_look, open_, parse_notes(st.just_asked)[1] or st.just_asked, said)
 
     def _take_notes(self, head: str, before: str) -> tuple[str, list, str]:
         """The start of a reply, once its notes are in: (mode, tool calls, the words so far)."""
@@ -421,6 +445,9 @@ class Turn:
             # repair" was said, the caller was done, and nothing had been logged (2026-12-31).
             mode, self.tried = "again", True
             run.emit("way_on_asked", step=dest)
+        elif st.pointed_out() and node["type"] == "conversation" and not calls and not self.tried and not (st.not_sent and st.not_sent["earlier"]):
+            mode, self.tried = "again", True
+            run.emit("pointed_out", details=list(st.pointed_out()))
         elif st.not_sent and st.not_sent["earlier"]:
             mode = "redo"
         elif st.not_sent and (st.not_sent["missing"] or st.not_sent["wrong"]):   # the model's to put right, once
@@ -439,7 +466,10 @@ class Turn:
                 self.unchecked = self._about_to_check(node, {op[1] for op in ops if op[0] == "set"})
             # A fixed line follows the system step at once: the model's words wait, and are said only if
             # the step is slow. Said first, they pre-empted it ("you're all set" twice, 2026-12-11).
-            if st.nets(node)["hold_words_before_fixed_line"] and node["type"] in RUNS_ON_ENTRY and line_after(st, node):
+            # In a chat nobody hears a silence, and "your parcel will be held at the shop" was read twice, before and after it
+            # was done: there they wait as well, unless they answer something.
+            spoken_for = line_after(st, node) or st.channel == "chat" and not self.also_asked
+            if st.nets(node)["hold_words_before_fixed_line"] and node["type"] in RUNS_ON_ENTRY and spoken_for:
                 self.deferred = []
         elif promised and dest != expected:
             mode = "redo"
@@ -605,6 +635,21 @@ class Turn:
         for piece in self._drain():
             yield piece
 
+    async def _one_more(self, messages: list[dict], earlier: dict) -> AsyncIterator[tuple[str, str]]:
+        """Before a yes is asked for: that what was done before stays, when they meant to change it (one_more_rules)."""
+        st = self.run.state
+        q = st.questions.open[st.questions.now]
+        st.weighed.append([st.questions.now, plain(q["args"])])
+        self.timing["model_calls"] += 1
+        reply = "".join([delta async for delta in self.stream(
+            one_more_rules(st.tool(st.questions.now), earlier, q["args"], st.just_said), messages + self._said_so_far(), self.run.model())])
+        verdict, _, words = reply.partition("]")
+        self.run.emit("done_before", tool=st.questions.now, verdict=verdict.strip("[ "))
+        if verdict.strip("[ ") == ADDS:
+            self._tell(words)
+        for piece in self._drain():
+            yield piece
+
     def _tell(self, words: str) -> None:
         """Say the answer to something they asked on the side. It asks nothing itself: what comes next does."""
         words = words.strip()
@@ -761,6 +806,10 @@ class Turn:
                 self.ended = record
                 run.emit("ended", **record)
         elif st.questions.now:
+            if not self.news and (earlier := st.done_before()):     # news: this reply has just told them of it
+                async for piece in self._one_more(messages, earlier):
+                    yield piece
+                gap = "" if self.spoken and self.spoken[-1][1].endswith(" ") else " "
             self._say(gap + st.questions.text(st.questions.now), "step_question")
             for piece in self._drain():
                 yield piece
@@ -942,7 +991,7 @@ class Turn:
         """Store what a tool or code node returned, and time it. ``sent_for``: the details a tool that changes
         something outside was sent with; None for any other."""
         st = self.run.state
-        st.ran = True
+        st.ran += 1
         self.timing.setdefault("tools", []).append({"id": name, "ms": round((time.perf_counter() - t0) * 1000)})
         self.run.turn_path += f"+tool:{name}"
         news = st.file_result({"tool": name, "args": args, "result": result,
@@ -979,7 +1028,7 @@ class Turn:
         self.run.state.asked_again = self.run.state.not_sent = self.run.state.ask_anew = self.run.state.unsettled = self.run.state.no_step = None
         self.run.state.answered_read_back = False
         self.run.state.found_now, self.run.state.to_check = set(), []
-        self.run.state.ran = False
+        self.run.state.ran = 0
         self.returned = None                # the step an aside led back to, whose set line was said when it began
         self.run.state.questions.begin(person_said)
         self.run.state.just_said = person_said or ""

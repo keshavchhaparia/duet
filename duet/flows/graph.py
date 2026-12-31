@@ -34,7 +34,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from . import page as page_context
 from .asking import Questions
 from .text import letters, norm
-from .tool_runs import unknown
+from .tool_runs import plain, unknown
 from .tools import TEMPLATE, failed, is_optional, render
 from .flow_config import INPUT_COMPONENTS, PASS_THROUGH, RUNS_ON_ENTRY, TERMINAL, UNARY_OPS, edges_of, is_searched
 
@@ -93,7 +93,11 @@ class CallState:
     just_said: str = ""        # the caller's words this turn answers
     just_asked: str = ""       # and the agent's before them
     to_check: list[str] = field(default_factory=list)  # details given before what this step shows of it was found
-    ran: bool = False              # a system step or a tool has run in this turn
+    # Details a second reader found in the caller's words and the notes left out (second_look.py): pointed out when one is asked for.
+    maybe: dict[str, str] = field(default_factory=dict)
+    # Requests already weighed against what the same tool did before (done_before): [tool, its arguments].
+    weighed: list[list] = field(default_factory=list)
+    ran: int = 0                   # how many system steps and tools have run in this turn
     announced: bool = False        # this reply told the caller of a transfer it did not make: it is asked which it was
     # A value that was not taken: detail -> [why, for the model; the fact to tell the caller, or ""]. Until another one is given.
     not_taken: dict[str, list[str]] = field(default_factory=dict)
@@ -400,7 +404,7 @@ class CallState:
                 self.not_taken.pop(vid, None)
                 # Told that the 24th is a Wednesday, a caller said "Monday 24 March" again: the model wrote Wednesday, and it was booked.
                 day = self.just_said if day_and_month(value) and day_and_month(value) == day_and_month(self.just_said) else value
-                if fact := wrong_weekday(value, _call_day(self)) or wrong_weekday(day, _call_day(self)) or other_day(value, self.just_said, _call_day(self)):
+                if fact := wrong_weekday(value, _call_day(self)) or wrong_weekday(day, _call_day(self)) or other_day(value, self.just_said, self.just_asked, _call_day(self)):
                     self.not_taken[vid] = [f'"{day}" is no such day: {fact}. Tell them that, ask which day they mean, and set the one they agree to', fact]
                     continue
                 if no_clock_time(value, d["description"]):
@@ -644,6 +648,20 @@ class CallState:
         reading that looked wrong was sent a second time, and the caller never asked to look again."""
         asks = self.nodes[onward].get("collects") if onward in self.nodes and self.nodes[onward]["type"] == "conversation" else None
         return bool(asks) and set(asks) <= {v for text in ran.get("args", {}).values() for v in TEMPLATE.findall(str(text))}
+
+    def done_before(self) -> dict | None:
+        """What the tool about to be asked about has already done in this conversation, with other details."""
+        now = self.questions.now
+        args = self.questions.open[now]["args"] if now else {}
+        if not now or [now, plain(args)] in self.weighed:
+            return None
+        return next((r for r in reversed(self.tool_results) if r["tool"] == now and "sent_for" in r and r["result"] is not None
+                     and not failed(r["result"]) and plain(r["args"]) != plain(args)), None)
+
+    def pointed_out(self) -> dict[str, str]:
+        """What the caller may have said already of the details needed now: this step's, and those a refused request lacks."""
+        needed = [*self.cur().get("collects", []), *(self.not_sent["missing"] if self.not_sent else [])]
+        return {v: self.maybe[v] for v in needed if v in self.maybe and self.vars[v].value is None}
 
     def collected(self, node: dict) -> bool:
         """Whether a conversation step has what it collects (always, for one that collects nothing)."""
@@ -1414,14 +1432,16 @@ def day_and_month(text: str) -> tuple[int, int] | None:
     return found.pop() if len(found) == 1 else None
 
 
-def other_day(value: str, said: str, today: date) -> str:
+def other_day(value: str, said: str, asked: str, today: date) -> str:
     """What is wrong when the date written is not the day they named without its month: "Sunday the 12th" was booked as the 10th,
-    the next Sunday, with the 12th a Tuesday (2026-12-31). "" when it is that day, or they named none, or more than one."""
+    the next Sunday, with the 12th a Tuesday, and then in December, the next 12th to be a Sunday (2026-12-31). "" when it is that day
+    soon, or in a month somebody spoke of, and when they named none, or more than one."""
     named = {(m[1][:3].lower(), int(m[2])) for m in DAY_THE_NTH.finditer(said)}
     if len(named) != 1 or not (dates := ISO_DATE.findall(value)) or len(dates) != 1:
         return ""
     (weekday, day), written = named.pop(), date.fromisoformat(dates[0])
-    if written.day == day and written.strftime("%a").lower() == weekday:
+    month_named = any(written.strftime("%b").lower() == m[2][:3].lower() for m in DAY_OF_MONTH.finditer(f"{said} {asked}"))
+    if written.day == day and written.strftime("%a").lower() == weekday and (month_named or written <= today + timedelta(62)):
         return ""
     ahead = (today + timedelta(n) for n in range(62))
     nearest = next((d for d in ahead if d.day == day), None)
@@ -1828,6 +1848,27 @@ What the caller wanted done is being told to them straight after you. In the sam
 {ground_rules(st.flow)}"""
 
 
+ADDS = "ADDS"
+
+
+def one_more_rules(tool: dict, before: dict, args: dict, said: str) -> str:
+    """For the words in front of a question for a yes, when the same tool has already done something in this conversation.
+    "Can you change the number?" after a call was booked led to "shall I book it with the new number?", a yes, and two calls
+    booked with nobody told (2 of 2, 2026-12-31). Whether a tool adds or replaces is in its description, not in the flow."""
+    return f"""The system is about to ask a caller for their yes to a request. You see the request and what the same system call already did in this conversation, and write what must be said first, if anything.
+
+The system call: {tool['id']}, {tool['description']}
+Done already in this conversation: sent with {_sent(before)}, answered {json.dumps(before['result'])[:500]}
+About to be asked for: {_sent({'args': args})}
+The caller just said: "{said}"
+
+One of these holds:
+- {ADDS}: the new request makes one more, and what was done already stays as well.
+- REPLACES: the call itself changes or overwrites what was done.
+- NOT DONE: the answer shows the earlier one was not done.
+Start with that word in square brackets. After [{ADDS}] when the caller wants to change the earlier one, not have both, say in one short plain sentence, in the language of the conversation, that you can't change it here, so it stays and this would be a second one. In every other case write nothing after the word."""
+
+
 def _still_open(st: CallState) -> str:
     """The last thing read before the notes: the details nobody has given yet, by name. Told only in the rules above to note
     those of other steps too, gpt-4.1 left out "24 people, starting next month" and "two nights", and they were asked for
@@ -1836,6 +1877,24 @@ def _still_open(st: CallState) -> str:
     return "" if not names else (
         f"\n\n# Before you write your notes\nStill open: {', '.join(names)}. Go through them one by one against the caller's last message, "
         "whichever step asks for them: write a set for every one it gives, also the ones this step does not ask for.")
+
+
+def _just_came(st: CallState) -> str:
+    """This turn's own results once more, where they are read last. With Tuesday's times just back, a caller was told that only
+    Thursday had any, as they had been two replies before (2026-12-31)."""
+    if not st.ran or not st.tool_results:
+        return ""
+    return ("\nWhat came back just now, and replaces anything found or said before it:\n"
+            + "\n".join(_result_line(st, r) for r in st.tool_results[-st.ran:]) + "\n")
+
+
+def _pointed_out(st: CallState, recorded: bool) -> str:
+    """The details needed now that the caller seems to have given, for the model to take or leave."""
+    if not (found := st.pointed_out()):
+        return ""
+    start = "in place of [], start your reply with [set DETAIL=...]" if recorded else "set it in your notes"
+    return (f"\n\n# They may have said this already\n{'; '.join(f'{v}: {value}' for v, value in found.items())}\n"
+            f"Look at their words again. If they gave it, {start} and do not ask for it. If it was about something else, or they took it back, leave it out.")
 
 
 def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = "", may_call: bool = False) -> str:
@@ -1848,7 +1907,7 @@ def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = 
         so_far = (f'You have just said: "{said.strip()}"\nSince then the system did its part' if said.strip() else
                   "The caller has heard nothing yet. The system has done its part")
         return (f"{_recorded_notes(st)}\n\n# You are in the middle of a reply\n"
-                f"{so_far}; anything it found is under the results above. {rules['after_system_step']}{_same_again(st)}{_screen_reminder(st)}\n\n{ground_rules(st.flow)}")
+                f"{so_far}; anything it found is under the results above.{_just_came(st)} {rules['after_system_step']}{_same_again(st)}{_screen_reminder(st)}\n\n{ground_rules(st.flow)}{_pointed_out(st, recorded)}")
     if recorded:
         notes = _recorded_notes(st) + _same_again(st)
         if tools and may_call:
@@ -1909,4 +1968,4 @@ Then speak as the step the call is in after your notes, and say the FIRST of the
 3. otherwise {rules['in_step']}.
 {rules['manner']}
 
-{ground_rules(st.flow)}{"" if recorded else _still_open(st)}"""
+{ground_rules(st.flow)}{"" if recorded else _still_open(st)}{_pointed_out(st, recorded)}"""

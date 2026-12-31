@@ -526,7 +526,7 @@ def test_an_always_edge_is_taken_at_once_when_everything_was_given_on_the_way_th
 def test_a_reply_after_a_lookup_that_said_nothing_yet_is_told_that_it_is_done():
     st = CallState(load_flow(_desk()), node="tell")
     assert "The system has done its part" not in system_prompt(st, recorded=True)
-    st.ran = True
+    st.ran = 1
     assert "The caller has heard nothing yet. The system has done its part" in system_prompt(st, recorded=True)
 
 
@@ -600,7 +600,7 @@ def test_settled_details_that_lead_round_in_a_circle_end_at_a_question():
 
 @pytest.mark.parametrize("said, written, taken", [
     ("Sunday the 12th at 7:30", "2027-01-10", False), ("Sunday the 12th", "2027-01-12", False),
-    ("Tuesday the 12th", "2027-01-12", True), ("Sunday, 10th", "2027-01-10", True),
+    ("Tuesday the 12th", "2027-01-12", True), ("Sunday the 12th", "2027-12-12", False), ("Sunday the 12th of December", "2027-12-12", True), ("Sunday, 10th", "2027-01-10", True),
     ("the 2nd floor, on Sunday", "2027-01-10", True), ("Sunday the 13th, in June", "2027-06-13", True)])
 def test_a_day_named_without_its_month_is_the_day_written_down(said, written, taken):
     st = _dated()
@@ -618,3 +618,24 @@ def test_what_they_asked_is_answered_before_the_question_for_a_yes():
                       ["A reading for account 12", "01234. Why has my bill shot up?"], events, tool=mock_tool)
     assert said[-1] == "That I can't see here. Shall I submit 01234?" and _tools(events) == []
     assert parse_notes("[set asked ...=why the bill went up; stay] Hm.")[0][0] == ("asked", "why the bill went up")
+
+
+def _twice(verdict: str) -> tuple[list[str], list]:
+    """A room is booked, then the caller wants another one in its place."""
+    flow, events = _hotel(), []
+    conv, said = _run(flow, ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=yes] Booking it.", "[] It is booked.",
+                             "[set room=double; go need] Checking.", "[] It is 220 dollars.", verdict, "[set book=yes] Booking.", "[] It is booked."],
+                      ["A twin", "Yes please", "Can you make that a double?", "Yes"], events, tool=mock_tool)
+    return said, events
+
+
+def test_a_second_request_says_first_that_the_one_before_stays():
+    said, events = _twice("[ADDS] I can't change that one here, so it stays and this would be a second booking. Shall I?")
+    assert said[2].endswith("I can't change that one here, so it stays and this would be a second booking. Shall I book the double room?")
+    assert _tools(events).count("book") == 2
+
+
+@pytest.mark.parametrize("verdict", ["[REPLACES] This changes it.", "[NOT DONE]", "[ADDS]", "nothing of the kind"])
+def test_nothing_is_said_of_the_one_before_when_it_does_not_matter(verdict):
+    said, _ = _twice(verdict)
+    assert said[2].endswith("It is 220 dollars. Shall I book the double room?")

@@ -17,7 +17,7 @@ from dataclasses import asdict
 from datetime import datetime
 from typing import AsyncIterator, Callable
 
-from . import kb_search, phrasing
+from . import kb_search, phrasing, second_look
 from . import page as page_context
 from .asking import APP_EVENT
 from .flow_config import CHANNELS, llm_options
@@ -53,6 +53,7 @@ class FlowConversation:
         self.turn = Turn(self.run, stream or reply_stream(
             options=lambda m: llm_options(agent, m), on_event=lambda e: on_event({"node": self.state.node, **e})),
             tool, ToolRuns(self.conversation_id, tool))
+        self.turn.second_look = second_look.MODEL if stream is None else ""     # a stream of one's own answers for the reply alone
 
     @property
     def state(self) -> CallState:
@@ -229,7 +230,7 @@ class FlowConversation:
                 "reshown": run.reshown, "entered_with": st.entered_with, "shown_at": run.shown_at,
                 "entries": st.entries, "submitted": sorted(st.submitted),
                 "handoff": run.handoff,
-                "questions": st.questions.snapshot(), "sources": st.sources, "found_with": st.found_with, "not_taken": st.not_taken, "talk": st.talk, "hop": st.hop,
+                "questions": st.questions.snapshot(), "sources": st.sources, "found_with": st.found_with, "not_taken": st.not_taken, "maybe": st.maybe, "weighed": st.weighed, "talk": st.talk, "hop": st.hop,
                 "tool_runs": self.turn.runs.snapshot(),
                 "messages": self.messages, "page": st.page}
 
@@ -258,7 +259,8 @@ class FlowConversation:
         st.submitted = set(saved.get("submitted", []))
         st.questions.load(saved.get("questions"))
         st.found_with = saved.get("found_with", {})
-        st.not_taken = saved.get("not_taken", {})
+        st.not_taken, st.maybe = saved.get("not_taken", {}), saved.get("maybe", {})
+        st.weighed = saved.get("weighed", [])
         st.sources, st.talk, st.hop = saved.get("sources", {}), saved.get("talk", saved["node"]), saved.get("hop")
         self.messages = saved["messages"]
         st.page = saved.get("page")  # snapshots from before pages had none

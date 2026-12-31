@@ -13,7 +13,7 @@ ROOT = Path(__file__).parents[2]
 LOG = ROOT / "data" / "off_script" / "spend.jsonl"
 CAP = float(os.getenv("OFF_SCRIPT_CAP_USD", "20"))
 # Dollars for a million tokens: input, cached input, output. An estimate: check it against the bill.
-PRICES = {"gpt-4.1": (2.0, 0.5, 8.0), "gpt-5.4-mini": (0.75, 0.075, 4.5), "gpt-5.4": (2.5, 0.25, 15.0)}
+PRICES = {"gpt-4.1-mini": (0.4, 0.1, 1.6), "gpt-4.1": (2.0, 0.5, 8.0), "gpt-5.4-mini": (0.75, 0.075, 4.5), "gpt-5.4": (2.5, 0.25, 15.0)}
 
 
 def total() -> float:
