@@ -602,6 +602,20 @@
       "tools": [],
       "edges": [
         {
+          "id": "offer_time_booked",
+          "to": "front_desk",
+          "condition": {
+            "type": "equation",
+            "match": "all",
+            "rules": [
+              [
+                "booking_id",
+                "exists"
+              ]
+            ]
+          }
+        },
+        {
           "id": "offer_time_e1",
           "to": "book",
           "condition": {

@@ -186,7 +186,11 @@ First run (`j1`, $1.05): **29 of 33 by the judge, 28 by reading every call**, no
 | "10 am" booked with only 9:30, 2:15 and 4:00 open. The model had written "10 am isn't open", the engine saw a time and went on, and dropped that sentence | Engine | Where a step shows looked-up choices as buttons, a value that is none of them is not taken, and the model's words stand. The live agent refused 10 am in 2 of 2 replays that got that far |
 | The same appointment booked under the husband who wrote, not the wife | Setup: it asked "your full name" | "What full name is the appointment under?", and a clearer way from the patient's file to a booking. Wife's name in 2 of 2, after a first wording that got stuck once in 2 |
 | The vet's price question | Setup: the ending was only for a goodbye | It also covers someone who only wanted to know or wants to think: 2 of 2 let go (before: 1 of 2 in a replay) |
-| "It came with a hole in it", after the return was set up as wrong size, got the same line again | Setup | The line says the reason: 2 of 2. The return is still sent a second time with the new reason, which a real shop may count as two |
+| "It came with a hole in it", after the return was set up as wrong size, got the same line again | Setup | The line says the reason: 2 of 2. The return was still sent a second time with the new reason: see below |
 | "First time", meaning the first slot, saved as the customer's name | Model | Clearer description. The old one did not fail in 2 replays either, so nothing is shown |
 
 One more was marked down: an angry customer was put through without hearing where the parcel had been left. Not changed. Replays: $0.34. A step that offers times in words only, without buttons, is not covered by the engine fix.
+
+### A correction after the request has gone out
+
+The corrected return led to a worse one, found without the model: once the dentist's booking was made, "actually, 2:15" booked a second appointment and the first stood. A new day, visit or name already went to the front desk; the time did not. Both agents now hand a change to a person once it is done (1 request in 5 of 5 scripted changes; before, 2 of the 5 sent a second). The setup check names a step whose detail goes straight into such a request on a call that stays open. The engine does not stop it by itself: a corrected email should save the lead again, and only the business knows which it is. `ask_first` is safe as it is, because it asks again with the new detail.

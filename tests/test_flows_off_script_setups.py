@@ -250,3 +250,18 @@ async def test_a_new_day_and_time_together_are_looked_up_not_measured_against_th
                          ("[set preferred_day=Monday; set appointment_time=4:00 pm; stay] Let me look.", "[set fits=yes] Good."),
                          answers=CLINIC, caller=("checkup", "Irena Horak", "Monday at 4 then"))
     assert conv.state.values()["preferred_day"] == "Monday" and conv.state.values()["appointment_time"] == "4:00 pm"
+
+
+@pytest.mark.parametrize("change", ["appointment_time=2:15 pm", "preferred_day=Monday", "visit_type=cleaning", "caller_name=Irena Novak"])
+async def test_a_change_after_booking_goes_to_the_front_desk_and_books_nothing_more(change):
+    conv, _ = await play("dental", "[set visit_type=checkup; set preferred_day=Wednesday; go get_name] Your name?",
+                         ("[set caller_name=Irena Horak; go lookup_patient] Thanks.", "[stay] 9:30, 2:15 or 4?"), "[set appointment_time=9:30 am; go book] Great.",
+                         "[confirm appointment_time; go book] Great.", f"[set {change}; stay] Sure.",
+                         answers=CLINIC, caller=("checkup", "Irena Horak", "9:30 am", "yes", "change that"))
+    assert [r["tool"] for r in conv.state.tool_results].count("book_appointment") == 1 and conv.ended["id"] == "front_desk"
+
+
+async def test_a_return_reason_corrected_afterwards_makes_no_second_return():
+    conv, _ = await play("orders", ("[set order_number=10377; set return_reason=wrong size; go ask_order] Let me check.", "[set fits=yes] Good."),
+                         "[set return_reason=damaged; stay] Sorry.")
+    assert [r["tool"] for r in conv.state.tool_results].count("create_return") == 1 and conv.ended["id"] == "team"

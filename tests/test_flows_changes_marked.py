@@ -53,3 +53,22 @@ async def test_a_plumber_is_booked_once_when_the_caller_cuts_in_only_if_the_tool
     answer.set()
     assert await runs.run({**book, "changes": marked}, args) == {"status": "booked"}
     assert len(requests) == sent
+
+
+def second_one(agent: dict) -> list[str]:
+    return [f for f in lint(agent) if "gets a second one" in f]
+
+
+def test_the_setup_check_names_a_booking_that_a_correction_would_make_twice():
+    dental = read(REPO / "experiments/flows/agents/bright_smile_dental_mm.json")
+    assert not second_one(dental)
+    offer = next(n for n in dental["nodes"] if n["id"] == "offer_time")
+    offer["edges"] = [e for e in offer["edges"] if e["id"] != "offer_time_booked"]
+    assert len(second_one(dental)) == 1 and "appointment_time" in second_one(dental)[0]
+    next(t for t in dental["tools"] if t["id"] == "book_appointment")["ask_first"] = True
+    assert not second_one(dental)                           # it asks again, with the new time in the question
+
+
+@pytest.mark.parametrize("path", [p for p in AGENTS if p.parent.name == "templates" or p.stem == "returns"], ids=lambda p: p.stem)
+def test_no_starter_does_a_corrected_request_twice(path):
+    assert not second_one(read(path))

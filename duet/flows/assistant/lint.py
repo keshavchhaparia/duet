@@ -59,6 +59,7 @@ def lint(agent: dict) -> list[str]:
     found += _change_of_mind_findings(nodes)
     found += _failed_step_findings(nodes)
     found += _no_person_findings(nodes)
+    found += _done_twice_findings(agent, nodes)
     if not agent.get("tests"):
         found.append("The agent has no tests: add a few so changes can be checked by simulation.")
     return found
@@ -177,6 +178,29 @@ def _no_person_findings(nodes: dict) -> list[str]:
         return []
     return ["No global transfer: a caller who asks for a person, or asks what the agent cannot answer, has nowhere to go. Add one, or, "
             "when nobody can take over, say in the global prompt where such questions go (a number, a desk) using only what the business gave."]
+
+
+def _done_twice_findings(agent: dict, nodes: dict) -> list[str]:
+    """A step whose detail goes straight into a request that changes something, on a call that stays open afterwards. "Actually,
+    make it 2:15" then sends a second one: the dentist's caller had two appointments and heard of one (2026-12-31). A tool
+    that asks first is left out: it asks again, with the new detail in the question."""
+    changing = {t["id"]: t for t in agent.get("tools") or [] if isinstance(t, dict) and t.get("id") and t.get("changes") and not t.get("ask_first")}
+    found = []
+    for fid, f in nodes.items():
+        tool = changing.get(f.get("tool")) if f.get("type") == "function" else None
+        worked = [nodes.get(e.get("to")) or {} for e in f.get("edges") or [] if isinstance(e, dict)]
+        # With an ending among its ways, that is where it goes when done; the steps to talk in are for a refusal.
+        if not tool or not any(n and _conversation(n) for n in worked) or any(n.get("type") == "end" for n in worked):
+            continue
+        sent, results = set(TEMPLATE.findall(str(f.get("args") or ""))), {**(tool.get("response_variables") or {}), **(f.get("response_variables") or {})}
+        for nid, n in nodes.items():
+            asked = [v for v in n.get("collects") or [] if v in sent] if _conversation(n) and fid in targets(n) else []
+            looked = {r[0] for e in n.get("edges") or [] for r in ((e or {}).get("condition") or {}).get("rules") or [] if r}
+            if asked and results and not looked & set(results):
+                found.append(f"Node {nid} goes to {fid} each time {', '.join(asked)} is given, so a caller who corrects it afterwards gets a second "
+                             f"one while the first stands. If that would be wrong, put a way out before it for when {next(iter(results))} exists: to a "
+                             f"step that changes the first, or to a person.")
+    return found
 
 
 def _change_of_mind_findings(nodes: dict) -> list[str]:
