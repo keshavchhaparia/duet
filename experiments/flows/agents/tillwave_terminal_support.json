@@ -108,6 +108,7 @@
  "tools": [
   {
    "id": "terminal_status",
+   "changes": false,
    "url": "/api/demo/terminal-status",
    "method": "POST",
    "description": "Look up a payment terminal by its serial number: model, software version, connection, whether it is online, battery, the last end-of-day result and the warranty end date.",
@@ -118,6 +119,7 @@
   },
   {
    "id": "transaction_lookup",
+   "changes": false,
    "url": "/api/demo/transaction-lookup",
    "method": "POST",
    "description": "Find card payments of a given amount on a terminal on a given day, with each one's result: approved with its auth code, or declined with the reason.",
@@ -130,6 +132,7 @@
   },
   {
    "id": "create_support_case",
+   "changes": true,
    "url": "/api/demo/support-case",
    "method": "POST",
    "description": "Open a case for the support team. Returns the reference and when the team will respond.",

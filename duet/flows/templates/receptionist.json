@@ -44,7 +44,7 @@
      "type": "enum", "options": ["yes", "no"]}
   ],
   "tools": [
-    {"id": "check_availability", "description": "Open appointment times on a day. Replace the url with your scheduling system.",
+    {"id": "check_availability", "changes": false, "description": "Open appointment times on a day. Replace the url with your scheduling system.",
      "url": "https://example.com/api/availability", "method": "POST",
      "parameters": {"day": "the day the caller wants", "service": "the kind of appointment"},
      "response_variables": {"day_open": "open", "available_slots": "slots"},
@@ -58,7 +58,7 @@
                     "day": "day", "time": "time"},
      "response_variables": {"booking_id": "booking.id"}, "changes": true,
      "mock": {"delay_ms": 300, "default": {"booking": {"id": "APT-2051"}}}},
-    {"id": "find_booking", "description": "Finds an existing appointment by its confirmation number. Replace the url with your scheduling system.",
+    {"id": "find_booking", "changes": false, "description": "Finds an existing appointment by its confirmation number. Replace the url with your scheduling system.",
      "url": "https://example.com/api/appointments/find", "method": "POST",
      "parameters": {"booking_ref": "the confirmation number"},
      "response_variables": {"booking_found": "found", "booking_details": "appointment"},

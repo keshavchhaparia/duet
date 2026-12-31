@@ -102,6 +102,7 @@
  "tools": [
   {
    "id": "check_appointments",
+   "changes": false,
    "description": "Look up the next regular appointment openings before offering times to the caller.",
    "url": "https://example.invalid/replace-me/check_appointments",
    "method": "POST",
@@ -129,6 +130,7 @@
   },
   {
    "id": "book_appointment",
+   "changes": true,
    "description": "Book a regular appointment once the caller chooses a time and all booking details are collected.",
    "url": "https://example.invalid/replace-me/book_appointment",
    "method": "POST",
@@ -167,6 +169,7 @@
   },
   {
    "id": "transfer_to_on_call",
+   "changes": true,
    "description": "Prepare an urgent call to be handed to the on-call vet immediately.",
    "url": "https://example.invalid/replace-me/transfer_to_on_call",
    "method": "POST",

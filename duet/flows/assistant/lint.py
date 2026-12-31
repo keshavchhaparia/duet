@@ -36,7 +36,7 @@ def _conversation(node: dict) -> bool:
 
 def lint(agent: dict) -> list[str]:
     if is_prompt(agent):
-        return []   # what follows reads steps, and a prompt agent has none
+        return _unmarked_tool_findings(agent)   # what follows reads steps, and a prompt agent has none
     nodes = {n["id"]: n for n in agent.get("nodes") or [] if isinstance(n, dict) and n.get("id")}
     if not nodes:
         return ["The agent has no nodes yet."]
@@ -49,6 +49,7 @@ def lint(agent: dict) -> list[str]:
             found.append(f"Node {nid} has no way out: a conversation that gets there stays there.")
     found += _detail_findings(agent, nodes)
     found += _tool_findings(agent, nodes)
+    found += _unmarked_tool_findings(agent)
     found += _channel_findings(agent, nodes)
     found += _input_findings(agent, nodes)
     found += _loop_findings(nodes)
@@ -299,6 +300,16 @@ def _tool_findings(agent: dict, nodes: dict) -> list[str]:
             found.append(f"The question of tool {t['id']} does not say {', '.join(unsaid)}, so the customer agrees "
                          "without hearing it.")
     return found
+
+
+def _unmarked_tool_findings(agent: dict) -> list[str]:
+    """A tool that does not say whether it changes something. The engine takes it for a lookup, so a booking may go out
+    twice when the caller cuts in. Nothing in the request tells the two apart, so the agent has to say. None of the 11 tools
+    that book, cancel or pass something on in five test agents did (2026-12-31)."""
+    return [f"Tool {t['id']} does not say whether it changes something outside the conversation, so it is treated as a lookup and may be "
+            f"sent twice. Set changes to true if it books, cancels, saves or passes something on (or ask_first, to get a yes before it), "
+            f"and to false if it only looks something up."
+            for t in agent.get("tools") or [] if isinstance(t, dict) and t.get("id") and not t.get("ask_first") and t.get("changes") is None]
 
 
 def _input_findings(agent: dict, nodes: dict) -> list[str]:

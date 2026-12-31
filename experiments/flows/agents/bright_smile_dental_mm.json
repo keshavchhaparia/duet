@@ -977,6 +977,7 @@
   "tools": [
     {
       "id": "patient_lookup",
+      "changes": false,
       "description": "Finds a patient's file by name",
       "url": "http://localhost:7890/api/mock/patient_lookup",
       "method": "POST",
@@ -990,6 +991,7 @@
     },
     {
       "id": "check_availability",
+      "changes": false,
       "description": "Open appointment times on a day",
       "url": "http://localhost:7890/api/mock/check_availability",
       "method": "POST",

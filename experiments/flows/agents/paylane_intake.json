@@ -67,6 +67,7 @@
   "tools": [
     {
       "id": "crm_lookup",
+      "changes": false,
       "description": "Looks up the caller's Paylane account",
       "url": "http://localhost:7890/api/mock/crm_lookup",
       "method": "POST",

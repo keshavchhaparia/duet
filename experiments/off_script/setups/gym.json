@@ -191,6 +191,7 @@
  "tools": [
   {
    "id": "lookup_member",
+   "changes": false,
    "description": "Look up a Peak Fitness member by member number and date of birth before any membership change.",
    "url": "https://example.invalid/replace-me/lookup_member",
    "method": "POST",
@@ -263,6 +264,7 @@
   },
   {
    "id": "freeze",
+   "changes": true,
    "description": "Freeze a verified Peak Fitness membership for 1 to 3 months.",
    "url": "https://example.invalid/replace-me/freeze",
    "method": "POST",
@@ -327,6 +329,7 @@
   },
   {
    "id": "apply_retention_discount",
+   "changes": true,
    "description": "Apply the one-time 50% discount for two months when a member chooses the retention offer instead of cancelling.",
    "url": "https://example.invalid/replace-me/apply_retention_discount",
    "method": "POST",
@@ -374,6 +377,7 @@
   },
   {
    "id": "cancel",
+   "changes": true,
    "description": "Cancel a verified Peak Fitness membership after the retention offer is declined.",
    "url": "https://example.invalid/replace-me/cancel",
    "method": "POST",
@@ -425,6 +429,7 @@
   },
   {
    "id": "change_plan",
+   "changes": true,
    "description": "Change a verified Peak Fitness member to a new plan from the next billing date.",
    "url": "https://example.invalid/replace-me/change_plan",
    "method": "POST",

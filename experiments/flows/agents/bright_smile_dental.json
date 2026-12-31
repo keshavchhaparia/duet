@@ -608,6 +608,7 @@
   "tools": [
     {
       "id": "patient_lookup",
+      "changes": false,
       "description": "Finds the caller's patient file by name",
       "url": "http://localhost:7890/api/mock/patient_lookup",
       "method": "POST",
@@ -621,6 +622,7 @@
     },
     {
       "id": "check_availability",
+      "changes": false,
       "description": "Open appointment times on a day",
       "url": "http://localhost:7890/api/mock/check_availability",
       "method": "POST",
@@ -635,6 +637,7 @@
     },
     {
       "id": "book_appointment",
+      "changes": true,
       "description": "Books the appointment",
       "url": "http://localhost:7890/api/mock/book_appointment",
       "method": "POST",

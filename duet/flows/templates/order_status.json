@@ -27,7 +27,7 @@
     {"id": "return_id", "description": "the return number (set by the system, never by you)"}
   ],
   "tools": [
-    {"id": "lookup_order", "description": "Finds an order by its number. Replace the url with your shop's order API.",
+    {"id": "lookup_order", "changes": false, "description": "Finds an order by its number. Replace the url with your shop's order API.",
      "url": "https://example.com/api/orders/lookup", "method": "POST",
      "parameters": {"order_number": "the order number"},
      "response_variables": {"order_found": "found", "order_status": "status", "delivery_info": "delivery", "order_items": "items",

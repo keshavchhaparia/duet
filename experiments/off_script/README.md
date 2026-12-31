@@ -166,3 +166,7 @@ The build assistant teaches these, and that a call should not end the moment a j
 - **An answer given before its question was thrown away.** "Tuesday, the first time you have" led to "Which of those times works for you?" with no time ever said. It is now kept.
 - **A time nobody checked was booked.** "Tuesday at 3 pm" was booked with 3 pm not open. When a step shows what was just looked up, the model must first say whether what the caller asked for fits. Told only to compare, it went ahead with the closed time 20 of 20 times. Made to answer yes or no, it was right in all 200 samples, for five ways of asking.
 - **The greeting was said again** after a question answered on the side.
+
+## Tools that did not say they book (2026-12-31)
+
+None of the 11 tools that book, cancel or pass something on in the five agents in `setups/` said so (`changes` or `ask_first`). The engine took them for lookups: a caller cutting in while the booking was on its way got it sent twice (scripted, `tests/test_flows_changes_marked.py`; once when marked). The calls here are typed one message at a time, so none of them could show it. A lookup and a booking look the same in the request, so the engine does not guess: the setup check now names every tool that does not say, in flows and prompt agents, and the build assistant is told to say it each time. All tools here and in the starters are marked. No model was called for this.

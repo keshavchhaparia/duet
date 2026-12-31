@@ -158,6 +158,7 @@
  "tools": [
   {
    "id": "lookup_order",
+   "changes": false,
    "description": "Look up a Linen & Loom order by order number and email before any return or exchange is created.",
    "url": "https://example.invalid/replace-me/lookup_order",
    "method": "POST",
@@ -292,6 +293,7 @@
   },
   {
    "id": "create_return",
+   "changes": true,
    "description": "Create a Linen & Loom return or exchange for the chosen order item when the policy allows it.",
    "url": "https://example.invalid/replace-me/create_return",
    "method": "POST",
@@ -421,6 +423,7 @@
   },
   {
    "id": "handoff_to_person",
+   "changes": true,
    "description": "Queue the chat for a person when the customer wants human help or the flow cannot finish the case in chat.",
    "url": "https://example.invalid/replace-me/handoff_to_person",
    "method": "POST",

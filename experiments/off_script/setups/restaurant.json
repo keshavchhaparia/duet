@@ -126,6 +126,7 @@
  "tools": [
   {
    "id": "check_table",
+   "changes": false,
    "description": "Checks whether a table is available for the requested date, time, and party size. If the requested time is full, it returns the two nearest available times.",
    "url": "https://example.invalid/replace-me/check_table",
    "method": "POST",
@@ -188,6 +189,7 @@
   },
   {
    "id": "reserve",
+   "changes": true,
    "description": "Creates a reservation for a party of 1 to 8 using the date, time, party size, guest name, phone number, and any notes.",
    "url": "https://example.invalid/replace-me/reserve",
    "method": "POST",
@@ -225,6 +227,7 @@
   },
   {
    "id": "transfer_to_events",
+   "changes": true,
    "description": "Passes a large-party reservation request to the events team for follow-up.",
    "url": "https://example.invalid/replace-me/transfer_to_events",
    "method": "POST",

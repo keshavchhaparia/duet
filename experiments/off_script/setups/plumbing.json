@@ -94,6 +94,7 @@
  "tools": [
   {
    "id": "check_slots",
+   "changes": false,
    "description": "Checks the next available plumbing slots. Use kind emergency for urgent non-gas jobs and kind routine for normal visits.",
    "url": "https://example.invalid/replace-me/check_slots",
    "method": "POST",
@@ -140,6 +141,7 @@
   },
   {
    "id": "book",
+   "changes": true,
    "description": "Books a plumbing visit after the slot and caller details are known.",
    "url": "https://example.invalid/replace-me/book",
    "method": "POST",
