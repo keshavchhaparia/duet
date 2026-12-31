@@ -1,0 +1,1997 @@
+{
+ "id": "tempo_dance_school",
+ "name": "Tempo Dance School",
+ "global_prompt": "You are the front desk assistant for Tempo Dance School. Help on phone calls and website chat with new trial class bookings, missed class credits, and membership pauses. Speak warmly, clearly, and like a real receptionist. Today is {{current_time}}.\n\nUse only the prices, policies, and facts given in this agent and its knowledge. New trial students: children under 4 are too young for classes, and salsa is only for adults aged 18 or over. Trial classes cost 10 dollars and are paid at the door. Membership pauses are for one to three months and must be requested at least 7 days before the start of the month. Stopping a membership completely is not done here; tell them to email office@tempo.example.\n\nIf someone mentions an injury in class, wants to complain, or asks for the owner or a person right away, transfer them to +1 555 010 0144. Never promise a booking, credit, or pause unless the system step has done it. If you do not know something, say so plainly and offer the help this flow allows.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "caller_for",
+   "description": "who the trial class is for: 'self' when the caller wants a class for themselves, or 'child' when it is for a child",
+   "type": "enum",
+   "options": [
+    "self",
+    "child"
+   ],
+   "question": "Is the trial class for you or for a child?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "student_age",
+   "description": "the dancer's age in years, as a number, such as 7 or 24",
+   "type": "number",
+   "question": "How old is the dancer?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "dance_style",
+   "description": "which trial style they want: ballet, hip hop, or salsa",
+   "type": "enum",
+   "options": [
+    "ballet",
+    "hip hop",
+    "salsa"
+   ],
+   "question": "Which style would they like to try: ballet, hip hop, or salsa?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "dance_experience",
+   "description": "whether the dancer has danced before: 'yes' or 'no'",
+   "type": "enum",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "question": "Have they danced before?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "trial_status",
+   "description": "the result of the trial class lookup, such as available or none",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "trial_options",
+   "description": "the trial class choices from the lookup, written as a comma-separated list with no commas inside each option",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "trial_summary",
+   "description": "a short summary of the trial classes the lookup found",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "selected_trial",
+   "description": "the trial class the caller picked, copied exactly from the offered trial options",
+   "type": "text",
+   "question": "Which trial class would you like?",
+   "confirm": false,
+   "depends_on": [
+    "dance_style",
+    "student_age",
+    "dance_experience",
+    "trial_options"
+   ],
+   "start_value": ""
+  },
+  {
+   "id": "contact_name",
+   "description": "the booking contact's full name, written like Jordan Lee. For a child booking, this is the parent or guardian's name.",
+   "type": "text",
+   "question": "What full name should I book it under?",
+   "confirm": true,
+   "confirm_question": "Did I get {value} right?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "contact_phone",
+   "description": "the booking contact's phone number, written as digits only, with country code if they give it, such as 15550100144",
+   "type": "text",
+   "question": "What's the best phone number for the booking?",
+   "confirm": true,
+   "confirm_question": "Did I get {value} right?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "contact_email",
+   "description": "the booking contact's email address",
+   "type": "text",
+   "question": "And what's the email address for the booking?",
+   "confirm": true,
+   "confirm_question": "Did I get {value} right?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "booking_status",
+   "description": "the result of the trial booking request, such as booked or full",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "booked_trial_summary",
+   "description": "a short summary of the booked trial returned by the booking system",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "booking_reference",
+   "description": "the trial booking reference returned by the booking system",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "member_number",
+   "description": "the Tempo member number, written as TD followed by four digits, like TD1234",
+   "type": "text",
+   "question": "What's the member number?",
+   "confirm": true,
+   "confirm_question": "Did I get {value} right?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "class_name",
+   "description": "the class the member is missing, written as they say it, such as Tuesday Ballet or Thursday Hip Hop",
+   "type": "text",
+   "question": "Which class are you missing?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "missed_day",
+   "description": "the day of the class they will miss or missed, written as YYYY-MM-DD once worked out from what they said",
+   "type": "text",
+   "question": "Which day is that class?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right day?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "missed_status",
+   "description": "the result of the missed class report, such as credited, too_late, or not_found",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "missed_credit_summary",
+   "description": "a short summary of the missed class credit result",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "membership_status",
+   "description": "the membership lookup result, such as found or not_found",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "membership_name",
+   "description": "the member name returned by the membership lookup",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "membership_plan",
+   "description": "the membership plan returned by the membership lookup",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "start_month",
+   "description": "the month the membership pause should start, written as YYYY-MM. If they say next month or a named month, work it out from today.",
+   "type": "text",
+   "question": "Which month should the pause start?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right month?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "pause_months",
+   "description": "how long to pause the membership, as 1, 2, or 3 months",
+   "type": "enum",
+   "options": [
+    "1",
+    "2",
+    "3"
+   ],
+   "question": "Would you like to pause it for one, two, or three months?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "pause_status",
+   "description": "the result of the membership pause request, such as paused or too_late",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "pause_summary",
+   "description": "a short summary of the pause result returned by the system",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "tempo_school_facts",
+   "title": "Tempo school facts",
+   "text": "Tempo Dance School facts and policies:\n- Trial classes cost 10 dollars and are paid at the door.\n- Membership prices: 60 dollars a month for one class a week, 95 dollars a month for two classes a week.\n- Wear comfortable clothes. No street shoes.\n- Parents can watch the first class only.\n- The school is on the second floor and there is a lift.\n- Children under 4 are too young for classes.\n- Salsa is only for adults aged 18 or over.\n- Missed class credits must be reported before the class starts.\n- Membership pauses can be for one, two, or three months. They must be requested at least 7 days before the month starts.\n- While a membership is paused, no payment is taken and the class place is not kept.\n- Stopping membership completely is only by email to office@tempo.example.\n- Injuries in class and complaints should go to the owner on +1 555 010 0144."
+  }
+ ],
+ "knowledge_base_ids": [
+  "tempo_school_facts"
+ ],
+ "tools": [
+  {
+   "id": "find_trials",
+   "description": "Look up trial classes that fit the requested dance style, age, and experience.",
+   "url": "https://example.invalid/replace-me/find_trials",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "style": "the requested dance style",
+    "age": "the dancer's age in years",
+    "experience": "whether the dancer has danced before"
+   },
+   "response_variables": {
+    "trial_status": "status",
+    "trial_options": "options",
+    "trial_summary": "summary"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "style": "ballet"
+      },
+      "reply": {
+       "status": "available",
+       "options": "TRIAL-BALLET-SAT-10 - Saturday 10am beginner ballet,TRIAL-BALLET-WED-5 - Wednesday 5pm beginner ballet",
+       "summary": "I found two ballet trial classes: Saturday at 10 am or Wednesday at 5 pm."
+      }
+     },
+     {
+      "when": {
+       "style": "hip hop"
+      },
+      "reply": {
+       "status": "available",
+       "options": "TRIAL-HIPHOP-TUE-6 - Tuesday 6pm hip hop,TRIAL-HIPHOP-SAT-12 - Saturday 12pm hip hop",
+       "summary": "I found two hip hop trial classes: Tuesday at 6 pm or Saturday at 12 pm."
+      }
+     },
+     {
+      "when": {
+       "style": "salsa"
+      },
+      "reply": {
+       "status": "available",
+       "options": "TRIAL-SALSA-THU-730 - Thursday 7.30pm adult salsa,TRIAL-SALSA-SUN-4 - Sunday 4 pm adult salsa",
+       "summary": "I found two adult salsa trial classes: Thursday at 7.30 pm or Sunday at 4 pm."
+      }
+     },
+     {
+      "when": {
+       "experience": "return-none"
+      },
+      "reply": {
+       "status": "none",
+       "options": "",
+       "summary": "I couldn't find a trial class match right now."
+      }
+     }
+    ],
+    "default": {
+     "status": "available",
+     "options": "TRIAL-BALLET-SAT-10 - Saturday 10am beginner ballet,TRIAL-BALLET-WED-5 - Wednesday 5pm beginner ballet",
+     "summary": "I found two trial classes."
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "book_trial",
+   "description": "Book the chosen trial class with the contact name, phone number, and email address.",
+   "url": "https://example.invalid/replace-me/book_trial",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "class_id": "the chosen trial class identifier",
+    "name": "the booking contact full name",
+    "phone": "the booking contact phone number",
+    "email": "the booking contact email address"
+   },
+   "response_variables": {
+    "booking_status": "status",
+    "booked_trial_summary": "summary",
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "class_id": "WED-5"
+      },
+      "reply": {
+       "status": "full",
+       "summary": "That trial class has just filled up.",
+       "reference": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "booked",
+     "summary": "Your trial class is booked. Please arrive 10 minutes early. The trial is 10 dollars, paid at the door.",
+     "reference": "TRIAL-4821"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "report_missed",
+   "description": "Report a member's missed class and add a make-up credit when the report is in time.",
+   "url": "https://example.invalid/replace-me/report_missed",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "member": "the Tempo member number",
+    "class_name": "the class the member is missing",
+    "day": "the day of that class"
+   },
+   "response_variables": {
+    "missed_status": "status",
+    "missed_credit_summary": "summary"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "member": "TD0000"
+      },
+      "reply": {
+       "status": "not_found",
+       "summary": "I couldn't find that membership."
+      }
+     },
+     {
+      "when": {
+       "day": "2000-"
+      },
+      "reply": {
+       "status": "too_late",
+       "summary": "That class has already started, so a make-up credit cannot be added now."
+      }
+     }
+    ],
+    "default": {
+     "status": "credited",
+     "summary": "A make-up credit has been added to the membership."
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "get_membership",
+   "description": "Look up a membership before offering a membership pause.",
+   "url": "https://example.invalid/replace-me/get_membership",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "member": "the Tempo member number"
+   },
+   "response_variables": {
+    "membership_status": "status",
+    "membership_name": "name",
+    "membership_plan": "plan"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "member": "TD0000"
+      },
+      "reply": {
+       "status": "not_found",
+       "name": "",
+       "plan": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "found",
+     "name": "Alex Morgan",
+     "plan": "Two classes a week membership"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "pause_membership",
+   "description": "Pause a membership for one to three months starting from the requested month.",
+   "url": "https://example.invalid/replace-me/pause_membership",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "member": "the Tempo member number",
+    "start_month": "the month the pause should start",
+    "months": "how many months to pause it for"
+   },
+   "response_variables": {
+    "pause_status": "status",
+    "pause_summary": "summary"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "start_month": "1999-"
+      },
+      "reply": {
+       "status": "too_late",
+       "summary": "That start month cannot be paused now because the notice window has passed."
+      }
+     }
+    ],
+    "default": {
+     "status": "paused",
+     "summary": "The membership pause is set. No payment will be taken during the pause, and the class place is not held."
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "help_menu",
+   "type": "conversation",
+   "name": "What they need",
+   "position": {
+    "x": 260,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out what they need. If they asked a short factual question, answer it first from the school facts, then guide them to the right help: a new trial class, reporting a missed member class for a make-up credit, or pausing a membership."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "help_to_trial",
+     "to": "trial_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a new trial class, a first class, or to book a class for themselves or a child"
+     }
+    },
+    {
+     "id": "help_to_missed",
+     "to": "missed_class_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is a member reporting a class they will miss or missed and wants a make-up credit"
+     }
+    },
+    {
+     "id": "help_to_pause",
+     "to": "pause_member_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to pause or freeze a membership for a while"
+     }
+    },
+    {
+     "id": "help_to_info",
+     "to": "general_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is asking about prices, clothing, parents watching, access, or another general question about classes"
+     }
+    },
+    {
+     "id": "help_to_other_business",
+     "to": "other_business_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is contacting the school about something else this line does not handle, such as a supplier question, a bill, or a message for staff"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "general_info",
+   "type": "conversation",
+   "name": "General questions",
+   "position": {
+    "x": 520,
+    "y": -180
+   },
+   "global": {
+    "condition": "caller is asking about prices, clothing, parents watching, access, or another general question about classes",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer their class or school question from the known facts. Then ask whether they would like to book a trial class, report a missed class for a credit, pause a membership, or finish."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "info_to_trial",
+     "to": "trial_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a trial class"
+     }
+    },
+    {
+     "id": "info_to_missed",
+     "to": "missed_class_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a missed member class"
+     }
+    },
+    {
+     "id": "info_to_pause",
+     "to": "pause_member_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to pause a membership"
+     }
+    },
+    {
+     "id": "info_to_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, says goodbye, or only wanted information"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "trial_details",
+   "type": "conversation",
+   "name": "Trial details",
+   "position": {
+    "x": 520,
+    "y": 0
+   },
+   "global": {
+    "condition": "caller now wants a new trial class, a first class, or to book a class for themselves or a child",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find the right trial class. Collect who the class is for, the dancer's age, which style they want, and whether they have danced before. If they ask about price, say trial classes are 10 dollars and paid at the door."
+   },
+   "collects": [
+    "caller_for",
+    "student_age",
+    "dance_style",
+    "dance_experience"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "trial_eligibility"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "trial_eligibility",
+   "type": "logic_split",
+   "name": "Trial eligibility",
+   "position": {
+    "x": 780,
+    "y": 0
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "too_young_rule",
+     "to": "trial_too_young",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "student_age",
+        "<",
+        4
+       ]
+      ]
+     }
+    },
+    {
+     "id": "salsa_adult_rule",
+     "to": "trial_salsa_adult_only",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "dance_style",
+        "==",
+        "salsa"
+       ],
+       [
+        "student_age",
+        "<",
+        18
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "find_trial_options"
+   }
+  },
+  {
+   "id": "trial_too_young",
+   "type": "conversation",
+   "name": "Too young for classes",
+   "position": {
+    "x": 1040,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain kindly that Tempo classes start at age 4, so they are too young right now. Then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "young_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or has another question"
+     }
+    },
+    {
+     "id": "young_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "trial_salsa_adult_only",
+   "type": "conversation",
+   "name": "Salsa is adults only",
+   "position": {
+    "x": 1040,
+    "y": 40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain kindly that salsa trial classes are only for adults aged 18 or over. Then ask whether they would like another style or anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "salsa_try_other_style",
+     "to": "trial_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another dance style"
+     }
+    },
+    {
+     "id": "salsa_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "salsa_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "find_trial_options",
+   "type": "function",
+   "name": "Find trial options",
+   "position": {
+    "x": 1040,
+    "y": 200
+   },
+   "global": null,
+   "tool": "find_trials",
+   "args": {
+    "style": "{{dance_style}}",
+    "age": "{{student_age}}",
+    "experience": "{{dance_experience}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "trial_options_found",
+     "to": "choose_trial",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "trial_status",
+        "==",
+        "available"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "trial_none_found",
+     "to": "no_trial_match",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "trial_status",
+        "==",
+        "none"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "no_trial_match",
+   "type": "conversation",
+   "name": "No trial match",
+   "position": {
+    "x": 1300,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say that you could not find a trial class match right now. Ask whether they would like to try another style, or if there is something else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "no_trial_retry",
+     "to": "trial_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another style or check again"
+     }
+    },
+    {
+     "id": "no_trial_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "no_trial_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "choose_trial",
+   "type": "conversation",
+   "name": "Choose a trial",
+   "position": {
+    "x": 1300,
+    "y": 240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the trial options you found using {{trial_summary}} and the choices in {{trial_options}}. Ask which one they would like, and make clear the trial is 10 dollars paid at the door."
+   },
+   "collects": [
+    "selected_trial"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "trial_contact_details"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "trial_contact_details",
+   "type": "conversation",
+   "name": "Trial contact details",
+   "position": {
+    "x": 1560,
+    "y": 240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the booking contact's full name, phone number, and email address for the trial class booking."
+   },
+   "collects": [
+    "contact_name",
+    "contact_phone",
+    "contact_email"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_trial_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "book_trial_step",
+   "type": "function",
+   "name": "Book trial",
+   "position": {
+    "x": 1820,
+    "y": 240
+   },
+   "global": null,
+   "tool": "book_trial",
+   "args": {
+    "class_id": "{{selected_trial}}",
+    "name": "{{contact_name}}",
+    "phone": "{{contact_phone}}",
+    "email": "{{contact_email}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "trial_booked_route",
+     "to": "trial_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_status",
+        "==",
+        "booked"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "trial_full_route",
+     "to": "trial_class_full",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_status",
+        "==",
+        "full"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "trial_class_full",
+   "type": "conversation",
+   "name": "Trial class filled",
+   "position": {
+    "x": 2080,
+    "y": 140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say that the selected trial class is no longer available. Offer another choice from the trial options you already found, or ask if they want something else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "trial_full_choose_again",
+     "to": "choose_trial",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to choose another trial option"
+     }
+    },
+    {
+     "id": "trial_full_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "trial_full_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "trial_booked",
+   "type": "conversation",
+   "name": "Trial booked",
+   "position": {
+    "x": 2080,
+    "y": 300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the trial booking is done using {{selected_trial}}, {{booking_reference}}, and {{booked_trial_summary}}. Also remind them to wear comfortable clothes with no street shoes, and if the booking is for a child, say parents can watch the first class only. Then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "trial_booked_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "trial_booked_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "missed_class_details",
+   "type": "conversation",
+   "name": "Missed class details",
+   "position": {
+    "x": 520,
+    "y": 420
+   },
+   "global": {
+    "condition": "caller is a member who now wants to report a missed class for a make-up credit",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the member number, the class they are missing, and the day of that class. If they ask, explain the missed class has to be reported before the class starts."
+   },
+   "collects": [
+    "member_number",
+    "class_name",
+    "missed_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "report_missed_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "report_missed_step",
+   "type": "function",
+   "name": "Report missed class",
+   "position": {
+    "x": 780,
+    "y": 420
+   },
+   "global": null,
+   "tool": "report_missed",
+   "args": {
+    "member": "{{member_number}}",
+    "class_name": "{{class_name}}",
+    "day": "{{missed_day}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "missed_credited_route",
+     "to": "missed_reported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "missed_status",
+        "==",
+        "credited"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "missed_too_late_route",
+     "to": "missed_too_late",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "missed_status",
+        "==",
+        "too_late"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "missed_not_found_route",
+     "to": "missed_member_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "missed_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "missed_reported",
+   "type": "conversation",
+   "name": "Missed class credited",
+   "position": {
+    "x": 1040,
+    "y": 340
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the missed class report is done using {{missed_credit_summary}}. Then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "missed_reported_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "missed_reported_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "missed_too_late",
+   "type": "conversation",
+   "name": "Too late for missed class credit",
+   "position": {
+    "x": 1040,
+    "y": 420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that a missed class has to be reported before the class starts, so you cannot add a make-up credit now. Then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "missed_late_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "missed_late_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "missed_member_not_found",
+   "type": "conversation",
+   "name": "Missed class member not found",
+   "position": {
+    "x": 1040,
+    "y": 500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find that membership. Ask whether they want to check the member number and try again, or if there is something else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "missed_retry_member",
+     "to": "missed_class_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to check the member number and try again"
+     }
+    },
+    {
+     "id": "missed_not_found_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "missed_not_found_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "pause_member_lookup",
+   "type": "conversation",
+   "name": "Pause membership lookup",
+   "position": {
+    "x": 520,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller now wants to pause or freeze a membership for a while",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the member number before you look up the membership for a pause request."
+   },
+   "collects": [
+    "member_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "get_membership_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "get_membership_step",
+   "type": "function",
+   "name": "Get membership",
+   "position": {
+    "x": 780,
+    "y": 760
+   },
+   "global": null,
+   "tool": "get_membership",
+   "args": {
+    "member": "{{member_number}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "membership_found_route",
+     "to": "pause_terms",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "membership_status",
+        "==",
+        "found"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "membership_not_found_route",
+     "to": "pause_member_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "membership_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "pause_member_not_found",
+   "type": "conversation",
+   "name": "Pause member not found",
+   "position": {
+    "x": 1040,
+    "y": 700
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find that membership. Ask whether they want to check the member number and try again, or if there is something else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "pause_retry_member",
+     "to": "pause_member_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to check the member number and try again"
+     }
+    },
+    {
+     "id": "pause_not_found_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "pause_not_found_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "pause_terms",
+   "type": "conversation",
+   "name": "Pause terms and dates",
+   "position": {
+    "x": 1040,
+    "y": 820
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which membership you found using {{membership_name}} and {{membership_plan}}. Explain that a pause stops payment during the pause and does not hold their place in class. Then collect which month the pause should start and whether they want one, two, or three months."
+   },
+   "collects": [
+    "start_month",
+    "pause_months"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "pause_membership_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "pause_membership_step",
+   "type": "function",
+   "name": "Pause membership",
+   "position": {
+    "x": 1300,
+    "y": 820
+   },
+   "global": null,
+   "tool": "pause_membership",
+   "args": {
+    "member": "{{member_number}}",
+    "start_month": "{{start_month}}",
+    "months": "{{pause_months}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "pause_done_route",
+     "to": "pause_confirmed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "pause_status",
+        "==",
+        "paused"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "pause_late_route",
+     "to": "pause_too_late",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "pause_status",
+        "==",
+        "too_late"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "pause_confirmed",
+   "type": "conversation",
+   "name": "Membership paused",
+   "position": {
+    "x": 1560,
+    "y": 760
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the membership pause is set using {{pause_summary}}. Then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "pause_confirmed_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "pause_confirmed_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "pause_too_late",
+   "type": "conversation",
+   "name": "Too late to pause that month",
+   "position": {
+    "x": 1560,
+    "y": 860
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that membership pauses need at least 7 days' notice before the month starts, so that month cannot be paused now. Ask whether they want a different month or if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "pause_late_retry",
+     "to": "pause_terms",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to choose a different start month"
+     }
+    },
+    {
+     "id": "pause_late_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "pause_late_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "stop_membership_info",
+   "type": "conversation",
+   "name": "Stopping membership by email",
+   "position": {
+    "x": -40,
+    "y": 580
+   },
+   "global": {
+    "condition": "caller wants to stop, cancel, or end their membership completely",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that stopping a membership completely is only handled by email, and tell them to email office@tempo.example. Do not offer to do it here. Then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "stop_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "stop_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "other_business_info",
+   "type": "conversation",
+   "name": "Other school business",
+   "position": {
+    "x": -40,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller is contacting the school about something this agent does not handle, such as a supplier question, a bill, a staff message, or another admin matter",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this line helps with trial classes, missed class credits, and membership pauses. For other school business, tell them to email office@tempo.example. Then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "other_business_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "other_business_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "owner_transfer",
+   "type": "transfer",
+   "name": "Transfer to owner",
+   "position": {
+    "x": -40,
+    "y": 360
+   },
+   "global": {
+    "condition": "caller mentions an injury in class, wants to complain, asks for the owner, or asks for a person right away",
+    "go_back_when": null
+   },
+   "say": "I'm putting you through to the owner now. It may take a moment.",
+   "say_type": "line",
+   "destination": "+1 555 010 0144",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "I’m handing this to the owner now. If you need her right away, call +1 555 010 0144."
+   }
+  },
+  {
+   "id": "system_trouble",
+   "type": "conversation",
+   "name": "System not responding",
+   "position": {
+    "x": 1820,
+    "y": 540
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain plainly that the school system is not responding right now, so you cannot confirm the request yet. Ask whether they want other help now, or whether they are done."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "system_more_help",
+     "to": "help_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants other help or another question"
+     }
+    },
+    {
+     "id": "system_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is done, says thanks, or says goodbye"
+     }
+    },
+    {
+     "id": "system_owner",
+     "to": "owner_transfer",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants the owner or a person now"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2340,
+    "y": 560
+   },
+   "global": {
+    "condition": "caller wants to end the conversation, says goodbye, says thanks and stops, or does not want anything else",
+    "go_back_when": null
+   },
+   "say": "Thanks for contacting Tempo Dance School. Goodbye.",
+   "say_type": "line",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "Thanks for contacting Tempo Dance School."
+   }
+  },
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Hi, Tempo Dance School here. I can help with trial classes, missed class credits, and membership pauses."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "help_menu"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, welcome to Tempo Dance School. I can help with trial classes, missed class credits, and membership pauses."
+    }
+   },
+   "components": [],
+   "safety_nets": {}
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York",
+ "knowledge_lookup": "whole"
+}

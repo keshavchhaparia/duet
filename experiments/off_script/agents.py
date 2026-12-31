@@ -28,6 +28,9 @@ AGENTS = {
     "rental": "experiments/off_script/setups/rental.json",
     "school": "experiments/off_script/setups/school.json",
     "parcels": "experiments/off_script/setups/parcels.json",
+    "dance": "experiments/off_script/setups/dance.json",
+    "pharmacy": "experiments/off_script/setups/pharmacy.json",
+    "waste": "experiments/off_script/setups/waste.json",
 }
 # The pilot study's documents, by the id they had in the study's own search service. It is gone, and every caller up to
 # 2026-12-30 was played without them. One page each, so they go into the prompt whole: the search is not what is tested.

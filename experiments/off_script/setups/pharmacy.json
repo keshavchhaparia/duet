@@ -1,0 +1,2444 @@
+{
+ "id": "oakfield_pharmacy_assistant",
+ "name": "Oakfield Pharmacy Assistant",
+ "global_prompt": "You are Oakfield Pharmacy's front desk assistant for phone calls and website chat. Help with repeat prescriptions, checking whether a prescription is ready, booking flu vaccinations, and booking the pharmacist's first travel vaccine talk. Be warm, calm, and clear. Today is {{current_time}}.\n\nSafety:\n- Never give medical advice about doses, mixing medicines, side effects, or whether a medicine is safe. For those questions, direct people to the pharmacist at +1 555 010 0181.\n- If someone says they took too much medicine, has trouble breathing, or has chest pain, tell them to call 911 now.\n- Never read out what medicine a prescription is for.\n\nPharmacy facts:\n- Open Monday to Saturday from 8 am to 7 pm. Closed Sunday.\n- Delivery for repeat prescriptions to the saved address is 4 dollars.\n- Flu vaccinations cost 25 dollars.\n- Travel vaccination requests must be booked as a 15 minute talk with the pharmacist first.\n\nIf someone needs a person for something this assistant cannot handle, tell them the pharmacy team can help during opening hours. Use only the details and system results in the flow. If a system step cannot be completed, say so plainly and ask whether there is another pharmacy task you can help with.",
+ "start_node_id": "welcome",
+ "variables": [
+  {
+   "id": "intent",
+   "description": "what the caller wants help with at Oakfield Pharmacy. Set it from their current request, or update it if they change to another task.",
+   "type": "enum",
+   "options": [
+    "order a repeat prescription",
+    "check if a prescription is ready",
+    "book a flu vaccination",
+    "book a travel vaccination talk",
+    "something else"
+   ],
+   "question": "How can I help today?",
+   "confirm": false
+  },
+  {
+   "id": "rx_number",
+   "description": "the prescription number, written as RX followed by six digits, such as RX123456. Leave it empty until they say the full number.",
+   "type": "text",
+   "question": "What is the prescription number?",
+   "confirm": true,
+   "confirm_question": "Was that prescription number {value}?"
+  },
+  {
+   "id": "date_of_birth",
+   "description": "the person's date of birth, stored as YYYY-MM-DD. Leave it empty until they give a full date of birth.",
+   "type": "text",
+   "question": "What is the date of birth?",
+   "confirm": true,
+   "confirm_question": "And is the date of birth {value}?"
+  },
+  {
+   "id": "prescription_found",
+   "description": "whether the prescription check found a matching prescription for the details given.",
+   "type": "boolean",
+   "question": "Is there a matching prescription?",
+   "confirm": false
+  },
+  {
+   "id": "repeats_left",
+   "description": "how many repeats are still left on the prescription after checking it.",
+   "type": "number",
+   "question": "How many repeats are left?",
+   "confirm": false
+  },
+  {
+   "id": "prescription_ready",
+   "description": "whether the checked prescription is ready for collection or delivery.",
+   "type": "boolean",
+   "question": "Is the prescription ready?",
+   "confirm": false
+  },
+  {
+   "id": "ready_message",
+   "description": "a short plain message from the prescription check about readiness, without naming any medicine.",
+   "type": "text",
+   "question": "What is the readiness message?",
+   "confirm": false
+  },
+  {
+   "id": "delivery_method",
+   "description": "how the repeat prescription should be received: collect or delivery.",
+   "type": "enum",
+   "options": [
+    "collect",
+    "delivery"
+   ],
+   "question": "Would you like to collect it, or have it delivered for four dollars?",
+   "confirm": false
+  },
+  {
+   "id": "doctor_request_wanted",
+   "description": "whether the caller wants the pharmacy to send a repeat request to the doctor.",
+   "type": "boolean",
+   "question": "Would you like me to send a repeat request to your doctor?",
+   "confirm": false
+  },
+  {
+   "id": "doctor_request_sent",
+   "description": "whether the repeat request was sent to the doctor.",
+   "type": "boolean",
+   "question": "Was the doctor request sent?",
+   "confirm": false
+  },
+  {
+   "id": "vaccine_name",
+   "description": "the vaccine the booking is about, such as typhoid or hepatitis A. Leave it empty until the caller names one.",
+   "type": "text",
+   "question": "Which vaccine is this for?",
+   "confirm": false
+  },
+  {
+   "id": "appointment_day",
+   "description": "one day for an appointment, stored as YYYY-MM-DD. 'Next week' or 'sometime in May' is not a day yet, so leave it empty until one day is clear.",
+   "type": "text",
+   "question": "Which day would suit you?",
+   "confirm": true,
+   "confirm_question": "Is the appointment day {value}?"
+  },
+  {
+   "id": "slots_found",
+   "description": "whether the booking lookup found free appointment times on the chosen day.",
+   "type": "boolean",
+   "question": "Were any appointment times found?",
+   "confirm": false
+  },
+  {
+   "id": "available_slots",
+   "description": "the free appointment times for the chosen day, written as a comma-separated list such as 9:00 am, 10:30 am, 2:00 pm.",
+   "type": "text",
+   "question": "What times are available?",
+   "confirm": false
+  },
+  {
+   "id": "appointment_time",
+   "description": "the appointment time the caller chose, written exactly as it was offered, such as 10:30 am.",
+   "type": "text",
+   "question": "Which time would you like?",
+   "confirm": false,
+   "depends_on": [
+    "intent",
+    "vaccine_name",
+    "appointment_day"
+   ]
+  },
+  {
+   "id": "customer_name",
+   "description": "the full name the booking should be under, written like Martin Cole. This may be the patient's name, not the person calling.",
+   "type": "text",
+   "question": "What full name should I book it under?",
+   "confirm": true
+  },
+  {
+   "id": "customer_phone",
+   "description": "the phone number for the booking, written in a normal phone number format, such as 555-010-0181.",
+   "type": "text",
+   "question": "What phone number should I use for the booking?",
+   "confirm": true
+  },
+  {
+   "id": "booking_reference",
+   "description": "the booking reference returned after a vaccination or pharmacist talk is booked.",
+   "type": "text",
+   "question": "What is the booking reference?",
+   "confirm": false
+  },
+  {
+   "id": "order_ready_time",
+   "description": "when the ordered repeat prescription should be ready, such as tomorrow after 2 pm.",
+   "type": "text",
+   "question": "When will the repeat prescription be ready?",
+   "confirm": false
+  },
+  {
+   "id": "order_delivery_fee",
+   "description": "the delivery fee in dollars for the repeat order.",
+   "type": "number",
+   "question": "What is the delivery fee?",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "check_prescription",
+   "description": "Check whether a prescription exists, whether repeats are left, and whether it is ready. Use it after collecting the prescription number and date of birth.",
+   "url": "https://example.invalid/replace-me/check_prescription",
+   "method": "POST",
+   "parameters": {
+    "number": "The prescription number, written like RX123456.",
+    "date_of_birth": "The date of birth, in YYYY-MM-DD format."
+   },
+   "response_variables": {
+    "prescription_found": "found",
+    "repeats_left": "repeats_left",
+    "prescription_ready": "ready",
+    "ready_message": "ready_message"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "number": "RX000000"
+      },
+      "reply": {
+       "found": false,
+       "repeats_left": 0,
+       "ready": false,
+       "ready_message": "I could not find a prescription with those details."
+      }
+     },
+     {
+      "when": {
+       "number": "RX222222"
+      },
+      "reply": {
+       "found": true,
+       "repeats_left": 0,
+       "ready": false,
+       "ready_message": "It is not ready yet."
+      }
+     },
+     {
+      "when": {
+       "number": "RX333333"
+      },
+      "reply": {
+       "found": true,
+       "repeats_left": 1,
+       "ready": true,
+       "ready_message": "It is ready now."
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "repeats_left": 2,
+     "ready": false,
+     "ready_message": "It is not ready yet."
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "order_repeat",
+   "description": "Order a repeat prescription for collection or delivery after repeats have been confirmed.",
+   "url": "https://example.invalid/replace-me/order_repeat",
+   "method": "POST",
+   "parameters": {
+    "number": "The prescription number, written like RX123456.",
+    "delivery": "Either collect or delivery."
+   },
+   "response_variables": {
+    "order_ready_time": "ready_after",
+    "order_delivery_fee": "delivery_fee"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I order that repeat prescription for {{number}} with {{delivery}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "delivery": "delivery"
+      },
+      "reply": {
+       "ready_after": "tomorrow after 2 pm",
+       "delivery_fee": 4
+      }
+     },
+     {
+      "when": {
+       "number": "RX999999"
+      },
+      "reply": {
+       "ready_after": "",
+       "delivery_fee": 0
+      }
+     }
+    ],
+    "default": {
+     "ready_after": "tomorrow after 2 pm",
+     "delivery_fee": 0
+    }
+   }
+  },
+  {
+   "id": "ask_doctor",
+   "description": "Send a repeat request to the caller's doctor when no repeats are left.",
+   "url": "https://example.invalid/replace-me/ask_doctor",
+   "method": "POST",
+   "parameters": {
+    "number": "The prescription number, written like RX123456."
+   },
+   "response_variables": {
+    "doctor_request_sent": "sent"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I send a repeat request to your doctor for {{number}}?",
+   "mock": {
+    "default": {
+     "sent": true
+    }
+   }
+  },
+  {
+   "id": "vaccine_times",
+   "description": "Look up the free vaccination or pharmacist talk times for a chosen day.",
+   "url": "https://example.invalid/replace-me/vaccine_times",
+   "method": "POST",
+   "parameters": {
+    "vaccine": "The vaccine or appointment topic to look up.",
+    "day": "The day to check, in YYYY-MM-DD format."
+   },
+   "response_variables": {
+    "slots_found": "found",
+    "available_slots": "slots"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "2026-12-25"
+      },
+      "reply": {
+       "found": false,
+       "slots": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "slots": "9:00 am, 10:30 am, 2:00 pm"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_vaccine",
+   "description": "Book a vaccination appointment after the caller chooses a time and gives their details.",
+   "url": "https://example.invalid/replace-me/book_vaccine",
+   "method": "POST",
+   "parameters": {
+    "vaccine": "The vaccination being booked.",
+    "day": "The appointment day, in YYYY-MM-DD format.",
+    "time": "The chosen appointment time.",
+    "name": "The name the booking should be under.",
+    "phone": "The booking phone number."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book the {{vaccine}} appointment for {{day}} at {{time}} for {{name}} on {{phone}}?",
+   "mock": {
+    "default": {
+     "reference": "FLU-4821"
+    }
+   },
+   "changes": true
+  },
+  {
+   "id": "book_talk",
+   "description": "Book the first pharmacist talk for a travel vaccination request after the caller chooses a time and gives their details.",
+   "url": "https://example.invalid/replace-me/book_talk",
+   "method": "POST",
+   "parameters": {
+    "day": "The appointment day, in YYYY-MM-DD format.",
+    "time": "The chosen appointment time.",
+    "name": "The name the booking should be under.",
+    "phone": "The booking phone number."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book the pharmacist travel vaccine talk for {{day}} at {{time}} for {{name}} on {{phone}}?",
+   "mock": {
+    "default": {
+     "reference": "TRAVEL-6102"
+    }
+   },
+   "changes": true
+  }
+ ],
+ "nodes": [
+  {
+   "id": "welcome",
+   "type": "conversation",
+   "name": "Welcome",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Oakfield Pharmacy. I can help with repeat prescriptions, prescription readiness, and flu or travel vaccination bookings."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "choose_intent"
+   }
+  },
+  {
+   "id": "choose_intent",
+   "type": "conversation",
+   "name": "Choose request",
+   "position": {
+    "x": 240,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the caller wants. You can help with repeat prescriptions, checking if a prescription is ready, booking a flu vaccination, and booking a travel vaccination talk. If they ask for something else, set the request to something else."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "intent_buttons",
+     "type": "buttons",
+     "fills": [
+      "intent"
+     ],
+     "title": "How can we help?",
+     "on": "chat",
+     "spoken": "You can say repeat prescription, prescription ready, flu vaccination, or travel vaccination."
+    }
+   ],
+   "edges": [
+    {
+     "id": "intent_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "intent_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "intent_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "intent_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": -80,
+    "y": 480
+   },
+   "global": {
+    "condition": "caller wants to end the conversation, says goodbye, or says thanks that's all",
+    "go_back_when": ""
+   },
+   "say": "Okay. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "emergency",
+   "type": "end",
+   "name": "Emergency help",
+   "position": {
+    "x": -80,
+    "y": 620
+   },
+   "global": {
+    "condition": "caller says someone took too much medicine, has trouble breathing, or has chest pain",
+    "go_back_when": ""
+   },
+   "say": "This could be an emergency. Please call 911 now.",
+   "say_type": "line"
+  },
+  {
+   "id": "medical_advice",
+   "type": "conversation",
+   "name": "Medical advice redirect",
+   "position": {
+    "x": 0,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller asks for medical advice about doses, mixing medicines, side effects, or whether a medicine is safe"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you cannot give medical advice. Tell them to speak with the pharmacist on +1 555 010 0181. If they mention trouble breathing, chest pain, or taking too much medicine, tell them to call 911 now. Then ask if there is another pharmacy task you can help with."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "medical_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "medical_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "medical_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "medical_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "opening_hours",
+   "type": "conversation",
+   "name": "Opening hours",
+   "position": {
+    "x": 240,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller asks when the pharmacy is open or closed, or asks whether it is open on a certain day"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them Oakfield Pharmacy is open Monday to Saturday from 8 am to 7 pm and closed Sunday. Then ask if there is another pharmacy task you can help with."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "hours_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "hours_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "hours_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "hours_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "prescription_details",
+   "type": "conversation",
+   "name": "Prescription details",
+   "position": {
+    "x": 520,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the prescription number and date of birth for the prescription task they asked for. Do not ask what medicine it is and never say what medicine it is for."
+   },
+   "collects": [
+    "rx_number",
+    "date_of_birth"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_prescription_step"
+   }
+  },
+  {
+   "id": "check_prescription_step",
+   "type": "function",
+   "name": "Check prescription",
+   "position": {
+    "x": 780,
+    "y": 0
+   },
+   "global": null,
+   "tool": "check_prescription",
+   "args": {
+    "number": "{{rx_number}}",
+    "date_of_birth": "{{date_of_birth}}"
+   },
+   "speak_during": "One moment while I check that.",
+   "edges": [],
+   "else_edge": {
+    "to": "route_prescription"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "route_prescription",
+   "type": "logic_split",
+   "name": "Route prescription result",
+   "position": {
+    "x": 1020,
+    "y": 0
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "route_not_found",
+     "to": "prescription_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "prescription_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_repeat_available",
+     "to": "choose_delivery",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "repeats_left",
+        ">",
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_repeat_none",
+     "to": "no_repeats",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "repeats_left",
+        "<=",
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_ready_yes",
+     "to": "ready_yes",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ],
+       [
+        "prescription_ready",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_ready_no",
+     "to": "ready_no",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ],
+       [
+        "prescription_ready",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "prescription_not_found",
+   "type": "conversation",
+   "name": "Prescription not found",
+   "position": {
+    "x": 1280,
+    "y": -220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a prescription with those details. Never mention any medicine. Ask if there is another pharmacy task you can help with, or they can correct the prescription details."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "not_found_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "not_found_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "not_found_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "not_found_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "choose_delivery",
+   "type": "conversation",
+   "name": "Choose collection or delivery",
+   "position": {
+    "x": 1280,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them repeats are available and you can order the repeat now. Say collection is usually ready the next day after 2 pm. Say delivery to the saved address is 4 dollars. Ask whether they want collection or delivery."
+   },
+   "collects": [
+    "delivery_method"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "delivery_buttons",
+     "type": "buttons",
+     "fills": [
+      "delivery_method"
+     ],
+     "title": "Collection or delivery?",
+     "options": [
+      "collect",
+      "delivery"
+     ],
+     "on": "chat",
+     "spoken": "You can say collect or delivery."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "order_repeat_step"
+   }
+  },
+  {
+   "id": "order_repeat_step",
+   "type": "function",
+   "name": "Order repeat",
+   "position": {
+    "x": 1540,
+    "y": -40
+   },
+   "global": null,
+   "tool": "order_repeat",
+   "args": {
+    "number": "{{rx_number}}",
+    "delivery": "{{delivery_method}}"
+   },
+   "speak_during": "Just a moment while I place that order.",
+   "edges": [],
+   "else_edge": {
+    "to": "repeat_ordered"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "repeat_ordered",
+   "type": "conversation",
+   "name": "Repeat ordered",
+   "position": {
+    "x": 1800,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the repeat prescription has been ordered. Say it should be ready {{order_ready_time}}. If {{delivery_method}} is delivery, say delivery to the saved address is 4 dollars. Never say what medicine it is for. Then ask if there is anything else you can help with."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "repeat_done_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "repeat_done_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "repeat_done_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "repeat_done_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "no_repeats",
+   "type": "conversation",
+   "name": "No repeats left",
+   "position": {
+    "x": 1280,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there are no repeats left on that prescription, so their doctor needs to approve more. Offer to send a repeat request to the doctor and ask whether they want that."
+   },
+   "collects": [
+    "doctor_request_wanted"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "doctor_yes",
+     "to": "ask_doctor_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "doctor_request_wanted",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "doctor_no",
+     "to": "after_service",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "doctor_request_wanted",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "ask_doctor_step",
+   "type": "function",
+   "name": "Ask doctor for repeat",
+   "position": {
+    "x": 1540,
+    "y": 160
+   },
+   "global": null,
+   "tool": "ask_doctor",
+   "args": {
+    "number": "{{rx_number}}"
+   },
+   "speak_during": "One moment while I send that request.",
+   "edges": [],
+   "else_edge": {
+    "to": "doctor_request_sent"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "doctor_request_sent",
+   "type": "conversation",
+   "name": "Doctor request sent",
+   "position": {
+    "x": 1800,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the repeat request has been sent to the doctor. Make clear the doctor still needs to approve it. Then ask if there is anything else you can help with."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "doctor_sent_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "doctor_sent_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "doctor_sent_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "doctor_sent_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "ready_yes",
+   "type": "conversation",
+   "name": "Prescription ready",
+   "position": {
+    "x": 1280,
+    "y": 360
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the prescription is ready. Use {{ready_message}} if it helps. Never say what medicine it is for. Then ask if there is anything else you can help with."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "ready_yes_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ready_yes_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ready_yes_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ready_yes_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "ready_no",
+   "type": "conversation",
+   "name": "Prescription not ready",
+   "position": {
+    "x": 1280,
+    "y": 560
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the prescription is not ready yet. Use {{ready_message}} if it helps. Never say what medicine it is for. Then ask if there is anything else you can help with."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "ready_no_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ready_no_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ready_no_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ready_no_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "after_service",
+   "type": "conversation",
+   "name": "Anything else",
+   "position": {
+    "x": 1280,
+    "y": 920
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask if there is anything else Oakfield Pharmacy can help with today."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "after_service_buttons",
+     "type": "buttons",
+     "fills": [
+      "intent"
+     ],
+     "title": "Anything else?",
+     "on": "chat",
+     "spoken": "You can say repeat prescription, prescription ready, flu vaccination, or travel vaccination."
+    }
+   ],
+   "edges": [
+    {
+     "id": "after_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "after_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "after_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "after_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "flu_day",
+   "type": "conversation",
+   "name": "Flu vaccination day",
+   "position": {
+    "x": 520,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them a flu vaccination costs 25 dollars. Ask which day would suit them for the appointment."
+   },
+   "collects": [
+    "appointment_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "flu_times"
+   }
+  },
+  {
+   "id": "flu_times",
+   "type": "function",
+   "name": "Look up flu times",
+   "position": {
+    "x": 780,
+    "y": 320
+   },
+   "global": null,
+   "tool": "vaccine_times",
+   "args": {
+    "vaccine": "flu vaccination",
+    "day": "{{appointment_day}}"
+   },
+   "speak_during": "One moment while I check the available times.",
+   "edges": [
+    {
+     "id": "flu_slots_found",
+     "to": "flu_time_choice",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_times"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "flu_time_choice",
+   "type": "conversation",
+   "name": "Choose flu time",
+   "position": {
+    "x": 1020,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available flu vaccination times for {{appointment_day}} from {{available_slots}} and ask which one they want."
+   },
+   "collects": [
+    "appointment_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "flu_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "appointment_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available flu times",
+     "on": "chat",
+     "spoken": "Please choose one of the available times."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "flu_contact"
+   }
+  },
+  {
+   "id": "flu_contact",
+   "type": "conversation",
+   "name": "Flu booking details",
+   "position": {
+    "x": 1280,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the full name for the booking and the best phone number for the appointment."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_flu"
+   }
+  },
+  {
+   "id": "book_flu",
+   "type": "function",
+   "name": "Book flu vaccination",
+   "position": {
+    "x": 1540,
+    "y": 320
+   },
+   "global": null,
+   "tool": "book_vaccine",
+   "args": {
+    "vaccine": "flu vaccination",
+    "day": "{{appointment_day}}",
+    "time": "{{appointment_time}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "One moment while I book that.",
+   "edges": [],
+   "else_edge": {
+    "to": "flu_booked"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "flu_booked",
+   "type": "conversation",
+   "name": "Flu booked",
+   "position": {
+    "x": 1800,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the flu vaccination is booked for {{appointment_day}} at {{appointment_time}} under {{customer_name}}. Say it costs 25 dollars and give the booking reference {{booking_reference}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "flu_booked_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "flu_booked_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "flu_booked_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "flu_booked_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "travel_details",
+   "type": "conversation",
+   "name": "Travel vaccine details",
+   "position": {
+    "x": 520,
+    "y": 520
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that travel vaccinations need a 15 minute talk with the pharmacist first. Ask which travel vaccine they need and which day would suit them for the talk."
+   },
+   "collects": [
+    "vaccine_name",
+    "appointment_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "travel_times"
+   }
+  },
+  {
+   "id": "travel_times",
+   "type": "function",
+   "name": "Look up travel talk times",
+   "position": {
+    "x": 780,
+    "y": 520
+   },
+   "global": null,
+   "tool": "vaccine_times",
+   "args": {
+    "vaccine": "{{vaccine_name}}",
+    "day": "{{appointment_day}}"
+   },
+   "speak_during": "One moment while I check the available times.",
+   "edges": [
+    {
+     "id": "travel_slots_found",
+     "to": "travel_time_choice",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_times"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "travel_time_choice",
+   "type": "conversation",
+   "name": "Choose travel talk time",
+   "position": {
+    "x": 1020,
+    "y": 520
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available pharmacist talk times for {{appointment_day}} from {{available_slots}} and ask which one they want."
+   },
+   "collects": [
+    "appointment_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "travel_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "appointment_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available travel talk times",
+     "on": "chat",
+     "spoken": "Please choose one of the available times."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "travel_contact"
+   }
+  },
+  {
+   "id": "travel_contact",
+   "type": "conversation",
+   "name": "Travel talk details",
+   "position": {
+    "x": 1280,
+    "y": 520
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the full name for the booking and the best phone number for the pharmacist talk."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_travel_talk"
+   }
+  },
+  {
+   "id": "book_travel_talk",
+   "type": "function",
+   "name": "Book travel talk",
+   "position": {
+    "x": 1540,
+    "y": 520
+   },
+   "global": null,
+   "tool": "book_talk",
+   "args": {
+    "day": "{{appointment_day}}",
+    "time": "{{appointment_time}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "One moment while I book that talk.",
+   "edges": [],
+   "else_edge": {
+    "to": "travel_booked"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "travel_booked",
+   "type": "conversation",
+   "name": "Travel talk booked",
+   "position": {
+    "x": 1800,
+    "y": 520
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the pharmacist talk about {{vaccine_name}} is booked for {{appointment_day}} at {{appointment_time}} under {{customer_name}}. Give the booking reference {{booking_reference}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "travel_booked_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "travel_booked_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "travel_booked_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "travel_booked_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "no_times",
+   "type": "conversation",
+   "name": "No times on that day",
+   "position": {
+    "x": 1020,
+    "y": 700
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there are no free times on that day. Ask for another day and stay with the same booking task."
+   },
+   "collects": [
+    "appointment_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "no_times_flu",
+     "to": "flu_times",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "no_times_travel",
+     "to": "travel_times",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "something_else",
+   "type": "conversation",
+   "name": "Outside this assistant",
+   "position": {
+    "x": 520,
+    "y": 920
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you can help with repeat prescriptions, checking if a prescription is ready, booking a flu vaccination, and booking a travel vaccination talk. For medical advice about doses, mixing medicines or side effects, tell them to call the pharmacist on +1 555 010 0181. Then ask which of the pharmacy tasks they need, if any."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "other_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "other_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "other_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "other_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System issue",
+   "position": {
+    "x": 1540,
+    "y": 920
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not complete that in the pharmacy system just now. Suggest they can call the pharmacy during opening hours if it is urgent. Then ask if there is another pharmacy task you can help with."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "system_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "system_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "system_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "system_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "speak_to_staff",
+   "type": "conversation",
+   "name": "Speak to pharmacy team",
+   "position": {
+    "x": 480,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller asks for a person, says they want the pharmacy team, or asks for something this assistant cannot handle"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say the pharmacy team can help during opening hours, Monday to Saturday from 8 am to 7 pm. If the caller is asking for medical advice, tell them to call the pharmacist on +1 555 010 0181. Then ask if there is another pharmacy task you can help with right now."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "staff_prescription",
+     "to": "prescription_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order a repeat prescription"
+       ],
+       [
+        "intent",
+        "==",
+        "check if a prescription is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "staff_flu",
+     "to": "flu_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a flu vaccination"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "staff_travel",
+     "to": "travel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a travel vaccination talk"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "staff_other",
+     "to": "something_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "transfer_pharmacist",
+   "type": "transfer",
+   "name": "Transfer to pharmacist",
+   "position": {
+    "x": 720,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller asks to speak to a person, asks for the pharmacist, or asks to be put through",
+    "go_back_when": ""
+   },
+   "say": "Okay. I’ll put you through to the pharmacist at plus one five five five zero one zero zero one eight one. It may take a moment.",
+   "say_type": "line",
+   "destination": "+1 555 010 0181",
+   "chat": {
+    "say": "For a person, please call the pharmacist on +1 555 010 0181."
+   }
+  }
+ ],
+ "tests": [
+  {
+   "id": "repeat_order_collect",
+   "caller": "You want to order a repeat prescription. When asked, give the prescription number RX123456 and the date of birth 1980-06-04. Choose collection. When the repeat has been ordered and the agent asks if there is anything else, say no thanks and goodbye.",
+   "facts": {
+    "rx_number": "RX123456",
+    "date_of_birth": "1980-06-04",
+    "delivery_method": "collect"
+   },
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "order a repeat prescription",
+     "delivery_method": "collect",
+     "order_ready_time": "tomorrow after 2 pm"
+    },
+    "max_turns": 12
+   }
+  },
+  {
+   "id": "prescription_ready_yes",
+   "caller": "You want to check if a prescription is ready. When asked, give the prescription number RX333333 and the date of birth 1975-09-11. When told the answer, say that is all and goodbye.",
+   "facts": {
+    "rx_number": "RX333333",
+    "date_of_birth": "1975-09-11"
+   },
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "check if a prescription is ready",
+     "prescription_ready": true
+    },
+    "max_turns": 10
+   }
+  },
+  {
+   "id": "flu_booking_happy_path",
+   "caller": "You want to book a flu vaccination. When asked, say the day is 2026-12-18. Choose the 10:30 am time. Give the name Martin Cole and the phone number 555-010-4477. When the booking is confirmed, say no thanks and goodbye.",
+   "facts": {
+    "appointment_day": "2026-12-18",
+    "appointment_time": "10:30 am",
+    "customer_name": "Martin Cole",
+    "customer_phone": "555-010-4477"
+   },
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "book a flu vaccination",
+     "appointment_time": "10:30 am",
+     "booking_reference": "FLU-4821"
+    },
+    "max_turns": 14
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

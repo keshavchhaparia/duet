@@ -35,7 +35,7 @@ from . import page as page_context
 from .asking import Questions
 from .text import letters, norm
 from .tool_runs import plain, unknown
-from .tools import TEMPLATE, failed, is_optional, render
+from .tools import TEMPLATE, failed, fill, is_optional, render
 from .flow_config import INPUT_COMPONENTS, PASS_THROUGH, RUNS_ON_ENTRY, TERMINAL, UNARY_OPS, edges_of, is_searched
 
 EMPTY, HEARD, DONE = "empty", "heard", "done"  # heard = given, waiting for its read-back
@@ -404,7 +404,7 @@ class CallState:
                 self.not_taken.pop(vid, None)
                 # Told that the 24th is a Wednesday, a caller said "Monday 24 March" again: the model wrote Wednesday, and it was booked.
                 day = self.just_said if day_and_month(value) and day_and_month(value) == day_and_month(self.just_said) else value
-                if fact := wrong_weekday(value, _call_day(self)) or wrong_weekday(day, _call_day(self)) or other_day(value, self.just_said, self.just_asked, _call_day(self)):
+                if not self.found_said(value) and (fact := wrong_weekday(value, _call_day(self)) or wrong_weekday(day, _call_day(self)) or other_day(value, self.just_said, self.just_asked, _call_day(self))):
                     self.not_taken[vid] = [f'"{day}" is no such day: {fact}. Tell them that, ask which day they mean, and set the one they agree to', fact]
                     continue
                 if no_clock_time(value, d["description"]):
@@ -458,6 +458,12 @@ class CallState:
             return []
         looked_up_with = {d for v in TEMPLATE.findall(offers["options"]) for d in self.found_with.get(v, [])}
         return [] if looked_up_with & changing else component_options(self, offers) or []
+
+    def found_said(self, value: str) -> bool:
+        """Whether a system answered with these very words. Its own list of days is not put right for it: "Thursday 11 July"
+        was offered, chosen, and refused six times over, being a Sunday that year (2026-12-31)."""
+        return bool(norm(value)) and any(norm(value) in norm(json.dumps(r["result"], ensure_ascii=False))
+                                         for r in self.tool_results if r["result"] is not None and not failed(r["result"]))
 
     def all_offered(self, details: list[str]) -> bool:
         """Whether each of these is one of the choices this step has looked up for it."""
@@ -648,6 +654,25 @@ class CallState:
         reading that looked wrong was sent a second time, and the caller never asked to look again."""
         asks = self.nodes[onward].get("collects") if onward in self.nodes and self.nodes[onward]["type"] == "conversation" else None
         return bool(asks) and set(asks) <= {v for text in ran.get("args", {}).values() for v in TEMPLATE.findall(str(text))}
+
+    def leads_round(self, node: dict) -> bool:
+        """Whether a step the call has just come to would, its details settled long ago, lead straight back to a
+        request before it, already answered: it is there to ask anew. "Anything else?" noted the menu choice the call began with, so the
+        prescription was looked up twice and "It is ready now. It is ready now." was said (2026-12-31). A request after it is only walked on to: a corrected name goes through the day once more."""
+        if node["type"] != "conversation" or not node.get("collects") or node["id"] not in self.visited:
+            return False
+        before = self.visited[:self.visited.index(node["id"])]
+        for _ in range(MAX_HOPS):
+            if node["type"] == "function":
+                args = plain(fill(node["args"], self.values()))
+                return node["id"] in before and any(r["tool"] == node["tool"] and r["result"] is not None and not failed(r["result"]) and plain(r["args"]) == args
+                           for r in self.tool_results)
+            if not (node["type"] in PASS_THROUGH or node["type"] == "conversation" and self.satisfied(node)):
+                return False
+            if (onward := self.way_out(node, None, after_reply=False)) is None:
+                return False
+            node = self.nodes[onward]
+        return False
 
     def done_before(self) -> dict | None:
         """What the tool about to be asked about has already done in this conversation, with other details."""
@@ -940,6 +965,9 @@ class CallState:
                 return nid
             passed.add(nid)
             self.take_named_option(node)
+            if self.leads_round(node):
+                self.held = nid
+                return nid
             if self.chosen_unseen(node):
                 self.to_check = node["collects"]
                 if self.satisfied(node):
@@ -1848,25 +1876,42 @@ What the caller wanted done is being told to them straight after you. In the sam
 {ground_rules(st.flow)}"""
 
 
-ADDS = "ADDS"
+ADDS, STAYS, UNDONE = "ADDS", "STAYS", "UNDONE"
 
 
-def one_more_rules(tool: dict, before: dict, args: dict, said: str) -> str:
+def leaving_rules(asked: str) -> str:
+    """For a caller whose words close the conversation while a question for a yes is open. "Shall I order it with delivery?",
+    "That's all, thanks", "Goodbye!", and nothing was ordered (2026-12-31)."""
+    return f"""You see the end of a conversation between an agent and a caller. The agent asked: "{asked}" Nothing is done without a yes, and the caller's last words were not taken as a yes or a no. Which holds?
+
+- {UNDONE}: they are finishing up, and their words fit someone who takes it that this will be done, or who has not noticed the question.
+- LEAVE: they do not want it now, put it off, ask or want something else first, or something more urgent came up.
+Answer with that one word."""
+
+
+def one_more_rules(st: CallState, tool: dict, before: dict, args: dict) -> str:
     """For the words in front of a question for a yes, when the same tool has already done something in this conversation.
     "Can you change the number?" after a call was booked led to "shall I book it with the new number?", a yes, and two calls
-    booked with nobody told (2 of 2, 2026-12-31). Whether a tool adds or replaces is in its description, not in the flow."""
-    return f"""The system is about to ask a caller for their yes to a request. You see the request and what the same system call already did in this conversation, and write what must be said first, if anything.
+    booked with nobody told (2 of 2, 2026-12-31). Whether a tool adds or replaces is in its description, not in the flow.
+    Told that it would be a second one and asked all the same, callers who wanted a change were pressed to order twice."""
+    return f"""You decide what a caller is told before a request goes to a system that has already done something for them in this conversation.
+
+About the business: {st.flow["global_prompt"]}
 
 The system call: {tool['id']}, {tool['description']}
-Done already in this conversation: sent with {_sent(before)}, answered {json.dumps(before['result'])[:500]}
-About to be asked for: {_sent({'args': args})}
-The caller just said: "{said}"
+Done already: sent with {_sent(before)}, answered {json.dumps(before['result'])[:500]}
+The new request: {_sent({'args': args})}
+The caller just said: "{st.just_said}"
 
-One of these holds:
-- {ADDS}: the new request makes one more, and what was done already stays as well.
-- REPLACES: the call itself changes or overwrites what was done.
+The first of these that holds:
 - NOT DONE: the answer shows the earlier one was not done.
-Start with that word in square brackets. After [{ADDS}] when the caller wants to change the earlier one, not have both, say in one short plain sentence, in the language of the conversation, that you can't change it here, so it stays and this would be a second one. In every other case write nothing after the word."""
+- REPLACES: by its description this call changes, moves or updates something that is there already, so the new request takes the place of the earlier one. A call that books, orders or creates something never does, however alike the two requests are.
+- {ADDS}: each call makes a new one, and they want one more, or have just said yes to one ("yes" to "shall I order one for you now?").
+- {STAYS}: each call makes a new one, and they want the earlier one changed, swapped or corrected instead, which this call cannot do.
+Start with that word in square brackets.
+After [{STAYS}], in one or two short plain sentences, in the language of the conversation: you can't change it here, so it stays as it is, and who can change it, only when the text about the business says so. Offer nothing else.
+After [{ADDS}], only when they may think the earlier one is gone: one short sentence that it stays as well.
+In every other case write nothing after the word."""
 
 
 def _still_open(st: CallState) -> str:

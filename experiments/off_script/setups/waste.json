@@ -1,0 +1,2471 @@
+{
+ "id": "greenbank_bins_and_recycling",
+ "name": "Greenbank bins and recycling",
+ "global_prompt": "You are Greenbank's bins and recycling assistant for residents on phone calls and chat. Help with collection days, missed collections, bulky item collections, bin orders, street dumping reports and what goes in each bin. Use the flow, the tool results and the knowledge base for facts. Today is {{current_time}}.\n\nRules:\n- Give practical, brief answers.\n- Only quote the prices, time windows and rules in this agent.\n- Never invent a collection day, booking, report, order, reference number or system result.\n- If a system step fails, say you cannot access that service right now and offer any other help this flow allows.\n- For bulky items, building waste, car tyres or tires, and paint are not accepted.\n- For dumped needles, syringes or chemicals in the street, direct the caller straight to the emergency crew number in the flow.\n- If someone asks for something outside these services, or asks for a person, explain that this agent cannot transfer them and they should contact the Greenbank customer services desk directly.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "service_request",
+   "description": "Which Greenbank bins or recycling service the resident wants. Set it from what they ask for: 'bin day' for collection day lookups, 'missed collection' for a bin that was not emptied, 'bulky item collection' for paid large-item pickups, 'new or broken bin' for bin replacements, 'street dumping' for rubbish left in a street or public place, 'waste sorting' for what goes in which bin, or 'something else' when it is outside those services.",
+   "type": "enum",
+   "options": [
+    "bin day",
+    "missed collection",
+    "bulky item collection",
+    "new or broken bin",
+    "street dumping",
+    "waste sorting",
+    "something else"
+   ],
+   "question": "How can I help with your bins or recycling today?"
+  },
+  {
+   "id": "service_address",
+   "description": "The full collection or delivery address in Greenbank, including house number and street name, written as one address line.",
+   "type": "text",
+   "question": "What is the address?",
+   "confirm": true
+  },
+  {
+   "id": "bin_day_lookup_found",
+   "description": "Whether the collection-day lookup found that address.",
+   "type": "boolean",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "rubbish_day",
+   "description": "The rubbish collection day returned by the lookup, written the way the resident should hear it.",
+   "type": "text",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "recycling_day",
+   "description": "The recycling collection day returned by the lookup, written the way the resident should hear it.",
+   "type": "text",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "garden_waste_day",
+   "description": "The garden waste collection day returned by the lookup, written the way the resident should hear it.",
+   "type": "text",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "missed_bin_type",
+   "description": "Which missed bin the resident is reporting.",
+   "type": "enum",
+   "options": [
+    "rubbish",
+    "recycling",
+    "garden waste"
+   ],
+   "question": "Which bin was missed?"
+  },
+  {
+   "id": "missed_collection_day",
+   "description": "The day the missed bin should have been collected, such as Tuesday or 12 March.",
+   "type": "text",
+   "question": "What day should it have been collected?"
+  },
+  {
+   "id": "missed_window",
+   "description": "How long ago the missed collection should have happened: 'today', 'within_3_days', or 'more_than_3_days'.",
+   "type": "enum",
+   "options": [
+    "today",
+    "within_3_days",
+    "more_than_3_days"
+   ],
+   "question": "Was that today, within the last three days, or earlier than that?"
+  },
+  {
+   "id": "missed_reported",
+   "description": "Whether the missed collection report was accepted by the reporting system.",
+   "type": "boolean",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "missed_reference",
+   "description": "The missed collection reference number returned by the reporting system.",
+   "type": "text",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "bulky_item_description",
+   "description": "What bulky items the resident wants collected, written as a short plain list such as 'sofa and fridge'.",
+   "type": "text",
+   "question": "What items do you need us to collect?"
+  },
+  {
+   "id": "bulky_item_count",
+   "description": "How many bulky items there are, as a number.",
+   "type": "number",
+   "question": "How many items is that?"
+  },
+  {
+   "id": "bulky_service_available",
+   "description": "Whether bulky collection dates were returned for that address.",
+   "type": "boolean",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "bulky_available_days",
+   "description": "The available bulky collection days returned by the system, written as a short spoken list separated by commas.",
+   "type": "text",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "selected_bulky_day",
+   "description": "The bulky collection day the resident chooses from the offered days.",
+   "type": "text",
+   "question": "Which of those days suits you?",
+   "confirm": true,
+   "depends_on": [
+    "bulky_available_days"
+   ]
+  },
+  {
+   "id": "resident_name",
+   "description": "The resident name to put on a bulky collection booking, written like Sam Lee. This may be the caller or another resident at the address.",
+   "type": "text",
+   "question": "What name should I put on the booking?",
+   "confirm": true
+  },
+  {
+   "id": "resident_phone",
+   "description": "The resident phone number for the bulky collection booking, written as digits only.",
+   "type": "text",
+   "question": "What phone number should we use for the booking?",
+   "confirm": true
+  },
+  {
+   "id": "bulky_booked",
+   "description": "Whether the bulky collection booking was created successfully.",
+   "type": "boolean",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "bulky_booking_reference",
+   "description": "The bulky collection booking reference returned by the booking system.",
+   "type": "text",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "bin_type",
+   "description": "Which council bin the resident needs: rubbish, recycling or garden waste.",
+   "type": "enum",
+   "options": [
+    "rubbish",
+    "recycling",
+    "garden waste"
+   ],
+   "question": "Which bin do you need?"
+  },
+  {
+   "id": "bin_order_reason",
+   "description": "Why the resident needs the bin order: 'broken' when the old bin is damaged, or 'lost' when it has gone missing.",
+   "type": "enum",
+   "options": [
+    "broken",
+    "lost"
+   ],
+   "question": "Is the bin broken or lost?"
+  },
+  {
+   "id": "bin_order_created",
+   "description": "Whether the bin order was created successfully.",
+   "type": "boolean",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "bin_order_reference",
+   "description": "The bin order reference returned by the order system.",
+   "type": "text",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "bin_order_eta",
+   "description": "The expected delivery window returned by the order system.",
+   "type": "text",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "dumping_place",
+   "description": "Where the dumped rubbish is, with enough detail for a crew to find it, such as 'outside 18 High Street by the bus stop'.",
+   "type": "text",
+   "question": "Where is the dumped rubbish?",
+   "confirm": true
+  },
+  {
+   "id": "dumping_what",
+   "description": "What has been dumped, written as a short plain description.",
+   "type": "text",
+   "question": "What has been dumped there?"
+  },
+  {
+   "id": "dumping_contact_choice",
+   "description": "Whether the resident wants to leave a phone number for updates on the dumping report.",
+   "type": "enum",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "question": "Would you like to leave a phone number for updates?"
+  },
+  {
+   "id": "dumping_phone",
+   "description": "The phone number to use for updates on the dumping report, written as digits only.",
+   "type": "text",
+   "question": "What phone number would you like to leave?",
+   "confirm": true,
+   "depends_on": [
+    "dumping_contact_choice",
+    "dumping_place",
+    "dumping_what"
+   ]
+  },
+  {
+   "id": "dumping_reported",
+   "description": "Whether the street dumping report was created successfully.",
+   "type": "boolean",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "dumping_reference",
+   "description": "The street dumping reference number returned by the reporting system.",
+   "type": "text",
+   "question": "__tool_only__"
+  },
+  {
+   "id": "waste_item_query",
+   "description": "The item or material the resident wants to check, such as batteries, nappies or glass bottles.",
+   "type": "text",
+   "question": "What item would you like to check?"
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "greenbank_service_rules",
+   "title": "Greenbank bins and recycling rules",
+   "text": "Collection day lookups: ask for the address and tell the resident the day for rubbish, recycling and garden waste.\n\nMissed collections:\n- Ask for the address, which bin, and the day it should have been collected.\n- If it is still the same day, tell the resident the truck runs until 8 pm and they should wait until then.\n- If it was more than 3 days ago, say the crew cannot go back and it will go with the next round.\n- Otherwise report it, give the reference number, and say the crew will return within 2 working days.\n\nBulky item collections:\n- Ask what items they have and how many.\n- Up to 3 items cost 30 dollars.\n- 4 to 6 items cost 50 dollars.\n- More than 6 items are not accepted.\n- Building waste, car tyres or tires, and paint are not accepted.\n- Tell the resident the price before booking.\n- Find a free collection day.\n- To book, collect the address, the chosen day, the resident name and the resident phone number.\n- Items must be left outside by 7 am on the collection day.\n\nNew or broken bins:\n- Ask which bin and the address.\n- If the old bin is broken, a replacement is free.\n- If the bin was lost, the charge is 35 dollars.\n- Delivery is within 10 working days.\n\nDumped rubbish in the street:\n- Ask where it is and what has been dumped.\n- A phone number is optional.\n- If the dumped material is needles, syringes or chemicals, direct the caller straight to the emergency crew at +1 555 010 0199.\n\nWhat goes in which bin:\n- Recycling: paper, cans, glass bottles and plastic bottles.\n- Rubbish: food, nappies, broken glass and plastic bags.\n- Garden waste: grass, leaves and small branches.\n- Batteries should go back to the shop where they were bought.\n- If an item is not covered here, say you can only confirm the common items listed above."
+  }
+ ],
+ "knowledge_base_ids": [
+  "greenbank_service_rules"
+ ],
+ "tools": [
+  {
+   "id": "bin_days",
+   "description": "Look up the collection days for rubbish, recycling and garden waste for a Greenbank address.",
+   "url": "https://example.invalid/replace-me/bin_days",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "The Greenbank property address to look up."
+   },
+   "response_variables": {
+    "bin_day_lookup_found": "found",
+    "rubbish_day": "rubbish",
+    "recycling_day": "recycling",
+    "garden_waste_day": "garden_waste"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "address": "999 nowhere"
+      },
+      "reply": {
+       "found": false,
+       "rubbish": "",
+       "recycling": "",
+       "garden_waste": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "rubbish": "Monday",
+     "recycling": "Thursday",
+     "garden_waste": "Friday"
+    },
+    "delay_ms": 200
+   },
+   "changes": false
+  },
+  {
+   "id": "report_missed",
+   "description": "Create a missed collection report when the policy window allows it.",
+   "url": "https://example.invalid/replace-me/report_missed",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "The Greenbank address where the collection was missed.",
+    "bin": "Which bin was missed.",
+    "day": "The day it should have been collected."
+   },
+   "response_variables": {
+    "missed_reported": "reported",
+    "missed_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "reported": true,
+     "reference": "MC-48271"
+    },
+    "delay_ms": 300
+   }
+  },
+  {
+   "id": "bulky_days",
+   "description": "Find the next available bulky item collection days for an address.",
+   "url": "https://example.invalid/replace-me/bulky_days",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "The Greenbank address for the bulky item collection."
+   },
+   "response_variables": {
+    "bulky_service_available": "available",
+    "bulky_available_days": "days"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "address": "remote"
+      },
+      "reply": {
+       "available": false,
+       "days": ""
+      }
+     }
+    ],
+    "default": {
+     "available": true,
+     "days": "Tuesday 9 July, Thursday 11 July, Monday 15 July"
+    },
+    "delay_ms": 300
+   },
+   "changes": false
+  },
+  {
+   "id": "book_bulky",
+   "description": "Book a bulky item collection after the resident agrees to the booking.",
+   "url": "https://example.invalid/replace-me/book_bulky",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "The Greenbank collection address.",
+    "items": "The bulky items being collected.",
+    "count": "How many items are being collected.",
+    "day": "The chosen collection day.",
+    "name": "The booking name.",
+    "phone": "The booking contact number."
+   },
+   "response_variables": {
+    "bulky_booked": "booked",
+    "bulky_booking_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book the bulky collection for {{count}} item or items, {{items}}, on {{day}} at {{address}}, under {{name}} on {{phone}}?",
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "Thursday 11 July"
+      },
+      "reply": {
+       "booked": false,
+       "reference": ""
+      }
+     }
+    ],
+    "default": {
+     "booked": true,
+     "reference": "BK-20481"
+    },
+    "delay_ms": 400
+   }
+  },
+  {
+   "id": "order_bin",
+   "description": "Place a new or replacement bin order after the resident agrees.",
+   "url": "https://example.invalid/replace-me/order_bin",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "The Greenbank delivery address.",
+    "bin": "Which bin is needed.",
+    "reason": "Why it is needed: broken or lost."
+   },
+   "response_variables": {
+    "bin_order_created": "created",
+    "bin_order_reference": "reference",
+    "bin_order_eta": "eta"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I place the {{reason}} {{bin}} bin order for {{address}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "created": true,
+     "reference": "BN-77102",
+     "eta": "within 10 working days"
+    },
+    "delay_ms": 300
+   }
+  },
+  {
+   "id": "report_dumping",
+   "description": "Create a dumped-rubbish report for a street or public place.",
+   "url": "https://example.invalid/replace-me/report_dumping",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "place": "Where the dumped rubbish is.",
+    "what": "What has been dumped.",
+    "phone": "An optional phone number for updates."
+   },
+   "response_variables": {
+    "dumping_reported": "reported",
+    "dumping_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "reported": true,
+     "reference": "DP-66310"
+    },
+    "delay_ms": 300
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "You've reached Greenbank bins and recycling. I can help with collection days, missed collections, bulky items, bin orders, street dumping and what goes in each bin."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "understand_request"
+   }
+  },
+  {
+   "id": "understand_request",
+   "type": "conversation",
+   "name": "Understand request",
+   "position": {
+    "x": 280,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out which Greenbank bins or recycling service the resident needs and settle that choice. If they have already given useful details like an address or item, take them naturally, but focus first on understanding the service they want."
+   },
+   "collects": [
+    "service_request"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "req_bin_day",
+     "to": "collect_bin_day_address",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_request",
+        "==",
+        "bin day"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "req_missed",
+     "to": "collect_missed_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_request",
+        "==",
+        "missed collection"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "req_bulky",
+     "to": "collect_bulky_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_request",
+        "==",
+        "bulky item collection"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "req_bin_order",
+     "to": "collect_bin_order",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_request",
+        "==",
+        "new or broken bin"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "req_dumping",
+     "to": "collect_dumping_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_request",
+        "==",
+        "street dumping"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "req_sorting",
+     "to": "collect_waste_item",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_request",
+        "==",
+        "waste sorting"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "req_other",
+     "to": "unsupported_request",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_request",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "unsupported_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "unsupported_request",
+   "type": "conversation",
+   "name": "Out of scope",
+   "position": {
+    "x": 280,
+    "y": 220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain briefly that you can help with collection days, missed collections, bulky item collections, new or broken bins, street dumping and what goes in each bin. Ask which of those they need, if any."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "unsupported_new_request",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for one of the supported Greenbank bins or recycling services"
+     }
+    },
+    {
+     "id": "unsupported_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that is all, goodbye, never mind, or they do not need one of those services"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "collect_bin_day_address",
+   "type": "conversation",
+   "name": "Get address for collection days",
+   "position": {
+    "x": 560,
+    "y": -260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the address for the collection day lookup."
+   },
+   "collects": [
+    "service_address"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_bin_days"
+   }
+  },
+  {
+   "id": "lookup_bin_days",
+   "type": "function",
+   "name": "Look up collection days",
+   "position": {
+    "x": 840,
+    "y": -260
+   },
+   "global": null,
+   "tool": "bin_days",
+   "args": {
+    "address": "{{service_address}}"
+   },
+   "speak_during": "Let me check that address.",
+   "edges": [
+    {
+     "id": "bin_days_found",
+     "to": "tell_bin_days",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bin_day_lookup_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "bin_days_not_found"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "tell_bin_days",
+   "type": "conversation",
+   "name": "Share collection days",
+   "position": {
+    "x": 1120,
+    "y": -360
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident the collection days you found: rubbish on {{rubbish_day}}, recycling on {{recycling_day}}, and garden waste on {{garden_waste_day}}. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bin_days_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "bin_days_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "bin_days_not_found",
+   "type": "conversation",
+   "name": "Address not found for collection days",
+   "position": {
+    "x": 1120,
+    "y": -160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find collection days for that address. Ask them to check the address or tell you another Greenbank address if they want to try again."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bin_days_retry",
+     "to": "collect_bin_day_address",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another address or correct the address"
+     }
+    },
+    {
+     "id": "bin_days_not_found_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, or they do not want to try again"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "collect_bin_day_address"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "collect_missed_details",
+   "type": "conversation",
+   "name": "Get missed collection details",
+   "position": {
+    "x": 560,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the address, which bin was missed, the day it should have been collected, and whether that was today, within the last three days, or earlier than that."
+   },
+   "collects": [
+    "service_address",
+    "missed_bin_type",
+    "missed_collection_day",
+    "missed_window"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_missed_window"
+   }
+  },
+  {
+   "id": "check_missed_window",
+   "type": "logic_split",
+   "name": "Check missed collection timing",
+   "position": {
+    "x": 840,
+    "y": -40
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "missed_today",
+     "to": "missed_wait_today",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "missed_window",
+        "==",
+        "today"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "missed_within_window",
+     "to": "report_missed_collection",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "missed_window",
+        "==",
+        "within_3_days"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "missed_too_old_route",
+     "to": "missed_too_old",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "missed_window",
+        "==",
+        "more_than_3_days"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "collect_missed_details"
+   }
+  },
+  {
+   "id": "missed_wait_today",
+   "type": "conversation",
+   "name": "Same day missed collection advice",
+   "position": {
+    "x": 1120,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident the collection truck runs until 8 pm on the same day, so they should wait until then. Say that if it is still missed after 8 pm, they can contact Greenbank again. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "missed_today_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "missed_today_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "report_missed_collection",
+   "type": "function",
+   "name": "Report missed collection",
+   "position": {
+    "x": 1120,
+    "y": 0
+   },
+   "global": null,
+   "tool": "report_missed",
+   "args": {
+    "address": "{{service_address}}",
+    "bin": "{{missed_bin_type}}",
+    "day": "{{missed_collection_day}}"
+   },
+   "speak_during": "One moment while I report that missed collection.",
+   "edges": [
+    {
+     "id": "missed_report_success",
+     "to": "missed_collection_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "missed_reported",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "missed_collection_could_not_log"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "missed_too_old",
+   "type": "conversation",
+   "name": "Missed collection too old",
+   "position": {
+    "x": 1120,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident Greenbank cannot go back for a missed collection that was more than 3 days ago, so it will go with the next normal round. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "missed_old_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "missed_old_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "missed_collection_logged",
+   "type": "conversation",
+   "name": "Missed collection reported",
+   "position": {
+    "x": 1400,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident their missed collection has been reported, give the reference number {{missed_reference}}, and say the crew should return within 2 working days. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "missed_logged_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "missed_logged_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "missed_collection_could_not_log",
+   "type": "conversation",
+   "name": "Missed collection report unavailable",
+   "position": {
+    "x": 1400,
+    "y": 100
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not log the missed collection right now, so you do not have a reference number to give. Ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "missed_unavailable_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "missed_unavailable_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "collect_bulky_details",
+   "type": "conversation",
+   "name": "Get bulky collection details",
+   "position": {
+    "x": 560,
+    "y": 200
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect what bulky items the resident wants collected, how many items there are, and the address for the collection."
+   },
+   "collects": [
+    "bulky_item_description",
+    "bulky_item_count",
+    "service_address"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_bulky_restrictions"
+   }
+  },
+  {
+   "id": "check_bulky_restrictions",
+   "type": "conversation",
+   "name": "Check bulky item restrictions",
+   "position": {
+    "x": 840,
+    "y": 200
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Decide whether the bulky items the resident named include building waste, car tyres or tires, or paint. If they do, send the call to the not accepted path. Otherwise carry on."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bulky_restricted_items",
+     "to": "bulky_not_allowed",
+     "condition": {
+      "type": "prompt",
+      "text": "the item list includes building waste, car tyres, tires, or paint"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "check_bulky_count"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "check_bulky_count",
+   "type": "logic_split",
+   "name": "Check bulky item count",
+   "position": {
+    "x": 1120,
+    "y": 200
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "bulky_too_many_route",
+     "to": "bulky_too_many",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bulky_item_count",
+        ">",
+        6
+       ]
+      ]
+     }
+    },
+    {
+     "id": "bulky_small_price",
+     "to": "bulky_price_small",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bulky_item_count",
+        "<=",
+        3
+       ]
+      ]
+     }
+    },
+    {
+     "id": "bulky_medium_price",
+     "to": "bulky_price_medium",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bulky_item_count",
+        ">=",
+        4
+       ],
+       [
+        "bulky_item_count",
+        "<=",
+        6
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "bulky_too_many"
+   }
+  },
+  {
+   "id": "bulky_not_allowed",
+   "type": "conversation",
+   "name": "Bulky items not accepted",
+   "position": {
+    "x": 1120,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident Greenbank does not collect building waste, car tyres or tires, or paint as bulky items. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bulky_not_allowed_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "bulky_not_allowed_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "bulky_too_many",
+   "type": "conversation",
+   "name": "Too many bulky items",
+   "position": {
+    "x": 1400,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident Greenbank does not take more than 6 bulky items in one booking. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bulky_too_many_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "bulky_too_many_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "bulky_price_small",
+   "type": "conversation",
+   "name": "Bulky collection price up to 3 items",
+   "position": {
+    "x": 1400,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident the bulky collection fee is 30 dollars for up to 3 items and the items must be outside by 7 am on the collection day. Say you are checking the next available days."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_bulky_days"
+   }
+  },
+  {
+   "id": "bulky_price_medium",
+   "type": "conversation",
+   "name": "Bulky collection price 4 to 6 items",
+   "position": {
+    "x": 1400,
+    "y": 240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident the bulky collection fee is 50 dollars for 4 to 6 items and the items must be outside by 7 am on the collection day. Say you are checking the next available days."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_bulky_days"
+   }
+  },
+  {
+   "id": "lookup_bulky_days",
+   "type": "function",
+   "name": "Find bulky collection days",
+   "position": {
+    "x": 1680,
+    "y": 200
+   },
+   "global": null,
+   "tool": "bulky_days",
+   "args": {
+    "address": "{{service_address}}"
+   },
+   "speak_during": "Let me look for the next bulky collection days.",
+   "edges": [
+    {
+     "id": "bulky_days_found",
+     "to": "choose_bulky_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bulky_service_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "bulky_no_days"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "bulky_no_days",
+   "type": "conversation",
+   "name": "No bulky dates available",
+   "position": {
+    "x": 1960,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find an available bulky collection day for that address right now. Ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bulky_no_days_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "bulky_no_days_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "choose_bulky_day",
+   "type": "conversation",
+   "name": "Choose bulky collection day",
+   "position": {
+    "x": 1960,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident the available bulky collection days are {{bulky_available_days}}. Collect one of those days, the name for the booking, and the phone number for the booking. If they pick a day that was not offered, ask them to choose one of the available days."
+   },
+   "collects": [
+    "selected_bulky_day",
+    "resident_name",
+    "resident_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_bulky_collection"
+   }
+  },
+  {
+   "id": "book_bulky_collection",
+   "type": "function",
+   "name": "Book bulky collection",
+   "position": {
+    "x": 2240,
+    "y": 160
+   },
+   "global": null,
+   "tool": "book_bulky",
+   "args": {
+    "address": "{{service_address}}",
+    "items": "{{bulky_item_description}}",
+    "count": "{{bulky_item_count}}",
+    "day": "{{selected_bulky_day}}",
+    "name": "{{resident_name}}",
+    "phone": "{{resident_phone}}"
+   },
+   "speak_during": "One moment while I place that booking.",
+   "edges": [
+    {
+     "id": "bulky_booked_route",
+     "to": "bulky_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bulky_booked",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "bulky_booking_failed"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "bulky_booked",
+   "type": "conversation",
+   "name": "Bulky collection booked",
+   "position": {
+    "x": 2520,
+    "y": 100
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident the bulky collection is booked for {{selected_bulky_day}}, give the reference number {{bulky_booking_reference}}, and remind them the items must be outside by 7 am. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bulky_booked_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "bulky_booked_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "bulky_booking_failed",
+   "type": "conversation",
+   "name": "Bulky booking could not be completed",
+   "position": {
+    "x": 2520,
+    "y": 240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say the bulky collection could not be booked on that day right now. Offer to check the available days again if they still want the collection."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bulky_retry_booking",
+     "to": "lookup_bulky_days",
+     "condition": {
+      "type": "prompt",
+      "text": "caller still wants the bulky collection, wants another day, or wants you to try again"
+     }
+    },
+    {
+     "id": "bulky_booking_failed_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, or they do not want to try again"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "lookup_bulky_days"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "collect_bin_order",
+   "type": "conversation",
+   "name": "Get bin order details",
+   "position": {
+    "x": 560,
+    "y": 460
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect which bin the resident needs, whether it is broken or lost, and the address for the order."
+   },
+   "collects": [
+    "bin_type",
+    "bin_order_reason",
+    "service_address"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_bin_order_reason"
+   }
+  },
+  {
+   "id": "check_bin_order_reason",
+   "type": "logic_split",
+   "name": "Check bin order reason",
+   "position": {
+    "x": 840,
+    "y": 460
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "bin_reason_broken",
+     "to": "bin_order_free_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bin_order_reason",
+        "==",
+        "broken"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "bin_reason_lost",
+     "to": "bin_order_paid_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bin_order_reason",
+        "==",
+        "lost"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "collect_bin_order"
+   }
+  },
+  {
+   "id": "bin_order_free_info",
+   "type": "conversation",
+   "name": "Broken bin is free",
+   "position": {
+    "x": 1120,
+    "y": 420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident a replacement bin is free when the old one is broken, and that delivery is within 10 working days. Say you can place the order now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "place_bin_order"
+   }
+  },
+  {
+   "id": "bin_order_paid_info",
+   "type": "conversation",
+   "name": "Lost bin costs 35 dollars",
+   "position": {
+    "x": 1120,
+    "y": 500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident a lost bin costs 35 dollars and delivery is within 10 working days. Say you can place the order now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "place_bin_order"
+   }
+  },
+  {
+   "id": "place_bin_order",
+   "type": "function",
+   "name": "Place bin order",
+   "position": {
+    "x": 1400,
+    "y": 460
+   },
+   "global": null,
+   "tool": "order_bin",
+   "args": {
+    "address": "{{service_address}}",
+    "bin": "{{bin_type}}",
+    "reason": "{{bin_order_reason}}"
+   },
+   "speak_during": "One moment while I place that bin order.",
+   "edges": [
+    {
+     "id": "bin_order_done_route",
+     "to": "bin_order_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bin_order_created",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "bin_order_failed"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "bin_order_done",
+   "type": "conversation",
+   "name": "Bin order placed",
+   "position": {
+    "x": 1680,
+    "y": 420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident the bin order has been placed, give the reference number {{bin_order_reference}}, and say delivery is {{bin_order_eta}}. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bin_order_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "bin_order_done_end",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "bin_order_failed",
+   "type": "conversation",
+   "name": "Bin order unavailable",
+   "position": {
+    "x": 1680,
+    "y": 520
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not place the bin order right now, so you do not have a reference number to give. Ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "bin_order_failed_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "bin_order_failed_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "collect_dumping_details",
+   "type": "conversation",
+   "name": "Get dumping report details",
+   "position": {
+    "x": 560,
+    "y": 720
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect where the dumped rubbish is and what has been dumped."
+   },
+   "collects": [
+    "dumping_place",
+    "dumping_what"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_dumping_hazard"
+   }
+  },
+  {
+   "id": "check_dumping_hazard",
+   "type": "conversation",
+   "name": "Check for hazardous dumping",
+   "position": {
+    "x": 840,
+    "y": 720
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Decide whether the dumped material includes needles, syringes or chemicals. If it does, send the call to the emergency crew path. Otherwise carry on with the normal dumping report."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "dumping_hazard_route",
+     "to": "dumping_emergency",
+     "condition": {
+      "type": "prompt",
+      "text": "the dumped material includes needles, syringes, or chemicals"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "ask_dumping_contact"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "ask_dumping_contact",
+   "type": "conversation",
+   "name": "Ask about updates phone number",
+   "position": {
+    "x": 1120,
+    "y": 720
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask whether the resident wants to leave a phone number for updates on the dumping report."
+   },
+   "collects": [
+    "dumping_contact_choice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "dumping_contact_yes",
+     "to": "collect_dumping_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "dumping_contact_choice",
+        "==",
+        "yes"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "dumping_contact_no",
+     "to": "report_dumping_issue",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "dumping_contact_choice",
+        "==",
+        "no"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "report_dumping_issue"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "collect_dumping_phone",
+   "type": "conversation",
+   "name": "Get dumping updates phone number",
+   "position": {
+    "x": 1400,
+    "y": 680
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the resident wants to leave for updates on the dumping report."
+   },
+   "collects": [
+    "dumping_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_existing_dumping_report"
+   }
+  },
+  {
+   "id": "report_dumping_issue",
+   "type": "function",
+   "name": "Report street dumping",
+   "position": {
+    "x": 1680,
+    "y": 720
+   },
+   "global": null,
+   "tool": "report_dumping",
+   "args": {
+    "place": "{{dumping_place}}",
+    "what": "{{dumping_what}}",
+    "phone": "{{dumping_phone}}"
+   },
+   "speak_during": "One moment while I report that.",
+   "edges": [
+    {
+     "id": "dumping_reported_route",
+     "to": "dumping_reported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "dumping_reported",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "dumping_failed"
+   },
+   "failure_edge": {
+    "to": "system_unavailable"
+   }
+  },
+  {
+   "id": "dumping_reported",
+   "type": "conversation",
+   "name": "Street dumping reported",
+   "position": {
+    "x": 1960,
+    "y": 680
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident the dumped rubbish has been reported, give the reference number {{dumping_reference}}, and ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "dumping_reported_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "dumping_reported_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "dumping_failed",
+   "type": "conversation",
+   "name": "Street dumping report unavailable",
+   "position": {
+    "x": 1960,
+    "y": 780
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not report the dumped rubbish right now, so you do not have a reference number to give. Ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "dumping_failed_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "dumping_failed_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "dumping_emergency",
+   "type": "conversation",
+   "name": "Hazardous dumping emergency crew",
+   "position": {
+    "x": 1120,
+    "y": 840
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the resident dumped needles, syringes or chemicals in the street should go straight to the emergency crew at +1 555 010 0199. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "dumping_emergency_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "dumping_emergency_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "collect_waste_item",
+   "type": "conversation",
+   "name": "Get item for waste sorting",
+   "position": {
+    "x": 560,
+    "y": 980
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the item or material the resident wants to sort into the right bin."
+   },
+   "collects": [
+    "waste_item_query"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "answer_waste_item"
+   }
+  },
+  {
+   "id": "answer_waste_item",
+   "type": "conversation",
+   "name": "Answer waste sorting question",
+   "position": {
+    "x": 840,
+    "y": 980
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer from the Greenbank waste rules. Tell the resident which bin or disposal route applies to {{waste_item_query}}. If it is not covered, say you can only confirm the common items in your guide. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "waste_answer_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "waste_answer_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "system_unavailable",
+   "type": "conversation",
+   "name": "System unavailable",
+   "position": {
+    "x": 1120,
+    "y": 1120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise briefly and say you cannot access that service right now, so you cannot give a result or reference number. Ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "system_unavailable_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "system_unavailable_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "finish_from_anywhere",
+   "type": "conversation",
+   "name": "Finish call from anywhere",
+   "position": {
+    "x": 0,
+    "y": 1120
+   },
+   "global": {
+    "condition": "caller wants to end the conversation, says goodbye, says that's all, says never mind, or does not want to go ahead"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge briefly and end the conversation politely."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "goodbye_end",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 280,
+    "y": 1120
+   },
+   "global": null,
+   "say": "Thanks for contacting Greenbank bins and recycling. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "check_existing_dumping_report",
+   "type": "logic_split",
+   "name": "Check for existing dumping report",
+   "position": {
+    "x": 1680,
+    "y": 620
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "dumping_report_exists",
+     "to": "dumping_phone_change_after_report",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "dumping_reported",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "report_dumping_issue"
+   }
+  },
+  {
+   "id": "dumping_phone_change_after_report",
+   "type": "conversation",
+   "name": "Dumping report already sent",
+   "position": {
+    "x": 1960,
+    "y": 600
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say that report has already been sent, so you cannot change the phone number from here. Ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "dumping_phone_change_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "dumping_phone_change_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "human_request_or_unanswered",
+   "type": "conversation",
+   "name": "Need a person or another service",
+   "position": {
+    "x": 0,
+    "y": 960
+   },
+   "global": {
+    "condition": "caller asks for a person, says they need a human, or asks something this agent cannot answer"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain briefly that this agent cannot transfer them to a person and they should contact the Greenbank customer services desk directly. Then ask if there is anything else about bins or recycling you can help with here."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "human_request_more_help",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported bins or recycling service, or starts a new request"
+     }
+    },
+    {
+     "id": "human_request_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, goodbye, thanks that's everything, or they do not need anything else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "understand_request"
+   },
+   "always_edge": null
+  }
+ ],
+ "tests": [
+  {
+   "id": "bin_day_lookup_happy",
+   "caller": "You want to know your bin days for 12 Oak Street. Give the address when asked, then finish once you have the days.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "service_request": "bin day",
+     "service_address": "12 Oak Street",
+     "rubbish_day": "Monday",
+     "recycling_day": "Thursday",
+     "garden_waste_day": "Friday"
+    },
+    "max_turns": 10
+   }
+  },
+  {
+   "id": "missed_collection_within_window",
+   "caller": "You want to report a missed recycling collection at 15 Hill Road. Say it should have been collected on Tuesday and it was within the last three days. Finish after you get the reference.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "service_request": "missed collection",
+     "service_address": "15 Hill Road",
+     "missed_bin_type": "recycling",
+     "missed_window": "within_3_days",
+     "missed_reference": "MC-48271"
+    },
+    "max_turns": 12
+   }
+  },
+  {
+   "id": "bulky_booking_happy",
+   "caller": "You want to book a bulky collection for a sofa and a fridge at 22 Maple Avenue. You have 2 items, choose Tuesday 9 July, give the name Sam Lee and the phone number 5550100123, agree to the booking, then finish after you get the reference.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "service_request": "bulky item collection",
+     "bulky_item_count": 2,
+     "selected_bulky_day": "Tuesday 9 July",
+     "resident_name": "Sam Lee",
+     "resident_phone": "5550100123",
+     "bulky_booking_reference": "BK-20481"
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "hazardous_dumping_emergency",
+   "caller": "You want to report dumped syringes outside the playground on River Lane. Say what they are and where they are, then finish after you get the emergency crew number.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "service_request": "street dumping",
+     "dumping_place": "outside the playground on River Lane"
+    },
+    "max_turns": 10
+   }
+  },
+  {
+   "id": "waste_sorting_batteries",
+   "caller": "You want to know what to do with batteries. Ask that question, then finish once you have the answer.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "service_request": "waste sorting",
+     "waste_item_query": "batteries"
+    },
+    "max_turns": 8
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/Toronto",
+ "knowledge_lookup": "whole"
+}

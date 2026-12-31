@@ -52,8 +52,8 @@ from . import page as page_context, second_look
 from .asking import APP_EVENT
 from .flow_config import RUNS_ON_ENTRY, edges_of
 from .kb_search import KbSearch
-from .graph import (ADDS, DONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
-                    line_after, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, system_prompt)
+from .graph import (ADDS, DONE, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
+                    line_after, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, system_prompt)
 from .model import Stream, _responses_message, close as _close, openai_stream  # noqa: F401 (imported from here elsewhere)
 from .text import letters, norm
 from .tool_runs import ToolCall, ToolRuns, plain, unknown
@@ -224,6 +224,7 @@ class Turn:
         self.run, self.stream, self.tool = run, stream, tool
         self.runs = runs or ToolRuns(uuid.uuid4().hex, tool)
         self.reading: asyncio.Task | None = None     # the second look under way
+        self.leaving: str | None = None     # the tool whose question a caller who is finishing up left open
         self.second_look = ""       # the model of the second look at each message (second_look.py); empty: none
         self.spoken: list[tuple[str, str]] = []
         self.ended: dict | None = None
@@ -290,6 +291,7 @@ class Turn:
                     if split_notes(head, done or len(head) > NOTES_WINDOW_CHARS) is None:
                         continue
                     await self._looked()
+                    self.leaving = await self._leaves_it_open(parse_notes(head)[0], messages)
                     mode, calls, text = self._take_notes(head, before)
                     shown |= set(st.pointed_out()) if mode != "again" else set()
                     if mode in ("redo", "again", "land"):
@@ -342,6 +344,25 @@ class Turn:
             self.run.state.maybe |= found
             self.run.emit("second_look", found=sorted(found))
 
+    async def _leaves_it_open(self, ops: list[tuple], messages: list[dict]) -> str | None:
+        """The tool whose question the caller walks away from as if it were settled (leaving_rules): it is asked once more
+        before they go. Asked only when the notes take the call away from an open question with nothing else said."""
+        st = self.run.state
+        ops = st.by_id(ops)
+        go = next((op[1] for op in ops if op[0] == "go"), None)
+        tool = next((t for t in st.questions.open if st.unsettled_here(t) and st.questions.answered(t)), None)
+        ending = go in st.nodes and (st.nodes[go]["type"] == "end" or st.nodes[go]["type"] == "conversation" and go in st.globals())
+        if not tool or not ending or st.answer_left_out(ops):
+            return None
+        seen = ["leaving", tool, plain(st.questions.open[tool]["args"])]
+        if seen in st.weighed or any(op[0] in ("asked", "call", "wrong") or op[0] == "set" or op[0] == "answer" and op[2] != "open" for op in ops):
+            return None
+        st.weighed.append(seen)
+        self.timing["model_calls"] += 1
+        reply = "".join([delta async for delta in self.stream(leaving_rules(st.questions.text(tool)), messages[-2:], self.run.model())])
+        self.run.emit("leaving", tool=tool, verdict=reply.strip())
+        return tool if reply.strip().upper().startswith(UNDONE) else None
+
     def _look_twice(self) -> asyncio.Task | None:
         """Start the second look at what the caller has just said, for the details still open."""
         st = self.run.state
@@ -391,8 +412,8 @@ class Turn:
         no = {op[1] for op in ops if op[0] == "answer" and op[2] == "no"}
         again = {name for name, args in self._calls(ops, node_before) if name not in no and args is not None and ask.answered(name) and ask.about(name, args)}
         ops = [("answer", op[1], "yes") if op[0] == "call" and op[1] in again else op for op in ops]
-        left_out = st.answer_left_out(ops)
-        if left_out and not self.tried:   # nothing of this reply is used: the next one is written afresh
+        left_out = self.leaving or st.answer_left_out(ops)
+        if left_out and not self.tried and not self.leaving:   # nothing of this reply is used: the next one is written afresh
             self.tried, st.unsettled, run.notes = True, left_out, None
             run.emit("answer_left_out", tool=left_out)
             return "again", []
@@ -453,7 +474,8 @@ class Turn:
         elif st.not_sent and (st.not_sent["missing"] or st.not_sent["wrong"]):   # the model's to put right, once
             mode, self.tried = "again" if not self.tried else "land" if for_sending else "speak", True
         elif st.not_sent:
-            mode = "land" if for_sending else "ask" if ask.now else "speak"
+            # "I'll update that to collection" is not said either of what may only make a second one (_one_more).
+            mode = "land" if for_sending or st.done_before() else "ask" if ask.now else "speak"
         elif left_out:   # still not said: its words may be for a yes or a no, so only the question is asked again
             mode = "land"
         elif invented and st.no_step:   # made up twice, and what they gave does not say where to: it is told that nothing runs
@@ -636,17 +658,20 @@ class Turn:
             yield piece
 
     async def _one_more(self, messages: list[dict], earlier: dict) -> AsyncIterator[tuple[str, str]]:
-        """Before a yes is asked for: that what was done before stays, when they meant to change it (one_more_rules)."""
+        """Before a yes is asked for: that what was done before stays, when they may think it changed (one_more_rules)."""
         st = self.run.state
         q = st.questions.open[st.questions.now]
         st.weighed.append([st.questions.now, plain(q["args"])])
         self.timing["model_calls"] += 1
         reply = "".join([delta async for delta in self.stream(
-            one_more_rules(st.tool(st.questions.now), earlier, q["args"], st.just_said), messages + self._said_so_far(), self.run.model())])
+            one_more_rules(st, st.tool(st.questions.now), earlier, q["args"]), messages + self._said_so_far(), self.run.model())])
         verdict, _, words = reply.partition("]")
-        self.run.emit("done_before", tool=st.questions.now, verdict=verdict.strip("[ "))
-        if verdict.strip("[ ") == ADDS:
+        verdict = verdict.strip("[ ").upper()
+        self.run.emit("done_before", tool=st.questions.now, verdict=verdict)
+        if verdict in (ADDS, STAYS):
             self._tell(words)
+        if verdict == STAYS and self.said().strip():    # one more is not what they want: offered only if they ask for it
+            st.questions.decline(st.questions.now)
         for piece in self._drain():
             yield piece
 
@@ -810,10 +835,11 @@ class Turn:
                 async for piece in self._one_more(messages, earlier):
                     yield piece
                 gap = "" if self.spoken and self.spoken[-1][1].endswith(" ") else " "
-            self._say(gap + st.questions.text(st.questions.now), "step_question")
-            for piece in self._drain():
-                yield piece
-            st.questions.asked()   # only now: cut off while saying it, the caller was not asked
+            if not st.questions.declined(st.questions.now):
+                self._say(gap + st.questions.text(st.questions.now), "step_question")
+                for piece in self._drain():
+                    yield piece
+                st.questions.asked()   # only now: cut off while saying it, the caller was not asked
         elif q := self._question_due() or (question(st, st.cur()) or st.flow["rules"]["lost_turn"] if self._silent() else ""):
             self._say(gap + q, "step_question")
             st.pressed = q

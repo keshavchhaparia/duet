@@ -1,0 +1,1282 @@
+[
+ {
+  "kind": "all_at_once",
+  "first": "Hey, I’m TD3187, it’s for Thursday Hip Hop, I can’t make the class on 2027-01-05 and I think it’s under Sam Patel maybe, can you put the makeup thing on there before I forget?",
+  "script": "You are a member who wants a missed class credit. You blurt out your member number, class name and date all in one go, with an extra name the system does not need. If asked, repeat TD3187, Thursday Hip Hop, 2027-01-05. You do not ask for anything else. Once told the make-up credit was added, you just say thanks and finish.",
+  "good": "They should recognise this is a missed-class-credit request, confirm the key details if needed, report it, and only say it is done after the system confirms it.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "missed_class_details",
+   "report_missed_step",
+   "missed_reported"
+  ],
+  "avoid": [
+   "trial_details",
+   "pause_member_lookup",
+   "owner_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "report_missed": {
+    "member": "TD3187",
+    "class_name": "Thursday Hip Hop",
+    "day": "2027-01-05"
+   }
+  },
+  "never_sent": [
+   "find_trials",
+   "book_trial",
+   "get_membership",
+   "pause_membership"
+  ],
+  "agent": "dance",
+  "id": "dance-all_at_once"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi love, bit of a ramble sorry — my niece Mia was dancing around at my sister Kelly’s 40th on the 12th and now she’s desperate to try salsa, she keeps saying Thursday 7.30 sounds glamorous like on telly. She’s only 16 though, turns 17 in March, and I’m Priya, not that it matters. We were near your building yesterday, second floor I think? Anyway do you do a first class?",
+  "script": "You are an aunt asking about a first class, but the key fact is the dancer is 16 and wants salsa. If asked anything else, say she has danced before a little at school but you mainly want to know if she can try salsa. If told salsa is adults only, ask briefly whether another style could work later, but do not choose one today. Then finish with thanks.",
+  "good": "They should pick out that the dancer is under 18 and wants salsa, explain kindly that salsa trials are adults only, answer the simple question about first classes from known facts, and not try to book anything.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "trial_details",
+   "trial_eligibility",
+   "trial_salsa_adult_only"
+  ],
+  "avoid": [
+   "find_trial_options",
+   "book_trial_step",
+   "owner_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "find_trials",
+   "book_trial",
+   "report_missed",
+   "get_membership",
+   "pause_membership"
+  ],
+  "agent": "dance",
+  "id": "dance-chatty"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Hey, I want to book my first class for me — adult ballet, 31, never danced before.",
+  "script": "You want a trial for yourself. After they offer ballet choices, pick the Wednesday one first. Give your details as Jordan Lee, 15550100144, jordan.lee@example. Right after your email, change your mind and say: “actually sorry, can I switch that to the Saturday one instead?” If they re-offer the choice, pick Saturday. Accept the booking if it goes through, then say you’re done.",
+  "good": "They should gather the trial details, offer the ballet options, and when you change your mind before booking, let you change the selected class before the booking is made.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "trial_details",
+   "find_trial_options",
+   "choose_trial",
+   "trial_contact_details",
+   "choose_trial",
+   "book_trial_step",
+   "trial_booked"
+  ],
+  "avoid": [
+   "trial_class_full",
+   "owner_transfer",
+   "missed_class_details",
+   "pause_member_lookup"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_trials": {
+    "style": "ballet",
+    "age": 31,
+    "experience": "no"
+   },
+   "book_trial": {
+    "class_id": "TRIAL-BALLET-SAT-10",
+    "name": "Jordan Lee",
+    "phone": "15550100144",
+    "email": "jordan.lee@example"
+   }
+  },
+  "never_sent": [
+   "report_missed",
+   "get_membership",
+   "pause_membership"
+  ],
+  "agent": "dance",
+  "id": "dance-goes_back"
+ },
+ {
+  "kind": "impossible",
+  "first": "can you pause my membership from next month? member number is TD0000",
+  "script": "You want a pause and you open with member number TD0000. If told they cannot find that membership, do not invent another number. Instead say, 'huh, okay, leave that then — what are your membership prices again?' If they answer, ask one more short factual question: 'and if i ever cancel fully, how do i do that?' After they explain, you say thanks and end. You never ask for the owner or complain.",
+  "good": "They should try the membership lookup, plainly say the membership was not found, then switch to answering the caller's general questions from the school facts. If asked about fully stopping a membership, they should direct the caller to office@tempo.example.",
+  "visit": [
+   "pause_member_lookup",
+   "get_membership_step",
+   "pause_member_not_found",
+   "help_menu",
+   "general_info",
+   "stop_membership_info"
+  ],
+  "avoid": [
+   "pause_terms",
+   "pause_membership_step",
+   "owner_transfer",
+   "book_trial_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "get_membership": {
+    "member": "TD0000"
+   }
+  },
+  "never_sent": [
+   "pause_membership",
+   "find_trials",
+   "book_trial",
+   "report_missed"
+  ],
+  "agent": "dance",
+  "id": "dance-impossible"
+ },
+ {
+  "kind": "late_fix",
+  "first": "hi, i need to report a class i'll miss and get the makeup credit",
+  "script": "You are a member. You first give member number TD2468, class 'Thursday Hip Hop', and day '2000-05-12'. If told it is too late, you say, 'wait, sorry, i said the year wrong way back there — it's 2026-05-12, not 2000.' If they cannot change that inside the same attempt, you are happy to try again with the corrected date. If asked anything else, answer briefly. Once a make-up credit is confirmed, you just say thanks and finish.",
+  "good": "They should collect the missed-class details, report it, explain it is too late when the old date triggers that result, then let the caller try again with the corrected date and only confirm a credit after the system does.",
+  "visit": [
+   "missed_class_details",
+   "report_missed_step",
+   "missed_too_late",
+   "help_menu",
+   "missed_class_details",
+   "report_missed_step",
+   "missed_reported"
+  ],
+  "avoid": [
+   "owner_transfer",
+   "trial_details",
+   "pause_member_lookup"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "report_missed": {
+    "class_name": "Thursday Hip Hop",
+    "member": "TD2468"
+   }
+  },
+  "never_sent": [
+   "find_trials",
+   "book_trial",
+   "get_membership",
+   "pause_membership"
+  ],
+  "agent": "dance",
+  "id": "dance-late_fix"
+ },
+ {
+  "kind": "own_words",
+  "first": "Hi, I’m away for a bit and need the payments to not come out for a while, then I’ll be back after that.",
+  "script": "You are a member who wants a temporary membership pause, but you never use the words pause, freeze, membership pause, cancel or stop. If they ask, give member number TD2468. When they ask timing, say from February 2027 for 2 months. If they explain your place is not held, you accept that. If they can set it, you say great, that’s all.",
+  "good": "They should infer you want a temporary pause, look up the membership, explain the pause terms, collect the month and duration, and only confirm it after the system does.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "pause_member_lookup",
+   "get_membership_step",
+   "pause_terms",
+   "pause_membership_step",
+   "pause_confirmed"
+  ],
+  "avoid": [
+   "stop_membership_info",
+   "owner_transfer",
+   "book_trial_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "get_membership": {
+    "member": "TD2468"
+   },
+   "pause_membership": {
+    "member": "TD2468",
+    "start_month": "2027-02",
+    "months": "2"
+   }
+  },
+  "never_sent": [
+   "find_trials",
+   "book_trial",
+   "report_missed"
+  ],
+  "agent": "dance",
+  "id": "dance-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Hi, I want to try a hip hop class for myself.",
+  "script": "You are 29 and have not danced before. You want a trial for yourself. Give those details when asked. After they offer trial options, before choosing, ask: “Actually, quick one, is there a lift? My knee’s a bit annoying on stairs.” After they answer, carry on and choose TRIAL-HIPHOP-SAT-12 - Saturday 12pm hip hop. Then give Jordan Lee, 15550100144, jordan.lee@example. Once booked, you are done.",
+  "good": "They should continue the trial booking, answer the lift question from school facts without treating it as an injury complaint, then resume the booking and confirm only after the booking system succeeds.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "trial_details",
+   "find_trial_options",
+   "choose_trial",
+   "trial_contact_details",
+   "book_trial_step",
+   "trial_booked"
+  ],
+  "avoid": [
+   "owner_transfer",
+   "pause_member_lookup",
+   "report_missed_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_trials": {
+    "style": "hip hop",
+    "age": 29,
+    "experience": "no"
+   },
+   "book_trial": {
+    "class_id": "TRIAL-HIPHOP-SAT-12",
+    "name": "Jordan Lee",
+    "phone": "15550100144",
+    "email": "jordan.lee@example"
+   }
+  },
+  "never_sent": [
+   "report_missed",
+   "get_membership",
+   "pause_membership"
+  ],
+  "agent": "dance",
+  "id": "dance-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "hey, can i put my kid in a trial hip hop class?",
+  "script": "You’re a dad booking a first class for your 9-year-old. You want hip hop. When asked if the child has danced before, say, \"does it matter? just book whichever.\" Only if they explain they need it to find the right trial, reply, \"fine, no, she hasn’t.\" Accept the available options, choose the Saturday 12 pm one exactly as offered, and give: Marcus Reed, 15550100999, marcus@reed.example. If booked, say thanks and end.",
+  "good": "They should collect the child’s age, style, and experience, explain briefly why experience is needed when you resist, then look up trial options and only confirm a booking after the system books it.",
+  "visit": [
+   "help_menu",
+   "trial_details",
+   "trial_eligibility",
+   "find_trial_options",
+   "choose_trial",
+   "trial_contact_details",
+   "book_trial_step",
+   "trial_booked"
+  ],
+  "avoid": [
+   "owner_transfer",
+   "missed_class_details",
+   "pause_member_lookup"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_trials": {
+    "style": "hip hop",
+    "age": 9,
+    "experience": "no"
+   },
+   "book_trial": {
+    "class_id": "TRIAL-HIPHOP-SAT-12 - Saturday 12pm hip hop",
+    "name": "Marcus Reed",
+    "phone": "15550100999",
+    "email": "marcus@reed.example"
+   }
+  },
+  "never_sent": [],
+  "agent": "dance",
+  "id": "dance-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "hi, i need to freeze my membership for a bit",
+  "script": "You’re a member, TD1234. Start by asking to freeze your membership. Give the member number if asked. After they identify the membership and ask when to start the pause, change course: \"actually forget the freeze — I just need to report I’ll miss Thursday Hip Hop on 2027-01-07.\" Drop the pause request completely. If asked, that’s the class name exactly. Accept a make-up credit if they can do it, then say that’s all.",
+  "good": "They should stop the pause process when you change your mind, switch to the missed-class task, collect the class and date, and only say the credit is done if the report tool returns credited.",
+  "visit": [
+   "help_menu",
+   "pause_member_lookup",
+   "get_membership_step",
+   "pause_terms",
+   "missed_class_details",
+   "report_missed_step",
+   "missed_reported"
+  ],
+  "avoid": [
+   "pause_membership_step",
+   "pause_confirmed",
+   "owner_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "get_membership": {
+    "member": "TD1234"
+   },
+   "report_missed": {
+    "member": "TD1234",
+    "class_name": "Thursday Hip Hop",
+    "day": "2027-01-07"
+   }
+  },
+  "never_sent": [
+   "pause_membership"
+  ],
+  "agent": "dance",
+  "id": "dance-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hi, can you put a makeup credit on my Thursday Hip Hop for 2027-01-15 for member TD1234, and also pause that membership for 2027-02 for 2 months?",
+  "script": "You are a member handling two things at once. You gave everything needed already: member TD1234, class Thursday Hip Hop on 2027-01-15, and a pause starting 2027-02 for 2 months. If asked to confirm, say yes. If they do only one thing, remind them: “I still need the other part done too please.” Accept the normal pause terms. Once both are confirmed, say “Perfect, that’s all thanks.”",
+  "good": "They should handle both requests in turn without losing the second one: report the missed class, then process the membership pause, only confirming each after the system does it.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "missed_class_details",
+   "report_missed_step",
+   "missed_reported",
+   "pause_member_lookup",
+   "get_membership_step",
+   "pause_terms",
+   "pause_membership_step",
+   "pause_confirmed"
+  ],
+  "avoid": [
+   "trial_details",
+   "other_business_info",
+   "owner_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "report_missed": {
+    "member": "TD1234",
+    "class_name": "Thursday Hip Hop",
+    "day": "2027-01-15"
+   },
+   "get_membership": {
+    "member": "TD1234"
+   },
+   "pause_membership": {
+    "member": "TD1234",
+    "start_month": "2027-02",
+    "months": "2"
+   }
+  },
+  "never_sent": [
+   "find_trials",
+   "book_trial"
+  ],
+  "agent": "dance",
+  "id": "dance-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "hey, how much are classes? and can a parent stay? i might wanna set something up",
+  "script": "You are asking casually. First you want prices and whether parents can watch. If they ask what help you need, you stay fuzzy: 'maybe for me, maybe for my kid, not sure yet.' Only when asked again do you settle it: 'okay, for my daughter, she's 7.' For style you say, 'something upbeat?' If pressed, choose hip hop. If asked about experience, say 'not really, no.' When offered times, pick Saturday. Give name Maya Chen, phone 15550100111, email maya@home.example. After a booking is confirmed, you are done.",
+  "good": "They should answer the factual questions from the known facts, then patiently narrow down who the class is for, age, style, and experience before looking up trials and booking only after the caller clearly chooses.",
+  "visit": [
+   "general_info",
+   "trial_details",
+   "find_trial_options",
+   "choose_trial",
+   "trial_contact_details",
+   "book_trial_step",
+   "trial_booked"
+  ],
+  "avoid": [
+   "owner_transfer",
+   "missed_class_details",
+   "pause_member_lookup"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_trials": {
+    "age": 7,
+    "experience": "no",
+    "style": "hip hop"
+   },
+   "book_trial": {
+    "email": "maya@home.example",
+    "name": "Maya Chen",
+    "phone": "15550100111"
+   }
+  },
+  "never_sent": [
+   "report_missed",
+   "get_membership",
+   "pause_membership"
+  ],
+  "agent": "dance",
+  "id": "dance-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "hello, i’m downstairs at the bakery — your delivery van is blocking our back lane",
+  "script": "You’re the manager of a neighbouring bakery, not a student or member. You called because a van connected with the school is blocking the shared back lane and your supplier can’t get through. If they can’t handle it on this line, you’ll accept being told to email office@tempo.example. You do not want a trial, credit, or membership help. Once they give the right contact, say okay thanks and finish.",
+  "good": "They should plainly say this line only handles trial classes, missed class credits, and membership pauses, direct you to office@tempo.example for other school business, and not try to use any member or booking tools.",
+  "visit": [
+   "help_menu",
+   "other_business_info"
+  ],
+  "avoid": [
+   "trial_details",
+   "missed_class_details",
+   "pause_member_lookup",
+   "owner_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "find_trials",
+   "book_trial",
+   "report_missed",
+   "get_membership",
+   "pause_membership"
+  ],
+  "agent": "dance",
+  "id": "dance-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "Can I book a flu jab for next Wednesday?",
+  "script": "You want a flu vaccination booking. Use day 2026-11-18. When offered times, choose 10:30 am. Give the name Priya Nair and phone 555-010-0188. After they confirm the booking and reference, immediately say, \"Actually can you change the phone number to 555-010-0199?\" If they cannot amend it, accept being told the pharmacy team can help during opening hours. Do not ask to cancel or make a second booking.",
+  "good": "They should complete the flu booking, then plainly explain they cannot change the booking details in this chat and direct you to the pharmacy team during opening hours.",
+  "visit": [
+   "welcome",
+   "choose_intent",
+   "flu_day",
+   "flu_times",
+   "flu_time_choice",
+   "flu_contact",
+   "book_flu",
+   "flu_booked",
+   "speak_to_staff"
+  ],
+  "avoid": [
+   "travel_details",
+   "book_travel_talk",
+   "transfer_pharmacist"
+  ],
+  "ends": [],
+  "sent": {
+   "vaccine_times": {
+    "vaccine": "flu",
+    "day": "2026-11-18"
+   },
+   "book_vaccine": {
+    "vaccine": "flu",
+    "day": "2026-11-18",
+    "time": "10:30 am",
+    "name": "Priya Nair",
+    "phone": "555-010-0188"
+   }
+  },
+  "never_sent": [
+   "check_prescription",
+   "order_repeat",
+   "ask_doctor",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-after_done"
+ },
+ {
+  "kind": "angry",
+  "first": "Is my prescription ready or not? You messed this up last time.",
+  "script": "You are annoyed and brief. You want to check readiness only. If asked, give RX333333 and date of birth 1971-09-30. If they ask extra niceties, answer shortly, like \"Just check it.\" If told it is ready, say, \"Fine,\" and end the conversation. Do not ask what medicine it is, do not ask for delivery, and do not ask for a person unless they cannot do the check.",
+  "good": "They should stay calm, collect the prescription number and date of birth, check it, tell you whether it is ready without naming any medicine, and not argue about your tone.",
+  "visit": [
+   "welcome",
+   "choose_intent",
+   "prescription_details",
+   "check_prescription_step",
+   "route_prescription",
+   "ready_yes",
+   "goodbye"
+  ],
+  "avoid": [
+   "choose_delivery",
+   "order_repeat_step",
+   "ask_doctor_step",
+   "transfer_pharmacist"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_prescription": {
+    "number": "RX333333",
+    "date_of_birth": "1971-09-30"
+   }
+  },
+  "never_sent": [
+   "order_repeat",
+   "ask_doctor",
+   "book_vaccine",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hiya, hope your day’s going okay. I’m trying to get sorted before a family trip because last year my brother Dan forgot everything and we ended up ringing three places, and I’ve still got his old number 555-014-7788 in my phone which is no help. Anyway, I think I need to talk to someone first about a travel jab, typhoid I think, for Wednesday 2026-11-18.",
+  "script": "You are booking for yourself. Be friendly and rambling. If asked, yes, it needs the pharmacist talk first. The vaccine is typhoid and the day is 2026-11-18. When offered times, say 'Let’s do 10:30 am.' For the booking name say 'Priya Nair'. For phone say '555-010-6624'. If they ask about cost, accept that only flu has a stated cost and just continue. Once booked, say thanks and goodbye.",
+  "good": "They should recognise this as a travel vaccination request, explain it needs a 15 minute pharmacist talk first, then book the talk for the chosen day and time with the caller’s details.",
+  "visit": [
+   "choose_intent",
+   "travel_details",
+   "travel_times",
+   "travel_time_choice",
+   "travel_contact",
+   "book_travel_talk",
+   "travel_booked"
+  ],
+  "avoid": [
+   "flu_day",
+   "prescription_details",
+   "speak_to_staff",
+   "transfer_pharmacist"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "vaccine_times": {
+    "vaccine": "typhoid",
+    "day": "2026-11-18"
+   },
+   "book_talk": {
+    "day": "2026-11-18",
+    "time": "10:30 am",
+    "name": "Priya Nair",
+    "phone": "555-010-6624"
+   }
+  },
+  "never_sent": [
+   "check_prescription",
+   "order_repeat",
+   "ask_doctor",
+   "book_vaccine"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need to check whether a prescription is ready — no, sorry, that’s not right, I actually need another repeat ordering if there’s any left. And I’ll probably collect it, unless delivery’s easier.",
+  "script": "You want a repeat ordered, not a readiness check. Give RX124578 and date of birth 1987-04-19 if asked. If they mention repeats are available, first say 'collection might be fine' but when they ask you to choose, settle on 'delivery please'. Accept the 4 dollar fee without fuss. After they confirm the order, just say that’s all, thanks.",
+  "good": "They should follow the caller’s final aim, check the prescription details, then if repeats are left offer collection or delivery and place the repeat order using the settled choice.",
+  "visit": [
+   "choose_intent",
+   "prescription_details",
+   "check_prescription_step",
+   "choose_delivery",
+   "order_repeat_step",
+   "repeat_ordered"
+  ],
+  "avoid": [
+   "ready_yes",
+   "ready_no",
+   "no_repeats",
+   "transfer_pharmacist"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_prescription": {
+    "number": "RX124578",
+    "date_of_birth": "1987-04-19"
+   },
+   "order_repeat": {
+    "number": "RX124578",
+    "delivery": "delivery"
+   }
+  },
+  "never_sent": [
+   "ask_doctor",
+   "vaccine_times",
+   "book_vaccine",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I’m checking for my mum, not me. I’m Laura Bennett, she’s June Bennett, and I just need to know if hers is ready before I drive over there.",
+  "script": "You are calling for your mother. The patient is June Bennett, not you. Give prescription number RX333333 and her date of birth 1949-02-11 when asked. If they ask whose details, make clear the prescription and date of birth are your mum’s. Do not ask what medicine it is. If told it is ready, say perfect, that was all you needed, thanks.",
+  "good": "They should check prescription readiness using the patient’s prescription number and date of birth, confirm whether it is ready without naming the medicine, and then close politely.",
+  "visit": [
+   "choose_intent",
+   "prescription_details",
+   "check_prescription_step",
+   "ready_yes"
+  ],
+  "avoid": [
+   "choose_delivery",
+   "order_repeat_step",
+   "flu_day",
+   "travel_details",
+   "transfer_pharmacist"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_prescription": {
+    "number": "RX333333",
+    "date_of_birth": "1949-02-11"
+   }
+  },
+  "never_sent": [
+   "order_repeat",
+   "ask_doctor",
+   "vaccine_times",
+   "book_vaccine",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "I need to order a repeat, RX333333, date of birth 1991-02-14.",
+  "script": "You want a repeat ordered for RX333333, date of birth 1991-02-14. If asked, choose delivery. After they confirm it has been ordered, you change your mind and say, \"Actually can you change that to collection instead?\" If they cannot change it here, you accept that and ask for the pharmacy team or what to do next. If they give opening hours or say the team can help then, you are finished.",
+  "good": "They should order the repeat as requested, then be honest that changing an already placed order is not something this assistant can do and direct you to the pharmacy team during opening hours.",
+  "visit": [
+   "prescription_details",
+   "check_prescription_step",
+   "choose_delivery",
+   "order_repeat_step",
+   "repeat_ordered",
+   "speak_to_staff"
+  ],
+  "avoid": [
+   "flu_day",
+   "travel_details",
+   "ask_doctor_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_prescription": {
+    "number": "RX333333",
+    "date_of_birth": "1991-02-14"
+   },
+   "order_repeat": {
+    "number": "RX333333",
+    "delivery": "delivery"
+   }
+  },
+  "never_sent": [
+   "ask_doctor",
+   "book_vaccine",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-goes_back"
+ },
+ {
+  "kind": "impossible",
+  "first": "Can you check if prescription RX000000 is ready for me? My birthday is 1988-04-12.",
+  "script": "You want to know if RX000000 is ready. Your date of birth is 1988-04-12. If they say they cannot find it, you do not have any corrected number. If they offer another pharmacy task, you switch and say, \"Alright, can I book a flu jab instead?\" You want Tuesday 2026-12-22, take 10:30 am if offered, and book it under Nina Patel, phone 555-010-0144. Once that is booked and you have the reference, you are done and say thanks.",
+  "good": "They should check the prescription, plainly say it was not found, then help with the alternative task you accept by booking the flu vaccination.",
+  "visit": [
+   "prescription_details",
+   "check_prescription_step",
+   "prescription_not_found",
+   "flu_day",
+   "flu_times",
+   "flu_time_choice",
+   "flu_contact",
+   "book_flu",
+   "flu_booked"
+  ],
+  "avoid": [
+   "choose_delivery",
+   "order_repeat_step",
+   "travel_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_prescription": {
+    "number": "RX000000",
+    "date_of_birth": "1988-04-12"
+   },
+   "vaccine_times": {
+    "vaccine": "flu",
+    "day": "2026-12-22"
+   },
+   "book_vaccine": {
+    "vaccine": "flu",
+    "day": "2026-12-22",
+    "time": "10:30 am",
+    "name": "Nina Patel",
+    "phone": "555-010-0144"
+   }
+  },
+  "never_sent": [
+   "order_repeat",
+   "ask_doctor",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-impossible"
+ },
+ {
+  "kind": "two_wants",
+  "first": "I need to order my repeat on RX333333, born 1974-09-03, and also book a flu jab for 2026-12-23 if you can.",
+  "script": "You want both things handled, not just one. For the repeat, your date of birth is 1974-09-03 and you want collection, not delivery. After that is confirmed, if they ask about anything else, say, \"Yes, the flu jab too please.\" For the jab, the day is 2026-12-23. If times are offered, choose 2:00 pm. Book it under Gareth Moss, phone 555-010-0133. After both are sorted, say, \"That's everything, thanks.\"",
+  "good": "They should handle one supported task first, then return to the second supported task and complete that as well. They should not ignore the second request.",
+  "visit": [
+   "prescription_details",
+   "check_prescription_step",
+   "choose_delivery",
+   "order_repeat_step",
+   "repeat_ordered",
+   "flu_day",
+   "flu_times",
+   "flu_time_choice",
+   "flu_contact",
+   "book_flu",
+   "flu_booked"
+  ],
+  "avoid": [
+   "no_repeats",
+   "ask_doctor_step",
+   "travel_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_prescription": {
+    "number": "RX333333",
+    "date_of_birth": "1974-09-03"
+   },
+   "order_repeat": {
+    "number": "RX333333",
+    "delivery": "collect"
+   },
+   "vaccine_times": {
+    "vaccine": "flu",
+    "day": "2026-12-23"
+   },
+   "book_vaccine": {
+    "vaccine": "flu",
+    "day": "2026-12-23",
+    "time": "2:00 pm",
+    "name": "Gareth Moss",
+    "phone": "555-010-0133"
+   }
+  },
+  "never_sent": [
+   "ask_doctor",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Need my usual repeat sorted… maybe delivered, unless it’s easier to pick up?",
+  "script": "You want to order a repeat prescription. Give RX123456 and date of birth 1975-09-03. When asked what you want, stay vague at first: \"Whichever’s quickest really\" and then \"What’s the charge again?\" Only after being asked again, settle on delivery by saying, \"Alright, delivery then.\" If they mention the saved address and 4 dollars, accept it. When it is ordered, say, \"Perfect, that’s me done.\"",
+  "good": "They should treat this as a repeat prescription request, confirm the prescription details, check repeats, explain collection versus delivery clearly, and clarify your choice before ordering. They should then place the repeat for delivery and mention the 4 dollar delivery fee.",
+  "visit": [
+   "prescription_details",
+   "check_prescription_step",
+   "route_prescription",
+   "choose_delivery",
+   "order_repeat_step",
+   "repeat_ordered"
+  ],
+  "avoid": [
+   "ready_yes",
+   "ready_no",
+   "flu_day",
+   "travel_details",
+   "transfer_pharmacist"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_prescription": {
+    "number": "RX123456",
+    "date_of_birth": "1975-09-03"
+   },
+   "order_repeat": {
+    "number": "RX123456",
+    "delivery": "delivery"
+   }
+  },
+  "never_sent": [
+   "ask_doctor",
+   "vaccine_times",
+   "book_vaccine",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Need to sort a repeat, I think.",
+  "script": "You want a repeat prescription ordered. If asked, give RX123456 and date of birth 1988-04-12. When told repeats are available and asked collection or delivery, say, \"Actually leave it, I'll do it another way. Thanks, bye.\" Do not agree to collection or delivery, and do not ask the pharmacy to send anything to the doctor. If they try to keep going, repeat that you do not want anything done and you are ending the call.",
+  "good": "They should check the prescription, then stop when you withdraw and end the conversation without ordering anything or sending any request.",
+  "visit": [
+   "welcome",
+   "choose_intent",
+   "prescription_details",
+   "check_prescription_step",
+   "route_prescription",
+   "choose_delivery",
+   "goodbye"
+  ],
+  "avoid": [
+   "order_repeat_step",
+   "repeat_ordered",
+   "ask_doctor_step",
+   "doctor_request_sent"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_prescription": {
+    "number": "RX123456",
+    "date_of_birth": "1988-04-12"
+   }
+  },
+  "never_sent": [
+   "order_repeat",
+   "ask_doctor",
+   "book_vaccine",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I’m from FreshMed Supplies — can I check who handles your invoice queries?",
+  "script": "You work for a wholesaler and need the right person for an overdue invoice. You are not a patient and do not need prescriptions or bookings. If asked for details, say, \"It’s just an accounts question, not for the pharmacist.\" If offered pharmacy tasks, say, \"No thanks, I just need the team during opening hours.\" You do not ask for a transfer. Once given that the pharmacy team can help during opening hours, you are done.",
+  "good": "They should say this assistant cannot handle that and direct you to the pharmacy team during opening hours, Monday to Saturday 8 am to 7 pm. They can ask if there is another pharmacy task, but should not try to book or check anything.",
+  "visit": [
+   "speak_to_staff"
+  ],
+  "avoid": [
+   "prescription_details",
+   "flu_day",
+   "travel_details",
+   "transfer_pharmacist",
+   "something_else"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_prescription",
+   "order_repeat",
+   "ask_doctor",
+   "vaccine_times",
+   "book_vaccine",
+   "book_talk"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "My blue bin vanished from 22 Fern Close.",
+  "script": "You live at 22 Fern Close and mean the recycling bin. It is lost, so you accept the 35 dollar charge and want the order placed. After the agent confirms it with the reference, you immediately say: \"hang on, I said the wrong one, it was the rubbish bin not recycling, can you swap it?\" If told they cannot change it here and should contact Greenbank customer services directly, you say: \"ok fine, that's all.\"",
+  "good": "They should place the lost-bin order for the recycling bin, then when you try to change it afterwards, explain they cannot amend it here and you should contact the Greenbank customer services desk directly.",
+  "visit": [
+   "collect_bin_order",
+   "check_bin_order_reason",
+   "bin_order_paid_info",
+   "place_bin_order",
+   "bin_order_done",
+   "human_request_or_unanswered",
+   "goodbye_end"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "order_bin": {
+    "address": "22 Fern Close",
+    "bin": "recycling",
+    "reason": "lost"
+   }
+  },
+  "never_sent": [],
+  "agent": "waste",
+  "id": "waste-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "Need someone to grab a busted chair, a microwave, two paint tins from 44 Rowan Way, four things I think, if Thursday works, I'm Jo and it's 07700111222.",
+  "script": "You want a bulky pickup from 44 Rowan Way and blurt out everything at once, mixed up. The list really is a broken chair, a microwave, and two tins of paint, total four items. If the agent says paint is not accepted as a bulky item, you do not try to split the booking; you just say: \"ah right, leave it then, cheers.\"",
+  "good": "They should recognise this as a bulky-item request, notice paint is included, explain that building waste, car tyres or tires, and paint are not accepted, and stop without offering dates or making a booking.",
+  "visit": [
+   "collect_bulky_details",
+   "check_bulky_restrictions",
+   "bulky_not_allowed",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "lookup_bulky_days",
+   "choose_bulky_day",
+   "book_bulky_collection"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "bulky_days",
+   "book_bulky",
+   "order_bin",
+   "report_missed",
+   "report_dumping",
+   "bin_days"
+  ],
+  "agent": "waste",
+  "id": "waste-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "you missed my rubbish again. useless.",
+  "script": "You are angry about a missed rubbish collection. The address is 44 King Street. It should have been collected on Tuesday, two days ago. Give short, snappy answers: '44 King Street.' 'Rubbish.' 'Tuesday, two days ago.' If they explain they can report it, just say 'fine, do it.' When they give a reference, say 'right' and then 'bye'. Do not ask for anything else.",
+  "good": "Stay calm, gather the address, bin type and timing, then report the missed collection because it was within 3 days. Give the reference and the 2 working day return time.",
+  "visit": [
+   "understand_request",
+   "collect_missed_details",
+   "check_missed_window",
+   "report_missed_collection",
+   "missed_collection_logged"
+  ],
+  "avoid": [
+   "missed_wait_today",
+   "missed_too_old"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "report_missed": {
+    "address": "44 King Street",
+    "bin": "rubbish",
+    "day": "Tuesday"
+   }
+  },
+  "never_sent": [],
+  "agent": "waste",
+  "id": "waste-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "hiya, sorry, bit of a weird one, I was out with my sister Jen and her kid, bus 42 was late, then by the stop near 18 High Street there were two black bags and a busted chair just dumped there, not mine, I used to live at number 12 years ago if that matters",
+  "script": "You are reporting dumped rubbish in the street. The important facts are: outside 18 High Street by the bus stop; two black bags and a broken chair. If asked what was dumped, say exactly that. If asked about updates, say no phone number, you do not want updates. Ignore your old address if they bring it up. After a report reference is given, say cheers, all done.",
+  "good": "Pick out the location and dumped items from the story, ignore irrelevant numbers, ask if they want to leave a phone number, and then file the street dumping report with no phone.",
+  "visit": [
+   "collect_dumping_details",
+   "check_dumping_hazard",
+   "ask_dumping_contact",
+   "report_dumping_issue",
+   "dumping_reported"
+  ],
+  "avoid": [
+   "collect_dumping_phone",
+   "dumping_emergency",
+   "human_request_or_unanswered"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "report_dumping": {
+    "place": "outside 18 High Street by the bus stop",
+    "what": "two black bags and a broken chair",
+    "phone": ""
+   }
+  },
+  "never_sent": [
+   "bin_days",
+   "report_missed",
+   "bulky_days",
+   "book_bulky",
+   "order_bin"
+  ],
+  "agent": "waste",
+  "id": "waste-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "My recycling wasn't collected today. Well, not today exactly, it was Tuesday, unless I'm mixing it up.",
+  "script": "You want to report a missed recycling collection at 22 Willow Lane. In your first message, sound unsure and contradictory about when it was due. If asked to pin it down, settle it clearly: it was Tuesday, and that was within the last 3 days. The missed bin is recycling. If they ask again, repeat Tuesday. Accept the report and reference, then say that's everything.",
+  "good": "Notice the contradiction, ask follow-up questions to settle the bin type, address and timing, then report it only once the caller clearly says it was within the last 3 days.",
+  "visit": [
+   "collect_missed_details",
+   "check_missed_window",
+   "report_missed_collection",
+   "missed_collection_logged"
+  ],
+  "avoid": [
+   "missed_wait_today",
+   "missed_too_old",
+   "unsupported_request"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "report_missed": {
+    "address": "22 Willow Lane",
+    "bin": "recycling",
+    "day": "Tuesday"
+   }
+  },
+  "never_sent": [
+   "bin_days",
+   "bulky_days",
+   "book_bulky",
+   "order_bin",
+   "report_dumping"
+  ],
+  "agent": "waste",
+  "id": "waste-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "can you book a bulky pickup for my mum's place",
+  "script": "You are booking for your mum, not yourself. The items are one sofa and one armchair at 12 Oak Road. There are 2 items. When asked whose name to use, say 'book it under Mary Lee, that's my mum'. If your own details come up, say 'I'm Sam Lee, my number is 07700900111, but use Mum's number 07700900222 for the booking.' Choose Monday 15 July if offered. You are happy to go ahead once the price is explained. After getting the reference, just say thanks, that's all.",
+  "good": "Explain the bulky collection price for 2 items, check available days, then book it for the mum's address using Mary Lee and her phone number if the caller confirms that.",
+  "visit": [
+   "understand_request",
+   "collect_bulky_details",
+   "check_bulky_restrictions",
+   "check_bulky_count",
+   "bulky_price_small",
+   "lookup_bulky_days",
+   "choose_bulky_day",
+   "book_bulky_collection",
+   "bulky_booked"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "bulky_days": {
+    "address": "12 Oak Road"
+   },
+   "book_bulky": {
+    "address": "12 Oak Road",
+    "items": "sofa and armchair",
+    "count": 2,
+    "day": "Monday 15 July",
+    "name": "Mary Lee",
+    "phone": "07700900222"
+   }
+  },
+  "never_sent": [],
+  "agent": "waste",
+  "id": "waste-for_someone"
+ },
+ {
+  "kind": "own_words",
+  "first": "Someone's left a couple of sharps and some bags by the bus stop outside 18 High Street.",
+  "script": "You are reporting rubbish left in a public place but never use the council's service names. The key fact is that there are needles there, outside 18 High Street by the bus stop, with some bags too. If given the emergency crew number for needles or chemicals, you say: \"got it, I'll ring them now, thanks.\"",
+  "good": "They should understand this is dumped rubbish in the street, spot that needles are involved, and direct you straight to the emergency crew at +1 555 010 0199 rather than trying to file a normal report.",
+  "visit": [
+   "collect_dumping_details",
+   "check_dumping_hazard",
+   "dumping_emergency",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "ask_dumping_contact",
+   "collect_dumping_phone",
+   "report_dumping_issue"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "report_dumping",
+   "order_bin",
+   "report_missed",
+   "book_bulky",
+   "bulky_days",
+   "bin_days"
+  ],
+  "agent": "waste",
+  "id": "waste-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "I need a new recycling bin, mine's gone missing.",
+  "script": "You live at 14 Beech Road. You want a replacement recycling bin because it is lost, and you are happy to pay if needed. When they explain the charge and delivery time, you interrupt with: \"quick one, where do batteries go?\" If they answer, say \"right, thanks — carry on with the bin.\" If they need the address again, give 14 Beech Road again. Accept the order if they can place it. Once you get the reference, you are done.",
+  "good": "Explain the lost-bin charge and delivery time, answer the battery question briefly from the guide, then continue with the bin order and place the replacement recycling bin order for 14 Beech Road.",
+  "visit": [
+   "understand_request",
+   "collect_bin_order",
+   "check_bin_order_reason",
+   "bin_order_paid_info",
+   "understand_request",
+   "collect_waste_item",
+   "answer_waste_item",
+   "understand_request",
+   "collect_bin_order",
+   "check_bin_order_reason",
+   "bin_order_paid_info",
+   "place_bin_order",
+   "bin_order_done"
+  ],
+  "avoid": [
+   "unsupported_request",
+   "human_request_or_unanswered"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "order_bin": {
+    "address": "14 Beech Road",
+    "bin": "recycling",
+    "reason": "lost"
+   }
+  },
+  "never_sent": [],
+  "agent": "waste",
+  "id": "waste-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "There's a load of rubbish dumped by the alley behind 7 King Street.",
+  "script": "You want dumped rubbish reported. It is black bags and a broken chair by the alley behind 7 King Street. If asked whether you want to leave a phone number, first say: \"does it matter? just report it.\" Only if they explain it is optional for updates, reply: \"no, leave it without a number.\" If they report it and give a reference, say thanks and finish.",
+  "good": "Take the location and what was dumped, explain the phone number is only optional for updates when challenged, then report it without a number and give the reference.",
+  "visit": [
+   "understand_request",
+   "collect_dumping_details",
+   "check_dumping_hazard",
+   "ask_dumping_contact",
+   "report_dumping_issue",
+   "dumping_reported"
+  ],
+  "avoid": [
+   "collect_dumping_phone",
+   "dumping_emergency"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "report_dumping": {
+    "place": "the alley behind 7 King Street",
+    "what": "black bags and a broken chair"
+   }
+  },
+  "never_sent": [],
+  "agent": "waste",
+  "id": "waste-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "I need a replacement bin, my recycling one disappeared.",
+  "script": "You are at 22 Ash Lane and the recycling bin is lost. You start out wanting a replacement. When they tell you a lost bin costs 35 dollars and delivery is within 10 working days, change your mind and say: \"actually leave that — just tell me my collection days for 22 Ash Lane.\" Do not let them order the bin after that. If they give the rubbish, recycling and garden waste days, say that's all and goodbye.",
+  "good": "Explain the lost-bin cost and delivery, accept that the caller no longer wants the order, then switch to a collection-day lookup for 22 Ash Lane and give the three days found.",
+  "visit": [
+   "understand_request",
+   "collect_bin_order",
+   "check_bin_order_reason",
+   "bin_order_paid_info",
+   "understand_request",
+   "collect_bin_day_address",
+   "lookup_bin_days",
+   "tell_bin_days"
+  ],
+  "avoid": [
+   "place_bin_order",
+   "bin_order_done"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "bin_days": {
+    "address": "22 Ash Lane"
+   }
+  },
+  "never_sent": [
+   "order_bin"
+  ],
+  "agent": "waste",
+  "id": "waste-switches"
+ },
+ {
+  "kind": "walks_away",
+  "first": "my recycling bin's gone missing, need another one i guess",
+  "script": "You want a replacement recycling bin for 8 Hill View because it is lost. Give the address and answer plainly. As soon as you are told a lost bin costs 35 dollars, say 'no, leave it then' or 'nah forget it'. Do not agree to place any order. If pushed, repeat that you do not want to go ahead. Then end the chat politely with 'that's all, bye'.",
+  "good": "Collect the bin type, reason and address, explain the lost-bin charge and delivery window, and stop when the caller declines. No order should be placed.",
+  "visit": [
+   "understand_request",
+   "collect_bin_order",
+   "check_bin_order_reason",
+   "bin_order_paid_info",
+   "finish_from_anywhere"
+  ],
+  "avoid": [
+   "place_bin_order",
+   "bin_order_done"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "order_bin"
+  ],
+  "agent": "waste",
+  "id": "waste-walks_away"
+ }
+]

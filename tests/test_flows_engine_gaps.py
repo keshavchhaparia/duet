@@ -639,3 +639,72 @@ def test_a_second_request_says_first_that_the_one_before_stays():
 def test_nothing_is_said_of_the_one_before_when_it_does_not_matter(verdict):
     said, _ = _twice(verdict)
     assert said[2].endswith("It is 220 dollars. Shall I book the double room?")
+
+
+def _kiosk() -> dict:
+    """"Anything else?" notes the menu choice the call began with, and that choice leads back to the lookup."""
+    flow = _hotel()
+    flow["variables"].append({"id": "want", "description": "What they want", "type": "enum", "options": ["price", "find"], "question": "What do you need?"})
+    menu = [{"to": to, "condition": {"type": "equation", "match": "all", "rules": [["want", "==", want]]}} for want, to in (("price", "need"), ("find", "ask_reference"))]
+    flow["nodes"].insert(0, {"id": "menu", "type": "conversation", "instruction": {"type": "prompt", "text": "Greet."}, "collects": ["want"], "edges": menu})
+    flow["nodes"][3].update(instruction={"type": "prompt", "text": "Tell them the price, then ask if there is anything else."}, collects=["want"],
+                            edges=[*menu, {"to": "book_room", "condition": {"type": "prompt", "text": "They want to book it"}}])
+    del flow["nodes"][3]["always_edge"]
+    flow["start_node_id"] = "menu"
+    return flow
+
+
+def test_anything_else_asks_anew_and_does_not_look_the_same_up_again():
+    events = []
+    conv, said = _run(_kiosk(), ["[] What do you need?", "[set want=price; set room=twin] Checking.", "[] It is 220 dollars. Anything else?",
+                                 "[set want=find] Sure, what is your reference?"],
+                      ["The price of a twin", "Find my booking"], events, tool=mock_tool)
+    assert _tools(events) == ["check"] and said[0].count("220 dollars") == 1
+    assert conv.run.state.node == "ask_reference"
+
+
+def test_the_same_choice_with_something_new_is_looked_up():
+    events = []
+    _run(_kiosk(), ["[] What do you need?", "[set want=price; set room=twin] Checking.", "[] It is 220 dollars. Anything else?",
+                    "[set room=double; go need] Checking.", "[] It is 220 dollars."],
+         ["The price of a twin", "And a double?"], events, tool=mock_tool)
+    assert _tools(events) == ["check", "check"]
+
+
+def test_a_day_the_system_offered_is_never_refused():
+    # 11 July 2027 is a Sunday. The council's list said Thursday, and it is their list.
+    flow = _hotel()
+    flow["tools"][0]["mock"]["default"] = {"price": "Thursday 11 July, Monday 15 July"}
+    flow["variables"].append({"id": "day", "description": "The day", "type": "text", "question": "Which day?"})
+    flow["nodes"][2].update(collects=["day"])
+    for day, taken in (("Thursday 11 July", True), ("Thursday 13 July", False)):
+        conv, _ = _run(flow, ["[] Which room?", "[set room=twin] Checking.", "[] Thursday 11 July or Monday 15 July?", f"[set day={day}] Thank you."],
+                       ["A twin", day], tool=mock_tool)
+        assert bool(conv.run.state.vars["day"].value) is taken
+
+
+def _leaves(verdict: str, *more: str) -> tuple[FlowConversation, list[str], list]:
+    flow, events = _hotel(), []
+    flow["nodes"].append({"id": "bye", "type": "end", "say": "Goodbye.", "global": {"condition": "They are done"}})
+    conv, said = _run(flow, ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=open; go bye] Bye.", verdict, *more],
+                      ["A twin", "That's all, thanks", *(["That's all, thanks"] if more else [])], events, tool=mock_tool)
+    return conv, said, events
+
+
+def test_a_caller_who_takes_it_as_settled_is_asked_once_more():
+    conv, said, events = _leaves("UNDONE")
+    assert said[-1] == "Shall I book the twin room?" and conv.run.state.ended is None
+    conv, said, events = _leaves("UNDONE", "[set book=open; go bye] Bye.")     # and then let go
+    assert conv.run.state.ended == "bye" and "book" not in _tools(events)
+
+
+@pytest.mark.parametrize("verdict", ["LEAVE", "", "no idea"])
+def test_a_caller_who_leaves_it_is_let_go(verdict):
+    conv, said, events = _leaves(verdict)
+    assert conv.run.state.ended == "bye" and "book" not in _tools(events)
+
+
+def test_a_change_the_system_cannot_make_is_not_offered_as_a_second_one():
+    said, events = _twice("[stays] I can't change that one here, so it stays as it is. The desk can.")
+    assert said[2].endswith("I can't change that one here, so it stays as it is. The desk can. ") and "Shall I" not in said[2]
+    assert _tools(events).count("book") == 1        # their "Yes" to that books nothing
