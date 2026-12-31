@@ -52,8 +52,8 @@ from . import page as page_context, second_look
 from .asking import APP_EVENT
 from .flow_config import RUNS_ON_ENTRY, edges_of
 from .kb_search import KbSearch
-from .graph import (ADDS, DONE, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
-                    line_after, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, system_prompt)
+from .graph import (ADDS, DONE, GONE, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
+                    line_after, ahead_rules, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, system_prompt, to_judge)
 from .model import Stream, _responses_message, close as _close, openai_stream  # noqa: F401 (imported from here elsewhere)
 from .text import letters, norm
 from .tool_runs import ToolCall, ToolRuns, plain, unknown
@@ -291,6 +291,10 @@ class Turn:
                     if split_notes(head, done or len(head) > NOTES_WINDOW_CHARS) is None:
                         continue
                     await self._looked()
+                    if await self._cannot_change(parse_notes(head)[0], messages):
+                        mode = "said"
+                        break
+                    await self._weigh_days(parse_notes(head)[0])
                     self.leaving = await self._leaves_it_open(parse_notes(head)[0], messages)
                     mode, calls, text = self._take_notes(head, before)
                     shown |= set(st.pointed_out()) if mode != "again" else set()
@@ -343,6 +347,41 @@ class Turn:
             self.reading = None
             self.run.state.maybe |= found
             self.run.emit("second_look", found=sorted(found))
+
+    async def _cannot_change(self, ops: list[tuple], messages: list[dict]) -> bool:
+        """Tell a caller who wants something already done to be different that it stays, when nothing here can change it
+        (one_more_rules). What it was done with stays noted, and the call stays where it is."""
+        st = self.run.state
+        if not (undone := st.undoes(st.by_id(ops))):
+            return False
+        verdict, words = await self._weigh_again(st.tool(undone[0]["tool"]), *undone, messages)
+        if verdict != STAYS or not words.strip():
+            return False
+        self.run.notes = None
+        self._tell(words)
+        for vid in list(st.maybe):      # nor is the new value pointed out later
+            st.maybe.pop(vid)
+        return True
+
+    async def _weigh_again(self, tool: dict, earlier: dict, args: dict, messages: list[dict]) -> tuple[str, str]:
+        """What a request is to the one the same tool has done before, and the words for the caller about it."""
+        self.timing["model_calls"] += 1
+        reply = "".join([delta async for delta in self.stream(
+            one_more_rules(self.run.state, tool, earlier, args), to_judge(messages + self._said_so_far()), self.run.model())])
+        verdict, _, words = reply.partition("]")
+        verdict = verdict.strip("[ ").upper().removeprefix("MADE").strip(", ")
+        self.run.emit("done_before", tool=tool["id"], verdict=verdict)
+        return verdict, words
+
+    async def _weigh_days(self, ops: list[tuple]) -> None:
+        """Before a day gone by is noted: whether that detail may be one (ahead_rules)."""
+        st = self.run.state
+        for op in st.by_id(ops):
+            if op[0] == "set" and op[1] in st.var_defs and op[1] not in st.ahead and st.gone_by(op[2]):
+                self.timing["model_calls"] += 1
+                reply = "".join([delta async for delta in self.stream(ahead_rules(st, op[1]), [{"role": "user", "content": "Which holds?"}], self.run.model())])
+                st.ahead[op[1]] = reply.strip().upper().startswith(GONE)
+                self.run.emit("day_gone_by", detail=op[1], refused=st.ahead[op[1]])
 
     async def _leaves_it_open(self, ops: list[tuple], messages: list[dict]) -> str | None:
         """The tool whose question the caller walks away from as if it were settled (leaving_rules): it is asked once more
@@ -663,16 +702,9 @@ class Turn:
         st = self.run.state
         q = st.questions.open[st.questions.now]
         st.weighed.append([st.questions.now, plain(q["args"])])
-        self.timing["model_calls"] += 1
-        reply = "".join([delta async for delta in self.stream(
-            one_more_rules(st, st.tool(st.questions.now), earlier, q["args"]), messages + self._said_so_far(), self.run.model())])
-        verdict, _, words = reply.partition("]")
-        verdict = verdict.strip("[ ").upper()
-        self.run.emit("done_before", tool=st.questions.now, verdict=verdict)
+        verdict, words = await self._weigh_again(st.tool(st.questions.now), earlier, q["args"], messages)
         if verdict in (ADDS, STAYS):
             self._tell(words)
-        if verdict == STAYS and self.said().strip():    # one more is not what they want: offered only if they ask for it
-            st.questions.decline(st.questions.now)
         for piece in self._drain():
             yield piece
 
@@ -836,11 +868,10 @@ class Turn:
                 async for piece in self._one_more(messages, earlier):
                     yield piece
                 gap = "" if self.spoken and self.spoken[-1][1].endswith(" ") else " "
-            if not st.questions.declined(st.questions.now):
-                self._say(gap + st.questions.text(st.questions.now), "step_question")
-                for piece in self._drain():
-                    yield piece
-                st.questions.asked()   # only now: cut off while saying it, the caller was not asked
+            self._say(gap + st.questions.text(st.questions.now), "step_question")
+            for piece in self._drain():
+                yield piece
+            st.questions.asked()   # only now: cut off while saying it, the caller was not asked
         elif q := self._question_due() or (question(st, st.cur()) or st.flow["rules"]["lost_turn"] if self._silent() else ""):
             self._say(gap + q, "step_question")
             st.pressed = q

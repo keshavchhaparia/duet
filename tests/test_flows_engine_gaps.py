@@ -624,7 +624,8 @@ def _twice(verdict: str) -> tuple[list[str], list]:
     """A room is booked, then the caller wants another one in its place."""
     flow, events = _hotel(), []
     conv, said = _run(flow, ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=yes] Booking it.", "[] It is booked.",
-                             "[set room=double; go need] Checking.", "[] It is 220 dollars.", verdict, "[set book=yes] Booking.", "[] It is booked."],
+                             "[set room=double; go need] Checking.", verdict, *([] if "stays]" in verdict else ["[] It is 220 dollars.", verdict]),
+                             "[set book=yes] Booking.", "[] It is booked."],
                       ["A twin", "Yes please", "Can you make that a double?", "Yes"], events, tool=mock_tool)
     return said, events
 
@@ -707,7 +708,7 @@ def test_a_caller_who_leaves_it_is_let_go(verdict):
 def test_a_change_the_system_cannot_make_is_not_offered_as_a_second_one():
     said, events = _twice("[stays] I can't change that one here, so it stays as it is. The desk can.")
     assert said[2].endswith("I can't change that one here, so it stays as it is. The desk can. ") and "Shall I" not in said[2]
-    assert _tools(events).count("book") == 1        # their "Yes" to that books nothing
+    assert _tools(events) == ["check", "book"]      # nothing is looked up for it, and their "Yes" to that books nothing
 
 
 def test_a_no_that_was_only_a_goodbye_is_asked_once_more():
@@ -727,3 +728,22 @@ def test_no_call_ends_on_an_answer_nobody_expected():
     for wrote, ended in (("[stay] We are open at weekends.", None), ("[go bye] Thanks.", "bye")):
         conv, said = _run(flow, [*start, wrote], ["A twin", "Yes", "Are you open this weekend?"], tool=mock_tool)
         assert conv.run.state.ended == ended
+
+
+@pytest.mark.parametrize("verdict, taken", [("GONE", False), ("FINE", True), ("", True)])
+def test_a_day_gone_by_is_noted_only_where_it_can_be_one(verdict, taken):
+    flow, events = _hotel(), []
+    flow["variables"].append({"id": "day", "description": "The day, as YYYY-MM-DD", "type": "text", "question": "Which day?"})
+    flow["nodes"][0].update(collects=["room", "day"])
+    conv, said = _run(flow, ["[] Which room?", "[set day=2020-01-02] Thank you.", verdict, "[] That day has gone. Which day do you mean?"],
+                      ["2 January 2020"], events, tool=mock_tool)
+    assert bool(conv.run.state.vars["day"].value) is taken
+    assert taken or "Thank you" not in said[-1]
+
+
+def test_what_was_refused_is_nothing_to_change():
+    flow, events = _hotel(), []
+    flow["tools"][1]["mock"]["default"] = {"booked": False}
+    _run(flow, ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=yes] Booking.", "[] That did not work.",
+                "[set room=double; go need] Checking.", "[] It is 220 dollars."], ["A twin", "Yes", "A double then"], events, tool=mock_tool)
+    assert "done_before" not in [e["type"] for e in events] and _tools(events) == ["check", "book", "check"]

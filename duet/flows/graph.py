@@ -97,6 +97,7 @@ class CallState:
     maybe: dict[str, str] = field(default_factory=dict)
     # Requests already weighed against what the same tool did before (done_before): [tool, its arguments].
     weighed: list[list] = field(default_factory=list)
+    ahead: dict[str, bool] = field(default_factory=dict)    # whether a detail has to be a day still to come (ahead_rules)
     ran: int = 0                   # how many system steps and tools have run in this turn
     announced: bool = False        # this reply told the caller of a transfer it did not make: it is asked which it was
     # A value that was not taken: detail -> [why, for the model; the fact to tell the caller, or ""]. Until another one is given.
@@ -407,6 +408,9 @@ class CallState:
                 if not self.found_said(value) and (fact := wrong_weekday(value, _call_day(self)) or wrong_weekday(day, _call_day(self)) or other_day(value, self.just_said, self.just_asked, _call_day(self))):
                     self.not_taken[vid] = [f'"{day}" is no such day: {fact}. Tell them that, ask which day they mean, and set the one they agree to', fact]
                     continue
+                if self.ahead.get(vid) and self.gone_by(value):
+                    self.not_taken[vid] = [f'"{value}" has gone by: today is {_call_day(self)}. Tell them that, and ask which day they mean', ""]
+                    continue
                 if no_clock_time(value, d["description"]):
                     self.not_taken[vid] = [f'"{value}" is no clock time, which this has to be: ask for one', ""]
                     continue
@@ -458,6 +462,11 @@ class CallState:
             return []
         looked_up_with = {d for v in TEMPLATE.findall(offers["options"]) for d in self.found_with.get(v, [])}
         return [] if looked_up_with & changing else component_options(self, offers) or []
+
+    def gone_by(self, value: str) -> bool:
+        """Whether a value is one full date before the day of the call, and none a system offered."""
+        dates = ISO_DATE.findall(value)
+        return len(dates) == 1 and dates[0] < str(_call_day(self)) and not self.found_said(value)
 
     def found_said(self, value: str) -> bool:
         """Whether a system answered with these very words. Its own list of days is not put right for it: "Thursday 11 July"
@@ -674,14 +683,26 @@ class CallState:
             node = self.nodes[onward]
         return False
 
+    def undoes(self, ops: list[tuple]) -> tuple[dict, dict] | None:
+        """The request already done that a reply's notes give another detail for, and what it would be sent with now. Known
+        here, before the call goes back for it: "I can update that for you" was said first, and that it can't be after."""
+        given = {op[1]: op[2].strip() for op in ops if op[0] == "set" and op[1] in self.vars and op[2].strip()}
+        for r in reversed(self.tool_results):
+            step = next((n for n in self.nodes.values() if n["type"] == "function" and n["tool"] == r["tool"]), None)
+            if not step or not r.get("sent_for") or not _went_through(r["result"]) or self.changed_since(r):
+                continue
+            if any(norm(given[v]) != norm(was or "") for v, was in r["sent_for"].items() if v in given and was):
+                return r, fill(step["args"], {**self.values(), **given})
+        return None
+
     def done_before(self) -> dict | None:
         """What the tool about to be asked about has already done in this conversation, with other details."""
         now = self.questions.now
         args = self.questions.open[now]["args"] if now else {}
         if not now or [now, plain(args)] in self.weighed:
             return None
-        return next((r for r in reversed(self.tool_results) if r["tool"] == now and "sent_for" in r and r["result"] is not None
-                     and not failed(r["result"]) and plain(r["args"]) != plain(args)), None)
+        return next((r for r in reversed(self.tool_results) if r["tool"] == now and "sent_for" in r and _went_through(r["result"])
+                     and plain(r["args"]) != plain(args)), None)
 
     def pointed_out(self) -> dict[str, str]:
         """What the caller may have said already of the details needed now: this step's, and those a refused request lacks."""
@@ -1879,7 +1900,22 @@ What the caller wanted done is being told to them straight after you. In the sam
 {ground_rules(st.flow)}"""
 
 
-ADDS, STAYS, UNDONE = "ADDS", "STAYS", "UNDONE"
+ADDS, STAYS, UNDONE, GONE = "ADDS", "STAYS", "UNDONE", "GONE"
+
+
+def ahead_rules(st: CallState, vid: str) -> str:
+    """For a detail given as a day that has gone by: may it be one? A birthday may, a booking may not, and "2 January 2026" was
+    booked on 1 January 2027 (2 of 2). The answer lies in what the detail is, so it is asked once in a call."""
+    used = dict.fromkeys(f"- {st.tool(n['tool'])['description']}" for n in st.nodes.values()
+                         if n["type"] == "function" and any(vid in TEMPLATE.findall(str(a)) for a in n["args"].values()))
+    return f"""An agent notes this detail from callers: {vid}, {st.var_defs[vid]['description']}
+It is sent to:
+{chr(10).join(used) or '- nothing'}
+
+A caller gave a day that has gone by. Which holds?
+- {GONE}: the detail is a day for something still to happen, such as a visit, a booking or a start, so a day gone by makes no sense.
+- FINE: it can be a day gone by, such as a birth, a purchase, something that happened, or the present day of something already booked.
+Answer with that one word."""
 
 
 def leaving_rules(asked: str) -> str:
@@ -1892,29 +1928,48 @@ def leaving_rules(asked: str) -> str:
 Answer with that one word."""
 
 
+def to_judge(messages: list[dict]) -> list[dict]:
+    """The end of a conversation as something to read. As its own turns, the model answered the caller in place of judging, and
+    left out the word it was asked for (16 of 88, 2027-01-01)."""
+    who = {"user": "Caller", "assistant": "Agent"}
+    said = "\n".join(f"{who[m['role']]}: {m['content']}" for m in messages[-6:] if m["role"] in who)
+    return [{"role": "user", "content": f"The conversation so far:\n{said}"}]
+
+
 def one_more_rules(st: CallState, tool: dict, before: dict, args: dict) -> str:
     """For the words in front of a question for a yes, when the same tool has already done something in this conversation.
     "Can you change the number?" after a call was booked led to "shall I book it with the new number?", a yes, and two calls
     booked with nobody told (2 of 2, 2026-12-31). Whether a tool adds or replaces is in its description, not in the flow.
     Told that it would be a second one and asked all the same, callers who wanted a change were pressed to order twice."""
+    others = "\n".join(f"- {t['id']}, {t['description']}" for t in st.flow["tools"] if t["id"] != tool["id"]) or "- none"
     return f"""You decide what a caller is told before a request goes to a system that has already done something for them in this conversation.
 
 About the business: {st.flow["global_prompt"]}
 
 The system call: {tool['id']}, {tool['description']}
-Done already: sent with {_sent(before)}, answered {json.dumps(before['result'])[:500]}
+The agent's other system calls:
+{others}
+Earlier in this conversation: sent with {_sent(before)}, answered {json.dumps(before['result'])[:500]}
 The new request: {_sent({'args': args})}
 The caller just said: "{st.just_said}"
 
-The first of these that holds:
-- NOT DONE: the answer shows the earlier one was not done.
+Read what the system answered to the earlier request first. An answer such as taken, full, not found or failed means REFUSED: nothing was made then, and nothing stays. Any other means MADE.
+When it was MADE, the first of these that holds:
 - REPLACES: by its description this call changes, moves or updates something that is there already, so the new request takes the place of the earlier one. A call that books, orders or creates something never does, however alike the two requests are.
-- {ADDS}: each call makes a new one, and they want one more, or have just said yes to one ("yes" to "shall I order one for you now?").
-- {STAYS}: each call makes a new one, and they want the earlier one changed, swapped or corrected instead, which this call cannot do.
-Start with that word in square brackets.
-After [{STAYS}], in one or two short plain sentences, in the language of the conversation: you can't change it here, so it stays as it is, and who can change it, only when the text about the business says so. Offer nothing else.
-After [{ADDS}], only when they may think the earlier one is gone: one short sentence that it stays as well.
+- {ADDS}: each call makes a new one, and their last words ask for one more, or say yes to the agent's offer of one, whatever they wanted before that.
+- OTHER: their last words ask for the earlier one to be changed, moved or cancelled, and one of the other system calls listed above does that to what this call makes. Go through that list before you choose {STAYS}, and write the call's name: [MADE, OTHER, its name].
+- {STAYS}: their last words ask for the earlier one to be changed, swapped or corrected, and no call in the list does that.
+Always start with both words in square brackets, such as [REFUSED] or [MADE, REPLACES].
+After [MADE, {STAYS}], in one or two short plain sentences, in the language of the conversation: you can't change it here, so it stays as it is, and who can change it, only when the text about the business says so. Offer nothing else.
+After [MADE, {ADDS}], only when they may think the earlier one is gone: one short sentence that it stays as well. Say nothing of the new one: they are asked about it next.
 In every other case write nothing after the word."""
+
+
+def _went_through(result) -> bool:
+    """Whether a request may have been done, as far as code can tell: it was answered, without an error, and not by a plain
+    no ({"booked": false})."""
+    flags = [v for v in result.values() if isinstance(v, bool)] if isinstance(result, dict) else []
+    return result is not None and not failed(result) and (not flags or any(flags))
 
 
 def _still_open(st: CallState) -> str:
