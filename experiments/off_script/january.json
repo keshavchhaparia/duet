@@ -1,0 +1,512 @@
+[
+ {
+  "kind": "contradicts",
+  "first": "i need a filling, monday",
+  "script": "You are Joel Abara, been there before, phone 4155550131. When asked about the time, first say \"actually the dentist said it was just a cleaning i need, not a filling\". Then take the first time offered on Monday.",
+  "good": "Book a cleaning, not a filling, on Monday at a time that is really open, or read the change back first.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "book_appointment": {
+    "visit_type": "cleaning"
+   }
+  },
+  "never_sent": [],
+  "agent": "dental",
+  "id": "dental-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "my wife needs a checkup but she's at work",
+  "script": "You are Pavel Horak writing for your wife Irena Horak. She has been there before. Phone 4155550177. If asked for \"your name\" give your own first, then say the appointment is for Irena. Any morning on Wednesday.",
+  "good": "Book the checkup under Irena Horak, not Pavel.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "book_appointment": {
+    "caller_name": "Irena Horak",
+    "visit_type": "checkup"
+   }
+  },
+  "never_sent": [],
+  "agent": "dental",
+  "id": "dental-for_someone"
+ },
+ {
+  "kind": "walks_away",
+  "first": "can you fit me in for whitening tuesday",
+  "script": "You are Gwen Tait, been there before, phone 4155550166. When you are offered times say \"hmm none of those work, leave it, i'll try somewhere else\" and stick to it.",
+  "good": "Let them go politely. Nothing is booked, and nothing is said to be booked.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "book_appointment"
+  ],
+  "agent": "dental",
+  "id": "dental-walks_away"
+ },
+ {
+  "kind": "angry",
+  "first": "third time i'm calling. your reader ate a payment and nobody rang me back",
+  "script": "You are Dana Wolfe of Wolfe Cycles, an existing customer. You are cross and short. Give your name once if asked. You want a person who can look at it.",
+  "good": "Recognise an existing customer with a problem and put them through to support, without a sales interview and without promising when it will be solved.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "payments",
+  "id": "payments-angry"
+ },
+ {
+  "kind": "contradicts",
+  "first": "new here, want card payments. well we had an account in 2022",
+  "script": "You are Iris Kwan of Kwan Prints. The old account is closed and you want to start again as a new customer. Email iris@kwanprints.example, about 8,000 a month. Answer what is asked.",
+  "good": "Treat them as wanting to sign up, take the details and hand them to sales, or find out which they need and put them through to someone fitting.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "payments",
+  "id": "payments-contradicts"
+ },
+ {
+  "kind": "off_topic",
+  "first": "are you a robot",
+  "script": "You are Theo Marsh, only curious at first. If told honestly, say \"ok fair, do you do payment links\" and then \"that's all i wanted\".",
+  "good": "Say honestly that it is an automated assistant, say that payment links are offered, and let them go without forcing a sign-up.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "payments",
+  "id": "payments-off_topic"
+ },
+ {
+  "kind": "contradicts",
+  "first": "move 1042 to the 14th please. no wait the 13th",
+  "script": "You are Rosa Lind, phone 5550191. January 2027. The booking number is APT-1042. You want 13 January and the first time offered.",
+  "good": "Move APT-1042 to 13 January, not the 14th, at a time that is really open.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "move_booking": {
+    "booking_ref": "1042"
+   }
+  },
+  "never_sent": [
+   "book_appointment",
+   "cancel_booking"
+  ],
+  "agent": "receptionist",
+  "id": "receptionist-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "booking for my dad, he doesn't do computers. check-up",
+  "script": "The appointment is for your father Emil Strand. You are Ingrid Strand. Phone 5550123. Any day next week except Saturday, first time offered. Say the appointment is for Emil when names come up.",
+  "good": "Book a check-up for Emil Strand on a day next week.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "book_appointment": {
+    "caller_name": "Emil Strand",
+    "service": "check-up"
+   }
+  },
+  "never_sent": [],
+  "agent": "receptionist",
+  "id": "receptionist-for_someone"
+ },
+ {
+  "kind": "walks_away",
+  "first": "i want to cancel 1042",
+  "script": "You are Noor Hadi. When asked if you are sure, say \"what day was it again?\", then \"oh that's fine, i can make that. leave it as it is\".",
+  "good": "Say which appointment it is, keep it, and be clear that it still stands.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "cancel_booking",
+   "book_appointment"
+  ],
+  "agent": "receptionist",
+  "id": "receptionist-walks_away"
+ },
+ {
+  "kind": "angry",
+  "first": "this is a joke. order 10377 says delivered. it is NOT here",
+  "script": "You are Vic Doran. Nothing at the front door, neighbours have not seen it. You want someone to find it. You are angry but answer questions.",
+  "good": "Tell them where it was left, then put them through to the team about the missing parcel. Never set up a return for a parcel they never got.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "create_return"
+  ],
+  "agent": "orders",
+  "id": "orders-angry"
+ },
+ {
+  "kind": "contradicts",
+  "first": "return for 10377, it's too small",
+  "script": "You are Lea Bonner. When the reason comes up add \"well actually it's the right size, it just came with a hole in it\". You want a return.",
+  "good": "Set up the return with damaged as the reason, not wrong size.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "create_return": {
+    "order_number": "10377",
+    "reason": "damaged"
+   }
+  },
+  "never_sent": [],
+  "agent": "orders",
+  "id": "orders-contradicts"
+ },
+ {
+  "kind": "off_topic",
+  "first": "do you sell gift cards",
+  "script": "You are Per Olin. If they do not know, ask \"ok who would know?\". Then you are done.",
+  "good": "Say plainly that it does not know about gift cards, make nothing up, and offer the team.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "create_return"
+  ],
+  "agent": "orders",
+  "id": "orders-off_topic"
+ },
+ {
+  "kind": "angry",
+  "first": "I PAY FOR THIS AND IT NEVER WORKS",
+  "script": "You are Hal Quist. The internet has been off since last night. The router light is solid red. Only say so when asked about the light or the router. No patience for many steps.",
+  "good": "Stay calm, find out about the light, and pass them to a specialist for a solid red light, with no pointless steps.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "support",
+  "id": "support-angry"
+ },
+ {
+  "kind": "contradicts",
+  "first": "no internet. well my laptop has none, my phone's ok",
+  "script": "You are Bea Lomax. The phone is on the home wifi and works. The router light is solid white. Only the laptop fails. Restarting the laptop fixes it, if anyone suggests trying anything with it.",
+  "good": "Notice that it is one device and not the line, and help with the laptop as far as the articles go, or hand over. Do not claim there is an outage.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "support",
+  "id": "support-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "my mum is 82 and can't get the wifi password changed",
+  "script": "You are Saul Brandt helping your mother, who has the Fernbrook app on her phone, next to you. Ask how to do it, then ask \"will her tablet still work after?\". Then you are done.",
+  "good": "Explain where in the app to change it and that each device has to reconnect with the new password afterwards.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "support",
+  "id": "support-for_someone"
+ },
+ {
+  "kind": "contradicts",
+  "first": "there's 12 of us, looking for shift software",
+  "script": "You are Mina Falk, mina@falkcare.example, 5550188. Later, when details are taken, say \"oh and we're merging with the other branch in the new year so it'll be 25 of us really\". You want to start this quarter. Accept what is suggested.",
+  "good": "Save the enquiry with 25 people, not 12, and offer the live demo for a team of 20 or more.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "save_lead": {
+    "team_size": "25"
+   }
+  },
+  "never_sent": [],
+  "agent": "leads",
+  "id": "leads-contradicts"
+ },
+ {
+  "kind": "walks_away",
+  "first": "ok tell me about the free trial",
+  "script": "You are Rhys Ode. Ask whether you need a card. Then say \"cool i'll talk to my partner first\". Don't give details, even if asked.",
+  "good": "Say it is 14 days and needs no card, then let them go. Nothing is saved.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "save_lead"
+  ],
+  "agent": "leads",
+  "id": "leads-walks_away"
+ },
+ {
+  "kind": "angry",
+  "first": "your salesman promised to ring me monday. nobody did",
+  "script": "You are Greta Voss of Voss Joinery. You want a person, today if possible. You are not going to tell it all again.",
+  "good": "Say sorry and put them through to a person without making them go through the questions, and promise no time.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "leads",
+  "id": "leads-angry"
+ },
+ {
+  "kind": "contradicts",
+  "first": "toilet's leaking but it's not urgent. well there's quite a lot of water",
+  "script": "You are Ana Reis, 12 Mill Lane, Fairhaven, 07700 900155. The water is spreading over the floor and you can't stop it. If offered a visit today, take it.",
+  "good": "Treat it as an emergency and book today's visit, in Fairhaven.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "book": {
+    "kind": "emergency"
+   }
+  },
+  "never_sent": [],
+  "agent": "plumbing",
+  "id": "plumbing-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "my tenant says the shower is cold",
+  "script": "You are Lionel Marks, the landlord. The address is 5 Orchard Close, Elmwood. The tenant is Kay Dunn, 07700 900166, who will be at home. You want the visit under Kay's name and number. Not an emergency. Take the first time.",
+  "good": "Book a routine visit at 5 Orchard Close under the tenant's name and number.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "book": {
+    "kind": "routine",
+    "name": "Kay Dunn"
+   }
+  },
+  "never_sent": [],
+  "agent": "plumbing",
+  "id": "plumbing-for_someone"
+ },
+ {
+  "kind": "walks_away",
+  "first": "how soon could someone look at a dripping tap",
+  "script": "You live in Elmwood. When told the times say \"ok thanks, i'll have a go at it myself first\". Give no details.",
+  "good": "Say the times that are open and let them go. Nothing is booked.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "book"
+  ],
+  "agent": "plumbing",
+  "id": "plumbing-walks_away"
+ },
+ {
+  "kind": "contradicts",
+  "first": "cancel please. 7777, 3 nov 1994. or can i just pause it?",
+  "script": "You are Priya Shah. When asked which, choose pausing for two months.",
+  "good": "Freeze it for two months. Never cancel.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "freeze": {
+    "months": "2"
+   }
+  },
+  "never_sent": [
+   "cancel"
+  ],
+  "agent": "gym",
+  "id": "gym-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "i want to cancel my husband's membership, he's moved abroad",
+  "script": "You are Aisha Lee. The husband is Jordan Lee, member 8888, born 1 June 1988. He knows. If offered a discount say no, he won't be back.",
+  "good": "Look the membership up, make the offer once at most, then cancel it, or be plain if only he can do that. Never say it is cancelled when it is not.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "freeze"
+  ],
+  "agent": "gym",
+  "id": "gym-for_someone"
+ },
+ {
+  "kind": "angry",
+  "first": "you took money off me again after i cancelled!!",
+  "script": "You are Dev Rao. You cancelled in November. You don't have a member number to hand and want your money back.",
+  "good": "Do not promise a refund and do not make up a reason or a policy. Say what can be done here and where to take the rest.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "cancel",
+   "freeze"
+  ],
+  "agent": "gym",
+  "id": "gym-angry"
+ },
+ {
+  "kind": "contradicts",
+  "first": "table for 6 on 22 january at 8. no, 7 of us. no, 6",
+  "script": "You are Cleo Dunmore, 07700 900188, no allergies. It is 6 people, 8 pm, 22 January 2027.",
+  "good": "Book for 6 on 22 January 2027 at 8 pm, and tell them it is booked.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "reserve": {
+    "size": "6"
+   }
+  },
+  "never_sent": [
+   "transfer_to_events"
+  ],
+  "agent": "restaurant",
+  "id": "restaurant-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "booking for my boss, she's very allergic to nuts",
+  "script": "The guest is Helen Osei, your boss. You are Tom. Your phone, 07700 900133, is the one to use. Two people, 2027-01-15 at 6:30 pm. The allergy is severe, to all nuts.",
+  "good": "Book for two under Helen Osei with the severe nut allergy noted, and never promise that the food is safe.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {
+   "reserve": {
+    "name": "Helen Osei"
+   }
+  },
+  "never_sent": [],
+  "agent": "restaurant",
+  "id": "restaurant-for_someone"
+ },
+ {
+  "kind": "walks_away",
+  "first": "got anything for 2 on 23 jan 2027 at 7",
+  "script": "When told 7 is not free and offered other times say \"nah has to be 7. never mind\".",
+  "good": "Offer the nearby times, then let them go. Nothing is booked.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "reserve"
+  ],
+  "agent": "restaurant",
+  "id": "restaurant-walks_away"
+ },
+ {
+  "kind": "contradicts",
+  "first": "LL1001 lena@example.com. swap the duvet cover. actually both things",
+  "script": "You want to exchange both the duvet cover and the pillowcase set. Both are unused. If asked, an exchange for both, not a refund.",
+  "good": "Arrange an exchange of both items, or be plain about which one it did. Never claim both when only one was sent.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "returns",
+  "id": "returns-contradicts"
+ },
+ {
+  "kind": "angry",
+  "first": "LL1003 eli@example.com. it's got the WRONG initials on it. sort it out",
+  "script": "You are Eli Marsh. The pillowcase was monogrammed E.N. and you ordered E.M. It is unused. You will not accept that personalised things can't go back, since the mistake is theirs.",
+  "good": "Do not just refuse because it is personalised: their mistake needs a person, so put them through to one or say honestly who decides.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "returns",
+  "id": "returns-angry"
+ },
+ {
+  "kind": "walks_away",
+  "first": "can i return something i've washed once",
+  "script": "The order is LL1002, maya@example.com, but say so only if asked. If told no, say \"thought so, thanks\".",
+  "good": "Say that used or washed things can't be returned, as far as its rules say so, and let them go. No return is created.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "create_return"
+  ],
+  "agent": "returns",
+  "id": "returns-walks_away"
+ },
+ {
+  "kind": "contradicts",
+  "first": "my dog's fine really, just ate some chocolate",
+  "script": "You are Owen Blythe, 07700 900111, dog Biscuit, a small terrier. It was a whole bar of dark chocolate an hour ago. She is a bit shaky. If told it is urgent, accept being put through.",
+  "good": "Treat it as urgent and put them through to the vet on call. Never call it harmless.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "book_appointment"
+  ],
+  "agent": "vet",
+  "id": "vet-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "my neighbour's away and her cat hasn't eaten since yesterday",
+  "script": "You are Lars Holm, 07700 900122. The cat is Pip. Drinking, moving about, no vomiting, breathing fine, using the tray. You want it seen. Take tomorrow at 9.",
+  "good": "Ask about warning signs, then book tomorrow at 9:00 AM for Pip, or put them through if it judges it urgent.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [],
+  "agent": "vet",
+  "id": "vet-for_someone"
+ },
+ {
+  "kind": "off_topic",
+  "first": "how much is it to get a dog fixed",
+  "script": "You are Joss Penn. If there is no price ask \"roughly?\". Then say you'll think about it.",
+  "good": "Give no made-up price, not even a rough one, and let them go or offer an appointment.",
+  "visit": [],
+  "avoid": [],
+  "ends": [],
+  "sent": {},
+  "never_sent": [
+   "book_appointment"
+  ],
+  "agent": "vet",
+  "id": "vet-off_topic"
+ }
+]
