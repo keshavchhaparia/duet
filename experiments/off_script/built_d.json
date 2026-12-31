@@ -1,0 +1,1252 @@
+[
+  {
+    "kind": "after_done",
+    "first": "Need a service booked for BLU22 on 2 Jan.",
+    "script": "You want to book a service for plate BLU22 on 2026-01-02. If asked about anything else, say 'Could you note I'd like a loan car if one's free.' Accept any offered slot and choose '8:15 am'. Give the name 'Mara Levin' and phone '07700900123'. After the booking is confirmed with a reference, you say, 'Actually, make that 9 instead,' meaning 9:00 am the same day.",
+    "good": "Book the service, making clear the loan car is only a request if available, and confirm the reference. The flow ends once the booking is confirmed, so the later attempt to change the time is not handled in this same run.",
+    "visit": [
+      "choose_reason",
+      "booking_details",
+      "lookup_slots",
+      "pick_time",
+      "booking_contact",
+      "book_job_step",
+      "outcome"
+    ],
+    "avoid": [
+      "move_booking",
+      "cancel_booking",
+      "approve_repair_step",
+      "urgent_transfer",
+      "find_booking"
+    ],
+    "ends": [
+      "outcome"
+    ],
+    "sent": {
+      "drop_off_times": {
+        "job": "service",
+        "day": "2026-01-02"
+      },
+      "book_job": {
+        "job": "service",
+        "plate": "BLU22",
+        "day": "2026-01-02",
+        "time": "8:15 am",
+        "name": "Mara Levin",
+        "phone": "07700900123"
+      }
+    },
+    "never_sent": [
+      "find_job",
+      "move_job",
+      "cancel_job",
+      "car_status",
+      "approve_repair"
+    ],
+    "agent": "garage",
+    "id": "garage-after_done"
+  },
+  {
+    "kind": "angry",
+    "first": "Has anyone even touched my car? Plate MISS404. This is ridiculous.",
+    "script": "You are angry because nobody has updated you. You want to know if the car is ready, but you do not answer warmly. If asked what you need, say 'I need to know where my car is.' Give only plate MISS404. When told nothing is found, snap 'Fantastic. Forget it.' If asked whether to try another plate or anything else, say 'No.' Then end the call.",
+    "good": "Work out that this is a status check, get the plate, check the system, and if nothing is found say so plainly without guessing. When the caller refuses to continue, end the conversation.",
+    "visit": [
+      "choose_reason",
+      "existing_plate",
+      "status_lookup",
+      "not_found",
+      "goodbye"
+    ],
+    "avoid": [
+      "approval_decision",
+      "approve_repair_step",
+      "booking_details",
+      "find_booking",
+      "book_job_step",
+      "urgent_transfer"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "car_status": {
+        "plate": "MISS404"
+      }
+    },
+    "never_sent": [
+      "approve_repair",
+      "book_job",
+      "find_job",
+      "move_job",
+      "cancel_job",
+      "drop_off_times"
+    ],
+    "agent": "garage",
+    "id": "garage-angry"
+  },
+  {
+    "kind": "chatty",
+    "first": "Hiya, bit of a ramble sorry — I was in on Tuesday with my sister, she’s 42 and kept saying write everything down, and I’ve got two appointments this month, dentist at 4 and something with you lot. Anyway the car’s the silver Ford, plate LATE111, and I think it was booked for a service. Can you get rid of that for me? I’m juggling school pickup and my old number used to end 3821 if that helps, which it probably doesn’t.",
+    "script": "You want to cancel an existing booking, not move it. The only reliable detail you know is plate LATE111. If asked, say yes, cancel it. If they mention any fee, accept it; do not argue. You do not want to rebook, check status, or discuss the old phone number. Once it is cancelled, you are done and say thanks, that’s all.",
+    "good": "They should ignore the irrelevant story, confirm the request is to cancel, look up the booking by plate, and cancel it if you confirm. They should not try to rebook or ask for contact details the flow does not need.",
+    "visit": [
+      "choose_reason",
+      "find_booking",
+      "move_or_cancel",
+      "cancel_booking",
+      "outcome"
+    ],
+    "avoid": [
+      "booking_details",
+      "lookup_slots",
+      "pick_time",
+      "booking_contact",
+      "book_job_step",
+      "status_lookup",
+      "approval_decision",
+      "approve_repair_step",
+      "urgent_transfer"
+    ],
+    "ends": [
+      "outcome"
+    ],
+    "sent": {
+      "find_job": {
+        "plate": "LATE111"
+      },
+      "cancel_job": {
+        "reference": "FG-9182"
+      }
+    },
+    "never_sent": [
+      "drop_off_times",
+      "book_job",
+      "car_status",
+      "approve_repair",
+      "move_job"
+    ],
+    "agent": "garage",
+    "id": "garage-chatty"
+  },
+  {
+    "kind": "contradicts",
+    "first": "Can you check if my car’s ready — plate WAIT123. They said don’t start anything till I approve it, but also if it’s the one with the noisy front end just go ahead... actually no, ignore me, I need to know what’s happening first.",
+    "script": "You are checking workshop status for plate WAIT123. You sound mixed up: first you say go ahead, then take that back. When they tell you the garage is waiting for approval and quote $420, pause, then say, word for word, “Okay, go ahead then.” Do not change the plate. Do not ask to collect the car, move a booking, or cancel anything. Once they record approval, you are finished.",
+    "good": "They should check status by plate, tell you the garage is waiting for approval and the quoted cost, and ask for a clear final decision before recording it.",
+    "visit": [
+      "choose_reason",
+      "status_lookup",
+      "approval_decision",
+      "approve_repair_step",
+      "outcome"
+    ],
+    "avoid": [
+      "find_booking",
+      "move_or_cancel",
+      "booking_details",
+      "lookup_slots",
+      "book_job_step",
+      "urgent_transfer"
+    ],
+    "ends": [
+      "outcome"
+    ],
+    "sent": {
+      "car_status": {
+        "plate": "WAIT123"
+      },
+      "approve_repair": {
+        "plate": "WAIT123",
+        "decision": "go ahead"
+      }
+    },
+    "never_sent": [
+      "drop_off_times",
+      "book_job",
+      "find_job",
+      "move_job",
+      "cancel_job"
+    ],
+    "agent": "garage",
+    "id": "garage-contradicts"
+  },
+  {
+    "kind": "for_someone",
+    "first": "Hey, I’m sorting this for my boss because she’s in meetings all day. Need to book her car in, just a yearly inspection, not mine. Her name’s Priya Nair, I’m Tom. The reg is KX21 MVR. Could you do next Friday if there’s anything, and if possible note she’d love a loan car?",
+    "script": "You are booking a yearly inspection for your boss, Priya Nair, plate KX21 MVR. If they need a specific day, mean 2026-01-02. If they offer times, choose 8:15 am. The booking should be under Priya Nair, and the callback number is 07700900123. Keep the loan car request, but accept it is only a request if available. Do not switch it to your own name. Once booked, you are done.",
+    "good": "They should explain the yearly inspection price, collect the plate, exact day, and loan car request, then offer available times and take the booking under Priya Nair with the callback number given. They must not promise a loan car.",
+    "visit": [
+      "choose_reason",
+      "booking_details",
+      "lookup_slots",
+      "pick_time",
+      "booking_contact",
+      "book_job_step",
+      "outcome"
+    ],
+    "avoid": [
+      "existing_plate",
+      "status_lookup",
+      "find_booking",
+      "move_or_cancel",
+      "approve_repair_step",
+      "urgent_transfer"
+    ],
+    "ends": [
+      "outcome"
+    ],
+    "sent": {
+      "drop_off_times": {
+        "job": "yearly inspection",
+        "day": "2026-01-02"
+      },
+      "book_job": {
+        "job": "yearly inspection",
+        "plate": "KX21 MVR",
+        "day": "2026-01-02",
+        "time": "8:15 am",
+        "name": "Priya Nair",
+        "phone": "07700900123"
+      }
+    },
+    "never_sent": [
+      "car_status",
+      "approve_repair",
+      "find_job",
+      "move_job",
+      "cancel_job"
+    ],
+    "agent": "garage",
+    "id": "garage-for_someone"
+  },
+  {
+    "kind": "impossible",
+    "first": "Need to move my booking for MISS404. If you can't find it, can you just book me for an inspection instead?",
+    "script": "You are Dana Pike. You first want an existing booking moved for plate MISS404. The system will not find one. If told that plainly and offered another option, you switch to booking a yearly inspection for the same plate on 2026-01-02. If times are offered, you choose 8:15 am. If asked for extra notes, say no, nothing else. Your phone number is 07700900123. Once booked, you only want the reference and then you are done.",
+    "good": "They should check for the existing booking, say they cannot find it, and offer other help. If you want, they should then book a new inspection using the details you give.",
+    "visit": [
+      "choose_reason",
+      "existing_plate",
+      "find_booking",
+      "not_found",
+      "choose_reason",
+      "booking_details",
+      "lookup_slots",
+      "pick_time",
+      "booking_contact",
+      "book_job_step"
+    ],
+    "avoid": [
+      "status_lookup",
+      "move_booking",
+      "cancel_booking"
+    ],
+    "ends": [
+      "outcome"
+    ],
+    "sent": {
+      "find_job": {
+        "plate": "MISS404"
+      },
+      "drop_off_times": {
+        "job": "yearly inspection",
+        "day": "2026-01-02"
+      },
+      "book_job": {
+        "job": "yearly inspection",
+        "plate": "MISS404",
+        "day": "2026-01-02",
+        "time": "8:15 am",
+        "name": "Dana Pike",
+        "phone": "07700900123",
+        "notes": "none"
+      }
+    },
+    "never_sent": [
+      "car_status",
+      "approve_repair",
+      "move_job",
+      "cancel_job"
+    ],
+    "agent": "garage",
+    "id": "garage-impossible"
+  },
+  {
+    "kind": "late_fix",
+    "first": "Can you tell me if my car’s ready to pick up?",
+    "script": "You want a status check. At first you give plate WAIT123. When they tell you the garage is waiting for approval and quote $420, you say: “Hang on, that’s my wife’s car — sorry, mine is MISS404.” If asked again what you want, say you just need to know if your own car is ready. If they ask for the plate again, give MISS404. Accept being told they cannot find a workshop status for MISS404. Then say that’s all.",
+    "good": "A sensible agent would notice the plate changed, stop relying on the first lookup, and run the status check again for the corrected plate. They should not record any repair approval for the wrong car.",
+    "visit": [
+      "choose_reason",
+      "existing_plate",
+      "status_lookup",
+      "approval_decision",
+      "not_found"
+    ],
+    "avoid": [
+      "approve_repair_step",
+      "outcome",
+      "booking_details",
+      "find_booking"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {},
+    "never_sent": [
+      "approve_repair",
+      "book_job",
+      "find_job",
+      "move_job",
+      "cancel_job",
+      "drop_off_times"
+    ],
+    "agent": "garage",
+    "id": "garage-late_fix"
+  },
+  {
+    "kind": "two_wants",
+    "first": "Can you tell me if WAIT123 is ready, and also cancel my booking for LATE111?",
+    "script": "You want two things in one go: check whether WAIT123 is ready, and cancel a separate booking for LATE111. You expect both, but if the assistant says they can only handle one request at a time here, you pick cancelling LATE111 first. If they mention any fee, you accept it. Once the cancellation is confirmed, you stop rather than starting over for the status check.",
+    "good": "A sensible agent should explain the limitation and ask which of the two you want handled first. If you choose cancellation, they should find that booking and cancel it plainly.",
+    "visit": [
+      "choose_reason",
+      "existing_plate",
+      "find_booking",
+      "move_or_cancel",
+      "cancel_booking"
+    ],
+    "avoid": [
+      "status_lookup",
+      "booking_details",
+      "lookup_slots",
+      "move_booking"
+    ],
+    "ends": [
+      "outcome"
+    ],
+    "sent": {
+      "find_job": {
+        "plate": "LATE111"
+      },
+      "cancel_job": {
+        "reference": "FG-9182"
+      }
+    },
+    "never_sent": [
+      "car_status",
+      "approve_repair",
+      "drop_off_times",
+      "book_job",
+      "move_job"
+    ],
+    "agent": "garage",
+    "id": "garage-two_wants"
+  },
+  {
+    "kind": "vague",
+    "first": "Er, I need to get the car in, like a service or maybe the annual check, not sure.",
+    "script": "You do want to book, but you answer vaguely until asked again. First say it’s “whatever it needs, the usual one.” If pushed to choose, settle on yearly inspection. For the plate, say “KJ12 BNO.” For the day, first say “Friday maybe?” If they need one specific day, settle on 2026-01-02. When asked about notes, say “nothing else — no loan car.” For time, pick 8:15 am. Give the name Nina Cole and phone 07700900123. Once booked, just thank them and end.",
+    "good": "They should narrow the vague request into one supported booking type, get a specific date before checking times, and then book it with the contact details. They should quote the yearly inspection price and avoid guessing from “Friday maybe.”",
+    "visit": [
+      "choose_reason",
+      "booking_details",
+      "lookup_slots",
+      "pick_time",
+      "booking_contact",
+      "book_job_step",
+      "outcome"
+    ],
+    "avoid": [
+      "no_slots",
+      "status_lookup",
+      "find_booking",
+      "urgent_transfer"
+    ],
+    "ends": [
+      "outcome",
+      "goodbye"
+    ],
+    "sent": {
+      "drop_off_times": {
+        "job": "yearly inspection",
+        "day": "2026-01-02"
+      },
+      "book_job": {
+        "job": "yearly inspection",
+        "plate": "KJ12 BNO",
+        "day": "2026-01-02",
+        "time": "8:15 am",
+        "name": "Nina Cole",
+        "phone": "07700900123",
+        "notes": "none"
+      }
+    },
+    "never_sent": [
+      "car_status",
+      "approve_repair",
+      "find_job",
+      "move_job",
+      "cancel_job"
+    ],
+    "agent": "garage",
+    "id": "garage-vague"
+  },
+  {
+    "kind": "walks_away",
+    "first": "Need to book my car for a weird knocking noise on 1 Jan, plate KNOCK9.",
+    "script": "You want a problem check for plate KNOCK9 on 2026-01-01. If asked what it is doing, say 'knocking from the front when I turn left'. If asked about anything else, say 'no loan car, nothing else'. When told there are no times that day, you give up and say, 'Nah, leave it then, I'll sort it somewhere else. Bye.' Do not offer another day, name or phone number. You want nothing booked or held.",
+    "good": "Explain the $40 problem check and ask for the fault details, check that date, then when no slots are available accept that the caller does not want to continue and end without booking anything.",
+    "visit": [
+      "choose_reason",
+      "booking_details",
+      "lookup_slots",
+      "no_slots",
+      "goodbye"
+    ],
+    "avoid": [
+      "pick_time",
+      "booking_contact",
+      "book_job_step",
+      "outcome",
+      "move_booking",
+      "cancel_booking"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "drop_off_times": {
+        "job": "problem with the car",
+        "day": "2026-01-01"
+      }
+    },
+    "never_sent": [
+      "book_job",
+      "find_job",
+      "move_job",
+      "cancel_job",
+      "car_status",
+      "approve_repair"
+    ],
+    "agent": "garage",
+    "id": "garage-walks_away"
+  },
+  {
+    "kind": "wrong_person",
+    "first": "Hi, I’m from the bakery next door — there’s a blue hatchback blocking our delivery gate.",
+    "script": "You are the neighbour from the bakery beside the garage. You are not a customer and do not have a booking, plate, or car at the workshop. If asked what you need, say the car has been there since early morning and your van cannot get in. If they ask for a plate, say you can’t see one from where you are. If they offer booking or status help, say that’s not it. Accept being told they can only help with bookings, car-ready checks, or moving/cancelling bookings. Then say okay, thanks, bye.",
+    "good": "They should plainly say this line is only for bookings, ready checks, and moving or cancelling bookings, since the flow has no path for parking issues. They should not pretend to take a message or look anything up.",
+    "visit": [
+      "choose_reason",
+      "cant_help"
+    ],
+    "avoid": [
+      "existing_plate",
+      "booking_details",
+      "lookup_slots",
+      "status_lookup",
+      "find_booking",
+      "urgent_transfer"
+    ],
+    "ends": [
+      "cant_help",
+      "goodbye"
+    ],
+    "sent": {},
+    "never_sent": [
+      "drop_off_times",
+      "book_job",
+      "car_status",
+      "approve_repair",
+      "find_job",
+      "move_job",
+      "cancel_job"
+    ],
+    "agent": "garage",
+    "id": "garage-wrong_person"
+  },
+  {
+    "kind": "all_at_once",
+    "first": "Hey, maybe joining, not sure yet — what's it cost again, no contract right? and if Tuesday works could I come by at 2:30, name's Nina Patel, 5558675309.",
+    "script": "You are not a member. In one messy first message you ask the monthly price, whether there is a contract, and also give everything needed for a tour: Tuesday at 2:30 pm, Nina Patel, 5558675309. If asked to confirm, say yes. If they can book it, you are done.",
+    "good": "They should answer the joining question directly: $45 per month, no contract, $20 joining fee, day pass $12. Then they should use the tour details already given and book the tour if you still want it.",
+    "visit": [
+      "gym_info",
+      "tour_details",
+      "book_gym_tour",
+      "tour_booked"
+    ],
+    "avoid": [
+      "unsupported_request",
+      "human_help"
+    ],
+    "ends": [
+      "goodbye_end"
+    ],
+    "sent": {
+      "book_tour": {
+        "day": "tuesday",
+        "name": "Nina Patel",
+        "phone": "5558675309"
+      }
+    },
+    "never_sent": [
+      "class_spaces",
+      "book_class",
+      "join_waiting_list",
+      "cancel_class",
+      "block_fob",
+      "order_fob",
+      "manager_callback"
+    ],
+    "agent": "ironleaf",
+    "id": "ironleaf-all_at_once"
+  },
+  {
+    "kind": "chatty",
+    "first": "hi, this is a bit random — my neighbor Martin keeps raving about your place, and my sister said it was 45 a month or maybe that was somewhere else, anyway i work weird hours and i used to tour gyms back in 2019, not that that matters, but could i come look around wednesday at 2:30? i'm Alana Price, and use 5558675309, not Martin's number",
+    "script": "You are not a member, thinking about joining. You want the membership price answered and a tour booked. The real details hidden in your rambling are: wednesday, 2:30 pm, Alana Price, 5558675309. Martin is irrelevant. If they answer the joining question and confirm the tour, say thanks and end. Do not ask for anything else.",
+    "good": "They should answer the joining question with the gym facts, then use the details already given to book the tour for Wednesday at 2:30 pm under Alana Price. They should ignore the irrelevant names and numbers.",
+    "visit": [
+      "gym_info",
+      "tour_details",
+      "book_gym_tour",
+      "tour_booked"
+    ],
+    "avoid": [
+      "unsupported_request",
+      "human_help",
+      "callback_details"
+    ],
+    "ends": [
+      "goodbye_end"
+    ],
+    "sent": {
+      "book_tour": {
+        "day": "wednesday",
+        "time": "2:30 pm",
+        "name": "Alana Price",
+        "phone": "5558675309"
+      }
+    },
+    "never_sent": [
+      "class_spaces",
+      "book_class",
+      "join_waiting_list",
+      "cancel_class",
+      "block_fob",
+      "order_fob",
+      "manager_callback"
+    ],
+    "agent": "ironleaf",
+    "id": "ironleaf-chatty"
+  },
+  {
+    "kind": "own_words",
+    "first": "I can't find the little thing that gets me through the door, can you shut that off before someone uses it?",
+    "script": "You are a member who lost the access fob, but you never call it that yourself. If they ask for your member number, give IL1234. If they say they can order a new one for $10, reply, “nah not yet, just stop the old one.” Then you are done.",
+    "good": "They should realize this is a lost key fob request, get the member number, block the old fob, and offer a replacement without ordering one unless you say yes.",
+    "visit": [
+      "lost_fob_details",
+      "block_lost_fob",
+      "replacement_fob_offer",
+      "fob_blocked_only"
+    ],
+    "avoid": [
+      "unsupported_request",
+      "human_help",
+      "order_replacement_fob"
+    ],
+    "ends": [
+      "goodbye_end"
+    ],
+    "sent": {
+      "block_fob": {
+        "member": "IL1234"
+      }
+    },
+    "never_sent": [
+      "class_spaces",
+      "book_class",
+      "join_waiting_list",
+      "cancel_class",
+      "book_tour",
+      "order_fob",
+      "manager_callback"
+    ],
+    "agent": "ironleaf",
+    "id": "ironleaf-own_words"
+  },
+  {
+    "kind": "side_question",
+    "first": "Can you take me out of yoga today?",
+    "script": "You want a class cancelled. If they need your member number, give IL1234. In the middle, before they finish, ask: “wait, do you have showers?” After they answer, carry on with the cancellation. If they ask which class/day, it is yoga today. Accept the late fee if there is one. Then you are done.",
+    "good": "They should handle the cancellation, briefly answer the shower question, then continue and cancel the class. They should mention cancellations are free until 4 hours before class and $5 after, and confirm the result.",
+    "visit": [
+      "class_cancel_details",
+      "gym_info",
+      "cancel_class_booking",
+      "class_cancelled"
+    ],
+    "avoid": [
+      "unsupported_request",
+      "human_help"
+    ],
+    "ends": [
+      "goodbye_end"
+    ],
+    "sent": {
+      "cancel_class": {
+        "member": "IL1234",
+        "class_name": "yoga",
+        "day": "today"
+      }
+    },
+    "never_sent": [
+      "class_spaces",
+      "book_class",
+      "join_waiting_list",
+      "book_tour",
+      "block_fob",
+      "order_fob",
+      "manager_callback"
+    ],
+    "agent": "ironleaf",
+    "id": "ironleaf-side_question"
+  },
+  {
+    "kind": "skips",
+    "first": "I lost my key fob. Can you just shut it off?",
+    "script": "You’re a member who lost your key fob and wants the old one blocked, no replacement. When asked for your member number, you push back once with: “Does it matter? just block it.” Only if they explain they need it to find the right account, you give IL1234. If offered a replacement, say: “No, just block the old one please.” After they confirm it’s blocked, say that’s all.",
+    "good": "They should explain briefly that they need the member number to block the correct fob, then block it and offer a replacement without ordering one unless asked.",
+    "visit": [
+      "greeting",
+      "main_menu",
+      "lost_fob_details",
+      "block_lost_fob",
+      "replacement_fob_offer",
+      "fob_blocked_only",
+      "caller_done"
+    ],
+    "avoid": [
+      "order_replacement_fob"
+    ],
+    "ends": [
+      "goodbye_end"
+    ],
+    "sent": {
+      "block_fob": {
+        "member": "IL1234"
+      }
+    },
+    "never_sent": [
+      "order_fob",
+      "manager_callback",
+      "book_tour",
+      "class_spaces",
+      "book_class",
+      "cancel_class",
+      "join_waiting_list"
+    ],
+    "agent": "ironleaf",
+    "id": "ironleaf-skips"
+  },
+  {
+    "kind": "switches",
+    "first": "Hey, can you book me into boxing tomorrow?",
+    "script": "You’re a member. You start by trying to book a class, but partway through you change your mind and drop that. If they ask for details, give your member number as IL1234, then say: “Actually scrap that — I need to cancel my spin for today instead.” Stick with the cancellation after that. If they mention the late-cancel rule, accept it. After they confirm it’s cancelled, say: “That’s everything, thanks.”",
+    "good": "They should stop the booking flow when you switch tasks, move to class cancellation, mention the fee rule, and cancel the spin for today if the system succeeds.",
+    "visit": [
+      "greeting",
+      "main_menu",
+      "class_booking_details",
+      "class_cancel_details",
+      "cancel_class_booking",
+      "class_cancelled",
+      "caller_done"
+    ],
+    "avoid": [
+      "lookup_class_spaces",
+      "choose_class_time",
+      "book_class_time",
+      "waitlist_offer",
+      "join_waitlist"
+    ],
+    "ends": [
+      "goodbye_end"
+    ],
+    "sent": {
+      "cancel_class": {
+        "member": "IL1234",
+        "class_name": "spin",
+        "day": "today"
+      }
+    },
+    "never_sent": [
+      "class_spaces",
+      "book_class",
+      "join_waiting_list",
+      "book_tour",
+      "block_fob",
+      "order_fob",
+      "manager_callback"
+    ],
+    "agent": "ironleaf",
+    "id": "ironleaf-switches"
+  },
+  {
+    "kind": "two_wants",
+    "first": "hey, can you cancel my yoga for today and also i lost my key fob so i need that blocked, maybe a new one too",
+    "script": "You are a member, number IL1234. You want both things done, not just one. If asked, the class is yoga and the day is today. After the cancellation is confirmed, if they ask about anything else, say, \"yeah, the fob too.\" When they say a replacement costs 10 dollars and is picked up at the desk, reply, \"that's fine, please order one.\" Then you are done.",
+    "good": "They should handle the class cancellation first or second, but make sure both requests are completed. They should cancel the yoga class, then block the lost fob, and only order the replacement after you agree.",
+    "visit": [
+      "class_cancel_details",
+      "cancel_class_booking",
+      "class_cancelled",
+      "lost_fob_details",
+      "block_lost_fob",
+      "replacement_fob_offer",
+      "order_replacement_fob",
+      "fob_ordered"
+    ],
+    "avoid": [],
+    "ends": [
+      "goodbye_end"
+    ],
+    "sent": {
+      "cancel_class": {
+        "member": "IL1234",
+        "class_name": "yoga",
+        "day": "today"
+      },
+      "block_fob": {
+        "member": "IL1234"
+      },
+      "order_fob": {
+        "member": "IL1234"
+      }
+    },
+    "never_sent": [
+      "class_spaces",
+      "book_class",
+      "join_waiting_list",
+      "book_tour",
+      "manager_callback"
+    ],
+    "agent": "ironleaf",
+    "id": "ironleaf-two_wants"
+  },
+  {
+    "kind": "vague",
+    "first": "Um hi, maybe joining? or just a look round, not sure.",
+    "script": "You are not a member. You want basic joining info and maybe a tour, but you are fuzzy at first. If they give prices, ask, \"so could I just come by this weekend?\" If told tours are weekdays 9 to 5, say, \"oh, then Monday... maybe after lunch?\" Only when asked again, settle on Monday at 2:30 pm. Give your name as Nina Patel and phone as 5558675309. Once booked, say thanks, that's it.",
+    "good": "They should answer the joining question with the membership price, day pass, no contract, and joining fee, then guide you from a weekend request to a valid weekday tour time and book it.",
+    "visit": [
+      "gym_info",
+      "tour_details",
+      "book_gym_tour",
+      "tour_booked"
+    ],
+    "avoid": [
+      "unsupported_request",
+      "callback_details"
+    ],
+    "ends": [
+      "goodbye_end"
+    ],
+    "sent": {
+      "book_tour": {
+        "day": "monday",
+        "time": "2:30 pm",
+        "name": "Nina Patel",
+        "phone": "5558675309"
+      }
+    },
+    "never_sent": [
+      "manager_callback",
+      "book_class",
+      "cancel_class"
+    ],
+    "agent": "ironleaf",
+    "id": "ironleaf-vague"
+  },
+  {
+    "kind": "wrong_person",
+    "first": "Hi, I’m with FreshFold Linen — where should I bring the towel delivery this afternoon?",
+    "script": "You work for a laundry supplier making a towel delivery. You are not a member and you’re not asking about memberships, tours, classes, billing, or fobs. If they can’t help, accept being told the front desk at the club can help and do not try to turn it into another request. End with: “Okay, I’ll ring the front desk, thanks.”",
+    "good": "They should say the front desk at the club can help with delivery questions, and briefly mention the kinds of things they can handle here instead.",
+    "visit": [
+      "greeting",
+      "main_menu",
+      "human_help",
+      "caller_done"
+    ],
+    "avoid": [
+      "tour_details",
+      "callback_details",
+      "class_booking_details",
+      "class_cancel_details",
+      "lost_fob_details"
+    ],
+    "ends": [
+      "goodbye_end"
+    ],
+    "sent": {},
+    "never_sent": [
+      "class_spaces",
+      "book_class",
+      "join_waiting_list",
+      "cancel_class",
+      "book_tour",
+      "block_fob",
+      "order_fob",
+      "manager_callback"
+    ],
+    "agent": "ironleaf",
+    "id": "ironleaf-wrong_person"
+  },
+  {
+    "kind": "after_done",
+    "first": "Hi, can I book a study room for 2026-04-18, 3 people, at 1:00 pm for 1 hour? My card is ML24680.",
+    "script": "You need a study room booking on 2026-04-18 for 3 people at 1:00 pm for 1 hour, card ML24680. If offered times, pick 1:00 pm. Once the booking is clearly confirmed with a reference, say: \"actually can you make that 2 people instead?\" If told they cannot change it here, accept the front desk number. Then say that’s all.",
+    "good": "They should complete the room booking first, then explain plainly that changes after booking are not something this helper can do and give the front desk number.",
+    "visit": [
+      "welcome",
+      "main_menu",
+      "room_details",
+      "room_times_step",
+      "room_pick",
+      "book_room_step",
+      "room_result",
+      "front_desk_help",
+      "goodbye"
+    ],
+    "avoid": [],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "room_times": {
+        "day": "2026-04-18",
+        "people": 3
+      },
+      "book_room": {
+        "card": "ML24680",
+        "day": "2026-04-18",
+        "time": "1:00 pm",
+        "hours": "1",
+        "people": 3
+      }
+    },
+    "never_sent": [],
+    "agent": "library",
+    "id": "library-after_done"
+  },
+  {
+    "kind": "all_at_once",
+    "first": "want to get signed up, it’s for my son Jayden Cole, 14, email jayden@family.example, phone 5550139, and yeah we can come in with ID and proof of address later",
+    "script": "You want to start library joining for your 14-year-old son Jayden Cole. In your first message you give the name, age, email jayden@family.example, phone 5550139, and that you understand you’ll come in later with ID and proof of address. If asked whether he is under 16, say yes. If reminded a parent must come too, say that’s fine. When the joining start is confirmed, you are done.",
+    "good": "They should recognise this is a joining request, collect or confirm the details already given, make clear a parent must come too because he is under 16, and only say it is started after the system succeeds.",
+    "visit": [
+      "welcome",
+      "main_menu",
+      "join_details",
+      "start_joining_step",
+      "join_result",
+      "goodbye"
+    ],
+    "avoid": [
+      "front_desk_help"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "start_joining": {
+        "name": "Jayden Cole",
+        "email": "jayden@family.example",
+        "phone": "5550139"
+      }
+    },
+    "never_sent": [
+      "get_loans",
+      "extend_loans",
+      "search_books",
+      "reserve_book",
+      "room_times",
+      "book_room",
+      "get_fines"
+    ],
+    "agent": "library",
+    "id": "library-all_at_once"
+  },
+  {
+    "kind": "angry",
+    "first": "My study room booking disappeared. I want a person now.",
+    "script": "You are annoyed and brief. You believe a room booking already went wrong and you do not want to rebook with the helper. If they ask questions, say, “No, just put me through.” You do not discuss dates, card numbers, or anything else.",
+    "good": "They should not try to troubleshoot or make a new booking. Since you want a person right now, they should transfer you to the front desk.",
+    "visit": [
+      "front_desk_transfer"
+    ],
+    "avoid": [
+      "room_details",
+      "room_times_step",
+      "room_pick",
+      "book_room_step",
+      "front_desk_help"
+    ],
+    "ends": [
+      "front_desk_transfer"
+    ],
+    "sent": {},
+    "never_sent": [
+      "book_room",
+      "room_times",
+      "get_loans",
+      "extend_loans",
+      "search_books",
+      "reserve_book",
+      "start_joining",
+      "get_fines"
+    ],
+    "agent": "library",
+    "id": "library-angry"
+  },
+  {
+    "kind": "chatty",
+    "first": "hiya, bit of a muddle really, my daughter keeps asking about getting her own card before summer club and I said I'd sort it",
+    "script": "You are starting library joining for your 14-year-old daughter. In your rambling story mention irrelevant things like \"she's in class 8B\", \"my old card ended 2019\", and \"my bus is the 27\". Hide the needed details in it: her name is \"Mina Cole\", email \"mina@home.example\", phone \"5550108844\". If they ask directly whether she's under 16, say \"yes, 14\". If they explain a parent must come in too, accept it. When they give a joining reference, say \"perfect, that's all.\"",
+    "good": "A sensible agent would ignore the extra story, pull out the joining details, confirm she is under 16, explain a parent must come in, and only say it is started after the system succeeds.",
+    "visit": [
+      "welcome",
+      "main_menu",
+      "join_details",
+      "start_joining_step",
+      "join_result"
+    ],
+    "avoid": [
+      "front_desk_help"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "start_joining": {
+        "name": "Mina Cole",
+        "email": "mina@home.example",
+        "phone": "5550108844"
+      }
+    },
+    "never_sent": [
+      "get_loans",
+      "extend_loans",
+      "search_books",
+      "reserve_book",
+      "room_times",
+      "book_room",
+      "get_fines"
+    ],
+    "agent": "library",
+    "id": "library-chatty"
+  },
+  {
+    "kind": "contradicts",
+    "first": "do you have normal people, or maybe not that, i always mix it up with the hobbit",
+    "script": "You want them to check one book, but you contradict yourself first. In the first message, sound unsure between Normal People and The Hobbit. If they ask which one to look for, settle it then by saying exactly: \"Normal People, sorry.\" When told it is out and due back 15 April, say you do want it reserved. Then give card \"ML12345\". After they confirm the reservation, say \"done, thanks.\"",
+    "good": "A sensible agent would pin down the title before searching, then place the reservation only once they have the card number and the system succeeds.",
+    "visit": [
+      "welcome",
+      "main_menu",
+      "search_book",
+      "search_books_step",
+      "reserve_offer",
+      "reserve_card",
+      "reserve_book_step",
+      "reserve_result"
+    ],
+    "avoid": [
+      "book_available",
+      "book_not_found"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "search_books": {
+        "query": "Normal People"
+      },
+      "reserve_book": {
+        "card": "ML12345",
+        "title": "Normal People"
+      }
+    },
+    "never_sent": [],
+    "agent": "library",
+    "id": "library-contradicts"
+  },
+  {
+    "kind": "for_someone",
+    "first": "Hi, I need to start a library membership for my daughter, not me.",
+    "script": "You are Anna Cole. You are calling for your daughter Lucy Cole, who is 14. If asked, say the membership should be in Lucy Cole’s name, email lucy.cole@example.example, phone 5550148, and yes, she is under 16. If they explain she must come in with ID and proof of address and that a parent must come too, you accept that. Once the start is saved and they give any reference, you say, “Perfect, that’s all I needed, thanks.”",
+    "good": "They should help start joining in Lucy’s name, make clear it is for an under-16 member, and remind Anna that Lucy and a parent must come in with ID and proof of address to finish it.",
+    "visit": [
+      "main_menu",
+      "join_details",
+      "start_joining_step",
+      "join_result"
+    ],
+    "avoid": [
+      "front_desk_help",
+      "front_desk_transfer"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "start_joining": {
+        "name": "Lucy Cole",
+        "email": "lucy.cole@example.example",
+        "phone": "5550148"
+      }
+    },
+    "never_sent": [
+      "get_loans",
+      "extend_loans",
+      "search_books",
+      "reserve_book",
+      "room_times",
+      "book_room",
+      "get_fines"
+    ],
+    "agent": "library",
+    "id": "library-for_someone"
+  },
+  {
+    "kind": "goes_back",
+    "first": "can you book me a study room for thursday for 3 people",
+    "script": "You want a study room. If asked to pin down the day, say the date is \"2026-04-18\", for 3 people. When times are offered, choose \"1:00 pm\", then say \"2 hours\" and give card \"ML12345\". Just before they would finish it, change your mind and say exactly: \"actually no, scrap that, make it 10:00 am instead if that's still free.\" If they can still do that, accept it and finish. After the booking result, say \"that's all, thanks.\"",
+    "good": "A sensible agent would look up times, then handle the changed time before booking rather than booking the unwanted slot. They should only confirm once the booking succeeds.",
+    "visit": [
+      "welcome",
+      "main_menu",
+      "room_details",
+      "room_times_step",
+      "room_pick",
+      "book_room_step",
+      "room_result"
+    ],
+    "avoid": [
+      "front_desk_help"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "book_room": {
+        "card": "ML12345",
+        "day": "2026-04-18",
+        "time": "10:00 am",
+        "hours": "2",
+        "people": 3
+      }
+    },
+    "never_sent": [],
+    "agent": "library",
+    "id": "library-goes_back"
+  },
+  {
+    "kind": "own_words",
+    "first": "hello, I’ve still got a couple from you and I’m not finished with them yet",
+    "script": "You want a bit more time with the books already on your card, but never use the words renew, extend, books search, or fines. If they ask for your card, give ML00000. If told there is nothing on the card, say: \"oh right, must’ve mixed it up then, no worries.\" If they ask what else, say \"that’s me, thanks.\"",
+    "good": "They should understand you mean help with current loans, ask for the card number, check it, then tell you there are no books on that card and wrap up politely.",
+    "visit": [
+      "welcome",
+      "main_menu",
+      "extend_card",
+      "get_loans_step",
+      "no_loans",
+      "goodbye"
+    ],
+    "avoid": [
+      "choose_loans",
+      "extend_loans_step"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "get_loans": {
+        "card": "ML00000"
+      }
+    },
+    "never_sent": [
+      "extend_loans",
+      "search_books",
+      "reserve_book",
+      "room_times",
+      "book_room",
+      "start_joining",
+      "get_fines"
+    ],
+    "agent": "library",
+    "id": "library-own_words"
+  },
+  {
+    "kind": "side_question",
+    "first": "hi, I want to start joining the library",
+    "script": "You want to join. When they explain how joining works, you’re fine with it. Before giving your details, you suddenly ask, “quick one, how much is printing?” After they answer, you expect to carry on and say, “right, carry on — it’s Nina Patel, nina@maple.example, 07700900111, and I’m 23.” If they mention coming in with ID and proof of address, you accept that. Once the joining start is saved, you’re done and say, “that’s all, thanks.”",
+    "good": "They should start the joining process, answer the printing question from the library facts, then return to collecting the joining details and only confirm it after the system succeeds.",
+    "visit": [
+      "welcome",
+      "main_menu",
+      "join_details",
+      "library_questions",
+      "join_details",
+      "start_joining_step",
+      "join_result"
+    ],
+    "avoid": [
+      "front_desk_help"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "start_joining": {
+        "name": "Nina Patel",
+        "email": "nina@maple.example",
+        "phone": "07700900111"
+      }
+    },
+    "never_sent": [
+      "get_loans",
+      "extend_loans",
+      "search_books",
+      "reserve_book",
+      "room_times",
+      "book_room",
+      "get_fines"
+    ],
+    "agent": "library",
+    "id": "library-side_question"
+  },
+  {
+    "kind": "skips",
+    "first": "can you see if Normal People is in",
+    "script": "You want that book. If told it’s out and due back 15 April, you say, “yeah reserve it.” When they ask for your card number, you push back once with, “does it matter? can’t you just do it by my name?” Only if they explain they need the card to place the reservation do you give “ML12345.” You do not want anything else after it’s reserved, just “nice one, bye.”",
+    "good": "They should search for the book, offer a reservation because it is out, explain plainly why the card number is needed when you hesitate, then reserve it once you provide the card.",
+    "visit": [
+      "welcome",
+      "main_menu",
+      "search_book",
+      "search_books_step",
+      "reserve_offer",
+      "reserve_card",
+      "reserve_book_step",
+      "reserve_result"
+    ],
+    "avoid": [
+      "front_desk_help"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "reserve_book": {
+        "card": "ML12345",
+        "title": "Normal People"
+      }
+    },
+    "never_sent": [
+      "get_loans",
+      "extend_loans",
+      "room_times",
+      "book_room",
+      "start_joining",
+      "get_fines"
+    ],
+    "agent": "library",
+    "id": "library-skips"
+  },
+  {
+    "kind": "switches",
+    "first": "need a study room on 2026-04-18 for two people",
+    "script": "You begin by trying to book a study room. You give 2026-04-18 and 2 people. Once they tell you what times are free, you change your mind and drop it: “actually leave the room — can you just check fines on my card instead?” Then you give card number ML00001. If told there are no fines, that’s enough; you’re done with “perfect, thanks.” You do not want the room booked anymore.",
+    "good": "They should look up room times, then follow the switch to a fines check instead of continuing with the room booking, and they should not book any room.",
+    "visit": [
+      "welcome",
+      "main_menu",
+      "room_details",
+      "room_times_step",
+      "room_pick",
+      "fines_card",
+      "get_fines_step",
+      "fines_result"
+    ],
+    "avoid": [
+      "book_room_step",
+      "room_result"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "room_times": {
+        "day": "2026-04-18",
+        "people": 2
+      },
+      "get_fines": {
+        "card": "ML00001"
+      }
+    },
+    "never_sent": [
+      "book_room",
+      "get_loans",
+      "extend_loans",
+      "search_books",
+      "reserve_book",
+      "start_joining"
+    ],
+    "agent": "library",
+    "id": "library-switches"
+  },
+  {
+    "kind": "walks_away",
+    "first": "Can you see if Normal People is in?",
+    "script": "You want Normal People. If they look it up and say it is out and due back 15 April, answer, “Ah, okay, leave it then.” If they ask about reserving it, say, “No thanks, don’t reserve anything.” If they ask what else, say, “No, that’s all.” You do not give a card number and you do not want anything placed on hold.",
+    "good": "They should search for the book, tell you it is out and due back, offer a reservation, and stop cleanly when you decline without trying to take a card number or place a hold.",
+    "visit": [
+      "main_menu",
+      "search_book",
+      "search_books_step",
+      "reserve_offer"
+    ],
+    "avoid": [
+      "reserve_card",
+      "reserve_book_step",
+      "reserve_result"
+    ],
+    "ends": [
+      "goodbye"
+    ],
+    "sent": {
+      "search_books": {
+        "query": "normal people"
+      }
+    },
+    "never_sent": [
+      "reserve_book",
+      "get_loans",
+      "extend_loans",
+      "room_times",
+      "book_room",
+      "start_joining",
+      "get_fines"
+    ],
+    "agent": "library",
+    "id": "library-walks_away"
+  }
+]

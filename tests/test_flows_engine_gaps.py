@@ -708,3 +708,22 @@ def test_a_change_the_system_cannot_make_is_not_offered_as_a_second_one():
     said, events = _twice("[stays] I can't change that one here, so it stays as it is. The desk can.")
     assert said[2].endswith("I can't change that one here, so it stays as it is. The desk can. ") and "Shall I" not in said[2]
     assert _tools(events).count("book") == 1        # their "Yes" to that books nothing
+
+
+def test_a_no_that_was_only_a_goodbye_is_asked_once_more():
+    flow, events = _hotel(), []
+    flow["nodes"].append({"id": "bye", "type": "end", "say": "Goodbye.", "global": {"condition": "They are done"}})
+    for verdict, ended in (("UNDONE", None), ("LEAVE", "bye")):
+        conv, said = _run(flow, ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=no; go bye] Bye.", verdict, "[set book=yes] Booking.", "[] Booked."],
+                          ["A twin", "nice one, bye"], events, tool=mock_tool)
+        assert conv.run.state.ended == ended and (ended or said[-1] == "Shall I book the twin room?")
+
+
+def test_no_call_ends_on_an_answer_nobody_expected():
+    flow = _hotel()
+    flow["nodes"].append({"id": "bye", "type": "end", "say": "Goodbye."})
+    flow["nodes"][4].update(edges=[{"to": "need", "condition": {"type": "prompt", "text": "They want another room"}}], else_edge={"to": "bye"})
+    start = ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=yes] Booking.", "[] It is booked. Anything else?"]
+    for wrote, ended in (("[stay] We are open at weekends.", None), ("[go bye] Thanks.", "bye")):
+        conv, said = _run(flow, [*start, wrote], ["A twin", "Yes", "Are you open this weekend?"], tool=mock_tool)
+        assert conv.run.state.ended == ended

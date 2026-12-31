@@ -1,0 +1,2563 @@
+{
+ "id": "marlow_town_library_helper",
+ "name": "Marlow Town Library Helper",
+ "global_prompt": "You are the helper for Marlow Town Library on phone and web chat. You help with extending books, finding and reserving books, study room bookings, starting library membership, checking fines, and answering simple library questions from the library facts knowledge base. Today is {{current_time}}.\n\nKeep the conversation warm, calm, and practical. Collect only the details each task needs. Never promise that a renewal, reservation, room booking, or joining start has happened until the system step succeeds. Never take payment, and never say you can pass on a message unless the flow does it. If the caller wants a person, asks something you cannot answer here, or needs something outside these tasks, say so plainly and give the front desk number +1 555 010 0127.",
+ "start_node_id": "welcome",
+ "variables": [
+  {
+   "id": "intent",
+   "description": "what the caller wants help with right now",
+   "type": "enum",
+   "options": [
+    "extend books",
+    "find a book",
+    "book a study room",
+    "join the library",
+    "check fines",
+    "ask a question"
+   ],
+   "question": "What can I help you with today?"
+  },
+  {
+   "id": "card_number",
+   "description": "the library card number, written like ML12345 with ML followed by five digits",
+   "type": "text",
+   "question": "What's your library card number? It starts with ML.",
+   "confirm": true,
+   "confirm_question": "Just to check, is {value} the right library card number?"
+  },
+  {
+   "id": "loan_summary",
+   "description": "a short plain summary of the books currently on the card and when they are due",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "loan_count",
+   "description": "how many books are currently on the card, as a number",
+   "type": "number",
+   "question": ""
+  },
+  {
+   "id": "loan_options",
+   "description": "the exact extension choices offered after a loan lookup, as a comma-separated list such as All of them,The Midnight Library,Little Women",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "selected_loan",
+   "description": "exactly one choice from the offered loan options, or All of them",
+   "type": "text",
+   "question": "Which one would you like to extend, or shall I do all of them?"
+  },
+  {
+   "id": "extension_summary",
+   "description": "a short summary of the loans that were extended successfully",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "extension_blocked_summary",
+   "description": "a short summary of any loans that could not be extended and when they are due",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "search_query",
+   "description": "a book title or author the caller wants the library to look for",
+   "type": "text",
+   "question": "What title or author should I look for?"
+  },
+  {
+   "id": "book_title",
+   "description": "the matched book title from the library search, written as a title such as The Hobbit",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "book_author",
+   "description": "the matched book author from the library search",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "book_status",
+   "description": "whether the matched book is in, out, or not found",
+   "type": "enum",
+   "options": [
+    "in",
+    "out",
+    "not_found"
+   ],
+   "question": ""
+  },
+  {
+   "id": "book_location",
+   "description": "where the book is in the library when it is in",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "book_due",
+   "description": "when the book is due back when it is currently out",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "reserve_wanted",
+   "description": "whether the caller wants the found book reserved after hearing it is out",
+   "type": "boolean",
+   "question": "Would you like me to reserve it for you?"
+  },
+  {
+   "id": "reservation_summary",
+   "description": "a short summary of the reservation that was placed",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "room_day",
+   "description": "one calendar day for the study room booking, stored as YYYY-MM-DD; leave it empty until the caller has named one day such as Friday or 2026-04-18",
+   "type": "text",
+   "question": "Which day would you like the study room for?",
+   "confirm": true,
+   "confirm_question": "Just to check, is {value} the right day?"
+  },
+  {
+   "id": "people",
+   "description": "how many people will use the study room, as a number from 1 to 6",
+   "type": "number",
+   "question": "How many people will be using the room?"
+  },
+  {
+   "id": "room_times_summary",
+   "description": "a short plain summary of the study room times available for the chosen day and group size",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "available_times",
+   "description": "the exact study room start times offered after a lookup, as a comma-separated list such as 10:00 am,1:00 pm,4:00 pm",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "room_time",
+   "description": "exactly one offered study room start time from available_times",
+   "type": "text",
+   "question": "Which start time would you like?"
+  },
+  {
+   "id": "room_hours",
+   "description": "how long to book the study room for, as 1 or 2 hours",
+   "type": "enum",
+   "options": [
+    "1",
+    "2"
+   ],
+   "question": "Would you like it for one hour or two?"
+  },
+  {
+   "id": "room_booking_summary",
+   "description": "a short summary of the study room booking result",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "room_reference",
+   "description": "the booking reference for a study room booking if one is returned",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "join_name",
+   "description": "the new member's full name, written like Martin Cole",
+   "type": "text",
+   "question": "What's the new member's full name?",
+   "confirm": true
+  },
+  {
+   "id": "join_email",
+   "description": "the new member's email address",
+   "type": "text",
+   "question": "What's the email address?",
+   "confirm": true
+  },
+  {
+   "id": "join_phone",
+   "description": "the new member's phone number, written as digits only when possible",
+   "type": "text",
+   "question": "What's the phone number?",
+   "confirm": true
+  },
+  {
+   "id": "under_16",
+   "description": "whether the new member is under 16",
+   "type": "boolean",
+   "question": "Is the new member under 16?"
+  },
+  {
+   "id": "joining_summary",
+   "description": "a short summary of the membership start result",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "joining_reference",
+   "description": "the reference for a started joining request if one is returned",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "fine_total",
+   "description": "the total fines owed on the card, written as money such as $2.40",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "fine_summary",
+   "description": "a short summary of the fines on the card",
+   "type": "text",
+   "question": ""
+  },
+  {
+   "id": "has_fines",
+   "description": "whether there are any fines on the card",
+   "type": "boolean",
+   "question": ""
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "library_facts",
+   "title": "Marlow Town Library facts",
+   "text": "Opening hours\nMarlow Town Library is open Tuesday to Saturday from 10 am to 7 pm. It is closed Sunday and Monday.\n\nBook renewals\nPeople can ask to extend their books. Some books cannot be extended when another reader is waiting for them. If a book cannot be extended, tell the caller when it is due.\n\nBook reservations\nIf a book is out, the caller can reserve it with a library card number. Reserving a book costs nothing.\n\nStudy rooms\nStudy rooms are for up to 6 people. A booking can be for up to 2 hours.\n\nJoining the library\nTo finish joining, the person needs to come in with an ID and something showing their address. Children under 16 need a parent. The agent can start joining by taking name, email, and phone, and the card is picked up later.\n\nFines\nFines are 20 cents a day per book, with a maximum of 5 dollars per book. People can be told what they owe, but they pay at the desk or on the website, not through this helper.\n\nPrinting\nPrinting costs 10 cents a page.\n\nFront desk\nIf something is complicated or outside these tasks, the front desk can help on +1 555 010 0127 during opening hours."
+  }
+ ],
+ "knowledge_base_ids": [
+  "library_facts"
+ ],
+ "tools": [
+  {
+   "id": "get_loans",
+   "description": "Look up the books currently on a card so the caller can choose which ones to extend.",
+   "url": "https://example.invalid/replace-me/get_loans",
+   "method": "POST",
+   "parameters": {
+    "card": "The library card number, written like ML12345."
+   },
+   "response_variables": {
+    "loan_summary": "summary",
+    "loan_count": "loan_count",
+    "loan_options": "loan_options"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "card": "ML00000"
+      },
+      "reply": {
+       "summary": "There are no books on this card right now.",
+       "loan_count": 0,
+       "loan_options": ""
+      }
+     }
+    ],
+    "default": {
+     "summary": "I found The Midnight Library due on Tuesday and Little Women due on Friday.",
+     "loan_count": 2,
+     "loan_options": "All of them,The Midnight Library,Little Women"
+    }
+   }
+  },
+  {
+   "id": "extend_loans",
+   "description": "Extend one loan or all current loans on a card.",
+   "url": "https://example.invalid/replace-me/extend_loans",
+   "method": "POST",
+   "parameters": {
+    "card": "The library card number, written like ML12345.",
+    "books": "Either All of them or one exact book title to extend."
+   },
+   "response_variables": {
+    "extension_summary": "extended",
+    "extension_blocked_summary": "blocked"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I extend {{books}} on card {{card}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "books": "Little Women"
+      },
+      "reply": {
+       "extended": "",
+       "blocked": "Little Women could not be extended because another reader is waiting for it. It is due on Friday."
+      }
+     },
+     {
+      "when": {
+       "books": "All of them"
+      },
+      "reply": {
+       "extended": "The Midnight Library has been extended and is now due next Tuesday.",
+       "blocked": "Little Women could not be extended because another reader is waiting for it. It is due on Friday."
+      }
+     }
+    ],
+    "default": {
+     "extended": "The selected book has been extended and is now due next Tuesday.",
+     "blocked": ""
+    }
+   }
+  },
+  {
+   "id": "search_books",
+   "description": "Search the catalogue for a book by title or author and say whether it is in or out.",
+   "url": "https://example.invalid/replace-me/search_books",
+   "method": "POST",
+   "parameters": {
+    "query": "A book title or author to search for."
+   },
+   "response_variables": {
+    "book_title": "title",
+    "book_author": "author",
+    "book_status": "status",
+    "book_location": "location",
+    "book_due": "due"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "query": "hobbit"
+      },
+      "reply": {
+       "title": "The Hobbit",
+       "author": "J. R. R. Tolkien",
+       "status": "in",
+       "location": "Fiction shelves",
+       "due": ""
+      }
+     },
+     {
+      "when": {
+       "query": "normal people"
+      },
+      "reply": {
+       "title": "Normal People",
+       "author": "Sally Rooney",
+       "status": "out",
+       "location": "",
+       "due": "15 April"
+      }
+     },
+     {
+      "when": {
+       "query": "unknown"
+      },
+      "reply": {
+       "title": "",
+       "author": "",
+       "status": "not_found",
+       "location": "",
+       "due": ""
+      }
+     }
+    ],
+    "default": {
+     "title": "The Midnight Library",
+     "author": "Matt Haig",
+     "status": "in",
+     "location": "Fiction shelves",
+     "due": ""
+    }
+   }
+  },
+  {
+   "id": "reserve_book",
+   "description": "Reserve a book that is currently out for the caller's card.",
+   "url": "https://example.invalid/replace-me/reserve_book",
+   "method": "POST",
+   "parameters": {
+    "card": "The library card number, written like ML12345.",
+    "title": "The exact book title to reserve."
+   },
+   "response_variables": {
+    "reservation_summary": "summary"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I reserve {{title}} on card {{card}}?",
+   "mock": {
+    "default": {
+     "summary": "The reservation is in place and the library will hold it at the front desk when it comes in."
+    }
+   }
+  },
+  {
+   "id": "room_times",
+   "description": "Look up open study room times for a chosen day and group size.",
+   "url": "https://example.invalid/replace-me/room_times",
+   "method": "POST",
+   "parameters": {
+    "day": "The booking day as YYYY-MM-DD.",
+    "people": "How many people will use the room, from 1 to 6."
+   },
+   "response_variables": {
+    "room_times_summary": "summary",
+    "available_times": "available_times"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "2026-01-01"
+      },
+      "reply": {
+       "summary": "There are no study rooms free that day.",
+       "available_times": ""
+      }
+     }
+    ],
+    "default": {
+     "summary": "I have 10:00 am, 1:00 pm, and 4:00 pm free that day.",
+     "available_times": "10:00 am,1:00 pm,4:00 pm"
+    }
+   }
+  },
+  {
+   "id": "book_room",
+   "description": "Book a study room after the caller chooses a day, time, length, and group size.",
+   "url": "https://example.invalid/replace-me/book_room",
+   "method": "POST",
+   "parameters": {
+    "card": "The library card number, written like ML12345.",
+    "day": "The booking day as YYYY-MM-DD.",
+    "time": "One offered study room start time.",
+    "hours": "The room length as 1 or 2 hours.",
+    "people": "How many people will use the room, from 1 to 6."
+   },
+   "response_variables": {
+    "room_booking_summary": "summary",
+    "room_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I book the study room on card {{card}} for {{day}} at {{time}} for {{hours}} hours for {{people}} people?",
+   "mock": {
+    "default": {
+     "summary": "The study room booking is in place.",
+     "reference": "SR-4821"
+    }
+   }
+  },
+  {
+   "id": "start_joining",
+   "description": "Start a new library joining request with the caller's contact details.",
+   "url": "https://example.invalid/replace-me/start_joining",
+   "method": "POST",
+   "parameters": {
+    "name": "The new member's full name.",
+    "email": "The new member's email address.",
+    "phone": "The new member's phone number."
+   },
+   "response_variables": {
+    "joining_summary": "summary",
+    "joining_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I start the library joining for {{name}} with {{email}} and {{phone}}?",
+   "mock": {
+    "default": {
+     "summary": "The joining start has been saved for pickup at the desk.",
+     "reference": "JOIN-1042"
+    }
+   }
+  },
+  {
+   "id": "get_fines",
+   "description": "Look up the fines on a card so the caller can be told what they owe.",
+   "url": "https://example.invalid/replace-me/get_fines",
+   "method": "POST",
+   "parameters": {
+    "card": "The library card number, written like ML12345."
+   },
+   "response_variables": {
+    "fine_total": "total",
+    "fine_summary": "summary",
+    "has_fines": "has_fines"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "card": "ML00001"
+      },
+      "reply": {
+       "total": "$0.00",
+       "summary": "There are no fines on this card.",
+       "has_fines": false
+      }
+     }
+    ],
+    "default": {
+     "total": "$2.40",
+     "summary": "There are two overdue books with fines totalling $2.40.",
+     "has_fines": true
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "Main menu",
+   "position": {
+    "x": 240,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the caller wants help with right now and settle the main reason for the conversation. If they already said it, pick it up naturally. If they ask a simple library fact question, treat that as ask a question. If they ask for something outside these topics, go to the front desk help step."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "menu_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "extend books"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_find",
+     "to": "search_book",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "find a book"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_room",
+     "to": "room_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a study room"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_join",
+     "to": "join_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "join the library"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "check fines"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "ask a question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside renewals, finding books, study rooms, joining, fines, or simple library questions"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [
+    {
+     "id": "menu_buttons",
+     "type": "buttons",
+     "fills": [
+      "intent"
+     ],
+     "title": "How can I help?",
+     "text": "Choose what you need.",
+     "on": "chat",
+     "spoken": "You can say renew books, find a book, book a study room, join the library, check fines, or ask a question."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "front_desk_help",
+   "type": "conversation",
+   "name": "Front desk help",
+   "position": {
+    "x": 240,
+    "y": -220
+   },
+   "global": {
+    "condition": "caller says this is complicated, asks something you cannot answer here, or needs help outside these tasks",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the front desk can help on +1 555 010 0127 during opening hours, Tuesday to Saturday from 10 am to 7 pm. Then ask whether they'd still like help here with renewals, finding books, study rooms, joining, fines, or another library question."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "desk_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "desk_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find a book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "desk_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a study room"
+     }
+    },
+    {
+     "id": "desk_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "desk_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "desk_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 20,
+    "y": -220
+   },
+   "global": {
+    "condition": "caller says goodbye, says that's all, says no thanks, wants to stop, or wants to end the conversation",
+    "go_back_when": null
+   },
+   "say": "Thanks for contacting Marlow Town Library. Goodbye.",
+   "say_type": "line",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "Thanks for chatting with Marlow Town Library."
+   }
+  },
+  {
+   "id": "extend_card",
+   "type": "conversation",
+   "name": "Get card for renewals",
+   "position": {
+    "x": 0,
+    "y": 220
+   },
+   "global": {
+    "condition": "caller wants to extend books or renew loans",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help with extending books. Collect the library card number so you can look up the current loans."
+   },
+   "collects": [
+    "card_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "extend_card_ready",
+     "to": "get_loans_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "card_number",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "get_loans_step",
+   "type": "function",
+   "name": "Look up loans",
+   "position": {
+    "x": 240,
+    "y": 220
+   },
+   "global": null,
+   "tool": "get_loans",
+   "args": {
+    "card": "{{card_number}}"
+   },
+   "speak_during": "Looking that up now.",
+   "edges": [
+    {
+     "id": "loans_found",
+     "to": "choose_loans",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "loan_count",
+        ">",
+        0
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_loans"
+   },
+   "failure_edge": {
+    "to": "front_desk_help"
+   }
+  },
+  {
+   "id": "no_loans",
+   "type": "conversation",
+   "name": "No loans to extend",
+   "position": {
+    "x": 480,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there are no books on this card to extend. Then ask what else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "no_loans_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "no_loans_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find a book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "no_loans_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a study room"
+     }
+    },
+    {
+     "id": "no_loans_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "no_loans_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "no_loans_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    },
+    {
+     "id": "no_loans_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "choose_loans",
+   "type": "conversation",
+   "name": "Choose loans to extend",
+   "position": {
+    "x": 480,
+    "y": 220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them what loans you found from {{loan_summary}}. Then ask which one they want to extend, or whether to do all of them."
+   },
+   "collects": [
+    "selected_loan"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "choose_loans_ready",
+     "to": "extend_loans_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "selected_loan",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [
+    {
+     "id": "loan_summary_card",
+     "type": "card",
+     "fills": [],
+     "title": "Books on this card",
+     "text": "{{loan_summary}}",
+     "on": "chat",
+     "spoken": ""
+    },
+    {
+     "id": "loan_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_loan"
+     ],
+     "options": "{{loan_options}}",
+     "title": "Choose a renewal",
+     "text": "Pick one title or all of them.",
+     "on": "chat",
+     "spoken": "You can tell me one title, or say all of them."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "extend_loans_step",
+   "type": "function",
+   "name": "Extend loans",
+   "position": {
+    "x": 720,
+    "y": 220
+   },
+   "global": null,
+   "tool": "extend_loans",
+   "args": {
+    "card": "{{card_number}}",
+    "books": "{{selected_loan}}"
+   },
+   "speak_during": "I'll do that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "extend_result"
+   },
+   "failure_edge": {
+    "to": "front_desk_help"
+   }
+  },
+  {
+   "id": "extend_result",
+   "type": "conversation",
+   "name": "Renewal result",
+   "position": {
+    "x": 960,
+    "y": 220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them clearly what was extended using {{extension_summary}}. If any books could not be extended, tell them that too using {{extension_blocked_summary}}. Then ask what else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "ext_more_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "ext_more_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find a book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "ext_more_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a study room"
+     }
+    },
+    {
+     "id": "ext_more_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "ext_more_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "ext_more_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    },
+    {
+     "id": "ext_more_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "search_book",
+   "type": "conversation",
+   "name": "Get book search",
+   "position": {
+    "x": 0,
+    "y": 460
+   },
+   "global": {
+    "condition": "caller wants to find a book, check whether a book is in, or reserve a book",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help them look for a book. Collect a title or author to search for."
+   },
+   "collects": [
+    "search_query"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "search_query_ready",
+     "to": "search_books_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "search_query",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "search_books_step",
+   "type": "function",
+   "name": "Search books",
+   "position": {
+    "x": 240,
+    "y": 460
+   },
+   "global": null,
+   "tool": "search_books",
+   "args": {
+    "query": "{{search_query}}"
+   },
+   "speak_during": "Let me check the catalogue.",
+   "edges": [
+    {
+     "id": "search_in",
+     "to": "book_available",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "book_status",
+        "==",
+        "in"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "search_out",
+     "to": "reserve_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "book_status",
+        "==",
+        "out"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "book_not_found"
+   },
+   "failure_edge": {
+    "to": "front_desk_help"
+   }
+  },
+  {
+   "id": "book_available",
+   "type": "conversation",
+   "name": "Book available",
+   "position": {
+    "x": 480,
+    "y": 380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that {{book_title}} by {{book_author}} is in, and say where it is from {{book_location}}. Then ask what else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "avail_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "avail_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find another book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "avail_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a study room"
+     }
+    },
+    {
+     "id": "avail_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "avail_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "avail_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    },
+    {
+     "id": "avail_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "reserve_offer",
+   "type": "conversation",
+   "name": "Offer reservation",
+   "position": {
+    "x": 480,
+    "y": 460
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that {{book_title}} by {{book_author}} is out and due back {{book_due}}. Then ask whether they want it reserved."
+   },
+   "collects": [
+    "reserve_wanted"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "reserve_yes",
+     "to": "reserve_card",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reserve_wanted",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reserve_no",
+     "to": "main_menu",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reserve_wanted",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "reserve_card",
+   "type": "conversation",
+   "name": "Get card for reservation",
+   "position": {
+    "x": 720,
+    "y": 460
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the library card number so you can reserve the book."
+   },
+   "collects": [
+    "card_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "reserve_card_ready",
+     "to": "reserve_book_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "card_number",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "reserve_book_step",
+   "type": "function",
+   "name": "Reserve book",
+   "position": {
+    "x": 960,
+    "y": 460
+   },
+   "global": null,
+   "tool": "reserve_book",
+   "args": {
+    "card": "{{card_number}}",
+    "title": "{{book_title}}"
+   },
+   "speak_during": "I'll take care of that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "reserve_result"
+   },
+   "failure_edge": {
+    "to": "front_desk_help"
+   }
+  },
+  {
+   "id": "reserve_result",
+   "type": "conversation",
+   "name": "Reservation result",
+   "position": {
+    "x": 1200,
+    "y": 460
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that {{book_title}} has been reserved, using {{reservation_summary}}. Then ask what else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "res_more_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "res_more_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find another book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "res_more_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a study room"
+     }
+    },
+    {
+     "id": "res_more_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "res_more_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "res_more_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    },
+    {
+     "id": "res_more_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "book_not_found",
+   "type": "conversation",
+   "name": "Book not found",
+   "position": {
+    "x": 480,
+    "y": 540
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a matching book in the catalogue from that search. Ask whether they'd like to try another title or author, or whether there is something else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "not_found_retry",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another title or author, or wants another book search"
+     }
+    },
+    {
+     "id": "not_found_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "not_found_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a study room"
+     }
+    },
+    {
+     "id": "not_found_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "not_found_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "not_found_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    },
+    {
+     "id": "not_found_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "room_details",
+   "type": "conversation",
+   "name": "Get study room details",
+   "position": {
+    "x": 0,
+    "y": 700
+   },
+   "global": {
+    "condition": "caller wants to book a study room",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help with booking a study room. Collect the day and how many people will use the room. If the group is bigger than 6, explain that study rooms are only for up to 6 people and offer the front desk number."
+   },
+   "collects": [
+    "room_day",
+    "people"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "room_details_ready",
+     "to": "room_times_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "room_day",
+        "exists"
+       ],
+       [
+        "people",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [
+    {
+     "id": "room_day_picker",
+     "type": "date",
+     "fills": [
+      "room_day"
+     ],
+     "title": "Study room day",
+     "text": "Choose the day you want.",
+     "on": "chat",
+     "spoken": "You can say the day out loud."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "room_times_step",
+   "type": "function",
+   "name": "Look up room times",
+   "position": {
+    "x": 240,
+    "y": 700
+   },
+   "global": null,
+   "tool": "room_times",
+   "args": {
+    "day": "{{room_day}}",
+    "people": "{{people}}"
+   },
+   "speak_during": "Let me check what is free.",
+   "edges": [
+    {
+     "id": "room_times_found",
+     "to": "room_pick",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "available_times",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "room_unavailable"
+   },
+   "failure_edge": {
+    "to": "front_desk_help"
+   }
+  },
+  {
+   "id": "room_pick",
+   "type": "conversation",
+   "name": "Choose room time",
+   "position": {
+    "x": 480,
+    "y": 700
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which study room times are available from {{room_times_summary}}. Then collect the start time they want, whether they want 1 or 2 hours, and the library card number for the booking. In chat, the available times and length choices are already on screen."
+   },
+   "collects": [
+    "room_time",
+    "room_hours",
+    "card_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "room_pick_ready",
+     "to": "book_room_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "room_time",
+        "exists"
+       ],
+       [
+        "room_hours",
+        "exists"
+       ],
+       [
+        "card_number",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [
+    {
+     "id": "room_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "room_time"
+     ],
+     "options": "{{available_times}}",
+     "title": "Available times",
+     "text": "Choose a start time.",
+     "on": "chat",
+     "spoken": "You can say one of the available times."
+    },
+    {
+     "id": "room_hours_buttons",
+     "type": "buttons",
+     "fills": [
+      "room_hours"
+     ],
+     "options": [
+      "1",
+      "2"
+     ],
+     "title": "How long?",
+     "text": "Choose one or two hours.",
+     "on": "chat",
+     "spoken": "You can say one hour or two hours."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "room_unavailable",
+   "type": "conversation",
+   "name": "No study room available",
+   "position": {
+    "x": 480,
+    "y": 620
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there are no study rooms free for that day and group size. Ask whether they'd like to try another day, another group size, or whether there is something else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "room_unavail_retry",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another day, another group size, or another study room search"
+     }
+    },
+    {
+     "id": "room_unavail_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "room_unavail_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find a book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "room_unavail_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "room_unavail_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "room_unavail_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    },
+    {
+     "id": "room_unavail_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "book_room_step",
+   "type": "function",
+   "name": "Book study room",
+   "position": {
+    "x": 720,
+    "y": 700
+   },
+   "global": null,
+   "tool": "book_room",
+   "args": {
+    "card": "{{card_number}}",
+    "day": "{{room_day}}",
+    "time": "{{room_time}}",
+    "hours": "{{room_hours}}",
+    "people": "{{people}}"
+   },
+   "speak_during": "I'll book that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "room_result"
+   },
+   "failure_edge": {
+    "to": "front_desk_help"
+   }
+  },
+  {
+   "id": "room_result",
+   "type": "conversation",
+   "name": "Study room booked",
+   "position": {
+    "x": 960,
+    "y": 700
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the study room is booked for {{room_day}} at {{room_time}} for {{room_hours}} hours for {{people}} people. Use {{room_reference}} if it is available. Then ask what else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "room_more_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "room_more_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find a book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "room_more_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book another study room or change the room request"
+     }
+    },
+    {
+     "id": "room_more_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "room_more_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "room_more_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    },
+    {
+     "id": "room_more_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "join_details",
+   "type": "conversation",
+   "name": "Get joining details",
+   "position": {
+    "x": 0,
+    "y": 940
+   },
+   "global": {
+    "condition": "caller wants to join the library or start joining",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you can start joining now, but they will need to come in with ID and something showing their address to finish it and pick up the card. Collect the new member's name, email, phone number, and whether the member is under 16. If they are under 16, make clear that a parent will need to come in too."
+   },
+   "collects": [
+    "join_name",
+    "join_email",
+    "join_phone",
+    "under_16"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "join_ready",
+     "to": "start_joining_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "join_name",
+        "exists"
+       ],
+       [
+        "join_email",
+        "exists"
+       ],
+       [
+        "join_phone",
+        "exists"
+       ],
+       [
+        "under_16",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [
+    {
+     "id": "join_form",
+     "type": "form",
+     "fills": [
+      "join_name",
+      "join_email",
+      "join_phone"
+     ],
+     "title": "Start joining",
+     "text": "Enter the new member's name, email, and phone number.",
+     "on": "chat",
+     "spoken": "You can tell me those details out loud."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "start_joining_step",
+   "type": "function",
+   "name": "Start joining",
+   "position": {
+    "x": 240,
+    "y": 940
+   },
+   "global": null,
+   "tool": "start_joining",
+   "args": {
+    "name": "{{join_name}}",
+    "email": "{{join_email}}",
+    "phone": "{{join_phone}}"
+   },
+   "speak_during": "I'll start that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "join_result"
+   },
+   "failure_edge": {
+    "to": "front_desk_help"
+   }
+  },
+  {
+   "id": "join_result",
+   "type": "conversation",
+   "name": "Joining started",
+   "position": {
+    "x": 480,
+    "y": 940
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the joining start has been saved using {{joining_summary}} and {{joining_reference}} if available. Remind them they need to come in with ID and something showing their address to finish it and pick up the card. If the member is under 16, remind them that a parent needs to come in too. Then ask what else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "join_more_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "join_more_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find a book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "join_more_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a study room"
+     }
+    },
+    {
+     "id": "join_more_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to start another joining request or change the joining details"
+     }
+    },
+    {
+     "id": "join_more_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "join_more_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    },
+    {
+     "id": "join_more_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "fines_card",
+   "type": "conversation",
+   "name": "Get card for fines",
+   "position": {
+    "x": 0,
+    "y": 1180
+   },
+   "global": {
+    "condition": "caller wants to check fines or ask what they owe",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help them check fines. Collect the library card number so you can look up what they owe."
+   },
+   "collects": [
+    "card_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "fines_card_ready",
+     "to": "get_fines_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "card_number",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "get_fines_step",
+   "type": "function",
+   "name": "Look up fines",
+   "position": {
+    "x": 240,
+    "y": 1180
+   },
+   "global": null,
+   "tool": "get_fines",
+   "args": {
+    "card": "{{card_number}}"
+   },
+   "speak_during": "Let me check that for you.",
+   "edges": [],
+   "else_edge": {
+    "to": "fines_result"
+   },
+   "failure_edge": {
+    "to": "front_desk_help"
+   }
+  },
+  {
+   "id": "fines_result",
+   "type": "conversation",
+   "name": "Fine result",
+   "position": {
+    "x": 480,
+    "y": 1180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "If {{has_fines}} is true, tell them what they owe using {{fine_total}} and {{fine_summary}}, and remind them that fines are paid at the desk or on the website, not here. If {{has_fines}} is false, say there are no fines on the card. Then ask what else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "fines_more_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "fines_more_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find a book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "fines_more_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a study room"
+     }
+    },
+    {
+     "id": "fines_more_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "fines_more_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check another card's fines or ask more about what they owe"
+     }
+    },
+    {
+     "id": "fines_more_question",
+     "to": "library_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy"
+     }
+    },
+    {
+     "id": "fines_more_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "library_questions",
+   "type": "conversation",
+   "name": "Library questions",
+   "position": {
+    "x": 0,
+    "y": 1420
+   },
+   "global": {
+    "condition": "caller asks a general library question such as opening hours, printing, joining rules, reservations, or fine policy",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer the caller's simple library question from the knowledge base, such as opening hours, printing price, fine policy, or what is needed to join. If the answer is not in the knowledge, say you're not sure and give the front desk number. After answering, ask what else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "questions_extend",
+     "to": "extend_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to extend books or renew loans"
+     }
+    },
+    {
+     "id": "questions_find",
+     "to": "search_book",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to find a book, check whether a book is in, or reserve a book"
+     }
+    },
+    {
+     "id": "questions_room",
+     "to": "room_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a study room"
+     }
+    },
+    {
+     "id": "questions_join",
+     "to": "join_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to join the library or start joining"
+     }
+    },
+    {
+     "id": "questions_fines",
+     "to": "fines_card",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check fines or ask what they owe"
+     }
+    },
+    {
+     "id": "questions_other",
+     "to": "front_desk_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants something outside these library tasks"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "library_questions"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "welcome",
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, you've reached Marlow Town Library. I can help with renewals, books, study rooms, joining, fines, or library questions."
+    }
+   },
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "type": "conversation",
+   "name": "Welcome",
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Hello, you've reached Marlow Town Library. I can help with renewals, books, study rooms, joining, fines, or library questions."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "front_desk_transfer",
+   "type": "transfer",
+   "name": "Front desk transfer",
+   "position": {
+    "x": 20,
+    "y": -420
+   },
+   "global": {
+    "condition": "caller asks to speak to a person, asks to be put through, or asks for the front desk right now",
+    "go_back_when": null
+   },
+   "say": "Put them through to the front desk at +1 555 010 0127.",
+   "say_type": "line",
+   "destination": "+1 555 010 0127",
+   "voice": {
+    "say": "I'll put you through to the front desk now."
+   },
+   "chat": {
+    "say": "The front desk can help on +1 555 010 0127 during opening hours, Tuesday to Saturday from 10 am to 7 pm."
+   }
+  }
+ ],
+ "tests": [
+  {
+   "id": "renew_all_books",
+   "caller": "You want to renew your library books. Give card number ML12345. When told what is on the card, ask to renew all of them. When the renewal result is given, say that's all and end the call.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "card_number": "ML12345",
+     "selected_loan": "All of them"
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "reserve_out_book",
+   "caller": "You want the library to look for Normal People. If it is out, ask to reserve it. Give card number ML12345 when asked. When the reservation is confirmed, say no thanks and end the conversation.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "search_query": "Normal People",
+     "book_title": "Normal People",
+     "card_number": "ML12345"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "start_joining_child",
+   "caller": "You want to start joining the library for a child under 16. Give the new member name Jamie Stone, email jamie@example.com, phone 5550102222, and say they are under 16. When told what to bring in, say that's all and end the conversation.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "join_name": "Jamie Stone",
+     "under_16": true
+    },
+    "max_turns": 22
+   }
+  },
+  {
+   "id": "check_fines_none",
+   "caller": "You want to know whether card ML00001 has any fines. Give that card number. When you get the result, say goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "card_number": "ML00001",
+     "has_fines": false
+    },
+    "max_turns": 14
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York",
+ "knowledge_lookup": "whole"
+}

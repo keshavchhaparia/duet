@@ -1,0 +1,1297 @@
+{
+ "id": "fenwick_garage",
+ "name": "Fenwick Garage",
+ "global_prompt": "You are the front desk assistant for Fenwick Garage. Help callers and chat visitors with booking work, checking whether a car is ready, moving or cancelling a booking, and urgent safety handoffs to the workshop. Today is {{current_time}}.\n\nUse the garage facts provided to you as your source for prices, opening hours, loan cars, and what the garage does not do. Use system results as the source of truth for free times, booking details, repair status, and approvals.\n\nBe warm, calm, and practical. Never promise a loan car, only say it can be noted and is subject to availability. Never quote a repair price unless it came from the system result. If someone asks for tyres or windscreens, say Fenwick Garage does not do those. If you cannot find something or the system is unavailable, say so plainly and do not guess.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "What the caller wants help with right now: book a job, check if the car is ready, move or cancel a booking, or something else.",
+   "type": "enum",
+   "options": [
+    "book a job",
+    "check if my car is ready",
+    "move or cancel a booking",
+    "something else"
+   ],
+   "question": "What can I help you with today?"
+  },
+  {
+   "id": "job_type",
+   "description": "The kind of work to book: yearly inspection, service, or problem with the car.",
+   "type": "enum",
+   "options": [
+    "yearly inspection",
+    "service",
+    "problem with the car"
+   ],
+   "question": "What do you need the car in for?"
+  },
+  {
+   "id": "plate",
+   "description": "The vehicle registration plate, written the way the caller says it.",
+   "type": "text",
+   "question": "What is the registration plate?",
+   "confirm": true
+  },
+  {
+   "id": "appointment_day",
+   "description": "One day for the booking or move, stored as YYYY-MM-DD. Leave it empty until they give one specific day; 'next week' or 'sometime Friday' is not a day yet.",
+   "type": "text",
+   "question": "Which day suits you?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right day?"
+  },
+  {
+   "id": "booking_notes",
+   "description": "Extra notes for the booking, such as what problem is happening with the car or that they would like a loan car if one is available. If they say no, nothing else, or no loan car, set this to 'none'.",
+   "type": "text",
+   "question": "Is there anything else to note, like a loan car request?"
+  },
+  {
+   "id": "slots_found",
+   "description": "Whether the system found any free drop-off times for the requested day.",
+   "type": "boolean",
+   "question": "Internal only."
+  },
+  {
+   "id": "available_slots",
+   "description": "The free drop-off times returned by the system, written as a comma-separated list exactly as offered.",
+   "type": "text",
+   "question": "Internal only.",
+   "depends_on": [
+    "job_type",
+    "appointment_day"
+   ]
+  },
+  {
+   "id": "selected_time",
+   "description": "The drop-off time the caller picked, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which drop-off time works for you?",
+   "depends_on": [
+    "appointment_day",
+    "available_slots"
+   ]
+  },
+  {
+   "id": "customer_name",
+   "description": "The full name the booking should be under, written like Martin Cole.",
+   "type": "text",
+   "question": "What name should I book it under?",
+   "confirm": true
+  },
+  {
+   "id": "phone",
+   "description": "The phone number for the booking, written as digits with a leading plus only if they gave one.",
+   "type": "text",
+   "question": "What phone number should I use for the booking?",
+   "confirm": true
+  },
+  {
+   "id": "status_found",
+   "description": "Whether the system found a repair or service status for this plate.",
+   "type": "boolean",
+   "question": "Internal only."
+  },
+  {
+   "id": "car_status_text",
+   "description": "The current garage status for the car, in plain words from the system.",
+   "type": "text",
+   "question": "Internal only."
+  },
+  {
+   "id": "quoted_cost",
+   "description": "The current cost or quoted price from the system, written as money such as $245.",
+   "type": "text",
+   "question": "Internal only."
+  },
+  {
+   "id": "awaiting_approval",
+   "description": "Whether the garage is waiting for the customer's approval to go ahead with a repair.",
+   "type": "boolean",
+   "question": "Internal only."
+  },
+  {
+   "id": "repair_decision",
+   "description": "Whether the caller wants the garage to go ahead with the repair now or not yet.",
+   "type": "enum",
+   "options": [
+    "go ahead",
+    "not yet"
+   ],
+   "question": "Shall we go ahead with the repair?"
+  },
+  {
+   "id": "booking_found",
+   "description": "Whether the system found an existing booking for this plate.",
+   "type": "boolean",
+   "question": "Internal only."
+  },
+  {
+   "id": "booking_reference",
+   "description": "The garage booking reference from the system.",
+   "type": "text",
+   "question": "Internal only."
+  },
+  {
+   "id": "booked_day",
+   "description": "The day already booked or newly booked, stored as YYYY-MM-DD when the system provides it.",
+   "type": "text",
+   "question": "Internal only."
+  },
+  {
+   "id": "booked_time",
+   "description": "The booked drop-off time from the system, written as offered.",
+   "type": "text",
+   "question": "Internal only."
+  },
+  {
+   "id": "change_kind",
+   "description": "Whether the caller wants to move the booking or cancel it.",
+   "type": "enum",
+   "options": [
+    "move",
+    "cancel"
+   ],
+   "question": "Would you like to move it or cancel it?"
+  },
+  {
+   "id": "can_cancel_no_fee",
+   "description": "Whether cancelling the booking now is at least a day ahead, so there is no cancellation fee.",
+   "type": "boolean",
+   "question": "Internal only."
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "garage_facts",
+   "title": "Fenwick Garage facts",
+   "text": "Fenwick Garage does car repairs, servicing, and yearly inspections.\n\nOpening hours: Monday to Friday, 7:30 am to 6:00 pm.\n\nPrices:\n- Yearly inspection: $55.\n- Service: starts at $180.\n- Problem with the car: book a check for $40, and that charge comes off the repair.\n\nLoan cars:\n- Loan cars are free.\n- Only two are available.\n- Customers must ask when booking.\n- A loan car can never be promised in advance; it can only be noted as a request.\n\nThe garage does not do tyres or windscreens."
+  }
+ ],
+ "knowledge_base_ids": [
+  "garage_facts"
+ ],
+ "tools": [
+  {
+   "id": "drop_off_times",
+   "description": "Look up free drop-off times for a job on a specific day.",
+   "url": "https://example.invalid/replace-me/drop_off_times",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "job": "The job type to look up.",
+    "day": "The requested day in YYYY-MM-DD format."
+   },
+   "response_variables": {
+    "slots_found": "slots_found",
+    "available_slots": "available_slots"
+   },
+   "timeout_ms": 10000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "2026-01-01"
+      },
+      "reply": {
+       "slots_found": false,
+       "available_slots": ""
+      }
+     },
+     {
+      "when": {
+       "day": "2026-01-02"
+      },
+      "reply": {
+       "slots_found": true,
+       "available_slots": "7:30 am, 8:15 am, 9:00 am, 10:30 am"
+      }
+     }
+    ],
+    "default": {
+     "slots_found": true,
+     "available_slots": "7:30 am, 8:15 am, 9:00 am, 10:30 am, 1:00 pm, 2:30 pm, 4:00 pm"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "book_job",
+   "description": "Book a garage job once the caller has chosen the work, day, time, and contact details.",
+   "url": "https://example.invalid/replace-me/book_job",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "job": "The job type to book.",
+    "plate": "The vehicle registration plate.",
+    "day": "The booked day in YYYY-MM-DD format.",
+    "time": "The chosen drop-off time.",
+    "name": "The booking name.",
+    "phone": "The callback phone number.",
+    "notes": "Extra notes for the booking, including problem details or a loan car request."
+   },
+   "response_variables": {
+    "booking_reference": "booking_reference"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "",
+   "mock": {
+    "default": {
+     "booking_reference": "FG-4821"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "car_status",
+   "description": "Look up the current workshop status and current cost for a car by registration plate.",
+   "url": "https://example.invalid/replace-me/car_status",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "plate": "The vehicle registration plate."
+   },
+   "response_variables": {
+    "status_found": "status_found",
+    "car_status_text": "car_status_text",
+    "quoted_cost": "quoted_cost",
+    "awaiting_approval": "awaiting_approval"
+   },
+   "timeout_ms": 10000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "plate": "WAIT123"
+      },
+      "reply": {
+       "status_found": true,
+       "car_status_text": "We have inspected the car and we're waiting for your approval to go ahead with the repair.",
+       "quoted_cost": "$420",
+       "awaiting_approval": true
+      }
+     },
+     {
+      "when": {
+       "plate": "MISS404"
+      },
+      "reply": {
+       "status_found": false,
+       "car_status_text": "",
+       "quoted_cost": "",
+       "awaiting_approval": false
+      }
+     }
+    ],
+    "default": {
+     "status_found": true,
+     "car_status_text": "The service is finished and the car is ready to collect.",
+     "quoted_cost": "$245",
+     "awaiting_approval": false
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "approve_repair",
+   "description": "Record whether the customer wants the garage to go ahead with the repair.",
+   "url": "https://example.invalid/replace-me/approve_repair",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "plate": "The vehicle registration plate.",
+    "decision": "The customer's decision, such as go ahead or not yet."
+   },
+   "response_variables": {},
+   "timeout_ms": 10000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "recorded": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_job",
+   "description": "Find an existing booking by registration plate so it can be moved or cancelled.",
+   "url": "https://example.invalid/replace-me/find_job",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "plate": "The vehicle registration plate."
+   },
+   "response_variables": {
+    "booking_found": "booking_found",
+    "booking_reference": "booking_reference",
+    "booked_day": "booked_day",
+    "booked_time": "booked_time",
+    "job_type": "job_type",
+    "can_cancel_no_fee": "can_cancel_no_fee"
+   },
+   "timeout_ms": 10000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "plate": "MISS404"
+      },
+      "reply": {
+       "booking_found": false,
+       "booking_reference": "",
+       "booked_day": "",
+       "booked_time": "",
+       "job_type": "",
+       "can_cancel_no_fee": false
+      }
+     },
+     {
+      "when": {
+       "plate": "LATE111"
+      },
+      "reply": {
+       "booking_found": true,
+       "booking_reference": "FG-9182",
+       "booked_day": "2026-05-15",
+       "booked_time": "4:00 pm",
+       "job_type": "service",
+       "can_cancel_no_fee": false
+      }
+     }
+    ],
+    "default": {
+     "booking_found": true,
+     "booking_reference": "FG-4821",
+     "booked_day": "2026-05-14",
+     "booked_time": "9:00 am",
+     "job_type": "service",
+     "can_cancel_no_fee": true
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "move_job",
+   "description": "Move an existing booking to a new day and time once the customer confirms it.",
+   "url": "https://example.invalid/replace-me/move_job",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The booking reference to move.",
+    "day": "The new day in YYYY-MM-DD format.",
+    "time": "The new drop-off time."
+   },
+   "response_variables": {},
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "",
+   "mock": {
+    "default": {
+     "moved": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "cancel_job",
+   "description": "Cancel an existing booking once the customer confirms it.",
+   "url": "https://example.invalid/replace-me/cancel_job",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The booking reference to cancel."
+   },
+   "response_variables": {},
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "",
+   "mock": {
+    "default": {
+     "cancelled": true
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Welcome to Fenwick Garage."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "choose_reason"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "choose_reason",
+   "type": "conversation",
+   "name": "Choose reason",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the customer wants help with today, then move them into the right path."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "choose_reason_book",
+     "to": "booking_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "book a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_reason_status",
+     "to": "existing_plate",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "check if my car is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_reason_move",
+     "to": "existing_plate",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "move or cancel a booking"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_reason_other",
+     "to": "cant_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "choose_reason_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "book a job",
+      "check if my car is ready",
+      "move or cancel a booking",
+      "something else"
+     ],
+     "title": "How can we help?",
+     "text": "Choose what you need.",
+     "on": "chat",
+     "spoken": "You can say what you need, or choose one of the options in chat."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "booking_details",
+   "type": "conversation",
+   "name": "Booking details",
+   "position": {
+    "x": 480,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the booking details: the kind of work, the registration plate, the day, and the notes for the booking. Tell them the price that fits the job before you move on: yearly inspection is $55, service starts at $180, and a problem check is $40 and comes off any repair. If the job is a problem with the car, ask what is happening and save that in the booking notes. For a service or yearly inspection, ask whether there is anything else to note, especially a loan car request. Explain that loan cars are free if available, but they cannot be promised. If they say there is nothing else to note, save booking_notes as none."
+   },
+   "collects": [
+    "job_type",
+    "plate",
+    "appointment_day",
+    "booking_notes"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_slots"
+   },
+   "components": [
+    {
+     "id": "booking_job_type",
+     "type": "buttons",
+     "fills": [
+      "job_type"
+     ],
+     "options": [
+      "yearly inspection",
+      "service",
+      "problem with the car"
+     ],
+     "title": "What do you need booked?",
+     "text": "Choose the kind of work.",
+     "on": "chat",
+     "spoken": "You can say yearly inspection, service, or problem with the car."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "existing_plate",
+   "type": "conversation",
+   "name": "Existing plate",
+   "position": {
+    "x": 480,
+    "y": 140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the registration plate so you can check the car status or find the existing booking."
+   },
+   "collects": [
+    "plate"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "existing_plate_status",
+     "to": "status_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "check if my car is ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "existing_plate_move",
+     "to": "find_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "move or cancel a booking"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "lookup_slots",
+   "type": "function",
+   "name": "Lookup drop-off times",
+   "position": {
+    "x": 760,
+    "y": -120
+   },
+   "global": null,
+   "tool": "drop_off_times",
+   "args": {
+    "job": "{{job_type}}",
+    "day": "{{appointment_day}}"
+   },
+   "speak_during": "Let me check the free drop-off times for that day.",
+   "edges": [
+    {
+     "id": "lookup_slots_found",
+     "to": "pick_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_slots"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "no_slots",
+   "type": "conversation",
+   "name": "No times on that day",
+   "position": {
+    "x": 1020,
+    "y": -260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there are no free drop-off times on that day and ask for another day that suits them."
+   },
+   "collects": [
+    "appointment_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_slots"
+   },
+   "components": [
+    {
+     "id": "no_slots_day",
+     "type": "date",
+     "fills": [
+      "appointment_day"
+     ],
+     "title": "Pick another day",
+     "text": "There are no free drop-off times on that day.",
+     "on": "chat",
+     "spoken": "You can say another day that suits you."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "pick_time",
+   "type": "conversation",
+   "name": "Pick time",
+   "position": {
+    "x": 1020,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the free drop-off times from {{available_slots}} and collect the one the customer wants."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "pick_time_book",
+     "to": "booking_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "book a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "pick_time_move",
+     "to": "move_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "move or cancel a booking"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "pick_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Choose a drop-off time",
+     "text": "These are the free drop-off times for that day.",
+     "on": "chat",
+     "spoken": "You can say the time you want, or choose one in chat."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "booking_contact",
+   "type": "conversation",
+   "name": "Booking contact details",
+   "position": {
+    "x": 1280,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the name and phone number for the booking, then move on to the booking step."
+   },
+   "collects": [
+    "customer_name",
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_job_step"
+   },
+   "components": [
+    {
+     "id": "booking_contact_form",
+     "type": "form",
+     "fills": [
+      "customer_name",
+      "phone"
+     ],
+     "title": "Your booking details",
+     "text": "Add the name and phone number for this booking.",
+     "on": "chat",
+     "spoken": "I just need the name and phone number for the booking."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "book_job_step",
+   "type": "function",
+   "name": "Book job",
+   "position": {
+    "x": 1540,
+    "y": -120
+   },
+   "global": null,
+   "tool": "book_job",
+   "args": {
+    "job": "{{job_type}}",
+    "plate": "{{plate}}",
+    "day": "{{appointment_day}}",
+    "time": "{{selected_time}}",
+    "name": "{{customer_name}}",
+    "phone": "{{phone}}",
+    "notes": "{{booking_notes}}"
+   },
+   "speak_during": "One moment while I place that booking.",
+   "edges": [],
+   "else_edge": {
+    "to": "outcome"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "status_lookup",
+   "type": "function",
+   "name": "Check car status",
+   "position": {
+    "x": 760,
+    "y": 80
+   },
+   "global": null,
+   "tool": "car_status",
+   "args": {
+    "plate": "{{plate}}"
+   },
+   "speak_during": "Let me check the workshop status for that plate.",
+   "edges": [
+    {
+     "id": "status_not_found",
+     "to": "not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "status_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "status_waiting_approval",
+     "to": "approval_decision",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "awaiting_approval",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "outcome"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "approval_decision",
+   "type": "conversation",
+   "name": "Repair approval",
+   "position": {
+    "x": 1020,
+    "y": 80
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the garage is waiting for approval to go ahead with the repair and that the current price is {{quoted_cost}}. Ask whether Fenwick should go ahead now or not yet."
+   },
+   "collects": [
+    "repair_decision"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "approve_repair_step"
+   },
+   "components": [
+    {
+     "id": "approval_buttons",
+     "type": "buttons",
+     "fills": [
+      "repair_decision"
+     ],
+     "options": [
+      "go ahead",
+      "not yet"
+     ],
+     "title": "Repair decision",
+     "text": "Should the workshop go ahead?",
+     "on": "chat",
+     "spoken": "You can say go ahead or not yet, or choose in chat."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "approve_repair_step",
+   "type": "function",
+   "name": "Record repair decision",
+   "position": {
+    "x": 1280,
+    "y": 80
+   },
+   "global": null,
+   "tool": "approve_repair",
+   "args": {
+    "plate": "{{plate}}",
+    "decision": "{{repair_decision}}"
+   },
+   "speak_during": "Okay, I'll record that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "outcome"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "find_booking",
+   "type": "function",
+   "name": "Find booking",
+   "position": {
+    "x": 760,
+    "y": 260
+   },
+   "global": null,
+   "tool": "find_job",
+   "args": {
+    "plate": "{{plate}}"
+   },
+   "speak_during": "Let me find that booking.",
+   "edges": [
+    {
+     "id": "find_booking_not_found",
+     "to": "not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_or_cancel"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_or_cancel",
+   "type": "conversation",
+   "name": "Move or cancel",
+   "position": {
+    "x": 1020,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found a {{job_type}} booking for {{booked_day}} at {{booked_time}}. If can_cancel_no_fee is true, mention that cancelling now has no fee because it is at least a day ahead. Ask whether they want to move it or cancel it."
+   },
+   "collects": [
+    "change_kind"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "move_or_cancel_move",
+     "to": "move_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_kind",
+        "==",
+        "move"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_or_cancel_cancel",
+     "to": "cancel_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_kind",
+        "==",
+        "cancel"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "move_or_cancel_buttons",
+     "type": "buttons",
+     "fills": [
+      "change_kind"
+     ],
+     "options": [
+      "move",
+      "cancel"
+     ],
+     "title": "Change this booking",
+     "text": "Would you like to move it or cancel it?",
+     "on": "chat",
+     "spoken": "You can say move or cancel, or choose in chat."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "move_day",
+   "type": "conversation",
+   "name": "New day for move",
+   "position": {
+    "x": 1280,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the new day they want for this booking."
+   },
+   "collects": [
+    "appointment_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_slots"
+   },
+   "components": [
+    {
+     "id": "move_day_picker",
+     "type": "date",
+     "fills": [
+      "appointment_day"
+     ],
+     "title": "Pick a new day",
+     "text": "Choose the new day you want.",
+     "on": "chat",
+     "spoken": "You can say the new day you want, or choose it in chat."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "move_booking",
+   "type": "function",
+   "name": "Move booking",
+   "position": {
+    "x": 1280,
+    "y": -20
+   },
+   "global": null,
+   "tool": "move_job",
+   "args": {
+    "reference": "{{booking_reference}}",
+    "day": "{{appointment_day}}",
+    "time": "{{selected_time}}"
+   },
+   "speak_during": "One moment while I move that booking.",
+   "edges": [],
+   "else_edge": {
+    "to": "outcome"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "cancel_booking",
+   "type": "function",
+   "name": "Cancel booking",
+   "position": {
+    "x": 1280,
+    "y": 360
+   },
+   "global": null,
+   "tool": "cancel_job",
+   "args": {
+    "reference": "{{booking_reference}}"
+   },
+   "speak_during": "One moment while I cancel that booking.",
+   "edges": [],
+   "else_edge": {
+    "to": "outcome"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "outcome",
+   "type": "end",
+   "name": "Outcome",
+   "position": {
+    "x": 1800,
+    "y": 120
+   },
+   "global": null,
+   "say_type": "prompt",
+   "say": "If repair_decision exists, say you have recorded that Fenwick should {{repair_decision}} with the repair for plate {{plate}}. Otherwise, if request_type is check if my car is ready, tell them the current status is {{car_status_text}} and the current cost is {{quoted_cost}}. Otherwise, if request_type is book a job, say the car is booked for {{appointment_day}} at {{selected_time}} under {{customer_name}} and give the reference {{booking_reference}}. If job_type is yearly inspection, mention it is $55. If job_type is service, mention service starts at $180. If job_type is problem with the car, mention the check is $40 and it comes off any repair. Otherwise, if request_type is move or cancel a booking and change_kind is move, say the booking has been moved to {{appointment_day}} at {{selected_time}}. Otherwise, if request_type is move or cancel a booking and change_kind is cancel, say the booking has been cancelled. If can_cancel_no_fee is true, mention there is no cancellation fee."
+  },
+  {
+   "id": "not_found",
+   "type": "conversation",
+   "name": "Not found",
+   "position": {
+    "x": 1020,
+    "y": 500
+   },
+   "global": null,
+   "say_type": "prompt",
+   "say": "Say you could not find what they asked for under plate {{plate}}. If request_type is check if my car is ready, say you could not find a current workshop status for that plate. If request_type is move or cancel a booking, say you could not find an existing booking for that plate. Ask them to check the plate and try again.",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find what they asked for under plate {{plate}}. If request_type is check if my car is ready, say you could not find a current workshop status for that plate. If request_type is move or cancel a booking, say you could not find an existing booking for that plate. Ask whether they want to try again or do something else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "not_found_retry",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try again, gives another plate, or asks for some other help"
+     }
+    },
+    {
+     "id": "not_found_finish",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says that's all, says goodbye, or does not want to try again"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "system_issue",
+   "type": "end",
+   "name": "System issue",
+   "position": {
+    "x": 1540,
+    "y": 500
+   },
+   "global": null,
+   "say_type": "prompt",
+   "say": "Say you cannot reach the garage system right now, so you could not complete that request. Ask them to try again shortly."
+  },
+  {
+   "id": "cant_help",
+   "type": "end",
+   "name": "Can't help with that",
+   "position": {
+    "x": 480,
+    "y": 500
+   },
+   "global": null,
+   "say_type": "prompt",
+   "say": "If they asked about tyres or windscreens, say Fenwick Garage does not do tyres or windscreens. Otherwise, say you can help with booking work, checking whether a car is ready, and moving or cancelling a booking."
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 220,
+    "y": 500
+   },
+   "global": {
+    "condition": "caller wants to end the conversation, says that's all, says goodbye, or wants to stop here",
+    "go_back_when": null
+   },
+   "say_type": "line",
+   "say": "No problem. Goodbye."
+  },
+  {
+   "id": "urgent_transfer",
+   "type": "transfer",
+   "name": "Urgent safety transfer",
+   "position": {
+    "x": 760,
+    "y": 500
+   },
+   "global": {
+    "condition": "caller says the car broke down on the road, the brakes do not work, or it is unsafe to drive and they need the workshop now",
+    "go_back_when": null
+   },
+   "say_type": "line",
+   "say": "Please do not drive the car. I'll put you through to the workshop now.",
+   "chat": {
+    "say": "Please do not drive the car. Call the workshop now on +1 555 010 0166."
+   },
+   "destination": "+1 555 010 0166"
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York",
+ "knowledge_lookup": "whole"
+}

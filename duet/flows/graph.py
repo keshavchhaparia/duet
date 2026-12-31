@@ -716,6 +716,9 @@ class CallState:
                     yield e["to"]
                 if cond["type"] == "prompt" and chosen == e["to"] and after_reply:
                     yield e["to"]
+            # Nobody is hung up on by default: "could I just come by this weekend?" fitted neither way out, and got "Goodbye."
+            if kind == "else" and by_words and after_reply and self.nodes[e["to"]]["type"] == "end" and chosen != e["to"]:
+                continue
             if kind == "else" and self.collected(node) and (after_reply or node["type"] in RUNS_ON_ENTRY + PASS_THROUGH
                                                             or self.satisfied(node) and not by_words):
                 yield e["to"]

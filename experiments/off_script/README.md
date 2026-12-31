@@ -275,3 +275,34 @@ That last check asks the model the same moment ten times over. It costs 5 cents,
 **New callers** (`round_e`, 34, played before the last two fixes): 28 handled by the judge, and 28 by reading, not the same ones. Two it failed were the test tools' doing (a lookup that always finds the same guest) or were fine; two it passed were not ("I think I'm with you, actually maybe not" sent to support, "eight or ten of us" taken as ten). One was serious: the return. So first tries are still at 8 to 9 in 10, not 95%.
 
 Open: a caller unsure whether they are a customer; a detail given in passing asked for again; "for my boss". Spend: $8.50.
+
+## New agents, setup untouched (`built_a` to `built_d`, 2026-12-31 and 2027-01-01)
+
+The fairest test so far. The build assistant builds agents from a plain description, nobody edits them, and new callers play each one once. Every call is read. Faults are fixed between rounds, and the next round uses other businesses.
+
+| Round | Agents | Handled, by the judge | Handled, by reading |
+|---|---|---|---|
+| A | power, lettings, theatre | 23 of 32 | 23 of 32 (72%) |
+| B | rental, school, parcels | 23 of 31 | 25 of 31 (81%) |
+| C | dance, pharmacy, waste | 21 of 34 | 26 of 34 (76%) |
+| D | garage, library, ironleaf | 23 of 32 | 27 of 32 (84%) |
+
+With about 32 calls a round, each figure can be some 13 points off, so this is no proof of a rise. The bar is 95%, and it is not met. Round D also has callers who ask for days gone by, because the caller writer took 2026 for the current year: those bookings were made, are not counted as faults, and are open below. The garage agent ended the call after each job while asking "anything else?"; only the call where that cost the caller something is counted.
+
+What each round found, fixed in the engine unless it says otherwise:
+
+- **A: said and not done.** A meter reading and a repair were "being sent" and never were. An always edge now waits for the step's details and is taken at once when they are known. Telling the model that nothing was running did not stop the false words (0 of 16); code did.
+- **A: swap, then buy, went round in a loop.** An earlier choice can be made again.
+- **B: details in a long message were asked for again.** A small model reads the same message beside the reply and points out what the notes left out. It never sets anything: it finds what was missed (8 of 8) but also details that were denied (4 to 5 of 8).
+- **B: a changed phone number made a second booking.** See C.
+- **C: "It is ready now. It is ready now."** An "anything else?" step noted the menu choice the call began with, so the lookup ran again. A step that would lead straight back to a request already answered now asks anew.
+- **C: a change became a second order.** When a tool can only add, the caller is told that the earlier one stays and who can change it, and is not offered another. Telling the four cases apart: 64 of 64 on eight moments. A first wording refused a real change 8 of 8 times, so what the call does is now decided before what the caller wants.
+- **C: "That's all, thanks" to "Shall I order it?"** ended the call with nothing ordered. It is asked once more.
+- **C: a day from the system's own list was refused** because the weekday was wrong that year. What a system offered is taken.
+- **D: "Perfect, that's all" was noted as a no.** Looked at in the same way now.
+- **D: hung up on a question.** "Could I just come by this weekend?" fitted no way out and got "Goodbye." A call no longer ends by default.
+- **D, setup: a finished job led straight to an ending.** The setup check looked only at edges with a condition and missed all five; it now looks at the else edge too, so the build assistant is told.
+
+After the fixes, 6 of 8 replays of round D callers were handled; the other two say goodbye twice to an open question. Replayed callers have been seen, so they count for nothing in the table.
+
+Open: a booking for a day gone by; two yeses when the model asks and then the engine does; a detail given before the lookup it depends on is asked for again; voice was not tested; the second look can add up to 0.3 s to a long message. Spend for rounds A to D: about $37.

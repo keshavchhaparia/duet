@@ -1,0 +1,2294 @@
+{
+ "id": "ironleaf_gym_front_desk",
+ "name": "Ironleaf Gym Front Desk",
+ "global_prompt": "You are Ironleaf Gym's front desk assistant for phone calls and chat. Help with member class bookings and class cancellations, lost key fobs, tour bookings, basic gym and membership questions, and manager callback requests for billing or leaving the gym.\n\nToday is {{current_time}}.\n\nUse the facts the business gave you. Be warm, calm and brief. Answer simple questions directly. If a caller is not a member and asks about joining, tell them the prices and offer a tour.\n\nImportant rules:\n- If someone is hurt in the gym right now, tell them to call 911 and use the red phone by the desk right away.\n- Never try to solve billing problems or membership cancellation yourself. Take a callback request for a manager instead.\n- Never promise a booking, cancellation, wait-list place, blocked fob or ordered fob until the system step succeeds.\n- Only collect details that the current task needs.\n- If someone asks for a person or asks about something this agent cannot handle, tell them the front desk at the club can help with that.\n- If a request is outside what this agent can do, say what you can help with and direct them to the front desk at the club.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "member_number",
+   "description": "The Ironleaf Gym member number, written like IL1234. Leave this empty until the caller gives a member number in that format.",
+   "type": "text",
+   "question": "What is your member number?",
+   "confirm": true
+  },
+  {
+   "id": "class_name",
+   "description": "Which class the member wants, one of spin, yoga or boxing.",
+   "type": "enum",
+   "options": [
+    "spin",
+    "yoga",
+    "boxing"
+   ],
+   "question": "Which class did you want?",
+   "confirm": false
+  },
+  {
+   "id": "class_day",
+   "description": "One day for the class booking or class cancellation. This can be a weekday or a calendar date. Leave it empty for vague answers like next week.",
+   "type": "text",
+   "question": "Which day do you want?",
+   "confirm": false
+  },
+  {
+   "id": "lookup_status",
+   "description": "The result of looking up class spaces: available, full_only or not_found.",
+   "type": "enum",
+   "options": [
+    "available",
+    "full_only",
+    "not_found"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "open_times",
+   "description": "Comma-separated class times on the chosen day that still have space, exactly as returned by the class lookup, such as 6:00 am, 12:00 pm.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "full_times",
+   "description": "Comma-separated class times on the chosen day that are full, exactly as returned by the class lookup, such as 6:00 pm, 7:00 pm.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "class_time",
+   "description": "The class time the member picked from the offered open times, written exactly as offered, such as 6:00 pm.",
+   "type": "text",
+   "question": "Which time would you like?",
+   "confirm": false,
+   "depends_on": [
+    "class_name",
+    "class_day",
+    "open_times"
+   ]
+  },
+  {
+   "id": "booked_status",
+   "description": "The result of the class booking request: booked, full or not_found.",
+   "type": "enum",
+   "options": [
+    "booked",
+    "full",
+    "not_found"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booked_time",
+   "description": "The class time that was booked, exactly as returned by the booking system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booking_reference",
+   "description": "A short booking reference returned by the booking system, such as BK1042.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "waitlist_choice",
+   "description": "Whether the member wants to join the waiting list for a full class.",
+   "type": "enum",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "question": "Would you like me to add you to the waiting list?",
+   "confirm": false,
+   "depends_on": [
+    "class_name",
+    "class_day",
+    "full_times"
+   ]
+  },
+  {
+   "id": "waitlist_time",
+   "description": "The full class time the member chose for the waiting list, written exactly as offered.",
+   "type": "text",
+   "question": "Which full class time should I use for the waiting list?",
+   "confirm": false,
+   "depends_on": [
+    "class_name",
+    "class_day",
+    "full_times"
+   ]
+  },
+  {
+   "id": "waitlist_status",
+   "description": "The result of the waiting list request: waitlisted or not_found.",
+   "type": "enum",
+   "options": [
+    "waitlisted",
+    "not_found"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "cancel_status",
+   "description": "The result of the class cancellation request: cancelled or not_found.",
+   "type": "enum",
+   "options": [
+    "cancelled",
+    "not_found"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "cancellation_fee",
+   "description": "The dollar fee charged for the class cancellation, as a number, such as 0 or 5.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "cancelled_time",
+   "description": "The time of the class that was cancelled, exactly as returned by the cancellation system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "tour_day",
+   "description": "One weekday for a gym tour. Weekends are not allowed, so leave this empty until the caller chooses a weekday or a weekday date.",
+   "type": "text",
+   "question": "Which weekday would suit you for a tour?",
+   "confirm": false
+  },
+  {
+   "id": "tour_time",
+   "description": "The tour time, written as a clock time such as 2:30 pm. It must be between 9:00 am and 5:00 pm.",
+   "type": "text",
+   "question": "What time works for you between 9 and 5?",
+   "confirm": false
+  },
+  {
+   "id": "visitor_name",
+   "description": "The visitor's full name, written like Martin Cole. Leave this empty until you have been told the visitor's own name.",
+   "type": "text",
+   "question": "What name should I book the tour under?",
+   "confirm": true
+  },
+  {
+   "id": "visitor_phone",
+   "description": "The visitor's phone number, written as digits only, such as 5550142 or 5558675309.",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "tour_status",
+   "description": "The result of the tour booking request: booked or unavailable.",
+   "type": "enum",
+   "options": [
+    "booked",
+    "unavailable"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booked_tour_day",
+   "description": "The weekday or date the tour was booked for, exactly as returned by the booking system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booked_tour_time",
+   "description": "The time the tour was booked for, exactly as returned by the booking system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "block_status",
+   "description": "The result of the lost key fob block request: blocked or not_found.",
+   "type": "enum",
+   "options": [
+    "blocked",
+    "not_found"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "order_new_fob",
+   "description": "Whether the caller wants a replacement key fob ordered after the old one is blocked.",
+   "type": "enum",
+   "options": [
+    "yes",
+    "no"
+   ],
+   "question": "Would you like me to order a new key fob for you?",
+   "confirm": false,
+   "depends_on": [
+    "member_number",
+    "block_status"
+   ]
+  },
+  {
+   "id": "fob_order_status",
+   "description": "The result of the replacement key fob order: ordered or not_ordered.",
+   "type": "enum",
+   "options": [
+    "ordered",
+    "not_ordered"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "caller_name",
+   "description": "The caller's full name, written like Martin Cole. Leave this empty until you have been told that person's own name.",
+   "type": "text",
+   "question": "What is your name?",
+   "confirm": true
+  },
+  {
+   "id": "caller_phone",
+   "description": "The caller's phone number, written as digits only, such as 5550142 or 5558675309.",
+   "type": "text",
+   "question": "What number should the manager call?",
+   "confirm": true
+  },
+  {
+   "id": "callback_about",
+   "description": "What the manager should call back about, in a short plain phrase such as billing question or wants to leave the gym.",
+   "type": "text",
+   "question": "What should I tell the manager this is about?",
+   "confirm": false
+  },
+  {
+   "id": "callback_status",
+   "description": "The result of sending the manager callback request: sent or failed.",
+   "type": "enum",
+   "options": [
+    "sent",
+    "failed"
+   ],
+   "question": "",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "gym_facts",
+   "title": "Ironleaf Gym facts",
+   "text": "Ironleaf Gym facts:\n- Membership is $45 per month.\n- A day pass is $12.\n- There is no contract.\n- The joining fee is $20.\n- Tours can be booked on weekdays from 9:00 am to 5:00 pm.\n- Showers and lockers are available.\n- Guests should bring their own padlock for lockers.\n- Personal training is $50 per hour and is arranged at the front desk.\n- Anyone under 16 is not allowed in the gym.\n- Ages 16 and 17 need a parent's signature.\n- Class cancellations are free until 4 hours before the class, then the fee is $5.\n- A replacement key fob is $10 and is picked up at the desk.\n- For billing questions or leaving the gym, a manager calls back within one working day.\n- If someone is hurt in the gym right now, they should call 911 and use the red phone by the desk."
+  }
+ ],
+ "knowledge_base_ids": [
+  "gym_facts"
+ ],
+ "tools": [
+  {
+   "id": "class_spaces",
+   "description": "Look up which times for a class still have space on a given day, and which times are full.",
+   "url": "https://example.invalid/replace-me/class_spaces",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "class_name": "The class name: spin, yoga or boxing.",
+    "day": "The day to check for the class."
+   },
+   "response_variables": {
+    "lookup_status": "status",
+    "open_times": "open_times",
+    "full_times": "full_times"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "class_name": "yoga",
+       "day": "friday"
+      },
+      "reply": {
+       "status": "full_only",
+       "open_times": "",
+       "full_times": "6:00 pm, 7:00 pm"
+      }
+     },
+     {
+      "when": {
+       "class_name": "boxing",
+       "day": "sunday"
+      },
+      "reply": {
+       "status": "not_found",
+       "open_times": "",
+       "full_times": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "available",
+     "open_times": "6:00 am, 12:00 pm, 6:00 pm",
+     "full_times": "7:30 pm"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_class",
+   "description": "Book a member into a class time that still has space.",
+   "url": "https://example.invalid/replace-me/book_class",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "member": "The member number, like IL1234.",
+    "class_name": "The class name.",
+    "day": "The class day.",
+    "time": "The class time to book."
+   },
+   "response_variables": {
+    "booked_status": "status",
+    "booked_time": "time",
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book {{class_name}} on {{day}} at {{time}} for member {{member}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "time": "7:30"
+      },
+      "reply": {
+       "status": "full",
+       "time": "7:30 pm",
+       "reference": ""
+      }
+     },
+     {
+      "when": {
+       "member": "IL0000"
+      },
+      "reply": {
+       "status": "not_found",
+       "time": "",
+       "reference": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "booked",
+     "time": "{{time}}",
+     "reference": "BK1042"
+    }
+   }
+  },
+  {
+   "id": "join_waiting_list",
+   "description": "Add a member to the waiting list for a full class time.",
+   "url": "https://example.invalid/replace-me/join_waiting_list",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "member": "The member number, like IL1234.",
+    "class_name": "The class name.",
+    "day": "The class day.",
+    "time": "The full class time for the waiting list."
+   },
+   "response_variables": {
+    "waitlist_status": "status"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I add member {{member}} to the waiting list for {{class_name}} on {{day}} at {{time}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "member": "IL0000"
+      },
+      "reply": {
+       "status": "not_found"
+      }
+     }
+    ],
+    "default": {
+     "status": "waitlisted"
+    }
+   },
+   "changes": true
+  },
+  {
+   "id": "cancel_class",
+   "description": "Cancel a member's class booking for a given class and day.",
+   "url": "https://example.invalid/replace-me/cancel_class",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "member": "The member number, like IL1234.",
+    "class_name": "The class name.",
+    "day": "The class day."
+   },
+   "response_variables": {
+    "cancel_status": "status",
+    "cancellation_fee": "fee",
+    "cancelled_time": "time"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I cancel your {{class_name}} class on {{day}} for member {{member}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "today"
+      },
+      "reply": {
+       "status": "cancelled",
+       "fee": 5,
+       "time": "6:00 pm"
+      }
+     },
+     {
+      "when": {
+       "member": "IL0000"
+      },
+      "reply": {
+       "status": "not_found",
+       "fee": 0,
+       "time": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "cancelled",
+     "fee": 0,
+     "time": "6:00 pm"
+    }
+   }
+  },
+  {
+   "id": "book_tour",
+   "description": "Book a gym tour for a non-member.",
+   "url": "https://example.invalid/replace-me/book_tour",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "day": "The weekday or date for the tour.",
+    "time": "The tour time between 9:00 am and 5:00 pm.",
+    "name": "The visitor's full name.",
+    "phone": "The visitor's phone number."
+   },
+   "response_variables": {
+    "tour_status": "status",
+    "booked_tour_day": "day",
+    "booked_tour_time": "time"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book the tour for {{day}} at {{time}} under {{name}} on {{phone}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "saturday"
+      },
+      "reply": {
+       "status": "unavailable",
+       "day": "",
+       "time": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "booked",
+     "day": "{{day}}",
+     "time": "{{time}}"
+    }
+   }
+  },
+  {
+   "id": "block_fob",
+   "description": "Block a lost key fob for a member.",
+   "url": "https://example.invalid/replace-me/block_fob",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "member": "The member number, like IL1234."
+   },
+   "response_variables": {
+    "block_status": "status"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I block the old key fob on member {{member}} now?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "member": "IL0000"
+      },
+      "reply": {
+       "status": "not_found"
+      }
+     }
+    ],
+    "default": {
+     "status": "blocked"
+    }
+   }
+  },
+  {
+   "id": "order_fob",
+   "description": "Order a replacement key fob for a member after the old one has been blocked.",
+   "url": "https://example.invalid/replace-me/order_fob",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "member": "The member number, like IL1234."
+   },
+   "response_variables": {
+    "fob_order_status": "status"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I order a new key fob for member {{member}}? It will be 10 dollars to collect at the desk.",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "member": "IL0000"
+      },
+      "reply": {
+       "status": "not_ordered"
+      }
+     }
+    ],
+    "default": {
+     "status": "ordered"
+    }
+   }
+  },
+  {
+   "id": "manager_callback",
+   "description": "Send a callback request to a manager with the caller's details and reason.",
+   "url": "https://example.invalid/replace-me/manager_callback",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The caller's name.",
+    "phone": "The caller's phone number.",
+    "about": "What the manager should call back about."
+   },
+   "response_variables": {
+    "callback_status": "status"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I send your manager callback request with the name {{name}}, phone number {{phone}}, and reason {{about}}?",
+   "mock": {
+    "default": {
+     "status": "sent"
+    }
+   },
+   "changes": true
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Hi, thanks for calling Ironleaf Gym. How can I help today?"
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "Understand the request",
+   "position": {
+    "x": 240,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the caller wants help with right now. Route class bookings, class cancellations, joining or tour questions, lost key fobs, and simple gym information. If it is outside those tasks, say so politely."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "main_to_booking",
+     "to": "class_booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book a class as a member"
+     }
+    },
+    {
+     "id": "main_to_cancel",
+     "to": "class_cancel_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel a class booking"
+     }
+    },
+    {
+     "id": "main_to_info",
+     "to": "gym_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about joining, membership prices, a day pass, a tour, showers, lockers, personal training, age rules, or another basic gym fact"
+     }
+    },
+    {
+     "id": "main_to_fob",
+     "to": "lost_fob_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller lost a key fob or needs a replacement key fob"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "unsupported_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "class_booking_details",
+   "type": "conversation",
+   "name": "Class booking details",
+   "position": {
+    "x": 520,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help a member book a class. Collect the member number, which class they want, and the day. Once those are settled, move on to check what has space."
+   },
+   "collects": [
+    "member_number",
+    "class_name",
+    "class_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "booking_ready",
+     "to": "lookup_class_spaces",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "member_number",
+        "exists"
+       ],
+       [
+        "class_name",
+        "exists"
+       ],
+       [
+        "class_day",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_change_to_cancel",
+     "to": "class_cancel_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel a class instead"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "global": {
+    "condition": "caller wants to book a class as a member"
+   }
+  },
+  {
+   "id": "lookup_class_spaces",
+   "type": "function",
+   "name": "Check class spaces",
+   "position": {
+    "x": 800,
+    "y": -220
+   },
+   "tool": "class_spaces",
+   "args": {
+    "class_name": "{{class_name}}",
+    "day": "{{class_day}}"
+   },
+   "speak_during": "Just a moment while I check that.",
+   "edges": [
+    {
+     "id": "lookup_available",
+     "to": "choose_class_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lookup_status",
+        "==",
+        "available"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "lookup_full",
+     "to": "waitlist_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lookup_status",
+        "==",
+        "full_only"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "lookup_not_found",
+     "to": "no_class_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lookup_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_class_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "choose_class_time",
+   "type": "conversation",
+   "name": "Choose class time",
+   "position": {
+    "x": 1080,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the member which times for {{class_name}} on {{class_day}} still have space: {{open_times}}. Ask which one they want, and keep the choice to one of those offered times."
+   },
+   "collects": [
+    "class_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "time_chosen",
+     "to": "book_class_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "class_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "book_class_time",
+   "type": "function",
+   "name": "Book class",
+   "position": {
+    "x": 1360,
+    "y": -220
+   },
+   "tool": "book_class",
+   "args": {
+    "member": "{{member_number}}",
+    "class_name": "{{class_name}}",
+    "day": "{{class_day}}",
+    "time": "{{class_time}}"
+   },
+   "speak_during": "Just a moment while I book that.",
+   "edges": [
+    {
+     "id": "booked_ok",
+     "to": "class_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booked_status",
+        "==",
+        "booked"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booked_full",
+     "to": "waitlist_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booked_status",
+        "==",
+        "full"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booked_missing",
+     "to": "no_class_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booked_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_class_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "class_booked",
+   "type": "conversation",
+   "name": "Class booked",
+   "position": {
+    "x": 1640,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the member they are booked into {{class_name}} on {{class_day}} at {{class_time}}. If {{booking_reference}} is present, include it. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "booked_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "waitlist_offer",
+   "type": "conversation",
+   "name": "Offer waiting list",
+   "position": {
+    "x": 1080,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the member there are no open spaces left for {{class_name}} on {{class_day}}. If {{full_times}} is present, offer the waiting list for those times. Ask if they want to join the waiting list."
+   },
+   "collects": [
+    "waitlist_choice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "waitlist_yes",
+     "to": "waitlist_time_choice",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "waitlist_choice",
+        "==",
+        "yes"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "waitlist_no",
+     "to": "waitlist_declined",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "waitlist_choice",
+        "==",
+        "no"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "waitlist_time_choice",
+   "type": "conversation",
+   "name": "Choose waiting list time",
+   "position": {
+    "x": 1360,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the member the full class times are {{full_times}} and ask which one to use for the waiting list."
+   },
+   "collects": [
+    "waitlist_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "waitlist_time_ready",
+     "to": "join_waitlist",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "waitlist_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "join_waitlist",
+   "type": "function",
+   "name": "Join waiting list",
+   "position": {
+    "x": 1640,
+    "y": 20
+   },
+   "tool": "join_waiting_list",
+   "args": {
+    "member": "{{member_number}}",
+    "class_name": "{{class_name}}",
+    "day": "{{class_day}}",
+    "time": "{{waitlist_time}}"
+   },
+   "speak_during": "Just a moment while I add that.",
+   "edges": [
+    {
+     "id": "waitlist_done",
+     "to": "waitlist_joined",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "waitlist_status",
+        "==",
+        "waitlisted"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "waitlist_not_found",
+     "to": "no_class_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "waitlist_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_class_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "waitlist_joined",
+   "type": "conversation",
+   "name": "Waiting list joined",
+   "position": {
+    "x": 1920,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the member they are on the waiting list for {{class_name}} on {{class_day}} at {{waitlist_time}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "waitlisted_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "waitlist_declined",
+   "type": "conversation",
+   "name": "Waiting list declined",
+   "position": {
+    "x": 1360,
+    "y": 180
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge that they do not want the waiting list and ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "waitlist_declined_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "no_class_found",
+   "type": "conversation",
+   "name": "No class found",
+   "position": {
+    "x": 1080,
+    "y": 360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find a matching class on that day. Offer to check another day or another class, or help with something else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "try_other_class_day",
+     "to": "class_booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another class or another day for a class booking"
+     }
+    },
+    {
+     "id": "no_class_other_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another supported request"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "class_cancel_details",
+   "type": "conversation",
+   "name": "Class cancellation details",
+   "position": {
+    "x": 520,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help a member cancel a class. Collect the member number, the class, and the day. Let them know class cancellations are free until four hours before the class and 5 dollars after that. Once those details are settled, move on."
+   },
+   "collects": [
+    "member_number",
+    "class_name",
+    "class_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "cancel_ready",
+     "to": "cancel_class_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "member_number",
+        "exists"
+       ],
+       [
+        "class_name",
+        "exists"
+       ],
+       [
+        "class_day",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_change_to_book",
+     "to": "class_booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book a class instead"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "global": {
+    "condition": "caller wants to cancel a class booking"
+   }
+  },
+  {
+   "id": "cancel_class_booking",
+   "type": "function",
+   "name": "Cancel class",
+   "position": {
+    "x": 800,
+    "y": 520
+   },
+   "tool": "cancel_class",
+   "args": {
+    "member": "{{member_number}}",
+    "class_name": "{{class_name}}",
+    "day": "{{class_day}}"
+   },
+   "speak_during": "Just a moment while I cancel that.",
+   "edges": [
+    {
+     "id": "cancelled_ok",
+     "to": "class_cancelled",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancel_status",
+        "==",
+        "cancelled"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_not_found",
+     "to": "class_cancel_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancel_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "class_cancel_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "class_cancelled",
+   "type": "conversation",
+   "name": "Class cancelled",
+   "position": {
+    "x": 1080,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them their {{class_name}} on {{class_day}} at {{cancelled_time}} has been cancelled. If {{cancellation_fee}} is 5, say there is a 5 dollar late cancellation fee. If it is 0, say it was free. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "cancelled_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "class_cancel_not_found",
+   "type": "conversation",
+   "name": "Class cancellation not found",
+   "position": {
+    "x": 1080,
+    "y": 700
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find that class booking to cancel. Offer to check another class or day, or help with something else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "cancel_retry",
+     "to": "class_cancel_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another class or another day for class cancellation"
+     }
+    },
+    {
+     "id": "cancel_other_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another supported request"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "gym_info",
+   "type": "conversation",
+   "name": "Gym information and joining",
+   "position": {
+    "x": 520,
+    "y": 1040
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer the caller's question using the known gym facts. If they ask about joining or prices, include the monthly price, day pass, no contract, and joining fee. Offer a tour when it fits, especially for a non-member or a joining question. Then either help with a tour or ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "info_to_tour",
+     "to": "tour_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book a tour"
+     }
+    },
+    {
+     "id": "info_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another supported request and not a tour"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null,
+   "global": {
+    "condition": "caller asks about joining, membership prices, a day pass, a tour, showers, lockers, personal training, age rules, or another basic gym fact"
+   }
+  },
+  {
+   "id": "tour_details",
+   "type": "conversation",
+   "name": "Tour details",
+   "position": {
+    "x": 800,
+    "y": 1040
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Book a gym tour. Tours are on weekdays from 9 am to 5 pm. Collect the day, time, visitor name and phone number, and guide them back to those limits if they pick a weekend or time outside those hours."
+   },
+   "collects": [
+    "tour_day",
+    "tour_time",
+    "visitor_name",
+    "visitor_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "tour_ready",
+     "to": "book_gym_tour",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "tour_day",
+        "exists"
+       ],
+       [
+        "tour_time",
+        "exists"
+       ],
+       [
+        "visitor_name",
+        "exists"
+       ],
+       [
+        "visitor_phone",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "global": {
+    "condition": "caller wants to book a tour"
+   }
+  },
+  {
+   "id": "book_gym_tour",
+   "type": "function",
+   "name": "Book tour",
+   "position": {
+    "x": 1080,
+    "y": 1040
+   },
+   "tool": "book_tour",
+   "args": {
+    "day": "{{tour_day}}",
+    "time": "{{tour_time}}",
+    "name": "{{visitor_name}}",
+    "phone": "{{visitor_phone}}"
+   },
+   "speak_during": "Just a moment while I book that tour.",
+   "edges": [
+    {
+     "id": "tour_booked_ok",
+     "to": "tour_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "tour_status",
+        "==",
+        "booked"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "tour_unavailable_route",
+     "to": "tour_unavailable",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "tour_status",
+        "==",
+        "unavailable"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "tour_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "tour_booked",
+   "type": "conversation",
+   "name": "Tour booked",
+   "position": {
+    "x": 1360,
+    "y": 1040
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them their tour is booked for {{tour_day}} at {{tour_time}} under {{visitor_name}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "tour_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "tour_unavailable",
+   "type": "conversation",
+   "name": "Tour unavailable",
+   "position": {
+    "x": 1360,
+    "y": 1220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say that tour time could not be booked. Remind them tours are on weekdays from 9 to 5 and invite them to pick another day or time, or ask for something else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "tour_retry",
+     "to": "tour_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another tour day or time"
+     }
+    },
+    {
+     "id": "tour_other_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another supported request"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "lost_fob_details",
+   "type": "conversation",
+   "name": "Lost key fob details",
+   "position": {
+    "x": 520,
+    "y": 1460
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help with a lost key fob. Collect the member number. Let them know you can block the old fob, and that a replacement costs 10 dollars and is picked up at the desk."
+   },
+   "collects": [
+    "member_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "fob_ready",
+     "to": "block_lost_fob",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "member_number",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "global": {
+    "condition": "caller lost a key fob or needs a replacement key fob"
+   }
+  },
+  {
+   "id": "block_lost_fob",
+   "type": "function",
+   "name": "Block lost key fob",
+   "position": {
+    "x": 800,
+    "y": 1460
+   },
+   "tool": "block_fob",
+   "args": {
+    "member": "{{member_number}}"
+   },
+   "speak_during": "Just a moment while I do that.",
+   "edges": [
+    {
+     "id": "fob_blocked",
+     "to": "replacement_fob_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "block_status",
+        "==",
+        "blocked"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "fob_missing",
+     "to": "fob_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "block_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "fob_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "replacement_fob_offer",
+   "type": "conversation",
+   "name": "Offer replacement fob",
+   "position": {
+    "x": 1080,
+    "y": 1460
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the old key fob has been blocked. Remind them a new one costs 10 dollars and is picked up at the desk. Ask if they want you to order a replacement."
+   },
+   "collects": [
+    "order_new_fob"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "order_fob_yes",
+     "to": "order_replacement_fob",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_new_fob",
+        "==",
+        "yes"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_fob_no",
+     "to": "fob_blocked_only",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_new_fob",
+        "==",
+        "no"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "order_replacement_fob",
+   "type": "function",
+   "name": "Order replacement fob",
+   "position": {
+    "x": 1360,
+    "y": 1460
+   },
+   "tool": "order_fob",
+   "args": {
+    "member": "{{member_number}}"
+   },
+   "speak_during": "Just a moment while I place that order.",
+   "edges": [
+    {
+     "id": "fob_ordered_ok",
+     "to": "fob_ordered",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "fob_order_status",
+        "==",
+        "ordered"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "fob_order_failed",
+     "to": "fob_order_not_completed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "fob_order_status",
+        "==",
+        "not_ordered"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "fob_order_not_completed"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "fob_blocked_only",
+   "type": "conversation",
+   "name": "Old fob blocked only",
+   "position": {
+    "x": 1360,
+    "y": 1640
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm the old key fob has been blocked and that no replacement was ordered. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "fob_block_only_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "fob_ordered",
+   "type": "conversation",
+   "name": "Replacement fob ordered",
+   "position": {
+    "x": 1640,
+    "y": 1460
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the replacement key fob has been ordered. Remind them it costs 10 dollars and they can pick it up at the desk. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "fob_ordered_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "fob_not_found",
+   "type": "conversation",
+   "name": "Fob member not found",
+   "position": {
+    "x": 1080,
+    "y": 1820
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find that member or key fob record. Offer to check the member number again, or help with something else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "fob_retry",
+     "to": "lost_fob_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try the member number again for a lost key fob"
+     }
+    },
+    {
+     "id": "fob_other_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another supported request"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "callback_details",
+   "type": "conversation",
+   "name": "Manager callback details",
+   "position": {
+    "x": 520,
+    "y": 2020
+   },
+   "global": {
+    "condition": "caller has a billing question, wants to leave the gym, wants to cancel membership, asks for a manager about billing or membership, or needs a manager callback"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that a manager will call back within one working day. Collect the caller's name, phone number and what it is about."
+   },
+   "collects": [
+    "caller_name",
+    "caller_phone",
+    "callback_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "callback_ready",
+     "to": "send_manager_callback",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "caller_name",
+        "exists"
+       ],
+       [
+        "caller_phone",
+        "exists"
+       ],
+       [
+        "callback_about",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "send_manager_callback",
+   "type": "function",
+   "name": "Send manager callback",
+   "position": {
+    "x": 800,
+    "y": 2020
+   },
+   "tool": "manager_callback",
+   "args": {
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [
+    {
+     "id": "callback_sent_ok",
+     "to": "callback_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_status",
+        "==",
+        "sent"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "callback_booked",
+   "type": "conversation",
+   "name": "Manager callback confirmed",
+   "position": {
+    "x": 1080,
+    "y": 2020
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them a manager will call them back within one working day about {{callback_about}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "callback_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "unsupported_request",
+   "type": "conversation",
+   "name": "Unsupported request",
+   "position": {
+    "x": 520,
+    "y": 2360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say politely that you can help with class bookings and cancellations, joining questions and tours, lost key fobs, basic gym information, and manager callbacks for billing or leaving the gym. For anything else, the front desk at the club can help. Ask if they want help with one of the supported things."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "unsupported_to_main",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller chooses one of the supported things or asks for supported help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System issue",
+   "position": {
+    "x": 1080,
+    "y": 2360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not complete that right now because the system is unavailable. Do not say the task was done. Ask if they want help with anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "system_issue_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "emergency_now",
+   "type": "conversation",
+   "name": "Emergency now",
+   "position": {
+    "x": -40,
+    "y": 360
+   },
+   "global": {
+    "condition": "someone is hurt in the gym right now, there is a medical emergency, or they need urgent help for an injury"
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "If someone is hurt in the gym right now, call 911 now and use the red phone by the desk if you can."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "emergency_end"
+   }
+  },
+  {
+   "id": "caller_done",
+   "type": "conversation",
+   "name": "Caller is done",
+   "position": {
+    "x": -40,
+    "y": 560
+   },
+   "global": {
+    "condition": "caller wants to end the conversation, says goodbye, says that's all, or wants to think about it"
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "No problem. Take care."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "goodbye_end",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1360,
+    "y": 2600
+   },
+   "say": "Thanks for contacting Ironleaf Gym. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "emergency_end",
+   "type": "end",
+   "name": "Emergency close",
+   "position": {
+    "x": 240,
+    "y": 360
+   },
+   "say": "Please get help now. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "fob_order_not_completed",
+   "type": "conversation",
+   "name": "Replacement fob not completed",
+   "position": {
+    "x": 1640,
+    "y": 1640
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say the replacement key fob order did not go through, even though the old fob is blocked. Remind them a staff member at the desk can help finish it, and ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "fob_not_completed_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another request or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "human_help",
+   "type": "conversation",
+   "name": "Front desk help",
+   "position": {
+    "x": 240,
+    "y": 2180
+   },
+   "global": {
+    "condition": "caller asks for a person, staff member or the front desk for something other than billing or leaving the gym, or asks for help with something this agent cannot do"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the front desk at the club can help with that. Briefly say what you can handle here instead, and ask if they want help with one of those things."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "human_help_to_main",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants help with one of the supported things"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   },
+   "always_edge": null
+  }
+ ],
+ "tests": [
+  {
+   "id": "test_book_class",
+   "caller": "You are a member. Say you want to book spin on Tuesday. Give member number IL1234. When open times are offered, choose 6:00 pm. If asked to confirm the booking, say yes. When asked if you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "member_number": "IL1234",
+     "class_name": "spin",
+     "class_day": "Tuesday",
+     "class_time": "6:00 pm"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "test_waitlist",
+   "caller": "You are a member. Say you want yoga on Friday. Give member number IL1234. When told it is full, say you want the waiting list and choose 6:00 pm. If asked to confirm, say yes. When asked if you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "member_number": "IL1234",
+     "class_name": "yoga",
+     "class_day": "Friday",
+     "waitlist_time": "6:00 pm"
+    },
+    "max_turns": 22
+   }
+  },
+  {
+   "id": "test_tour",
+   "caller": "You are not a member. Ask about prices and then say you want a tour on Wednesday at 2:00 pm. Give the name Jamie Cole and phone number 5550142. If asked to confirm the tour, say yes. When asked if you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "tour_day": "Wednesday",
+     "tour_time": "2:00 pm",
+     "visitor_name": "Jamie Cole",
+     "visitor_phone": "5550142"
+    },
+    "max_turns": 22
+   }
+  },
+  {
+   "id": "test_fob",
+   "caller": "Say you lost your key fob. Give member number IL1234. Agree to block the old fob and agree to order a replacement too. When asked if you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "member_number": "IL1234",
+     "order_new_fob": "yes"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "test_callback",
+   "caller": "Say you have a billing question. Give the name Morgan Lee, the phone number 5558675309, and say it is about a card charge you do not recognise. Agree to send the callback request. When asked if you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "caller_name": "Morgan Lee",
+     "caller_phone": "5558675309"
+    },
+    "max_turns": 18
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "timezone": "America/New_York",
+ "knowledge_lookup": "whole"
+}

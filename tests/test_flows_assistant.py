@@ -178,6 +178,13 @@ def test_lint_names_the_endings_of_one_step_together():
     assert len(cut) == 1 and "a, b" in cut[0]
 
 
+def test_lint_names_an_ending_a_step_goes_to_by_its_else_edge():
+    def cut(**book) -> list[str]:
+        return [f for f in lint({"nodes": [{"id": "book", "type": "function", **book}, {"id": "a", "type": "end"},
+                                           {"id": "more", "type": "conversation"}]}) if "cut off" in f]
+    assert cut(else_edge={"to": "a"}) and not cut(edges=[{"to": "more"}], else_edge={"to": "a"})
+
+
 def test_lint_names_a_read_back_asked_for_before_the_check():
     def findings(text, to="check", confirm=False):
         return [f for f in lint({"variables": [{"id": "email", "confirm": confirm}], "nodes": [

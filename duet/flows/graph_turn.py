@@ -346,7 +346,8 @@ class Turn:
 
     async def _leaves_it_open(self, ops: list[tuple], messages: list[dict]) -> str | None:
         """The tool whose question the caller walks away from as if it were settled (leaving_rules): it is asked once more
-        before they go. Asked only when the notes take the call away from an open question with nothing else said."""
+        before they go. Asked only when the notes take the call away from an open question with nothing else said, or with
+        a no: "perfect, that's all" and "nice one, bye" were noted as one (2 of 2, 2027-01-01)."""
         st = self.run.state
         ops = st.by_id(ops)
         go = next((op[1] for op in ops if op[0] == "go"), None)
@@ -355,7 +356,7 @@ class Turn:
         if not tool or not ending or st.answer_left_out(ops):
             return None
         seen = ["leaving", tool, plain(st.questions.open[tool]["args"])]
-        if seen in st.weighed or any(op[0] in ("asked", "call", "wrong") or op[0] == "set" or op[0] == "answer" and op[2] != "open" for op in ops):
+        if seen in st.weighed or any(op[0] in ("asked", "call", "wrong") or op[0] == "set" or op[0] == "answer" and op[2] == "yes" for op in ops):
             return None
         st.weighed.append(seen)
         self.timing["model_calls"] += 1
@@ -418,7 +419,7 @@ class Turn:
             run.emit("answer_left_out", tool=left_out)
             return "again", []
         if left_out:
-            ops = [op for op in ops if op[0] != "go"]
+            ops = [op for op in ops if op[0] != "go" and op[:2] != ("answer", self.leaving)]
         visited = len(st.visited)
         missing_before, st.not_sent = st.not_sent, None   # of the try before this one
         dest, why = st.transition(ops)

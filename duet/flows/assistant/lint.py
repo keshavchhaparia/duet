@@ -149,7 +149,8 @@ def _cut_off_findings(nodes: dict) -> list[str]:
     follow-up") is hung up on after the first."""
     found = []
     for nid, n in nodes.items():
-        ways = dict.fromkeys(e.get("to") for e in n.get("edges") or [] if isinstance(e, dict))
+        # Its normal way on is the else edge when it has no other: five of one agent's jobs ended the call unseen (2027-01-01).
+        ways = dict.fromkeys(e.get("to") for e in n.get("edges") or [n.get("else_edge")] if isinstance(e, dict))
         ends = ", ".join(to for to in ways if nodes.get(to, {}).get("type") == "end")
         if n.get("type") == "function" and ends:
             found.append(f"Node {nid} leads straight to {ends}, which ends the call: a caller who also wanted something else is cut off. "

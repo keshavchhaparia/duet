@@ -114,7 +114,8 @@ async def test_a_model_that_leaves_the_answer_out_is_asked_for_it_before_a_word_
     s = await _asked(LEAVES)
     verdict = f"[set book_camera={'yes' if booked else 'no; go bye'}] Right."
     said = await s.say(words, notes, verdict)
-    assert ("said none of these" in s.prompts[-1] or "=yes All" in notes) and len(s.prompts) == 4
+    # A no with a goodbye is looked at once more, in case it was only a goodbye.
+    assert (any("said none of these" in p for p in s.prompts) or "=yes All" in notes) and len(s.prompts) == (4 if booked else 5)
     assert "All set! Your" not in said and "Goodbye!" not in said and "Shall I" not in said
     assert len(_booked(s)) == booked and s.conv.ended
 
@@ -218,7 +219,7 @@ async def test_a_model_that_leaves_the_answer_out_twice_does_not_end_the_call_on
 async def test_the_natural_way_to_note_a_no_is_read():
     s = await _asked(LEAVES)
     said = await s.say("No, too expensive", "[set book_camera=no; go bye] No problem.")
-    assert s.conv.ended and "Shall I" not in said and _booked(s) == [] and len(s.prompts) == 3
+    assert s.conv.ended and "Shall I" not in said and _booked(s) == [] and len(s.prompts) == 4
 
 
 async def test_a_person_who_asks_for_someone_else_need_not_answer_first():
