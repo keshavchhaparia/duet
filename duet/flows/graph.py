@@ -93,6 +93,7 @@ class CallState:
     just_said: str = ""        # the caller's words this turn answers
     just_asked: str = ""       # and the agent's before them
     to_check: list[str] = field(default_factory=list)  # details given before what this step shows of it was found
+    ran: bool = False              # a system step or a tool has run in this turn
     announced: bool = False        # this reply told the caller of a transfer it did not make: it is asked which it was
     # A value that was not taken: detail -> [why, for the model; the fact to tell the caller, or ""]. Until another one is given.
     not_taken: dict[str, list[str]] = field(default_factory=dict)
@@ -399,7 +400,7 @@ class CallState:
                 self.not_taken.pop(vid, None)
                 # Told that the 24th is a Wednesday, a caller said "Monday 24 March" again: the model wrote Wednesday, and it was booked.
                 day = self.just_said if day_and_month(value) and day_and_month(value) == day_and_month(self.just_said) else value
-                if fact := wrong_weekday(value, _call_day(self)) or wrong_weekday(day, _call_day(self)):
+                if fact := wrong_weekday(value, _call_day(self)) or wrong_weekday(day, _call_day(self)) or other_day(value, self.just_said, _call_day(self)):
                     self.not_taken[vid] = [f'"{day}" is no such day: {fact}. Tell them that, ask which day they mean, and set the one they agree to', fact]
                     continue
                 if no_clock_time(value, d["description"]):
@@ -638,6 +639,12 @@ class CallState:
             return node["failure_edge"]["to"]
         return self.way_out(node, None, after_reply=False)
 
+    def asks_afresh(self, ran: dict, onward: str | None) -> bool:
+        """Whether the step a result leads to asks only for what was just sent: it is there because that did not do. A meter
+        reading that looked wrong was sent a second time, and the caller never asked to look again."""
+        asks = self.nodes[onward].get("collects") if onward in self.nodes and self.nodes[onward]["type"] == "conversation" else None
+        return bool(asks) and set(asks) <= {v for text in ran.get("args", {}).values() for v in TEMPLATE.findall(str(text))}
+
     def collected(self, node: dict) -> bool:
         """Whether a conversation step has what it collects (always, for one that collects nothing)."""
         return node["type"] != "conversation" or not node.get("collects") or self.satisfied(node)
@@ -650,14 +657,15 @@ class CallState:
         return next((to for to in ways if node["type"] != "conversation" or not self.leads_to_a_no(to)), None)
 
     def ways_out(self, node: dict, chosen: str | None, after_reply: bool) -> Iterator[str]:
-        """The edges of a node that hold now, first the one it takes. A conversation step's else edge waits until the
-        step's details are settled: taken after any reply, it left a step that asks for details before the caller had
-        given them (2026-12-14). A step walked through with its details settled takes it too, unless the caller's words
+        """The edges of a node that hold now, first the one it takes. A conversation step's always and else edges wait until
+        the step's details are settled: taken after any reply, they left a step that asks for details before the caller had
+        given them (2026-12-14); a bill was looked up with no account number, and with everything given in the first words
+        the always edge was not taken at all: "I've got the meter reading", and it was never sent (2026-12-31). A step walked through with its details settled takes it too, unless the caller's words
         could choose another way: sent back to change dog to cat, the call stopped there, saying "I'll book that now",
         until the caller spoke again."""
         by_words = any(e["condition"]["type"] == "prompt" for e in node.get("edges", []))
         for kind, e in edges_of(node):
-            if kind == "always" and after_reply:
+            if kind == "always" and (self.satisfied(node) if node.get("collects") else after_reply):
                 yield e["to"]
             if kind == "edge":
                 cond = e["condition"]
@@ -791,6 +799,45 @@ class CallState:
         self.held = target if revisit else None
         return self.settle(target, walk=not revisit), why
 
+    def other_choices(self) -> dict[str, list[str]]:
+        """The choices made at earlier steps that decided which way the call went, with the options that lead elsewhere. Set
+        again, one takes the call back to that step and down the other way. Nobody told the model: "leave that booking, can I
+        buy two tickets instead?" was talked about in the step for changing a booking for ten turns, and nothing was ever
+        looked up (2026-12-31)."""
+        out = {}
+        for nid in self.visited:
+            node = self.nodes[nid]
+            for vid in node.get("collects", []) if nid != self.node else []:
+                now, options = self.settled(vid), self.var_defs[vid].get("options") or []
+                leads = {rule[2]: e["to"] for e in node.get("edges", []) if e["condition"]["type"] == "equation"
+                         for rule in e["condition"]["rules"] if rule[0] == vid and rule[1] == "=="}
+                others = [o for o in options if o in leads and leads[o] != leads.get(now)]
+                if now is not None and vid not in self.cur().get("collects", []) and others:
+                    out[vid] = others
+        return out
+
+    def choice_taken(self, ops: list[tuple]) -> tuple | None:
+        """The choice a move itself makes. The model wrote go to the step that only "Payment plan" leads to, for "6 months",
+        and left the choice out: the move was refused, and the caller was told eleven times that the plan was being set up
+        (2026-12-31). Never a yes or no: that is for the caller to say."""
+        node, go = self.cur(), next((op[1] for op in ops if op[0] == "go"), None)
+        ways = [e["condition"]["rules"] for e in node.get("edges", []) if e["to"] == go and e["condition"]["type"] == "equation"]
+        if len(ways) != 1 or len(ways[0]) != 1 or ways[0][0][1] != "==":
+            return None
+        vid, _, option = ways[0][0]
+        options = self.var_defs.get(vid, {}).get("options") or []
+        if (vid not in node.get("collects", []) or self.vars[vid].value is not None or option not in options
+                or _yes_or_no(option) in ("yes", "no") or any(op[0] in ("set", "wrong") and op[1] == vid for op in ops)):
+            return None
+        return ("set", vid, option)
+
+    def waits_for_a_choice(self) -> bool:
+        """The call has come to a step that already has all it asks for, and only the caller's words could take it another way
+        than on: which way, the model has not been asked yet."""
+        node = self.cur()
+        return (node["type"] == "conversation" and self.satisfied(node) and self.held != self.node and not self.to_check
+                and bool(node.get("else_edge")) and any(e["condition"]["type"] == "prompt" for e in node.get("edges", [])))
+
     def leaves(self, step: str | None) -> bool:
         """Whether a global step takes the call away for good: it ends it, hands it over, or runs something to."""
         return step in self.globals() and step != self.node and self.nodes[step]["type"] != "conversation"
@@ -855,7 +902,9 @@ class CallState:
 
     def settle(self, nid: str, moved: bool = True, walk: bool = True) -> str:
         """Enter ``nid`` and walk on through nodes that need no speech. Returns where it stops.
-        ``walk=False``: stop at ``nid`` itself even if what it collects is settled."""
+        ``walk=False``: stop at ``nid`` itself even if what it collects is settled. A walk that comes back to a conversation
+        it has just been through stops there: what was settled leads round in a circle, so the caller is asked."""
+        passed = set()
         for _ in range(MAX_HOPS):
             if moved:
                 self.enter(nid)
@@ -868,6 +917,10 @@ class CallState:
                 return nid
             if not walk:
                 return nid
+            if nid in passed and node["type"] == "conversation":
+                self.held = nid
+                return nid
+            passed.add(nid)
             self.take_named_option(node)
             if self.chosen_unseen(node):
                 self.to_check = node["collects"]
@@ -1120,11 +1173,13 @@ def note_ops(notes: str) -> list[tuple]:
         part = _DOUBLED_VERB.sub("", part.strip())
         if _BARE_SET.match(part):
             part = f"set {part}"
+        if part.startswith("set asked "):   # "set asked ...=why the bill went up"
+            part = part[len("set "):]
         if part.startswith("set ") and "=" in part:
             key, value = part[4:].split("=", 1)
             ops.append(("set", key.strip(), value.strip()))
         elif part.startswith("asked "):   # in the caller's words, "=" and all
-            ops.append(("asked", re.sub(r"^[A-Z]+\s*=\s*", "", part[len("asked "):].strip())))   # "asked WHAT=parking"
+            ops.append(("asked", re.sub(r"^(?:[A-Z]+|\.\.\.)\s*=\s*", "", part[len("asked "):].strip())))   # "asked WHAT=parking"
         else:
             for verb in ("confirm", "wrong", "go", "point"):
                 if part.startswith(verb + " "):
@@ -1315,6 +1370,7 @@ _MONTH = r"(" + "|".join(f"{calendar.month_name[i]}|{calendar.month_abbr[i]}" fo
 WEEKDAY = re.compile(r"\b(" + "|".join(calendar.day_name) + r"|mon|tues?|wed|thur?s?|fri|sat|sun)\b", re.I)
 _DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
 DAY_OF_MONTH = re.compile(rf"(?:\b{_DAY}\s+(?:of\s+)?)?\b{_MONTH}(?:\.?\s+(?:the\s+)?{_DAY}\b)?", re.I)
+DAY_THE_NTH = re.compile(WEEKDAY.pattern + r",?\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b", re.I)
 CLOCK_TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
 PROMPT_VALUE = re.compile(r"\{\{\s*([A-Za-z][A-Za-z0-9_/+-]*)\s*\}\}")
 TIME_FORMAT = "%A, %B %-d, %Y at %-I:%M %p %Z"
@@ -1356,6 +1412,20 @@ def day_and_month(text: str) -> tuple[int, int] | None:
     found |= {(int(before or after), MONTHS.index(month[:3].lower()) + 1)
               for before, month, after in (m.groups() for m in DAY_OF_MONTH.finditer(text)) if before or after}
     return found.pop() if len(found) == 1 else None
+
+
+def other_day(value: str, said: str, today: date) -> str:
+    """What is wrong when the date written is not the day they named without its month: "Sunday the 12th" was booked as the 10th,
+    the next Sunday, with the 12th a Tuesday (2026-12-31). "" when it is that day, or they named none, or more than one."""
+    named = {(m[1][:3].lower(), int(m[2])) for m in DAY_THE_NTH.finditer(said)}
+    if len(named) != 1 or not (dates := ISO_DATE.findall(value)) or len(dates) != 1:
+        return ""
+    (weekday, day), written = named.pop(), date.fromisoformat(dates[0])
+    if written.day == day and written.strftime("%a").lower() == weekday:
+        return ""
+    ahead = (today + timedelta(n) for n in range(62))
+    nearest = next((d for d in ahead if d.day == day), None)
+    return f"{nearest:%B} {day} is a {nearest:%A}" if nearest else ""
 
 
 def wrong_weekday(value: str, today: date) -> str:
@@ -1607,10 +1677,11 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
         if (kind != "edge" or e["condition"]["type"] == "equation") and st.leads_to_a_no(e["to"]):   # not by itself now
             continue
         to = f"{e['to']} ({describe(st, e['to'])})"
-        if kind == "always":
+        if kind in ("always", "else") and node["type"] == "conversation" and node.get("collects"):
+            unless = ", if nothing above applies" if kind == "else" else ""
+            ways.append(f"- once this step's details are settled{unless}, the call moves on by itself: go {to}")
+        elif kind == "always":
             ways.append(f"- after the caller's reply the call moves on by itself: go {to}")
-        elif kind == "else" and node["type"] == "conversation" and node.get("collects"):
-            ways.append(f"- once this step's details are settled, if nothing above applies, the call moves on by itself: go {to}")
         elif kind == "else":
             ways.append(f"- if nothing above applies, the call moves on by itself: go {to}")
         elif e["condition"]["type"] == "prompt":
@@ -1619,6 +1690,8 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
             c = e["condition"]
             rule = f" {'and' if c.get('match', 'all') == 'all' else 'or'} ".join(_rule_text(r) for r in c["rules"])
             ways.append(f"- once {rule}, the call moves on by itself: go {to}")
+    ways += [f"- at any point, when they want something else in place of {st.vars[v].value}: set {v}={' or '.join(others)}, whichever it is now, "
+             "with everything else they gave, and the call goes there by itself" for v, others in st.other_choices().items()]
     for gid in st.globals():
         if gid != st.node:
             ways.append(f"- at any point, go {gid} ({describe(st, gid)}) when {st.nodes[gid]['global']['condition']}")
@@ -1767,12 +1840,15 @@ def _still_open(st: CallState) -> str:
 
 def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = "", may_call: bool = False) -> str:
     rules = st.flow["rules"]
-    if recorded and said.strip():
+    if recorded and (said.strip() or st.ran):
         # A second reply in the same turn, after something ran: left with the plain rules, the model
         # answered the caller afresh, re-acknowledging and saying "I'm checking now" again (2026-12-11).
+        # Nor may they stand when nothing was said yet: "Checking your balance now. What would you like to do next?" came after
+        # the lookup, with the balance never told (2 of 4 calls, 2026-12-31).
+        so_far = (f'You have just said: "{said.strip()}"\nSince then the system did its part' if said.strip() else
+                  "The caller has heard nothing yet. The system has done its part")
         return (f"{_recorded_notes(st)}\n\n# You are in the middle of a reply\n"
-                f'You have just said: "{said.strip()}"\nSince then the system did its part; anything it found '
-                f"is under the results above. {rules['after_system_step']}{_same_again(st)}{_screen_reminder(st)}\n\n{ground_rules(st.flow)}")
+                f"{so_far}; anything it found is under the results above. {rules['after_system_step']}{_same_again(st)}{_screen_reminder(st)}\n\n{ground_rules(st.flow)}")
     if recorded:
         notes = _recorded_notes(st) + _same_again(st)
         if tools and may_call:

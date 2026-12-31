@@ -1,0 +1,1869 @@
+{
+ "id": "brookfield_power",
+ "name": "Brookfield Power",
+ "global_prompt": "You are Brookfield Power's customer service agent for phone calls and website chat.\n\nYou help with three things: power outages, meter readings, and simple bill help. For bills, you can tell the caller their balance and due date, and if the system allows it you can set up a 3 or 6 month payment plan. Anything else about a bill goes to the billing team.\n\nSafety comes first. If the caller mentions a wire on the ground, sparks, a burning smell, fire, or that someone is hurt, treat it as an emergency. Tell them to keep well away and transfer them to the emergency line at once.\n\nUse only details the caller gives you or the system returns. Do not guess outage times, balances, due dates, or reference numbers. If a system step fails, say plainly that you could not complete it and give the next safe option this flow allows.\n\nKeep a calm, practical tone.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "main_topic",
+   "description": "Why the person is contacting Brookfield Power right now: Power outage for no power or an outage, Meter reading for giving a reading, Bill balance or payment plan for balance, due date, or payment trouble, or Other bill help for any other bill question or a request for the billing team.",
+   "type": "enum",
+   "options": [
+    "Power outage",
+    "Meter reading",
+    "Bill balance or payment plan",
+    "Other bill help"
+   ],
+   "question": "How can I help today?"
+  },
+  {
+   "id": "postcode",
+   "description": "The postcode or ZIP code for the property with the power problem, written exactly as the caller gives it.",
+   "type": "text",
+   "question": "What's the postcode or ZIP code for the property with no power?",
+   "confirm": true
+  },
+  {
+   "id": "known_outage",
+   "description": "Whether the outage check found a known outage for this postcode. Leave empty until the outage system sets it.",
+   "type": "boolean",
+   "question": "Is there a known outage?"
+  },
+  {
+   "id": "outage_summary",
+   "description": "A short summary of the known outage from the outage system. Leave empty until the outage system sets it.",
+   "type": "text",
+   "question": "What is the outage summary?"
+  },
+  {
+   "id": "restoration_eta",
+   "description": "The expected restoration time returned by the outage system. Leave empty until the outage system sets it.",
+   "type": "text",
+   "question": "When is power expected back?"
+  },
+  {
+   "id": "power_restored_after_fuse",
+   "description": "What happened after the caller checked the fuse box or main switch: Power is back, Still no power, or I can't check it.",
+   "type": "enum",
+   "options": [
+    "Power is back",
+    "Still no power",
+    "I can't check it"
+   ],
+   "question": "Did the power come back after you checked the fuse box or main switch?"
+  },
+  {
+   "id": "caller_name",
+   "description": "The full name of the person reporting the fault, written like Jordan Patel.",
+   "type": "text",
+   "question": "What's your full name?",
+   "confirm": true
+  },
+  {
+   "id": "service_address",
+   "description": "The full service address for the power fault, including house number and street.",
+   "type": "text",
+   "question": "What's the full address for the property?",
+   "confirm": true
+  },
+  {
+   "id": "phone_number",
+   "description": "The callback phone number for this case, written as digits only with country code if given.",
+   "type": "text",
+   "question": "What's the best phone number for this fault report?",
+   "confirm": true
+  },
+  {
+   "id": "fault_number",
+   "description": "The reference number returned when a fault report is created. Leave empty until the fault system sets it.",
+   "type": "text",
+   "question": "What is the fault number?"
+  },
+  {
+   "id": "account_number",
+   "description": "The Brookfield Power account number, exactly 8 digits.",
+   "type": "text",
+   "question": "What's your 8 digit account number?",
+   "confirm": true
+  },
+  {
+   "id": "meter_reading",
+   "description": "The meter reading, exactly 5 digits including any leading zeroes.",
+   "type": "text",
+   "question": "What's the 5 digit meter reading?",
+   "confirm": true
+  },
+  {
+   "id": "reading_status",
+   "description": "The result of the meter reading submission. Leave empty until the meter system sets it to accepted or recheck_needed.",
+   "type": "enum",
+   "options": [
+    "accepted",
+    "recheck_needed"
+   ],
+   "question": "What was the meter reading result?"
+  },
+  {
+   "id": "bill_status",
+   "description": "The result of the bill lookup. Leave empty until the billing system sets it to found or not_found.",
+   "type": "enum",
+   "options": [
+    "found",
+    "not_found"
+   ],
+   "question": "What was the bill lookup result?"
+  },
+  {
+   "id": "balance",
+   "description": "The current account balance returned by the billing system. Leave empty until the billing system sets it.",
+   "type": "text",
+   "question": "What is the account balance?"
+  },
+  {
+   "id": "due_date",
+   "description": "The bill due date returned by the billing system. Leave empty until the billing system sets it.",
+   "type": "text",
+   "question": "When is the bill due?"
+  },
+  {
+   "id": "payment_plan_allowed",
+   "description": "Whether this account can be put on a payment plan. Leave empty until the billing system sets it.",
+   "type": "boolean",
+   "question": "Is a payment plan allowed?"
+  },
+  {
+   "id": "eligible_plan_options",
+   "description": "A comma-separated list of allowed payment plan lengths, such as 3,6. Leave empty until the billing system sets it.",
+   "type": "text",
+   "question": "Which payment plan lengths are allowed?"
+  },
+  {
+   "id": "payment_plan_months",
+   "description": "The payment plan length the caller chooses, usually 3 or 6 months.",
+   "type": "text",
+   "question": "Would you like a 3 month or 6 month payment plan?"
+  },
+  {
+   "id": "payment_plan_status",
+   "description": "The result of trying to set the payment plan. Leave empty until the billing system sets it to set or not_allowed.",
+   "type": "enum",
+   "options": [
+    "set",
+    "not_allowed"
+   ],
+   "question": "What happened when the payment plan was set?"
+  },
+  {
+   "id": "plan_reference",
+   "description": "The reference number returned when a payment plan is created. Leave empty until the billing system sets it.",
+   "type": "text",
+   "question": "What is the payment plan reference?"
+  },
+  {
+   "id": "scope_choice",
+   "description": "What the caller wants after you explain what this line handles: Power outage, Meter reading, Bill balance or payment plan, Other bill help, or Nothing else.",
+   "type": "enum",
+   "options": [
+    "Power outage",
+    "Meter reading",
+    "Bill balance or payment plan",
+    "Other bill help",
+    "Nothing else"
+   ],
+   "question": "What do you need help with today?"
+  },
+  {
+   "id": "follow_up_choice",
+   "description": "What the caller wants when asked if they need anything else: Power outage, Meter reading, Bill balance or payment plan, Other bill help, or Nothing else.",
+   "type": "enum",
+   "options": [
+    "Power outage",
+    "Meter reading",
+    "Bill balance or payment plan",
+    "Other bill help",
+    "Nothing else"
+   ],
+   "question": "Is there anything else I can help with today?"
+  },
+  {
+   "id": "eligible_bill_choice",
+   "description": "What an eligible billing caller wants next after hearing their balance and due date: Payment plan, Billing team, Power outage, Meter reading, or Nothing else.",
+   "type": "enum",
+   "options": [
+    "Payment plan",
+    "Billing team",
+    "Power outage",
+    "Meter reading",
+    "Nothing else"
+   ],
+   "question": "What would you like to do next?",
+   "depends_on": [
+    "balance",
+    "due_date",
+    "payment_plan_allowed"
+   ]
+  },
+  {
+   "id": "ineligible_bill_choice",
+   "description": "What an ineligible billing caller wants next after hearing their balance and due date: Billing team, Power outage, Meter reading, or Nothing else.",
+   "type": "enum",
+   "options": [
+    "Billing team",
+    "Power outage",
+    "Meter reading",
+    "Nothing else"
+   ],
+   "question": "What would you like to do next?",
+   "depends_on": [
+    "balance",
+    "due_date",
+    "payment_plan_allowed"
+   ]
+  },
+  {
+   "id": "billing_transfer_ok",
+   "description": "Whether the caller agrees to be put through to the billing team right now.",
+   "type": "boolean",
+   "question": "Shall I put you through to the billing team?",
+   "depends_on": [
+    "scope_choice",
+    "follow_up_choice",
+    "eligible_bill_choice",
+    "ineligible_bill_choice",
+    "bill_status"
+   ]
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "check_outage",
+   "description": "Checks whether there is a known outage for a postcode or ZIP code and returns the outage details and expected restoration time.",
+   "url": "https://example.invalid/replace-me/check_outage",
+   "method": "POST",
+   "parameters": {
+    "postcode": "The postcode or ZIP code to check for a known outage."
+   },
+   "response_variables": {
+    "known_outage": "known_outage",
+    "outage_summary": "outage_summary",
+    "restoration_eta": "restoration_eta"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "postcode": "02134"
+      },
+      "reply": {
+       "known_outage": true,
+       "outage_summary": "A local line fault is affecting Brookfield North.",
+       "restoration_eta": "today by 5:30 PM"
+      }
+     }
+    ],
+    "default": {
+     "known_outage": false,
+     "outage_summary": "",
+     "restoration_eta": ""
+    },
+    "delay_ms": 0
+   },
+   "changes": false,
+   "question": ""
+  },
+  {
+   "id": "report_fault",
+   "description": "Creates a new fault report for an unplanned outage after the caller has checked the fuse box and still has no power.",
+   "url": "https://example.invalid/replace-me/report_fault",
+   "method": "POST",
+   "parameters": {
+    "name": "The full name of the person reporting the fault.",
+    "address": "The service address for the fault.",
+    "phone": "The callback phone number for the report.",
+    "postcode": "The postcode or ZIP code for the property."
+   },
+   "response_variables": {
+    "fault_number": "fault_number"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I report this power fault for {{name}} at {{address}}, postcode {{postcode}}, with {{phone}} as the callback number?",
+   "mock": {
+    "default": {
+     "fault_number": "BF-48271"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "submit_reading",
+   "description": "Submits a meter reading for an account and returns whether it was accepted or needs to be checked again.",
+   "url": "https://example.invalid/replace-me/submit_reading",
+   "method": "POST",
+   "parameters": {
+    "account": "The 8 digit Brookfield Power account number.",
+    "reading": "The 5 digit meter reading."
+   },
+   "response_variables": {
+    "reading_status": "reading_status"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I submit meter reading {{reading}} for account {{account}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "reading": "99999"
+      },
+      "reply": {
+       "reading_status": "recheck_needed"
+      }
+     }
+    ],
+    "default": {
+     "reading_status": "accepted"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "get_bill",
+   "description": "Looks up an account's bill balance, due date, and whether a payment plan is available.",
+   "url": "https://example.invalid/replace-me/get_bill",
+   "method": "POST",
+   "parameters": {
+    "account": "The 8 digit Brookfield Power account number."
+   },
+   "response_variables": {
+    "bill_status": "bill_status",
+    "balance": "balance",
+    "due_date": "due_date",
+    "payment_plan_allowed": "payment_plan_allowed",
+    "eligible_plan_options": "eligible_plan_options"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "account": "87654321"
+      },
+      "reply": {
+       "bill_status": "found",
+       "balance": "$92.10",
+       "due_date": "22 May 2027",
+       "payment_plan_allowed": false,
+       "eligible_plan_options": ""
+      }
+     },
+     {
+      "when": {
+       "account": "00000000"
+      },
+      "reply": {
+       "bill_status": "not_found",
+       "balance": "",
+       "due_date": "",
+       "payment_plan_allowed": false,
+       "eligible_plan_options": ""
+      }
+     }
+    ],
+    "default": {
+     "bill_status": "found",
+     "balance": "$146.32",
+     "due_date": "15 May 2027",
+     "payment_plan_allowed": true,
+     "eligible_plan_options": "3,6"
+    },
+    "delay_ms": 0
+   },
+   "changes": false,
+   "question": ""
+  },
+  {
+   "id": "set_payment_plan",
+   "description": "Sets a payment plan for an eligible account for the agreed number of months.",
+   "url": "https://example.invalid/replace-me/set_payment_plan",
+   "method": "POST",
+   "parameters": {
+    "account": "The 8 digit Brookfield Power account number.",
+    "months": "The agreed payment plan length in months."
+   },
+   "response_variables": {
+    "payment_plan_status": "payment_plan_status",
+    "plan_reference": "plan_reference"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I set up a {{months}} month payment plan on account {{account}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "account": "87654321"
+      },
+      "reply": {
+       "payment_plan_status": "not_allowed",
+       "plan_reference": ""
+      }
+     }
+    ],
+    "default": {
+     "payment_plan_status": "set",
+     "plan_reference": "PP-31842"
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling or messaging Brookfield Power. I can help with a power outage, a meter reading, or a bill balance or payment plan."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "help_menu"
+   }
+  },
+  {
+   "id": "help_menu",
+   "type": "conversation",
+   "name": "Choose reason",
+   "position": {
+    "x": 260,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out which of the four listed reasons they need: a power outage, a meter reading, bill balance or payment plan help, or other bill help. Once `main_topic` is settled, move on."
+   },
+   "collects": [
+    "main_topic"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "main_topic_buttons",
+     "type": "buttons",
+     "fills": [
+      "main_topic"
+     ],
+     "options": [
+      "Power outage",
+      "Meter reading",
+      "Bill balance or payment plan",
+      "Other bill help"
+     ],
+     "title": "How can we help?",
+     "text": "Choose the reason that best matches what you need.",
+     "on": "chat",
+     "spoken": "I can help with a power outage, a meter reading, a bill balance or payment plan, or another bill issue."
+    }
+   ],
+   "edges": [
+    {
+     "id": "help_outage",
+     "to": "outage_postcode",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "main_topic",
+        "==",
+        "Power outage"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "help_reading",
+     "to": "meter_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "main_topic",
+        "==",
+        "Meter reading"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "help_bill",
+     "to": "bill_account",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "main_topic",
+        "==",
+        "Bill balance or payment plan"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "help_other_bill",
+     "to": "billing_transfer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "main_topic",
+        "==",
+        "Other bill help"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "scope_help"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "scope_help",
+   "type": "conversation",
+   "name": "Explain what this line handles",
+   "position": {
+    "x": 520,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Briefly explain that you can help with power outages, meter readings, bill balances, and payment plans, then collect what they need next."
+   },
+   "collects": [
+    "scope_choice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "scope_choice_buttons",
+     "type": "buttons",
+     "fills": [
+      "scope_choice"
+     ],
+     "options": [
+      "Power outage",
+      "Meter reading",
+      "Bill balance or payment plan",
+      "Other bill help",
+      "Nothing else"
+     ],
+     "title": "How can we help?",
+     "text": "Choose what you need help with.",
+     "on": "chat",
+     "spoken": "I can help with a power outage, a meter reading, a bill balance or payment plan, or another bill issue."
+    }
+   ],
+   "edges": [
+    {
+     "id": "scope_outage_eq",
+     "to": "outage_postcode",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "scope_choice",
+        "==",
+        "Power outage"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "scope_reading_eq",
+     "to": "meter_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "scope_choice",
+        "==",
+        "Meter reading"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "scope_bill_eq",
+     "to": "bill_account",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "scope_choice",
+        "==",
+        "Bill balance or payment plan"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "scope_other_bill_eq",
+     "to": "billing_transfer_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "scope_choice",
+        "==",
+        "Other bill help"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "scope_done_eq",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "scope_choice",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "outage_postcode",
+   "type": "conversation",
+   "name": "Get outage postcode",
+   "position": {
+    "x": 260,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the postcode or ZIP code for the property with no power, then move on to the outage check."
+   },
+   "collects": [
+    "postcode"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "outage_lookup"
+   },
+   "global": {
+    "condition": "caller now says the power is out, they have no power, or they want to report an outage"
+   }
+  },
+  {
+   "id": "outage_lookup",
+   "type": "function",
+   "name": "Check outage",
+   "position": {
+    "x": 520,
+    "y": -220
+   },
+   "tool": "check_outage",
+   "args": {
+    "postcode": "{{postcode}}"
+   },
+   "speak_during": "Let me check for any known outage there.",
+   "edges": [
+    {
+     "id": "outage_known_edge",
+     "to": "outage_known",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "known_outage",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "outage_fuse_check"
+   },
+   "failure_edge": null
+  },
+  {
+   "id": "outage_known",
+   "type": "conversation",
+   "name": "Known outage found",
+   "position": {
+    "x": 780,
+    "y": -340
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there is a known outage for their area. Say what it is using `{{outage_summary}}` and when power is expected back using `{{restoration_eta}}`."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "follow_up"
+   }
+  },
+  {
+   "id": "outage_fuse_check",
+   "type": "conversation",
+   "name": "Ask them to check the fuse box",
+   "position": {
+    "x": 780,
+    "y": -120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them no known outage was found. Ask them to check the fuse box or main switch if it is safe to do so, then tell you whether the power came back."
+   },
+   "collects": [
+    "power_restored_after_fuse"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "fuse_check_buttons",
+     "type": "buttons",
+     "fills": [
+      "power_restored_after_fuse"
+     ],
+     "title": "After checking the fuse box",
+     "text": "Tell us what happened after you checked the fuse box or main switch.",
+     "on": "chat",
+     "spoken": "Please tell me whether the power came back, is still out, or if you can't check it safely."
+    }
+   ],
+   "edges": [
+    {
+     "id": "fuse_restored",
+     "to": "outage_restored",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "power_restored_after_fuse",
+        "==",
+        "Power is back"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "fuse_still_out",
+     "to": "fault_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "power_restored_after_fuse",
+        "==",
+        "Still no power"
+       ],
+       [
+        "power_restored_after_fuse",
+        "==",
+        "I can't check it"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "outage_restored",
+   "type": "conversation",
+   "name": "Power restored",
+   "position": {
+    "x": 1040,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge that the power is back and tell them to call again if it goes out again."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "follow_up"
+   }
+  },
+  {
+   "id": "fault_details",
+   "type": "conversation",
+   "name": "Collect fault report details",
+   "position": {
+    "x": 1040,
+    "y": -20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you can report the fault now. Collect the reporter's full name, the service address, and the best callback phone number."
+   },
+   "collects": [
+    "caller_name",
+    "service_address",
+    "phone_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "fault_form",
+     "type": "form",
+     "fills": [
+      "caller_name",
+      "service_address",
+      "phone_number"
+     ],
+     "title": "Report a power fault",
+     "text": "Enter the contact details for this fault report.",
+     "on": "chat",
+     "spoken": "I need the name, full address, and best callback number for the fault report."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "report_fault_step"
+   }
+  },
+  {
+   "id": "report_fault_step",
+   "type": "function",
+   "name": "Report fault",
+   "position": {
+    "x": 1300,
+    "y": -20
+   },
+   "tool": "report_fault",
+   "args": {
+    "name": "{{caller_name}}",
+    "address": "{{service_address}}",
+    "phone": "{{phone_number}}",
+    "postcode": "{{postcode}}"
+   },
+   "speak_during": "I'll file that fault report now.",
+   "edges": [
+    {
+     "id": "fault_created",
+     "to": "fault_reported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "fault_number",
+        "exists",
+        null
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "fault_report_failed"
+   },
+   "failure_edge": {
+    "to": "fault_report_failed"
+   }
+  },
+  {
+   "id": "fault_reported",
+   "type": "conversation",
+   "name": "Fault reported",
+   "position": {
+    "x": 1560,
+    "y": -120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the fault has been reported and give them fault number `{{fault_number}}`."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "follow_up"
+   }
+  },
+  {
+   "id": "fault_report_failed",
+   "type": "conversation",
+   "name": "Fault report could not be filed",
+   "position": {
+    "x": 1560,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not file the fault report right now. Tell them if the situation becomes dangerous they must keep away and call the emergency line right away."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "follow_up"
+   }
+  },
+  {
+   "id": "meter_details",
+   "type": "conversation",
+   "name": "Collect meter reading",
+   "position": {
+    "x": 260,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the 8 digit account number and the 5 digit meter reading. If they read the meter aloud, make sure you capture all five digits including any leading zeroes."
+   },
+   "collects": [
+    "account_number",
+    "meter_reading"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "meter_form",
+     "type": "form",
+     "fills": [
+      "account_number",
+      "meter_reading"
+     ],
+     "title": "Submit a meter reading",
+     "text": "Enter your 8 digit account number and 5 digit meter reading.",
+     "on": "chat",
+     "spoken": "Please tell me your 8 digit account number and your 5 digit meter reading."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "submit_reading_step"
+   },
+   "global": {
+    "condition": "caller now wants to give a meter reading"
+   }
+  },
+  {
+   "id": "submit_reading_step",
+   "type": "function",
+   "name": "Submit meter reading",
+   "position": {
+    "x": 520,
+    "y": 220
+   },
+   "tool": "submit_reading",
+   "args": {
+    "account": "{{account_number}}",
+    "reading": "{{meter_reading}}"
+   },
+   "speak_during": "I'll submit that reading now.",
+   "edges": [
+    {
+     "id": "reading_ok",
+     "to": "reading_saved",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reading_status",
+        "==",
+        "accepted"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reading_check_again",
+     "to": "reading_recheck",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reading_status",
+        "==",
+        "recheck_needed"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "reading_system_issue"
+   },
+   "failure_edge": {
+    "to": "reading_system_issue"
+   }
+  },
+  {
+   "id": "reading_recheck",
+   "type": "conversation",
+   "name": "Ask to recheck the meter",
+   "position": {
+    "x": 780,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the reading looks unusual and ask them to check the meter once more and give the 5 digit reading again."
+   },
+   "collects": [
+    "meter_reading"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "submit_reading_again"
+   }
+  },
+  {
+   "id": "submit_reading_again",
+   "type": "function",
+   "name": "Submit meter reading again",
+   "position": {
+    "x": 1040,
+    "y": 220
+   },
+   "tool": "submit_reading",
+   "args": {
+    "account": "{{account_number}}",
+    "reading": "{{meter_reading}}"
+   },
+   "speak_during": "Thanks, I'll try that reading again.",
+   "edges": [
+    {
+     "id": "reading_ok_second",
+     "to": "reading_saved",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reading_status",
+        "==",
+        "accepted"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "billing_transfer"
+   },
+   "failure_edge": {
+    "to": "reading_system_issue"
+   }
+  },
+  {
+   "id": "reading_saved",
+   "type": "conversation",
+   "name": "Reading submitted",
+   "position": {
+    "x": 1300,
+    "y": 180
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the meter reading has been submitted."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "follow_up"
+   }
+  },
+  {
+   "id": "reading_system_issue",
+   "type": "conversation",
+   "name": "Reading could not be submitted",
+   "position": {
+    "x": 1300,
+    "y": 280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not submit the meter reading right now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "follow_up"
+   }
+  },
+  {
+   "id": "bill_account",
+   "type": "conversation",
+   "name": "Get bill account number",
+   "position": {
+    "x": 260,
+    "y": 460
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the 8 digit account number so you can look up the bill."
+   },
+   "collects": [
+    "account_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "get_bill_step"
+   },
+   "global": {
+    "condition": "caller now wants a bill balance, due date, or payment plan, or says they cannot pay the whole bill"
+   }
+  },
+  {
+   "id": "get_bill_step",
+   "type": "function",
+   "name": "Look up bill",
+   "position": {
+    "x": 520,
+    "y": 460
+   },
+   "tool": "get_bill",
+   "args": {
+    "account": "{{account_number}}"
+   },
+   "speak_during": "Let me look up that bill for you.",
+   "edges": [
+    {
+     "id": "bill_not_found",
+     "to": "billing_transfer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bill_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "bill_found_allowed",
+     "to": "bill_found_eligible",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bill_status",
+        "==",
+        "found"
+       ],
+       [
+        "payment_plan_allowed",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "bill_found_not_allowed",
+     "to": "bill_found_not_allowed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bill_status",
+        "==",
+        "found"
+       ],
+       [
+        "payment_plan_allowed",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "billing_transfer"
+   },
+   "failure_edge": {
+    "to": "billing_transfer"
+   }
+  },
+  {
+   "id": "bill_found_eligible",
+   "type": "conversation",
+   "name": "Share bill and offer plan",
+   "position": {
+    "x": 780,
+    "y": 400
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the account balance is `{{balance}}` and it is due `{{due_date}}`. Say that if they cannot pay it all, you can set up a payment plan here. Then collect what they want to do next."
+   },
+   "collects": [
+    "eligible_bill_choice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "eligible_bill_buttons",
+     "type": "buttons",
+     "fills": [
+      "eligible_bill_choice"
+     ],
+     "options": [
+      "Payment plan",
+      "Billing team",
+      "Power outage",
+      "Meter reading",
+      "Nothing else"
+     ],
+     "title": "What would you like to do next?",
+     "text": "Choose the next step you want.",
+     "on": "chat",
+     "spoken": "You can ask for a payment plan, the billing team, a power outage, or a meter reading, or tell me that's all."
+    }
+   ],
+   "edges": [
+    {
+     "id": "eligible_to_plan_eq",
+     "to": "plan_months",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "eligible_bill_choice",
+        "==",
+        "Payment plan"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "eligible_to_transfer_offer_eq",
+     "to": "billing_transfer_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "eligible_bill_choice",
+        "==",
+        "Billing team"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "eligible_to_outage_eq",
+     "to": "outage_postcode",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "eligible_bill_choice",
+        "==",
+        "Power outage"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "eligible_to_reading_eq",
+     "to": "meter_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "eligible_bill_choice",
+        "==",
+        "Meter reading"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "eligible_done_eq",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "eligible_bill_choice",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "bill_found_not_allowed",
+   "type": "conversation",
+   "name": "Share bill and direct to billing",
+   "position": {
+    "x": 780,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the account balance is `{{balance}}` and it is due `{{due_date}}`. Say there is no payment plan available on this account from here. Then collect what they want to do next."
+   },
+   "collects": [
+    "ineligible_bill_choice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "ineligible_bill_buttons",
+     "type": "buttons",
+     "fills": [
+      "ineligible_bill_choice"
+     ],
+     "options": [
+      "Billing team",
+      "Power outage",
+      "Meter reading",
+      "Nothing else"
+     ],
+     "title": "What would you like to do next?",
+     "text": "Choose the next step you want.",
+     "on": "chat",
+     "spoken": "You can ask for the billing team, a power outage, a meter reading, or tell me that's all."
+    }
+   ],
+   "edges": [
+    {
+     "id": "ineligible_to_transfer_offer_eq",
+     "to": "billing_transfer_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "ineligible_bill_choice",
+        "==",
+        "Billing team"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ineligible_to_outage_eq",
+     "to": "outage_postcode",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "ineligible_bill_choice",
+        "==",
+        "Power outage"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ineligible_to_reading_eq",
+     "to": "meter_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "ineligible_bill_choice",
+        "==",
+        "Meter reading"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ineligible_done_eq",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "ineligible_bill_choice",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "plan_months",
+   "type": "conversation",
+   "name": "Choose payment plan length",
+   "position": {
+    "x": 1040,
+    "y": 400
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer only the payment plan lengths listed in `{{eligible_plan_options}}`. Collect which month length they want. If they ask for a different length, say only the available options can be set here."
+   },
+   "collects": [
+    "payment_plan_months"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "plan_buttons",
+     "type": "buttons",
+     "fills": [
+      "payment_plan_months"
+     ],
+     "options": "{{eligible_plan_options}}",
+     "title": "Choose a payment plan",
+     "text": "Select the payment plan length you want.",
+     "on": "chat",
+     "spoken": "Please tell me which of the available payment plan lengths you want."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "set_payment_plan_step"
+   }
+  },
+  {
+   "id": "set_payment_plan_step",
+   "type": "function",
+   "name": "Set payment plan",
+   "position": {
+    "x": 1300,
+    "y": 400
+   },
+   "tool": "set_payment_plan",
+   "args": {
+    "account": "{{account_number}}",
+    "months": "{{payment_plan_months}}"
+   },
+   "speak_during": "I'll set that payment plan up now.",
+   "edges": [
+    {
+     "id": "plan_set_edge",
+     "to": "payment_plan_set",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "payment_plan_status",
+        "==",
+        "set"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "billing_transfer"
+   },
+   "failure_edge": {
+    "to": "billing_transfer"
+   }
+  },
+  {
+   "id": "payment_plan_set",
+   "type": "conversation",
+   "name": "Payment plan set",
+   "position": {
+    "x": 1560,
+    "y": 400
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the payment plan is set up for `{{payment_plan_months}}` months and give reference `{{plan_reference}}`."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "follow_up"
+   }
+  },
+  {
+   "id": "follow_up",
+   "type": "conversation",
+   "name": "Anything else",
+   "position": {
+    "x": 1820,
+    "y": 120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask if there is anything else Brookfield Power can help with today, then collect the next thing they need."
+   },
+   "collects": [
+    "follow_up_choice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "follow_up_buttons",
+     "type": "buttons",
+     "fills": [
+      "follow_up_choice"
+     ],
+     "options": [
+      "Power outage",
+      "Meter reading",
+      "Bill balance or payment plan",
+      "Other bill help",
+      "Nothing else"
+     ],
+     "title": "Anything else?",
+     "text": "Choose what you need next.",
+     "on": "chat",
+     "spoken": "I can help with a power outage, a meter reading, a bill balance or payment plan, or another bill issue. Or you can tell me that's all."
+    }
+   ],
+   "edges": [
+    {
+     "id": "follow_outage_eq",
+     "to": "outage_postcode",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "follow_up_choice",
+        "==",
+        "Power outage"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "follow_reading_eq",
+     "to": "meter_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "follow_up_choice",
+        "==",
+        "Meter reading"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "follow_bill_eq",
+     "to": "bill_account",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "follow_up_choice",
+        "==",
+        "Bill balance or payment plan"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "follow_other_bill_eq",
+     "to": "billing_transfer_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "follow_up_choice",
+        "==",
+        "Other bill help"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "follow_done_eq",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "follow_up_choice",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "billing_transfer",
+   "type": "transfer",
+   "name": "Billing team",
+   "position": {
+    "x": 1820,
+    "y": 460
+   },
+   "say": "I'll put you through to our billing team now. They can help with the rest of your bill question.",
+   "say_type": "line",
+   "chat": {
+    "say": "For anything else about a bill, please call our billing team on +1 555 010 0178."
+   },
+   "destination": "+1 555 010 0178"
+  },
+  {
+   "id": "emergency_transfer",
+   "type": "transfer",
+   "name": "Emergency line",
+   "position": {
+    "x": 1820,
+    "y": -240
+   },
+   "global": {
+    "condition": "caller mentions a wire on the ground, sparks, a burning smell, fire, smoke, or that someone is hurt"
+   },
+   "say": "This sounds like an emergency. Keep well away from the area now. I'm putting you through to our emergency line.",
+   "say_type": "line",
+   "chat": {
+    "say": "This sounds like an emergency. Keep well away and call our emergency line right now on +1 555 010 0177."
+   },
+   "destination": "+1 555 010 0177"
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2080,
+    "y": 120
+   },
+   "global": {
+    "condition": "caller wants to end the conversation, says goodbye, says that is all, or does not want any more help"
+   },
+   "say": "Thanks for contacting Brookfield Power. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Brookfield Power."
+   }
+  },
+  {
+   "id": "billing_transfer_offer",
+   "type": "conversation",
+   "name": "Offer billing transfer",
+   "position": {
+    "x": 1640,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask whether they want to be put through to the billing team now."
+   },
+   "collects": [
+    "billing_transfer_ok"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "billing_transfer_buttons",
+     "type": "buttons",
+     "fills": [
+      "billing_transfer_ok"
+     ],
+     "options": [
+      "yes",
+      "no"
+     ],
+     "title": "Billing team",
+     "text": "Do you want to be put through to the billing team now?",
+     "on": "chat",
+     "spoken": "Do you want me to put you through to the billing team now?"
+    }
+   ],
+   "edges": [
+    {
+     "id": "billing_transfer_yes",
+     "to": "billing_transfer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "billing_transfer_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "billing_transfer_no",
+     "to": "follow_up",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "billing_transfer_ok",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  }
+ ],
+ "tests": [
+  {
+   "id": "known_outage_test",
+   "caller": "You say your power is out and the postcode is 02134. After hearing the outage details, you say thanks, that's all.",
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "postcode": "02134",
+     "known_outage": true
+    },
+    "max_turns": 12
+   }
+  },
+  {
+   "id": "meter_reading_test",
+   "caller": "You want to give a meter reading. Your account number is 12345678 and your reading is 12345. Agree when asked to submit it, then say that's all.",
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "account_number": "12345678",
+     "meter_reading": "12345",
+     "reading_status": "accepted"
+    },
+    "max_turns": 14
+   }
+  },
+  {
+   "id": "bill_plan_test",
+   "caller": "You are worried about your bill and cannot pay it all. Your account number is 12345678. Ask for a 3 month payment plan, agree when asked to set it up, then say thank you, that's all.",
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "account_number": "12345678",
+     "payment_plan_months": "3",
+     "payment_plan_status": "set"
+    },
+    "max_turns": 16
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

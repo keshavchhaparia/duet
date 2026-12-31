@@ -11,14 +11,14 @@ flow until fixed here:
 The model's replies are scripted, as in test_flows_code_readback.py."""
 
 import asyncio
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
 from duet.flows.asking import Questions
 from duet.flows.conversation import FlowConversation
 from duet.flows.flow_config import load_flow
-from duet.flows.graph import CallState, system_prompt
+from duet.flows.graph import CallState, parse_notes, system_prompt
 from duet.flows.graph_turn import claims_handoff
 from duet.flows.mocks import mock_tool
 from duet.flows.store import SqliteAgentStore, connect
@@ -466,3 +466,155 @@ def test_a_move_refused_for_a_detail_names_it_whatever_step_it_was_to():
     words = asyncio.run(said(conv.send("The twin, for Ana")))
     assert "did not move to booked" in prompts[2] and "It still needs: room" in prompts[2]
     assert conv.state.node == "booked" and "all set" not in words
+
+
+def _desk() -> dict:
+    """A choice sends the caller to their bill or to a meter reading; each step that asks for something leads on by itself."""
+    def tool(tid: str, params: list[str], reply: dict, **more) -> dict:
+        return {"id": tid, "description": tid, "url": "https://example.com/x", "parameters": {p: p for p in params},
+                "response_variables": {k: k for k in reply}, "mock": {"default": reply}, **more}
+    def when(var: str, value: str, to: str) -> dict:
+        return {"to": to, "condition": {"type": "equation", "match": "all", "rules": [[var, "==", value]]}}
+    def step(sid: str, text: str, **more) -> dict:
+        return {"id": sid, "type": "conversation", "instruction": {"type": "prompt", "text": text}, **more}
+    def choice(vid: str, options: list[str], question: str) -> dict:
+        return {"id": vid, "description": vid, "type": "enum", "options": options, "question": question}
+    return {"id": "desk", "name": "Desk", "global_prompt": "Power desk.", "start_node_id": "menu", "channels": ["voice", "chat"],
+            "variables": [choice("topic", ["bill", "reading"], "Is it about your bill or a reading?"),
+                          {"id": "account", "description": "Account", "type": "text", "question": "What is your account number?"},
+                          {"id": "reading", "description": "Reading", "type": "text", "question": "What does the meter say?"},
+                          {"id": "months", "description": "Months", "type": "text", "question": "Over how many months?"},
+                          choice("next", ["Payment plan", "Nothing else"], "What would you like to do next?"),
+                          {"id": "balance", "description": "Balance", "type": "text"},
+                          {"id": "status", "description": "Status", "type": "text"}],
+            "tools": [tool("get_bill", ["account"], {"balance": "146 dollars"}, changes=False),
+                      tool("submit", ["account", "reading"], {"status": "ok"}, changes=False)],
+            "nodes": [step("menu", "Ask what it is about.", collects=["topic"],
+                           edges=[when("topic", "bill", "ask_account"), when("topic", "reading", "ask_reading")]),
+                      step("ask_account", "Ask for the account.", collects=["account"], always_edge={"to": "look_up"}),
+                      {"id": "look_up", "type": "function", "tool": "get_bill", "args": {"account": "{{account}}"}, "else_edge": {"to": "tell"}},
+                      step("tell", "Tell them the balance: {{balance}}.", collects=["next"],
+                           edges=[when("next", "Payment plan", "plan"), when("next", "Nothing else", "bye")]),
+                      step("plan", "Ask over how many months.", collects=["months"]),
+                      step("ask_reading", "Ask for account and reading.", collects=["account", "reading"], always_edge={"to": "send"},
+                           **{"global": {"condition": "They want to give a reading"}}),
+                      {"id": "send", "type": "function", "tool": "submit", "args": {"account": "{{account}}", "reading": "{{reading}}"},
+                       "else_edge": {"to": "sent"}},
+                      step("sent", "Say it is in."),
+                      {"id": "bye", "type": "end", "say": "Goodbye."}]}
+
+
+def _tools(events: list) -> list[str]:
+    return [e["tool"] for e in events if e["type"] == "tool"]
+
+
+def test_an_always_edge_waits_until_the_step_has_its_details():
+    events = []     # a bill was looked up with no account number (2026-12-31)
+    conv, _ = _run(_desk(), ["[] Hi, what is it about?", "[set topic=bill; go ask_account] What is your account number?",
+                             "[asked can you use my name; stay] I need the number, sorry."], ["My bill", "Can't you use my name?"], events, tool=mock_tool)
+    assert conv.state.node == "ask_account" and _tools(events) == []
+    assert "once this step's details are settled, the call moves on by itself: go look_up" in system_prompt(conv.state)
+
+
+def test_an_always_edge_is_taken_at_once_when_everything_was_given_on_the_way_there():
+    events = []     # "I've got the account number and the reading", and it was never sent
+    conv, said = _run(_desk(), ["[] Hi, what is it about?", "[set account=12; set reading=04127; go ask_reading] Thanks.", "[] It is in."],
+                      ["Log 04127 for account 12"], events, tool=mock_tool)
+    assert _tools(events) == ["submit"] and conv.state.node == "sent" and "It is in." in said[-1]
+
+
+def test_a_reply_after_a_lookup_that_said_nothing_yet_is_told_that_it_is_done():
+    st = CallState(load_flow(_desk()), node="tell")
+    assert "The system has done its part" not in system_prompt(st, recorded=True)
+    st.ran = True
+    assert "The caller has heard nothing yet. The system has done its part" in system_prompt(st, recorded=True)
+
+
+def test_an_earlier_choice_can_be_made_again_from_any_later_step():
+    st = CallState(load_flow(_desk()))
+    st.settle("menu")
+    assert "in place of bill" not in system_prompt(st)      # still being made here
+    st.transition([("set", "topic", "bill")])
+    assert "in place of bill: set topic=reading" in system_prompt(st)
+    dest, why = st.transition([("set", "topic", "reading"), ("set", "account", "12"), ("set", "reading", "04127")])
+    assert (dest, why) == ("send", "correction")
+
+
+def test_a_move_only_one_choice_leads_to_makes_that_choice():
+    events = []     # "6 months": the plan was "being set up" for eleven turns
+    conv, _ = _run(_desk(), ["[] Hi, what is it about?", "[set topic=bill; set account=12; go ask_account] One moment.",
+                             "[] It is 146 dollars. Over 3 or 6 months?", "[set months=6; go plan] Six months it is."],
+                   ["My bill, account 12", "6 months"], events, tool=mock_tool)
+    assert conv.state.settled("next") == "Payment plan" and conv.state.node == "plan"
+
+
+def test_a_move_never_answers_a_yes_or_no_for_the_caller():
+    flow = _desk()
+    flow["variables"][4]["options"] = ["yes", "no"]
+    for edge, answer in zip(flow["nodes"][3]["edges"], ["yes", "no"]):
+        edge["condition"]["rules"] = [["next", "==", answer]]
+    assert CallState(load_flow(flow), node="tell").choice_taken([("go", "plan")]) is None
+
+
+def test_the_steps_question_is_asked_when_the_last_reply_asked_nothing_either():
+    _, said = _run(_desk(), ["[] Hi, what is it about?", "[stay] I am setting that up now.", "[stay] Thanks for waiting.",
+                             "[stay] Nearly there."], ["Er, hello", "Okay", "Okay"])
+    assert [s.endswith("Is it about your bill or a reading?") for s in said] == [False, True, False]
+
+
+def test_a_step_reached_with_everything_given_is_asked_which_way_on_before_a_word_is_said():
+    # "I'll log your repair", with nothing logged: only the caller's words could choose between its ways (2026-12-31).
+    flow, events = _desk(), []
+    node = next(n for n in flow["nodes"] if n["id"] == "ask_reading")
+    node.pop("always_edge")
+    node.update(edges=[{"to": "bye", "condition": {"type": "prompt", "text": "The meter is broken"}}], else_edge={"to": "send"})
+    conv, said = _run(flow, ["[] Hi, what is it about?", "[set account=12; set reading=04127; go ask_reading] I'll log it.",
+                             "[go send] One moment.", "[] It is in."], ["Log 04127 for account 12"], events, tool=mock_tool)
+    assert _tools(events) == ["submit"] and "I'll log it" not in said[-1] and conv.state.node == "sent"
+
+
+def test_a_step_a_result_leads_to_asks_afresh_for_what_was_just_sent():
+    # A reading that looked wrong was sent again as it was.
+    flow, events = _desk(), []
+    flow["nodes"].append({"id": "again", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask them to look again."},
+                          "collects": ["reading"], "always_edge": {"to": "send_again"}})
+    send = next(n for n in flow["nodes"] if n["id"] == "send")
+    flow["nodes"].append({**send, "id": "send_again"})
+    send["else_edge"] = {"to": "again"}
+    conv, said = _run(flow, ["[] Hi, what is it about?", "[set account=12; set reading=99; go ask_reading] Thanks.", "[] Could you look again?",
+                             "[set reading=42] Thanks.", "[] It is in."], ["Log 99 for account 12", "Oh, 42"], events, tool=mock_tool)
+    assert said[0].endswith("Could you look again?")
+    assert [e["args"]["reading"] for e in events if e["type"] == "tool"] == ["99", "42"] and conv.state.node == "sent"
+
+
+def test_settled_details_that_lead_round_in_a_circle_end_at_a_question():
+    flow = _desk()
+    next(n for n in flow["nodes"] if n["id"] == "tell")["edges"][0]["to"] = "menu"
+    flow["nodes"] = [n for n in flow["nodes"] if n["id"] != "plan"]
+    st = CallState(load_flow(flow))
+    st.settle("menu")
+    st.nodes["look_up"] = {**st.nodes["ask_account"], "id": "look_up", "always_edge": {"to": "tell"}}     # settled as well
+    dest, _ = st.transition([("set", "topic", "bill"), ("set", "account", "12"), ("set", "next", "Payment plan")])
+    assert dest in ("menu", "ask_account", "look_up", "tell") and st.held == dest
+
+
+@pytest.mark.parametrize("said, written, taken", [
+    ("Sunday the 12th at 7:30", "2027-01-10", False), ("Sunday the 12th", "2027-01-12", False),
+    ("Tuesday the 12th", "2027-01-12", True), ("Sunday, 10th", "2027-01-10", True),
+    ("the 2nd floor, on Sunday", "2027-01-10", True), ("Sunday the 13th, in June", "2027-06-13", True)])
+def test_a_day_named_without_its_month_is_the_day_written_down(said, written, taken):
+    st = _dated()
+    st.started, st.just_said = datetime(2027, 1, 1, 17, tzinfo=timezone.utc), said
+    st.apply_values([("set", "room", written)])
+    assert (st.vars["room"].value == written) is taken
+    assert taken or "January 12 is a Tuesday" in st.not_taken["room"][0]
+
+
+def test_what_they_asked_is_answered_before_the_question_for_a_yes():
+    flow, events = _desk(), []
+    flow["tools"][1].update(ask_first=True, question="Shall I submit {{reading}}?")
+    conv, said = _run(flow, ["[] Hi, what is it about?", "[set account=12; go ask_reading] What does it say?",
+                             "[set reading=01234; set asked ...=why the bill went up; go send] I'm sending it.", "[] That I can't see here."],
+                      ["A reading for account 12", "01234. Why has my bill shot up?"], events, tool=mock_tool)
+    assert said[-1] == "That I can't see here. Shall I submit 01234?" and _tools(events) == []
+    assert parse_notes("[set asked ...=why the bill went up; stay] Hm.")[0][0] == ("asked", "why the bill went up")

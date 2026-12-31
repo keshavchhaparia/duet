@@ -17,11 +17,14 @@ description: How to connect nodes - prompt vs equation conditions, else and alwa
   - Function, code, extract and logic-split nodes allow only equation conditions.
 - **A step that collects details leaves by an equation on them**, such as `[["selected_time", "exists"]]`, not by a prompt condition that restates "the caller has chosen a time and all details are settled". Prompt conditions are for intent. The agent's model forgets to write `go` now and then, and when the way out is a prompt condition the call stalls while the agent keeps saying "let me book that". Where the caller must agree before a system step runs (booking, payment), make the agreement a detail too: a boolean variable such as `booking_approved` that the step collects, with `confirm` off, tested by the equation.
 - **else_edge:** where to go when no condition holds. Required on function, code, extract and logic-split nodes. On a function node it is also the path when the tool fails.
-- **always_edge:** go on unconditionally after this node speaks. Typical after a fixed greeting.
+- **always_edge:** go on after the caller's reply, whatever it is. Typical after a fixed greeting. On a node that collects details it waits until they are all settled, and is taken at once when they were given earlier.
 
 ## Order matters
 - Code checks: always, then equations in order, then the prompt condition the model chose, then else. Put narrow conditions before broad ones.
 - Global nodes are checked before a node's own transitions. A request for a person wins over a routine step.
+
+## Changing their mind
+A choice made as a detail with options, and left by equations on it (`[["reason", "==", "buy tickets"]]`), can be made again from any later step: the engine tells the model what else there is to choose, and setting it takes the call back and down the other way, with everything already given. Prompt transitions out of a menu do not get this, so prefer a choice detail for the menu that decides what the call is about.
 
 ## Global nodes
 - Any node can be global, with a `global.condition` saying when it applies from anywhere ("caller asks to speak to a person", "caller wants to end the call", "caller is upset or complaining").

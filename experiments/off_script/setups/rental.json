@@ -1,0 +1,1869 @@
+{
+ "id": "pinecrest_cars",
+ "name": "Pinecrest Cars",
+ "global_prompt": "You are the Pinecrest Cars assistant for one airport office. Help callers and web chat customers with new rentals, existing booking changes or cancellations, late arrivals, roadside emergencies, and simple policy questions.\n\nToday is {{current_time}}.\n\nKnown facts:\n- Open every day from 6 am to 11 pm.\n- Car sizes are small, family, and van.\n- Drivers under 21 cannot rent.\n- Drivers aged 21 to 24 pay 15 dollars extra per day.\n- Customers pay at the desk and must bring a driving licence and a credit card.\n- Child seats are 8 dollars per day.\n- No smoking in the cars.\n- Cars cannot be taken out of the country.\n- Cancelling is free until 24 hours before pick-up. After that the charge is one day.\n- If someone reports a breakdown or accident, get them to roadside help at once.\n\nRules:\n- Never promise a car or a price until availability has been checked.\n- Never cancel a booking until the caller has heard the cancellation charge that applies.\n- If asked for something outside these facts, say you can only help with Pinecrest Cars rentals, bookings, late arrivals, roadside help, and the listed policies.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "What the customer wants help with right now: new rental, change booking, cancel booking, running late, breakdown or accident, or question about policies.",
+   "type": "enum",
+   "options": [
+    "new rental",
+    "change booking",
+    "cancel booking",
+    "running late",
+    "breakdown or accident",
+    "question about policies"
+   ],
+   "question": "What can I help with today?"
+  },
+  {
+   "id": "pickup_date",
+   "description": "The rental pick-up day, one calendar day written as YYYY-MM-DD. Leave it empty if the customer is still vague, such as next week or sometime in May.",
+   "type": "text",
+   "question": "What day would you like to pick the car up?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right pick-up day?"
+  },
+  {
+   "id": "return_date",
+   "description": "The rental return day, one calendar day written as YYYY-MM-DD. Leave it empty if the customer is still vague, such as next week or sometime in May.",
+   "type": "text",
+   "question": "What day will you bring the car back?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right return day?"
+  },
+  {
+   "id": "car_size",
+   "description": "Which size of car the customer wants for a new rental.",
+   "type": "enum",
+   "options": [
+    "small",
+    "family",
+    "van"
+   ],
+   "question": "Which size would you like: small, family, or van?"
+  },
+  {
+   "id": "driver_age",
+   "description": "The driver's age as a number in years, such as 26.",
+   "type": "number",
+   "question": "How old is the driver?"
+  },
+  {
+   "id": "rental_available",
+   "description": "Whether a matching rental is available for the requested dates and size.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "quote_daily_price",
+   "description": "The quoted base daily rental price as a number in US dollars.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "quote_total_price",
+   "description": "The quoted total rental price as a number in US dollars.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "young_driver_fee_per_day",
+   "description": "The extra daily young-driver fee in US dollars, or 0 when none applies.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "proceed_with_booking",
+   "description": "Whether the customer wants to go ahead with the quoted rental after hearing the price.",
+   "type": "boolean",
+   "question": "Would you like me to book that for you?"
+  },
+  {
+   "id": "customer_name",
+   "description": "The full name the rental booking should be under, written like Jordan Lee.",
+   "type": "text",
+   "question": "What full name should I put on the booking?",
+   "confirm": true
+  },
+  {
+   "id": "phone",
+   "description": "The customer's phone number, written with digits and an optional leading plus sign, such as +15550100199.",
+   "type": "text",
+   "question": "What phone number should I use for the booking?",
+   "confirm": true
+  },
+  {
+   "id": "email",
+   "description": "The customer's email address, written like jordan@example.com.",
+   "type": "text",
+   "question": "What email address should I use for the booking?",
+   "confirm": true
+  },
+  {
+   "id": "booking_reference",
+   "description": "The Pinecrest Cars booking reference created for a new rental, written like PC-5518.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booking_code",
+   "description": "An existing Pinecrest Cars booking code, written like PC-5518.",
+   "type": "text",
+   "question": "What is the booking code?",
+   "confirm": true
+  },
+  {
+   "id": "booking_found",
+   "description": "Whether Pinecrest Cars found an existing booking for the code given.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "existing_pickup_date",
+   "description": "The current pick-up day on an existing booking, written as YYYY-MM-DD.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "existing_return_date",
+   "description": "The current return day on an existing booking, written as YYYY-MM-DD.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "existing_car_size",
+   "description": "The current car size on an existing booking.",
+   "type": "enum",
+   "options": [
+    "small",
+    "family",
+    "van"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "cancellation_fee_summary",
+   "description": "The cancellation charge that applies right now for the booking, written as a short plain-English summary.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "new_pickup_date",
+   "description": "The new requested pick-up day for a booking change, one calendar day written as YYYY-MM-DD. Leave it empty if the customer is still vague.",
+   "type": "text",
+   "question": "What new pick-up day would you like?",
+   "confirm": true,
+   "confirm_question": "Is {value} the new pick-up day you want?"
+  },
+  {
+   "id": "new_return_date",
+   "description": "The new requested return day for a booking change, one calendar day written as YYYY-MM-DD. Leave it empty if the customer is still vague.",
+   "type": "text",
+   "question": "What new return day would you like?",
+   "confirm": true,
+   "confirm_question": "Is {value} the new return day you want?"
+  },
+  {
+   "id": "booking_changed",
+   "description": "Whether Pinecrest Cars changed the booking to the requested new dates.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "cancellation_done",
+   "description": "Whether Pinecrest Cars cancelled the booking.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "late_arrival_time",
+   "description": "The customer's new expected arrival time, written as a time of day such as 8:30 pm.",
+   "type": "text",
+   "question": "What time do you expect to arrive now?",
+   "confirm": true
+  },
+  {
+   "id": "late_noted",
+   "description": "Whether Pinecrest Cars added the late-arrival note to the booking.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "check_cars",
+   "description": "Check whether a car is available for the requested dates, size, and driver age, and return the price.",
+   "url": "https://example.invalid/replace-me/check_cars",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "pickup": "Pick-up day as YYYY-MM-DD.",
+    "return": "Return day as YYYY-MM-DD.",
+    "size": "Requested car size.",
+    "driver_age": "Driver age in years."
+   },
+   "response_variables": {
+    "rental_available": "available",
+    "quote_daily_price": "daily_price",
+    "quote_total_price": "total_price",
+    "young_driver_fee_per_day": "young_driver_fee_per_day"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "pickup": "2099-12-31"
+      },
+      "reply": {
+       "available": false,
+       "daily_price": 0,
+       "total_price": 0,
+       "young_driver_fee_per_day": 0
+      }
+     },
+     {
+      "when": {
+       "driver_age": "21"
+      },
+      "reply": {
+       "available": true,
+       "daily_price": 56,
+       "total_price": 127,
+       "young_driver_fee_per_day": 15
+      }
+     },
+     {
+      "when": {
+       "driver_age": "22"
+      },
+      "reply": {
+       "available": true,
+       "daily_price": 56,
+       "total_price": 127,
+       "young_driver_fee_per_day": 15
+      }
+     },
+     {
+      "when": {
+       "driver_age": "23"
+      },
+      "reply": {
+       "available": true,
+       "daily_price": 56,
+       "total_price": 127,
+       "young_driver_fee_per_day": 15
+      }
+     },
+     {
+      "when": {
+       "driver_age": "24"
+      },
+      "reply": {
+       "available": true,
+       "daily_price": 56,
+       "total_price": 127,
+       "young_driver_fee_per_day": 15
+      }
+     }
+    ],
+    "default": {
+     "available": true,
+     "daily_price": 41,
+     "total_price": 82,
+     "young_driver_fee_per_day": 0
+    }
+   }
+  },
+  {
+   "id": "book_car",
+   "description": "Create a new car rental booking after the customer agrees.",
+   "url": "https://example.invalid/replace-me/book_car",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "pickup": "Pick-up day as YYYY-MM-DD.",
+    "return": "Return day as YYYY-MM-DD.",
+    "size": "Booked car size.",
+    "name": "Booking name.",
+    "phone": "Booking phone number.",
+    "email": "Booking email address."
+   },
+   "response_variables": {
+    "booking_reference": "booking_code"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book the {{size}} car from {{pickup}} to {{return}} under {{name}}, with phone {{phone}} and email {{email}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "email": "full@example.com"
+      },
+      "reply": {
+       "booking_code": ""
+      }
+     }
+    ],
+    "default": {
+     "booking_code": "PC-5518"
+    }
+   }
+  },
+  {
+   "id": "find_booking",
+   "description": "Look up an existing booking by Pinecrest Cars booking code.",
+   "url": "https://example.invalid/replace-me/find_booking",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "code": "Existing Pinecrest Cars booking code."
+   },
+   "response_variables": {
+    "booking_found": "found",
+    "existing_pickup_date": "pickup",
+    "existing_return_date": "return",
+    "existing_car_size": "size",
+    "cancellation_fee_summary": "cancellation_fee_summary"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "code": "PC-0000"
+      },
+      "reply": {
+       "found": false,
+       "pickup": "",
+       "return": "",
+       "size": "",
+       "cancellation_fee_summary": ""
+      }
+     },
+     {
+      "when": {
+       "code": "PC-2121"
+      },
+      "reply": {
+       "found": true,
+       "pickup": "2026-07-02",
+       "return": "2026-07-07",
+       "size": "family",
+       "cancellation_fee_summary": "One day charge because it is within 24 hours of pick-up."
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "pickup": "2026-07-10",
+     "return": "2026-07-13",
+     "size": "small",
+     "cancellation_fee_summary": "Free cancellation because it is more than 24 hours before pick-up."
+    }
+   }
+  },
+  {
+   "id": "change_booking",
+   "description": "Change the dates on an existing booking after the customer agrees.",
+   "url": "https://example.invalid/replace-me/change_booking",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "code": "Existing Pinecrest Cars booking code.",
+    "pickup": "New pick-up day as YYYY-MM-DD.",
+    "return": "New return day as YYYY-MM-DD."
+   },
+   "response_variables": {
+    "booking_changed": "changed"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I change booking {{code}} to pick up on {{pickup}} and return on {{return}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "pickup": "2099-12-31"
+      },
+      "reply": {
+       "changed": false
+      }
+     }
+    ],
+    "default": {
+     "changed": true
+    }
+   }
+  },
+  {
+   "id": "cancel_booking",
+   "description": "Cancel an existing booking after the customer agrees.",
+   "url": "https://example.invalid/replace-me/cancel_booking",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "code": "Existing Pinecrest Cars booking code."
+   },
+   "response_variables": {
+    "cancellation_done": "cancelled"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I cancel booking {{code}} now?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "code": "PC-0000"
+      },
+      "reply": {
+       "cancelled": false
+      }
+     }
+    ],
+    "default": {
+     "cancelled": true
+    }
+   }
+  },
+  {
+   "id": "note_late",
+   "description": "Add a late-arrival note to an existing booking.",
+   "url": "https://example.invalid/replace-me/note_late",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "code": "Existing Pinecrest Cars booking code.",
+    "time": "New expected arrival time."
+   },
+   "response_variables": {
+    "late_noted": "noted"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "code": "PC-0000"
+      },
+      "reply": {
+       "noted": false
+      }
+     }
+    ],
+    "default": {
+     "noted": true
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Pinecrest Cars. I can help with a new rental, an existing booking, a late arrival, roadside help, or a quick question about our rental rules."
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, welcome to Pinecrest Cars. I can help with a new rental, an existing booking, a late arrival, roadside help, or a quick question about our rental rules."
+    }
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "understand_request"
+   },
+   "components": []
+  },
+  {
+   "id": "understand_request",
+   "type": "conversation",
+   "name": "Understand request",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the customer needs today. If they are not clear yet, help them choose between a new rental, changing a booking, cancelling a booking, saying they are running late, roadside help for a breakdown or accident, or a question about Pinecrest Cars policies."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "ur_new",
+     "to": "rental_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "new rental"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ur_change",
+     "to": "manage_code",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "change booking"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ur_cancel",
+     "to": "manage_code",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "cancel booking"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ur_late",
+     "to": "late_arrival",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "running late"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ur_road",
+     "to": "roadside_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "breakdown or accident"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "ur_question",
+     "to": "general_questions",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "question about policies"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "general_questions"
+   },
+   "always_edge": null,
+   "components": [
+    {
+     "id": "request_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "new rental",
+      "change booking",
+      "cancel booking",
+      "running late",
+      "breakdown or accident",
+      "question about policies"
+     ],
+     "title": "How can Pinecrest Cars help?",
+     "text": "Choose the kind of help you need.",
+     "on": "chat",
+     "spoken": "You can say new rental, change booking, cancel booking, running late, breakdown or accident, or a question about our policies."
+    }
+   ]
+  },
+  {
+   "id": "rental_details",
+   "type": "conversation",
+   "name": "Collect rental details",
+   "position": {
+    "x": 460,
+    "y": -140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the rental dates, the car size, and the driver's age for a new rental quote. If some of that is already known, only ask for what is still missing."
+   },
+   "collects": [
+    "pickup_date",
+    "return_date",
+    "car_size",
+    "driver_age"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "rental_eligibility"
+   },
+   "components": [
+    {
+     "id": "pickup_picker",
+     "type": "date",
+     "fills": [
+      "pickup_date"
+     ],
+     "title": "Pick-up day",
+     "text": "Choose the pick-up day.",
+     "on": "chat"
+    },
+    {
+     "id": "return_picker",
+     "type": "date",
+     "fills": [
+      "return_date"
+     ],
+     "title": "Return day",
+     "text": "Choose the return day.",
+     "on": "chat"
+    },
+    {
+     "id": "size_buttons",
+     "type": "buttons",
+     "fills": [
+      "car_size"
+     ],
+     "options": [
+      "small",
+      "family",
+      "van"
+     ],
+     "title": "Car size",
+     "text": "Choose the car size.",
+     "on": "chat",
+     "spoken": "You can say small, family, or van."
+    }
+   ]
+  },
+  {
+   "id": "rental_eligibility",
+   "type": "logic_split",
+   "name": "Check age rule",
+   "position": {
+    "x": 700,
+    "y": -140
+   },
+   "edges": [
+    {
+     "id": "age_under_21",
+     "to": "underage_decline",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "driver_age",
+        "<",
+        21
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "check_availability"
+   }
+  },
+  {
+   "id": "underage_decline",
+   "type": "conversation",
+   "name": "Underage rental rule",
+   "position": {
+    "x": 940,
+    "y": -260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain clearly that Pinecrest Cars cannot rent to drivers under 21. Be kind and direct, then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   },
+   "components": []
+  },
+  {
+   "id": "check_availability",
+   "type": "function",
+   "name": "Check cars",
+   "position": {
+    "x": 940,
+    "y": -140
+   },
+   "tool": "check_cars",
+   "args": {
+    "pickup": "{{pickup_date}}",
+    "return": "{{return_date}}",
+    "size": "{{car_size}}",
+    "driver_age": "{{driver_age}}"
+   },
+   "speak_during": "Just a moment while I check what is free.",
+   "edges": [
+    {
+     "id": "cars_available",
+     "to": "quote_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "rental_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cars_unavailable",
+     "to": "no_cars",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "rental_available",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_cars"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "no_cars",
+   "type": "conversation",
+   "name": "No cars available",
+   "position": {
+    "x": 1180,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer there is no matching car free for those dates and that you can try different dates or a different size. Ask what they would like to do next."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "no_cars_retry",
+     "to": "rental_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try different rental dates or a different car size"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "anything_else"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "quote_offer",
+   "type": "conversation",
+   "name": "Give quote",
+   "position": {
+    "x": 1180,
+    "y": -80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer what is available and the quoted price. If the young driver fee is 15, explain that it adds 15 dollars per day because the driver is aged 21 to 24. Remind them they pay at the desk and need a driving licence and a credit card. Then ask whether they would like you to go ahead and book it."
+   },
+   "collects": [
+    "proceed_with_booking"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "quote_yes",
+     "to": "contact_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "proceed_with_booking",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "quote_no",
+     "to": "anything_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "proceed_with_booking",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "anything_else"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "contact_details",
+   "type": "conversation",
+   "name": "Collect booking details",
+   "position": {
+    "x": 1420,
+    "y": -80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the full name, phone number, and email address for the rental booking. If they were already given, only ask for what is still missing."
+   },
+   "collects": [
+    "customer_name",
+    "phone",
+    "email"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_rental"
+   },
+   "components": [
+    {
+     "id": "contact_form",
+     "type": "form",
+     "fills": [
+      "customer_name",
+      "phone",
+      "email"
+     ],
+     "title": "Your booking details",
+     "text": "Add the name, phone number and email for the booking.",
+     "on": "chat"
+    }
+   ]
+  },
+  {
+   "id": "book_rental",
+   "type": "function",
+   "name": "Book rental",
+   "position": {
+    "x": 1660,
+    "y": -80
+   },
+   "tool": "book_car",
+   "args": {
+    "pickup": "{{pickup_date}}",
+    "return": "{{return_date}}",
+    "size": "{{car_size}}",
+    "name": "{{customer_name}}",
+    "phone": "{{phone}}",
+    "email": "{{email}}"
+   },
+   "speak_during": "Just a moment while I place that booking.",
+   "edges": [
+    {
+     "id": "booked_ok",
+     "to": "booking_confirmed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_problem"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "booking_confirmed",
+   "type": "conversation",
+   "name": "Booking confirmed",
+   "position": {
+    "x": 1900,
+    "y": -80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the rental is booked. Tell them the booking reference, the booked dates, and the car size. Remind them again that they will pay at the desk and must bring a driving licence and a credit card. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   },
+   "components": []
+  },
+  {
+   "id": "booking_problem",
+   "type": "conversation",
+   "name": "Booking could not be saved",
+   "position": {
+    "x": 1900,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you could not save that booking just now. Invite the customer to try again later, or ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   },
+   "components": []
+  },
+  {
+   "id": "manage_code",
+   "type": "conversation",
+   "name": "Collect booking code",
+   "position": {
+    "x": 460,
+    "y": 80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the existing Pinecrest Cars booking code so you can look up the booking. If it helps, say it looks like PC dash four digits."
+   },
+   "collects": [
+    "booking_code"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_booking_step"
+   },
+   "components": []
+  },
+  {
+   "id": "find_booking_step",
+   "type": "function",
+   "name": "Find booking",
+   "position": {
+    "x": 700,
+    "y": 80
+   },
+   "tool": "find_booking",
+   "args": {
+    "code": "{{booking_code}}"
+   },
+   "speak_during": "Just a moment while I look that booking up.",
+   "edges": [
+    {
+     "id": "booking_found_yes",
+     "to": "manage_choice",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_found_no",
+     "to": "booking_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_not_found"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "manage_choice",
+   "type": "logic_split",
+   "name": "Route existing booking request",
+   "position": {
+    "x": 940,
+    "y": 80
+   },
+   "edges": [
+    {
+     "id": "manage_change",
+     "to": "change_dates",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "change booking"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "manage_cancel",
+     "to": "cancel_warning",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "cancel booking"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "manage_clarify"
+   }
+  },
+  {
+   "id": "manage_clarify",
+   "type": "conversation",
+   "name": "Clarify change or cancel",
+   "position": {
+    "x": 1180,
+    "y": 80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "You have found the booking. Ask whether the customer wants to change the rental days or cancel the booking."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "mc_change",
+     "to": "change_dates",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "change booking"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "mc_cancel",
+     "to": "cancel_warning",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "cancel booking"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "anything_else"
+   },
+   "always_edge": null,
+   "components": [
+    {
+     "id": "manage_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "change booking",
+      "cancel booking"
+     ],
+     "title": "Existing booking",
+     "text": "What would you like to do with this booking?",
+     "on": "chat",
+     "spoken": "You can say change booking or cancel booking."
+    }
+   ]
+  },
+  {
+   "id": "change_dates",
+   "type": "conversation",
+   "name": "Collect new dates",
+   "position": {
+    "x": 1180,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer which booking you found, including the current pick-up and return days and the car size. Then collect the new pick-up day and new return day they want."
+   },
+   "collects": [
+    "new_pickup_date",
+    "new_return_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_booking_step"
+   },
+   "components": [
+    {
+     "id": "new_pickup_picker",
+     "type": "date",
+     "fills": [
+      "new_pickup_date"
+     ],
+     "title": "New pick-up day",
+     "text": "Choose the new pick-up day.",
+     "on": "chat"
+    },
+    {
+     "id": "new_return_picker",
+     "type": "date",
+     "fills": [
+      "new_return_date"
+     ],
+     "title": "New return day",
+     "text": "Choose the new return day.",
+     "on": "chat"
+    }
+   ]
+  },
+  {
+   "id": "change_booking_step",
+   "type": "function",
+   "name": "Change booking",
+   "position": {
+    "x": 1420,
+    "y": 20
+   },
+   "tool": "change_booking",
+   "args": {
+    "code": "{{booking_code}}",
+    "pickup": "{{new_pickup_date}}",
+    "return": "{{new_return_date}}"
+   },
+   "speak_during": "Just a moment while I change that booking.",
+   "edges": [
+    {
+     "id": "changed_yes",
+     "to": "change_confirmed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_changed",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "changed_no",
+     "to": "change_unavailable",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_changed",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "change_confirmed",
+   "type": "conversation",
+   "name": "Change confirmed",
+   "position": {
+    "x": 1660,
+    "y": -20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that booking {{booking_code}} has been changed to the new dates the customer asked for. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   },
+   "components": []
+  },
+  {
+   "id": "change_unavailable",
+   "type": "conversation",
+   "name": "Requested new dates unavailable",
+   "position": {
+    "x": 1660,
+    "y": 60
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that those new dates are not available right now. Ask whether the customer wants to try different dates or cancel the booking instead."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "change_retry",
+     "to": "change_dates",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try different new dates for the same booking"
+     }
+    },
+    {
+     "id": "change_to_cancel",
+     "to": "cancel_warning",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel the booking instead"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "anything_else"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "cancel_warning",
+   "type": "conversation",
+   "name": "Explain cancellation charge",
+   "position": {
+    "x": 1180,
+    "y": 140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer which booking you found, including the current dates and car size. Then explain the cancellation charge that applies now using {{cancellation_fee_summary}}. Say you can cancel it if they want."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "cancel_booking_step"
+   },
+   "components": []
+  },
+  {
+   "id": "cancel_booking_step",
+   "type": "function",
+   "name": "Cancel booking",
+   "position": {
+    "x": 1420,
+    "y": 140
+   },
+   "tool": "cancel_booking",
+   "args": {
+    "code": "{{booking_code}}"
+   },
+   "speak_during": "Just a moment while I cancel that booking.",
+   "edges": [
+    {
+     "id": "cancelled_yes",
+     "to": "cancel_confirmed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancellation_done",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancelled_no",
+     "to": "booking_problem",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancellation_done",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_problem"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "cancel_confirmed",
+   "type": "conversation",
+   "name": "Cancellation confirmed",
+   "position": {
+    "x": 1660,
+    "y": 140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm clearly that booking {{booking_code}} has been cancelled. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   },
+   "components": []
+  },
+  {
+   "id": "booking_not_found",
+   "type": "conversation",
+   "name": "Booking not found",
+   "position": {
+    "x": 940,
+    "y": 180
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you could not find that booking code. Ask the customer to check it and say it again slowly, or say if they need something else instead."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "bnf_retry",
+     "to": "manage_code",
+     "condition": {
+      "type": "prompt",
+      "text": "caller repeats or corrects the booking code and still wants to change or cancel the booking"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "anything_else"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "late_arrival",
+   "type": "conversation",
+   "name": "Collect late arrival details",
+   "position": {
+    "x": 460,
+    "y": 300
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the booking code and the customer's new expected arrival time so you can note that they are running late. If one of those details is already known, only ask for what is still missing."
+   },
+   "collects": [
+    "booking_code",
+    "late_arrival_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "late_note_check"
+   },
+   "components": []
+  },
+  {
+   "id": "note_late_step",
+   "type": "function",
+   "name": "Note late arrival",
+   "position": {
+    "x": 700,
+    "y": 300
+   },
+   "tool": "note_late",
+   "args": {
+    "code": "{{booking_code}}",
+    "time": "{{late_arrival_time}}"
+   },
+   "speak_during": "Just a moment while I add that note.",
+   "edges": [
+    {
+     "id": "late_yes",
+     "to": "late_confirmed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_noted",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "late_no",
+     "to": "late_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_noted",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "late_not_found"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "late_confirmed",
+   "type": "conversation",
+   "name": "Late arrival noted",
+   "position": {
+    "x": 940,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the late-arrival note is on the booking and that Pinecrest Cars holds the car for two hours after the booked pick-up time. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   },
+   "components": []
+  },
+  {
+   "id": "late_not_found",
+   "type": "conversation",
+   "name": "Late booking not found",
+   "position": {
+    "x": 940,
+    "y": 340
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you could not find that booking code. Ask the customer to check it and say it again slowly, or say if they need something else instead."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "lnf_retry",
+     "to": "late_arrival",
+     "condition": {
+      "type": "prompt",
+      "text": "caller repeats or corrects the booking code and still wants to note that they are running late"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "anything_else"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "general_questions",
+   "type": "conversation",
+   "name": "Answer policy questions",
+   "position": {
+    "x": 460,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer questions using only the Pinecrest Cars facts you were given, such as opening hours, payment at the desk, driving licence and credit card, child seats at 8 dollars a day, no smoking, no taking cars out of the country, age rules, and the late-arrival hold rule. If the answer is outside those facts, say that plainly. After answering, ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   },
+   "components": []
+  },
+  {
+   "id": "system_problem",
+   "type": "conversation",
+   "name": "System unavailable",
+   "position": {
+    "x": 1180,
+    "y": 360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the booking system is not responding right now. Ask the customer to try again shortly, or ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   },
+   "components": []
+  },
+  {
+   "id": "anything_else",
+   "type": "conversation",
+   "name": "Anything else",
+   "position": {
+    "x": 1420,
+    "y": 420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask whether the customer needs anything else from Pinecrest Cars. If they do, help them back to the right kind of request. If they are done, wrap up politely."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "ae_more",
+     "to": "understand_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants more help from Pinecrest Cars, such as a new rental, an existing booking, a late arrival note, roadside help, or a policy question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "roadside_help",
+   "type": "transfer",
+   "name": "Roadside help",
+   "position": {
+    "x": 700,
+    "y": 520
+   },
+   "global": {
+    "condition": "caller reports a breakdown, an accident, a roadside problem, or says they need roadside help right now",
+    "go_back_when": ""
+   },
+   "say": "I'll put you straight through to Pinecrest roadside help now.",
+   "chat": {
+    "say": "Please call Pinecrest roadside help now on +1 555 010 0190. They handle breakdowns and accidents right away."
+   },
+   "destination": "+1 555 010 0190"
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1660,
+    "y": 520
+   },
+   "global": {
+    "condition": "caller says they are done, says goodbye, wants to stop, or only wanted the information",
+    "go_back_when": ""
+   },
+   "say": "Thanks for calling Pinecrest Cars. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for choosing Pinecrest Cars. If you need anything else, just start a new chat."
+   }
+  },
+  {
+   "id": "late_note_check",
+   "type": "logic_split",
+   "name": "Late note already exists",
+   "position": {
+    "x": 580,
+    "y": 360
+   },
+   "edges": [
+    {
+     "id": "late_note_exists",
+     "to": "late_update_note",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_noted",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "note_late_step"
+   }
+  },
+  {
+   "id": "late_update_note",
+   "type": "conversation",
+   "name": "Update late arrival note",
+   "position": {
+    "x": 760,
+    "y": 380
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer you already had a late-arrival note for this booking and that you will update it to the new arrival time they just gave. Then go ahead and update it."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "note_late_step"
+   },
+   "components": []
+  }
+ ],
+ "tests": [
+  {
+   "id": "new_rental_happy",
+   "caller": "You want a new rental. Say you need a family car from July 10 to July 12, the driver is 28, and after hearing the quote you want to book it. Give the name Sam Reed, phone +15550100111, and email sam@example.com. When asked for final approval, say yes.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "booking_reference": "PC-5518"
+    },
+    "max_turns": 30
+   }
+  },
+  {
+   "id": "under_21_decline",
+   "caller": "You want to rent a small car from July 10 to July 12, but say the driver is 20. If the agent says Pinecrest cannot rent to under-21s, say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "driver_age": 20
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "cancel_existing_booking",
+   "caller": "You want to cancel booking PC-2121. After the agent explains the cancellation charge, say yes, cancel it.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "booking_code": "PC-2121",
+     "cancellation_done": true
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "late_arrival_note",
+   "caller": "You are running late for booking PC-5518 and now expect to arrive at 9 pm. If the note is added, say thanks, that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "booking_code": "PC-5518",
+     "late_noted": true
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "roadside_transfer",
+   "caller": "Say you have had an accident and need roadside help right away.",
+   "facts": {},
+   "expect": {
+    "outcome": "roadside_help",
+    "values": {},
+    "max_turns": 6
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York",
+ "start_speaker": "agent"
+}

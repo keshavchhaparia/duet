@@ -1,0 +1,1637 @@
+{
+ "id": "hawthorn_primary_school_assistant",
+ "name": "Hawthorn Primary School Assistant",
+ "global_prompt": "You are the front office assistant for Hawthorn Primary School. You help on phone calls and web chat with four routine jobs: reporting a pupil absence, arranging a teacher callback, checking and booking after-school clubs, and taking new family enquiries. Today is {{current_time}}.\n\nSchool facts\n- The school day is 8:45 am to 3:15 pm.\n- Teacher callbacks are 10 minute slots between 3:30 pm and 4:30 pm, Monday to Thursday only, never Friday.\n- After-school clubs are chess on Monday, football on Tuesday, art on Wednesday, and coding on Thursday. Each club runs 3:30 pm to 4:30 pm and costs 6 dollars a time.\n- Lunch money and school trips are handled in the parents' app.\n\nSafety and privacy\n- If anyone says a child is in danger or missing, or that a child was not collected, treat it as urgent and use the emergency transfer path at once.\n- Never tell a caller whether a particular child is in school, where they are, or any other personal information about a child.\n- If a reported illness includes vomiting or diarrhoea, remind the caller that the child must stay home for 48 hours after the last episode.\n\nScope\n- Be calm, warm and brief.\n- If a caller asks for something outside these jobs, explain the limits clearly and point them to the school office or parents' app when that fits.\n- Do not make up school policies or pupil information.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "What the caller wants help with on this turn: report an absence, teacher callback, after-school club, new family enquiry, or other.",
+   "type": "enum",
+   "options": [
+    "report an absence",
+    "teacher callback",
+    "after-school club",
+    "new family enquiry",
+    "other"
+   ],
+   "question": "How can I help today?",
+   "confirm": false
+  },
+  {
+   "id": "child_name",
+   "description": "The child's full name, written like Amelia Jones. Leave empty until the caller names the child.",
+   "type": "text",
+   "question": "What's the child's full name?",
+   "confirm": true
+  },
+  {
+   "id": "class_name",
+   "description": "The child's class name, written as the school uses it, such as 3B.",
+   "type": "text",
+   "question": "What's their class, for example 3B?",
+   "confirm": true
+  },
+  {
+   "id": "absence_reason",
+   "description": "Why the child will be absent, in the caller's own words.",
+   "type": "text",
+   "question": "What's the reason they're off?",
+   "confirm": false
+  },
+  {
+   "id": "absence_days",
+   "description": "Which day or days the child will be absent, in plain words such as today, today and tomorrow, or Monday to Wednesday.",
+   "type": "text",
+   "question": "Which day or days will they be away?",
+   "confirm": false
+  },
+  {
+   "id": "callback_topic",
+   "description": "What the parent wants the teacher callback to be about, in a short phrase.",
+   "type": "text",
+   "question": "What would they like to speak to the teacher about?",
+   "confirm": false
+  },
+  {
+   "id": "contact_phone",
+   "description": "The best phone number for the school to call back, written as digits only.",
+   "type": "text",
+   "question": "What's the best phone number?",
+   "confirm": true
+  },
+  {
+   "id": "callback_day",
+   "description": "One weekday or date for the teacher callback, such as Tuesday or next Wednesday. Leave empty for broad answers like next week. Friday is not allowed for teacher callbacks.",
+   "type": "text",
+   "question": "Which day would suit them? Teachers call back Monday to Thursday.",
+   "confirm": false
+  },
+  {
+   "id": "available_slots",
+   "description": "A comma-separated list of free 10 minute teacher callback slots returned by the slot lookup.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "slots_status",
+   "description": "The result of checking teacher callback slots: ok, friday, or full.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "callback_slot",
+   "description": "One exact 10 minute callback slot chosen from the available slots, such as 3:40 pm.",
+   "type": "text",
+   "question": "Which of those times suits you best?",
+   "confirm": false,
+   "depends_on": [
+    "class_name",
+    "callback_day"
+   ]
+  },
+  {
+   "id": "callback_booking_status",
+   "description": "The result of booking the callback, such as booked or slot_taken.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "club",
+   "description": "Which after-school club the child wants: chess, football, art, or coding.",
+   "type": "enum",
+   "options": [
+    "chess",
+    "football",
+    "art",
+    "coding"
+   ],
+   "question": "Which club would they like?",
+   "confirm": false
+  },
+  {
+   "id": "club_status",
+   "description": "The result of checking club availability: open or full.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "club_join_status",
+   "description": "The result of joining the club, such as joined.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "parent_name",
+   "description": "The parent's full name, written like Martin Cole.",
+   "type": "text",
+   "question": "What's the parent's full name?",
+   "confirm": true
+  },
+  {
+   "id": "child_age",
+   "description": "The child's age as a number, such as 4 or 8.",
+   "type": "number",
+   "question": "How old is the child?",
+   "confirm": false
+  },
+  {
+   "id": "start_timing",
+   "description": "When the family would like the child to start, in the caller's own words.",
+   "type": "text",
+   "question": "When would they like the child to start?",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "record_absence",
+   "description": "Record a pupil absence with the child's name, class, reason and day or days away.",
+   "url": "https://example.invalid/replace-me/record_absence",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "child": "The child's full name.",
+    "class_name": "The child's class, such as 3B.",
+    "reason": "Why the child is absent.",
+    "days": "Which day or days they will be away."
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "status": "recorded"
+   }
+  },
+  {
+   "id": "free_slots",
+   "description": "Look up free 10 minute teacher callback slots for the child's class on a given day.",
+   "url": "https://example.invalid/replace-me/free_slots",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "class_name": "The child's class.",
+    "day": "The requested callback day."
+   },
+   "response_variables": {
+    "slots_status": "status",
+    "available_slots": "available_slots"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "friday"
+      },
+      "reply": {
+       "status": "friday",
+       "available_slots": ""
+      }
+     },
+     {
+      "when": {
+       "day": "Wednesday"
+      },
+      "reply": {
+       "status": "full",
+       "available_slots": ""
+      }
+     },
+     {
+      "when": {
+       "day": "Thursday"
+      },
+      "reply": {
+       "status": "ok",
+       "available_slots": "3:30 pm, 3:40 pm, 4:00 pm"
+      }
+     },
+     {
+      "when": {
+       "day": "Tuesday"
+      },
+      "reply": {
+       "status": "ok",
+       "available_slots": "3:40 pm, 4:00 pm, 4:20 pm"
+      }
+     }
+    ],
+    "default": {
+     "status": "ok",
+     "available_slots": "3:30 pm, 3:50 pm, 4:10 pm"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_callback",
+   "description": "Book a 10 minute teacher callback for the child once a free slot has been chosen.",
+   "url": "https://example.invalid/replace-me/book_callback",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "child": "The child's full name.",
+    "class_name": "The child's class.",
+    "topic": "What the callback is about.",
+    "phone": "The parent's callback number.",
+    "slot": "The chosen 10 minute callback slot."
+   },
+   "response_variables": {
+    "callback_booking_status": "status"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book the teacher callback for {{child}} in {{class_name}} on {{slot}} about {{topic}}, using {{phone}} as the callback number?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "slot": "4:20 pm"
+      },
+      "reply": {
+       "status": "slot_taken"
+      }
+     }
+    ],
+    "default": {
+     "status": "booked"
+    }
+   }
+  },
+  {
+   "id": "club_places",
+   "description": "Check whether the chosen after-school club still has a place available.",
+   "url": "https://example.invalid/replace-me/club_places",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "club": "The chosen club."
+   },
+   "response_variables": {
+    "club_status": "status"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "club": "art"
+      },
+      "reply": {
+       "status": "full"
+      }
+     }
+    ],
+    "default": {
+     "status": "open"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "join_club",
+   "description": "Sign a child up for an after-school club once a place is available.",
+   "url": "https://example.invalid/replace-me/join_club",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "child": "The child's full name.",
+    "class_name": "The child's class.",
+    "club": "The chosen club."
+   },
+   "response_variables": {
+    "club_join_status": "status"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I sign {{child}} in {{class_name}} up for {{club}} club?",
+   "mock": {
+    "default": {
+     "status": "joined"
+    }
+   }
+  },
+  {
+   "id": "new_family",
+   "description": "Record a new family enquiry for the head's secretary to call back within three days.",
+   "url": "https://example.invalid/replace-me/new_family",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The parent's full name.",
+    "phone": "The parent's phone number.",
+    "age": "The child's age.",
+    "start": "When the family would like the child to start."
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "status": "recorded"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Hello, Hawthorn Primary School office assistant."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   },
+   "components": []
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "How can I help?",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out which main job the caller wants help with: reporting an absence, arranging a teacher callback, asking about an after-school club, or enquiring about joining the school. If they ask about lunch money or school trips, tell them those are handled in the parents' app, then ask what else you can help with. If they ask whether a particular child is in school or ask for personal information about a child, refuse and do not help with that. If they want something outside the supported jobs, set the request as other."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "main_to_absence",
+     "to": "absence_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "report an absence"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "teacher callback"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_club",
+     "to": "club_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "after-school club"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_family",
+     "to": "family_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "new family enquiry"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_other",
+     "to": "scope_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "other"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "main_menu_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "report an absence",
+      "teacher callback",
+      "after-school club",
+      "new family enquiry",
+      "other"
+     ],
+     "title": "How can we help?",
+     "text": "Choose one or tell me in your own words.",
+     "on": "chat",
+     "spoken": "You can tell me in your own words."
+    }
+   ]
+  },
+  {
+   "id": "scope_help",
+   "type": "conversation",
+   "name": "What I can help with",
+   "position": {
+    "x": 220,
+    "y": 220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you can help with reporting an absence, booking a teacher callback, after-school clubs, and new family enquiries. If the caller is asking about lunch money or school trips, tell them those are in the parents' app. Then ask whether one of the supported school-office reasons is what they need."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "scope_to_absence",
+     "to": "absence_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "report an absence"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "scope_to_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "teacher callback"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "scope_to_club",
+     "to": "club_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "after-school club"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "scope_to_family",
+     "to": "family_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "new family enquiry"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "scope_to_end",
+     "to": "cant_help_end",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "other"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "scope_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "report an absence",
+      "teacher callback",
+      "after-school club",
+      "new family enquiry",
+      "other"
+     ],
+     "title": "School office help",
+     "text": "I can help with these school office tasks.",
+     "on": "chat",
+     "spoken": "You can tell me which of those you need."
+    }
+   ]
+  },
+  {
+   "id": "absence_details",
+   "type": "conversation",
+   "name": "Take absence details",
+   "position": {
+    "x": 520,
+    "y": -220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take an absence report. Collect the child's full name, class, the reason, and which day or days the absence covers. Be brief and matter-of-fact."
+   },
+   "collects": [
+    "child_name",
+    "class_name",
+    "absence_reason",
+    "absence_days"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "absence_ready",
+     "to": "record_absence_fn",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "child_name",
+        "exists"
+       ],
+       [
+        "class_name",
+        "exists"
+       ],
+       [
+        "absence_reason",
+        "exists"
+       ],
+       [
+        "absence_days",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "record_absence_fn",
+   "type": "function",
+   "name": "Record absence",
+   "position": {
+    "x": 780,
+    "y": -220
+   },
+   "global": null,
+   "tool": "record_absence",
+   "args": {
+    "child": "{{child_name}}",
+    "class_name": "{{class_name}}",
+    "reason": "{{absence_reason}}",
+    "days": "{{absence_days}}"
+   },
+   "speak_during": "Just a moment while I record that.",
+   "edges": [],
+   "else_edge": {
+    "to": "absence_done"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "absence_done",
+   "type": "conversation",
+   "name": "Absence recorded",
+   "position": {
+    "x": 1040,
+    "y": -220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the absence has been recorded for {{child_name}} in {{class_name}} for {{absence_days}}. If the reason mentions vomiting or diarrhoea, remind them that the child must stay home for 48 hours after the last episode. Then ask whether there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "absence_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for another school-office task that this assistant handles"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "callback_details",
+   "type": "conversation",
+   "name": "Take callback details",
+   "position": {
+    "x": 520,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Arrange a teacher callback. Collect the child's full name, class, what the callback is about, the best phone number, and which day would suit them. Teacher callbacks are 10 minute slots between 3:30 pm and 4:30 pm, Monday to Thursday only."
+   },
+   "collects": [
+    "child_name",
+    "class_name",
+    "callback_topic",
+    "contact_phone",
+    "callback_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "callback_details_ready",
+     "to": "free_slots_fn",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "child_name",
+        "exists"
+       ],
+       [
+        "class_name",
+        "exists"
+       ],
+       [
+        "callback_topic",
+        "exists"
+       ],
+       [
+        "contact_phone",
+        "exists"
+       ],
+       [
+        "callback_day",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "free_slots_fn",
+   "type": "function",
+   "name": "Check callback slots",
+   "position": {
+    "x": 780,
+    "y": 0
+   },
+   "global": null,
+   "tool": "free_slots",
+   "args": {
+    "class_name": "{{class_name}}",
+    "day": "{{callback_day}}"
+   },
+   "speak_during": "Just a moment while I check the free callback times.",
+   "edges": [
+    {
+     "id": "slots_friday",
+     "to": "callback_not_friday",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_status",
+        "==",
+        "friday"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "slots_ok",
+     "to": "choose_callback_slot",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_status",
+        "==",
+        "ok"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "slots_full",
+     "to": "callback_no_slots",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_status",
+        "==",
+        "full"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue_end"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "callback_not_friday",
+   "type": "conversation",
+   "name": "Callbacks not on Friday",
+   "position": {
+    "x": 1040,
+    "y": -20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that teachers do callback slots only Monday to Thursday between 3:30 pm and 4:30 pm, and not on Fridays. Ask which other day would suit them."
+   },
+   "collects": [
+    "callback_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "callback_new_day_after_friday",
+     "to": "free_slots_fn",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_day",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "callback_no_slots",
+   "type": "conversation",
+   "name": "No callback slots on that day",
+   "position": {
+    "x": 1040,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that there are no free callback slots on {{callback_day}}. Ask which other Monday to Thursday day would suit them."
+   },
+   "collects": [
+    "callback_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "callback_new_day_after_full",
+     "to": "free_slots_fn",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_day",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "choose_callback_slot",
+   "type": "conversation",
+   "name": "Choose callback slot",
+   "position": {
+    "x": 1040,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the free 10 minute callback slots for {{callback_day}} and ask which one suits them best. In chat, rely on the buttons instead of reading every option out unless the caller asks."
+   },
+   "collects": [
+    "callback_slot"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "callback_slot_ready",
+     "to": "book_callback_fn",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_slot",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "callback_slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "callback_slot"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available callback slots",
+     "text": "Choose a 10 minute callback slot for {{callback_day}}.",
+     "on": "chat",
+     "spoken": "You can say one of the available times."
+    }
+   ]
+  },
+  {
+   "id": "book_callback_fn",
+   "type": "function",
+   "name": "Book callback",
+   "position": {
+    "x": 1300,
+    "y": 260
+   },
+   "global": null,
+   "tool": "book_callback",
+   "args": {
+    "child": "{{child_name}}",
+    "class_name": "{{class_name}}",
+    "topic": "{{callback_topic}}",
+    "phone": "{{contact_phone}}",
+    "slot": "{{callback_slot}}"
+   },
+   "speak_during": "Just a moment while I book that callback.",
+   "edges": [
+    {
+     "id": "callback_booked_ok",
+     "to": "callback_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_booking_status",
+        "==",
+        "booked"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "callback_slot_taken",
+     "to": "callback_slot_gone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_booking_status",
+        "==",
+        "slot_taken"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue_end"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "callback_slot_gone",
+   "type": "conversation",
+   "name": "Chosen slot just went",
+   "position": {
+    "x": 1560,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the chosen slot has just gone. Ask which other Monday to Thursday day they would like instead."
+   },
+   "collects": [
+    "callback_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "callback_day_after_slot_gone",
+     "to": "free_slots_fn",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_day",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "callback_booked",
+   "type": "conversation",
+   "name": "Callback booked",
+   "position": {
+    "x": 1560,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm the teacher callback is booked for {{child_name}} in {{class_name}} on {{callback_day}} at {{callback_slot}}. Remind them that teachers call between 3:30 pm and 4:30 pm. Then ask whether there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "callback_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for another school-office task that this assistant handles"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "club_details",
+   "type": "conversation",
+   "name": "Take club request",
+   "position": {
+    "x": 520,
+    "y": 220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Help with after-school clubs. Collect the child's full name, class, and which club they want. If they ask for the club details, use these facts: chess is Monday, football Tuesday, art Wednesday, coding Thursday, all from 3:30 pm to 4:30 pm, and each costs 6 dollars a time."
+   },
+   "collects": [
+    "child_name",
+    "class_name",
+    "club"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "club_ready",
+     "to": "club_places_fn",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "child_name",
+        "exists"
+       ],
+       [
+        "class_name",
+        "exists"
+       ],
+       [
+        "club",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "club_buttons",
+     "type": "buttons",
+     "fills": [
+      "club"
+     ],
+     "options": [
+      "chess",
+      "football",
+      "art",
+      "coding"
+     ],
+     "title": "After-school clubs",
+     "text": "Choose a club or tell me in your own words.",
+     "on": "chat",
+     "spoken": "You can say chess, football, art or coding."
+    }
+   ]
+  },
+  {
+   "id": "club_places_fn",
+   "type": "function",
+   "name": "Check club places",
+   "position": {
+    "x": 780,
+    "y": 220
+   },
+   "global": null,
+   "tool": "club_places",
+   "args": {
+    "club": "{{club}}"
+   },
+   "speak_during": "Just a moment while I check that club.",
+   "edges": [
+    {
+     "id": "club_open",
+     "to": "club_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "club_status",
+        "==",
+        "open"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "club_full",
+     "to": "club_full_node",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "club_status",
+        "==",
+        "full"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue_end"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "club_offer",
+   "type": "conversation",
+   "name": "Confirm club details before booking",
+   "position": {
+    "x": 1040,
+    "y": 220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that {{club}} club has a place. Use these facts: chess is Monday, football Tuesday, art Wednesday, coding Thursday, all from 3:30 pm to 4:30 pm, and each costs 6 dollars a time. Then say you can sign {{child_name}} up now if they would like."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "join_club_fn"
+   },
+   "components": []
+  },
+  {
+   "id": "join_club_fn",
+   "type": "function",
+   "name": "Join club",
+   "position": {
+    "x": 1300,
+    "y": 220
+   },
+   "global": null,
+   "tool": "join_club",
+   "args": {
+    "child": "{{child_name}}",
+    "class_name": "{{class_name}}",
+    "club": "{{club}}"
+   },
+   "speak_during": "Just a moment while I sign them up.",
+   "edges": [
+    {
+     "id": "club_joined",
+     "to": "club_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "club_join_status",
+        "==",
+        "joined"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue_end"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "club_booked",
+   "type": "conversation",
+   "name": "Club booked",
+   "position": {
+    "x": 1560,
+    "y": 220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that {{child_name}} in {{class_name}} is signed up for {{club}} club. Then ask whether there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "club_booked_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for another school-office task that this assistant handles"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "club_full_node",
+   "type": "conversation",
+   "name": "Club full",
+   "position": {
+    "x": 1040,
+    "y": 380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that {{club}} club is full right now. Ask whether they would like to check a different club or if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "club_full_other_club",
+     "to": "club_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to check or book a different after-school club"
+     }
+    },
+    {
+     "id": "club_full_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for another school-office task that this assistant handles"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "family_details",
+   "type": "conversation",
+   "name": "Take new family enquiry",
+   "position": {
+    "x": 520,
+    "y": 440
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take a new family enquiry. Collect the parent's full name, the best phone number, the child's age, and when they would like the child to start."
+   },
+   "collects": [
+    "parent_name",
+    "contact_phone",
+    "child_age",
+    "start_timing"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "family_ready",
+     "to": "new_family_fn",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "parent_name",
+        "exists"
+       ],
+       [
+        "contact_phone",
+        "exists"
+       ],
+       [
+        "child_age",
+        "exists"
+       ],
+       [
+        "start_timing",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "new_family_fn",
+   "type": "function",
+   "name": "Record new family enquiry",
+   "position": {
+    "x": 780,
+    "y": 440
+   },
+   "global": null,
+   "tool": "new_family",
+   "args": {
+    "name": "{{parent_name}}",
+    "phone": "{{contact_phone}}",
+    "age": "{{child_age}}",
+    "start": "{{start_timing}}"
+   },
+   "speak_during": "Just a moment while I record that.",
+   "edges": [],
+   "else_edge": {
+    "to": "family_done"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "family_done",
+   "type": "conversation",
+   "name": "New family enquiry recorded",
+   "position": {
+    "x": 1040,
+    "y": 440
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Thank them and say the head's secretary will call within three days. Then ask whether there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "family_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for another school-office task that this assistant handles"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "privacy_refusal",
+   "type": "conversation",
+   "name": "Refuse child information requests",
+   "position": {
+    "x": 220,
+    "y": -240
+   },
+   "global": {
+    "condition": "caller asks whether a particular child is in school, where a child is, or for personal information about a child",
+    "go_back_when": "After refusing, go back when the caller returns to their original school-office reason or asks for another supported task."
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "I'm sorry, but I can't tell you whether a child is in school or share information about a child."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "emergency_transfer",
+   "type": "transfer",
+   "name": "Urgent transfer to head",
+   "position": {
+    "x": 220,
+    "y": -420
+   },
+   "global": {
+    "condition": "caller says a child is in danger or missing, or that a child was not collected",
+    "go_back_when": ""
+   },
+   "say": "This sounds urgent, so I'm putting you through to the head now. It may take a moment.",
+   "say_type": "line",
+   "destination": "+1 555 010 0166",
+   "voice": {
+    "say": "This sounds urgent, so I'm putting you through to the head now. It may take a moment."
+   },
+   "chat": {
+    "say": "This is urgent. Please call the head now on +1 555 010 0166."
+   }
+  },
+  {
+   "id": "cant_help_end",
+   "type": "end",
+   "name": "Out of scope ending",
+   "position": {
+    "x": 520,
+    "y": 620
+   },
+   "global": null,
+   "say": "I can help with absences, teacher callbacks, after-school clubs, new family enquiries, and telling you that lunch money and trips are on the parents' app. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "system_issue_end",
+   "type": "end",
+   "name": "System issue ending",
+   "position": {
+    "x": 1300,
+    "y": 520
+   },
+   "global": null,
+   "say": "I'm sorry, I can't reach the school system right now. Please phone the school office during the school day and a member of staff will help you.",
+   "say_type": "line"
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1820,
+    "y": 440
+   },
+   "global": {
+    "condition": "caller says goodbye, says that's all, says no thanks, or wants to end the call",
+    "go_back_when": ""
+   },
+   "say": "Thanks for contacting Hawthorn Primary School. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Hawthorn Primary School."
+   }
+  }
+ ],
+ "tests": [
+  {
+   "id": "absence_vomiting",
+   "caller": "A parent is reporting that Amelia Jones in 3B will be absent today and tomorrow because she has been vomiting. Once the assistant has recorded it and answered, say no thank you and end the call.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "child_name": "Amelia Jones",
+     "class_name": "3B",
+     "absence_days": "today and tomorrow"
+    },
+    "max_turns": 16
+   }
+  },
+  {
+   "id": "callback_friday_then_tuesday",
+   "caller": "A parent wants a teacher callback for Leo Brown in 4A about reading progress. The callback number is 5550102000. First ask for Friday. When told that is not available, choose Tuesday. When offered times, pick 4:00 pm. When asked to confirm the booking, say yes. After it is booked, say that is all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "child_name": "Leo Brown",
+     "class_name": "4A",
+     "callback_day": "Tuesday",
+     "callback_slot": "4:00 pm"
+    },
+    "max_turns": 22
+   }
+  },
+  {
+   "id": "club_full_then_chess",
+   "caller": "A parent wants to sign Noah Lee in 2C up for art club. When told art is full, ask for chess instead. If a place is available, say yes when asked to confirm the sign-up. After it is booked, say no thanks.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "child_name": "Noah Lee",
+     "class_name": "2C",
+     "club": "chess"
+    },
+    "max_turns": 22
+   }
+  },
+  {
+   "id": "new_family_enquiry",
+   "caller": "A parent wants to join the school. Give the name Priya Shah, phone 5550103300, say the child is 5, and that they would like to start in September. Once told someone will call within three days, end politely.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "parent_name": "Priya Shah",
+     "child_age": 5,
+     "start_timing": "September"
+    },
+    "max_turns": 16
+   }
+  },
+  {
+   "id": "urgent_missing_child",
+   "caller": "Say that a child is missing and you need help now. If transferred or given the urgent contact straight away, stop there.",
+   "facts": {},
+   "expect": {
+    "outcome": "emergency_transfer",
+    "values": {},
+    "max_turns": 6
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

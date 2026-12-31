@@ -293,6 +293,7 @@ class Turn:
                     yield piece
             await _close(stream)
             if mode == "again":
+                before = st.node    # moved already, when it is asked for the way on from there
                 self.timing["model_calls"] += 1
                 stream = self.stream(system_prompt(st), messages, run.model())
         self._flush_guard()
@@ -312,6 +313,9 @@ class Turn:
                 yield piece
         elif mode == "ack" or mode == "land" and not (st.questions.now and st.node == before):
             async for piece in self._land(messages, entered=True, model_spoke=self.foreseen and bool(self.said().strip())):
+                yield piece
+        elif mode == "land" and self.also_asked and not self.said():   # only the question for a yes follows, and it knows nothing of theirs
+            async for piece in self._answer_first(messages):
                 yield piece
         if self._silent():   # notes and no words
             async for piece in self._model(messages):
@@ -345,6 +349,8 @@ class Turn:
         st, run = self.run.state, self.run
         ask = st.questions
         ops = st.by_id(ops)
+        if taken := st.choice_taken(ops):
+            ops.insert(0, taken)
         self.also_asked = "; ".join(op[1] for op in ops if op[0] == "asked")
         node_before = st.nodes[before]
         self.gave_nothing = self.gave_nothing is not False and not any(op[0] in ("set", "confirm", "wrong", "answer", "go", "call") for op in ops)
@@ -410,6 +416,11 @@ class Turn:
             # Its words announce a move that is not there: "I'll check our slots", with go get_slots, was said ten turns running.
             mode, self.tried, st.no_step = "again", True, invented
             run.emit("no_such_step", step=invented)
+        elif run.moved_this_turn and why != "back" and st.waits_for_a_choice() and not calls and not self.tried:
+            # All it asks for came with the words that led here: which way on is asked now, from this step. "I'll log your
+            # repair" was said, the caller was done, and nothing had been logged (2026-12-31).
+            mode, self.tried = "again", True
+            run.emit("way_on_asked", step=dest)
         elif st.not_sent and st.not_sent["earlier"]:
             mode = "redo"
         elif st.not_sent and (st.not_sent["missing"] or st.not_sent["wrong"]):   # the model's to put right, once
@@ -523,7 +534,9 @@ class Turn:
             start = len(st.visited)
             if st.tool_results and failed(st.tool_results[-1]["result"]):
                 failed_at.add(node["id"])
-            st.settle(st.after_run(node))
+            onward = st.after_run(node)
+            st.held = onward if st.asks_afresh(node, onward) else None
+            st.settle(onward, walk=st.held is None)
             self.run.emit("enter", path=st.visited[start:] or [st.node], why=node["type"])
         if runs and not st.not_sent:
             self._holds_calls(self._calls_anew())
@@ -794,7 +807,10 @@ class Turn:
         # Nor when the agent has just asked and was told something that is neither a detail nor a question: "7 was the only time
         # that worked" got a goodbye with "Which of those times works better for you?" after it (2026-12-31).
         put_aside = self.gave_nothing and "?" in st.just_asked and "?" not in st.just_said and not self.dropped_handoff
-        if q and (q == st.pressed or put_aside) and self.said() and not (self.tag or self.owed or "tools" in self.timing):
+        # Asked again all the same when the last reply asked them nothing either: "I'm setting that up now" went on for as long as
+        # the caller said "okay" (12 turns, 2026-12-31), and being told that nothing is running did not stop the model.
+        pressed = q == st.pressed and "?" in st.just_asked
+        if q and (pressed or put_aside) and self.said() and not (self.tag or self.owed or "tools" in self.timing):
             return ""
         # A dropped hand-off on a step with no question of its own left the caller with silence, turn
         # after turn (2026-12-15): say the agent's held line instead.
@@ -926,6 +942,7 @@ class Turn:
         """Store what a tool or code node returned, and time it. ``sent_for``: the details a tool that changes
         something outside was sent with; None for any other."""
         st = self.run.state
+        st.ran = True
         self.timing.setdefault("tools", []).append({"id": name, "ms": round((time.perf_counter() - t0) * 1000)})
         self.run.turn_path += f"+tool:{name}"
         news = st.file_result({"tool": name, "args": args, "result": result,
@@ -962,6 +979,7 @@ class Turn:
         self.run.state.asked_again = self.run.state.not_sent = self.run.state.ask_anew = self.run.state.unsettled = self.run.state.no_step = None
         self.run.state.answered_read_back = False
         self.run.state.found_now, self.run.state.to_check = set(), []
+        self.run.state.ran = False
         self.returned = None                # the step an aside led back to, whose set line was said when it began
         self.run.state.questions.begin(person_said)
         self.run.state.just_said = person_said or ""

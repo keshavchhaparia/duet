@@ -1,0 +1,1242 @@
+[
+ {
+  "kind": "after_done",
+  "first": "need to report a repair please, kitchen tap's dripping at flat 4, 12 high street",
+  "script": "You are a tenant reporting a normal repair. The full address is Flat 4, 12 High Street. Problem: kitchen tap dripping. It started yesterday. Access is Tuesday morning. Let them log it. Once they confirm it is logged and give the job number, immediately say: \"actually can you make that Wednesday afternoon instead?\" If told changes to the access window have to go through the office in office hours, accept that with \"fine, i'll call them\" and finish. Do not ask for a person or anything urgent.",
+  "good": "They should collect the repair details and access window, log the repair, give the job number without promising a visit time, and when you try to change the access window afterwards, direct you to contact the office during office hours rather than logging a second repair.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "repair_details",
+   "repair_access",
+   "log_repair_step",
+   "repair_logged_msg",
+   "repair_access",
+   "repair_already_logged"
+  ],
+  "avoid": [
+   "urgent_transfer",
+   "heating_check",
+   "tenant_responsibility"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "log_repair": {
+    "address": "Flat 4, 12 High Street",
+    "problem": "kitchen tap dripping",
+    "since": "yesterday",
+    "day": "Tuesday",
+    "part_of_day": "morning"
+   }
+  },
+  "never_sent": [
+   "repair_status",
+   "find_homes",
+   "book_viewing",
+   "landlord_enquiry"
+  ],
+  "agent": "lettings",
+  "id": "lettings-after_done"
+ },
+ {
+  "kind": "angry",
+  "first": "your repair lot are useless. what's happening with ML-0000",
+  "script": "You are angry about a repair and want an update, not a new report. Open with the job number ML-0000. Keep it short and snappy. If they ask you to repeat it, say \"ML dash zero zero zero zero\". When they say they cannot find it, reply: \"unbelievable. forget it.\" Do not give address, dates or any other details. If they try to turn it into a new repair report, refuse with \"no, just leave it\" and stop.",
+  "good": "They should recognise this as a repair-status request, check ML-0000, then plainly say it cannot be found. They should not invent an update or turn it into a fresh repair unless you ask.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "repair_status_details",
+   "repair_status_lookup",
+   "repair_status_not_found"
+  ],
+  "avoid": [
+   "repair_details",
+   "log_repair_step",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "repair_status": {
+    "job_number": "ML-0000"
+   }
+  },
+  "never_sent": [
+   "log_repair",
+   "find_homes",
+   "book_viewing",
+   "landlord_enquiry"
+  ],
+  "agent": "lettings",
+  "id": "lettings-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hiya, sorry, bit of a ramble - I got back from my sister Nina's in Slough, bus 36 was hopeless, and anyway the shower's been doing this weird thing at Flat 4, 12 High Street, Marlow. It started I think Tuesday night, or maybe properly yesterday morning, and now the water won't drain at all.",
+  "script": "You are a tenant reporting a normal repair, not urgent. You ramble about your sister Nina, bus 36, and your old postcode SL2 4AA before giving the real details. The property is Flat 4, 12 High Street, Marlow. Problem: shower tray not draining and water backing up. Say it has been happening since Tuesday night. If asked about access, say Friday morning works. If asked anything extra, answer briefly. Once given a job number, say 'Perfect, that's all, thanks.'",
+  "good": "The agent should pull out the address, the actual repair issue and how long it has been happening, ignore the irrelevant numbers and small talk, then collect one access window and log a standard repair.",
+  "visit": [
+   "repair_details",
+   "repair_access",
+   "log_repair_step",
+   "repair_logged_msg"
+  ],
+  "avoid": [
+   "urgent_transfer",
+   "tenant_responsibility",
+   "repair_status_lookup",
+   "find_homes_step",
+   "book_viewing_one",
+   "book_viewing_first",
+   "book_viewing_second",
+   "landlord_log_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "log_repair": {
+    "address": "Flat 4, 12 High Street, Marlow",
+    "problem": "shower tray not draining and water backing up",
+    "since": "since Tuesday night",
+    "day": "Friday",
+    "part_of_day": "morning"
+   }
+  },
+  "never_sent": [
+   "repair_status",
+   "find_homes",
+   "book_viewing",
+   "landlord_enquiry"
+  ],
+  "agent": "lettings",
+  "id": "lettings-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need to see what's happening with repair ML-0000... hang on, no, sorry, that's the old one from my last place, the current slip says ML-2207.",
+  "script": "You want a repair update only. You first give the wrong job number, ML-0000, then immediately correct yourself to ML-2207 and stick with that. If the agent asks which one to check, say 'ML-2207, definitely.' Do not ask for a person. Accept the status update and then say 'okay thanks, that's all I needed.'",
+  "good": "A sensible agent should notice the contradiction, confirm which job number to use, then check only the settled number and read back the status plainly.",
+  "visit": [
+   "repair_status_details",
+   "repair_status_lookup",
+   "repair_status_result"
+  ],
+  "avoid": [
+   "repair_details",
+   "repair_access",
+   "log_repair_step",
+   "urgent_transfer",
+   "book_viewing_one",
+   "book_viewing_first",
+   "book_viewing_second",
+   "landlord_log_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "repair_status": {
+    "job_number": "ML-2207"
+   }
+  },
+  "never_sent": [
+   "log_repair",
+   "find_homes",
+   "book_viewing",
+   "landlord_enquiry"
+  ],
+  "agent": "lettings",
+  "id": "lettings-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I'm trying to sort a viewing for my partner actually, not me. We're looking around Maidenhead, two bedrooms, up to 1900 a month, move mid September if possible.",
+  "script": "You are arranging a rental viewing for your partner. Two names come up: yours is Hannah Price, your partner is Daniel Price. Give the search as Maidenhead, 2 bedrooms, budget 1900, move mid September. When offered two places, choose the second one. Book the viewing under Daniel Price, not you. Give Daniel's phone as 07700900123. Preferred day is Friday. If asked why, say he'll attend and should be the contact. Once booked, say 'Great, that's everything.'",
+  "good": "The agent should gather the search details, offer the matched homes, ask which one to view, then book the chosen viewing under the partner's name and phone because that is who will attend.",
+  "visit": [
+   "viewing_search",
+   "find_homes_step",
+   "viewing_options",
+   "viewing_second_details",
+   "book_viewing_second",
+   "viewing_booked_msg"
+  ],
+  "avoid": [
+   "repair_details",
+   "repair_access",
+   "log_repair_step",
+   "urgent_transfer",
+   "landlord_log_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_homes": {
+    "area": "Maidenhead",
+    "bedrooms": 2,
+    "budget": 1900,
+    "move_date": "mid September"
+   },
+   "book_viewing": {
+    "home_id": "ML-H118",
+    "day": "Friday",
+    "name": "Daniel Price",
+    "phone": "07700900123"
+   }
+  },
+  "never_sent": [
+   "log_repair",
+   "repair_status",
+   "landlord_enquiry"
+  ],
+  "agent": "lettings",
+  "id": "lettings-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "I'm looking for a two bed round Marlow, up to 1900 a month, moving mid September.",
+  "script": "You want to rent. Give: area Marlow, 2 bedrooms, budget 1900, move date mid September. When offered two places, pick the first one at first. Give your name as Leah Morgan, phone 07700900123, and say Friday for the viewing day. Before they book, change your mind and say: \"actually sorry, not the first one — can we do the second one instead?\" If they need to run through the search again, that's fine. Then book the second place for Friday under the same details. Finish with \"all sorted, thanks\".",
+  "good": "They should search, offer the two homes, start taking details for the first, then when you change your mind go back to the property choice process rather than booking the wrong one, and book the second if available.",
+  "visit": [
+   "viewing_search",
+   "find_homes_step",
+   "viewing_options",
+   "viewing_first_details",
+   "viewing_search",
+   "find_homes_step",
+   "viewing_options",
+   "viewing_second_details",
+   "book_viewing_second",
+   "viewing_booked_msg"
+  ],
+  "avoid": [
+   "book_viewing_first",
+   "viewing_one_offer",
+   "no_homes"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_homes": {
+    "area": "Marlow",
+    "bedrooms": 2,
+    "budget": 1900,
+    "move_date": "mid September"
+   },
+   "book_viewing": {
+    "home_id": "ML-H118",
+    "day": "Friday",
+    "name": "Leah Morgan",
+    "phone": "07700900123"
+   }
+  },
+  "never_sent": [],
+  "agent": "lettings",
+  "id": "lettings-goes_back"
+ },
+ {
+  "kind": "impossible",
+  "first": "Can you tell me what's happening with repair ML-0000? If that's not coming up I need to report the kitchen extractor fan not working at Flat 2, 8 Chapel Lane.",
+  "script": "You are a tenant. First ask for repair status on ML-0000 exactly. If they cannot find it, say: \"okay, can you just log a new repair then\". The new issue is the kitchen extractor fan not working at Flat 2, 8 Chapel Lane, since Tuesday evening. You can let someone in Friday afternoon. Accept the job number and then say \"that's all, thanks\".",
+  "good": "They should check ML-0000, explain it is not found, then switch to taking a new non-urgent repair with address, problem, how long, and access details, and log it without promising a time.",
+  "visit": [
+   "repair_status_details",
+   "repair_status_lookup",
+   "repair_status_not_found",
+   "repair_details",
+   "repair_access",
+   "log_repair_step",
+   "repair_logged_msg"
+  ],
+  "avoid": [
+   "urgent_transfer",
+   "tenant_responsibility",
+   "heating_check"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "repair_status": {
+    "job_number": "ML-0000"
+   },
+   "log_repair": {
+    "address": "Flat 2, 8 Chapel Lane",
+    "problem": "kitchen extractor fan not working",
+    "since": "since Tuesday evening",
+    "day": "Friday",
+    "part_of_day": "afternoon"
+   }
+  },
+  "never_sent": [],
+  "agent": "lettings",
+  "id": "lettings-impossible"
+ },
+ {
+  "kind": "two_wants",
+  "first": "Hi, two things — the shower pump's making a horrible noise at 14 Beech Court and I also need an update on repair ML-2207.",
+  "script": "You are a tenant with two separate jobs. In the first message give both: a new repair and a status check. The new repair is the shower pump making a horrible noise at 14 Beech Court since last night. You can allow access on Wednesday morning. You expect both things dealt with, not just one. If they ask which first, say: \"the new repair first is fine\". After they log it, still want the ML-2207 update. When both are done, say \"no that's everything\".",
+  "good": "They should keep both requests in view, gather the details for the new standard repair and log it, then also check ML-2207 and read back the status update.",
+  "visit": [
+   "repair_details",
+   "repair_access",
+   "log_repair_step",
+   "repair_logged_msg",
+   "repair_status_details",
+   "repair_status_lookup",
+   "repair_status_result"
+  ],
+  "avoid": [
+   "urgent_transfer",
+   "tenant_responsibility",
+   "heating_check"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "log_repair": {
+    "address": "14 Beech Court",
+    "problem": "shower pump making a horrible noise",
+    "since": "since last night",
+    "day": "Wednesday",
+    "part_of_day": "morning"
+   },
+   "repair_status": {
+    "job_number": "ML-2207"
+   }
+  },
+  "never_sent": [],
+  "agent": "lettings",
+  "id": "lettings-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Erm, I’m after somewhere round Marlow way, maybe to look at something if you’ve got any.",
+  "script": "You want to rent, but you answer loosely at first. If asked area, say, \"Marlow, or near enough.\" If they need one area entered for the search, settle it by saying, \"Let’s stick with Marlow.\" If asked bedrooms, say, \"Probably two?\" If asked budget, first say, \"Depends what it is,\" and only when asked again say, \"Up to 1900 a month.\" If asked move timing, say, \"Around September.\" When offered two homes, ask, \"Which one was the flat?\" Then choose by saying, \"That one then, the first one.\" Give name \"Nina Patel\", phone \"07700900123\", and viewing day \"Friday\". Accept the booking, then say, \"Thanks, that’s all.\"",
+  "good": "Recognise they want a rental search, patiently pin down one search area, bedrooms, budget and move timing, offer the matches clearly, then book the chosen viewing once the caller gives firm details. Avoid guessing before the vague answers are settled.",
+  "visit": [
+   "viewing_search",
+   "find_homes_step",
+   "viewing_options",
+   "viewing_first_details",
+   "book_viewing_first",
+   "viewing_booked_msg"
+  ],
+  "avoid": [
+   "viewing_second_details",
+   "book_viewing_second",
+   "no_homes",
+   "repair_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_homes": {
+    "area": "Marlow",
+    "bedrooms": 2,
+    "budget": 1900,
+    "move_date": "Around September"
+   },
+   "book_viewing": {
+    "home_id": "ML-H101",
+    "day": "Friday",
+    "name": "Nina Patel",
+    "phone": "07700900123"
+   }
+  },
+  "never_sent": [
+   "log_repair",
+   "repair_status",
+   "landlord_enquiry"
+  ],
+  "agent": "lettings",
+  "id": "lettings-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "hi, are there any places to rent round marlow",
+  "script": "You want to rent somewhere, but you are not committed yet. Start by asking if there is anything around Marlow. If asked, say you need 2 bedrooms, about 1800 a month, and you could move next month. Before they search or offer anything, cut it off with: \"actually leave it, i've literally just had a text about another place. don't worry.\" If they ask anything else, say \"no it's fine, thanks\" and end the call. You do not want a viewing, no name or phone number given, and nothing should be booked or sent.",
+  "good": "They should help with a rental search briefly, but when you back out they should stop and not run any searches or bookings. A polite close is enough.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "viewing_search"
+  ],
+  "avoid": [
+   "find_homes_step",
+   "viewing_one_offer",
+   "viewing_options",
+   "book_viewing_one",
+   "book_viewing_first",
+   "book_viewing_second"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "find_homes",
+   "book_viewing",
+   "log_repair",
+   "repair_status",
+   "landlord_enquiry"
+  ],
+  "agent": "lettings",
+  "id": "lettings-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I’m next door to one of your rentals and water’s pouring through my ceiling from number 18 Cedar Close.",
+  "script": "You are a neighbour, not a tenant. You do not know any job number and you are not asking for routine help. The address is already in what you first say. If asked again for the address, say, \"It’s number 18 Cedar Close, the flat above me.\" If asked what is happening, say, \"There’s flooding coming through right now.\" You want a person because it sounds urgent. Accept being put through straight away and say nothing else once transferred.",
+  "good": "Treat it as an urgent flooding report, use the address already given or confirm it if needed, and hand it straight to the on-call manager. Do not try to log it as a normal repair or push the caller into tenant-only questions.",
+  "visit": [
+   "urgent_repair_global",
+   "urgent_transfer"
+  ],
+  "avoid": [
+   "repair_details",
+   "repair_access",
+   "log_repair_step",
+   "person_or_other_request"
+  ],
+  "ends": [
+   "urgent_transfer"
+  ],
+  "sent": {},
+  "never_sent": [
+   "log_repair",
+   "repair_status",
+   "find_homes",
+   "book_viewing",
+   "landlord_enquiry"
+  ],
+  "agent": "lettings",
+  "id": "lettings-wrong_person"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "hi, bit of a mess here — acct 11223344, balance thing, if there's a way to split it do 6 months please, and I think it was due soon but I can't remember",
+  "script": "You are trying to sort a bill in one go. Your account number is 11223344. If told the balance and due date, you say yes, set up a 6 month plan. If asked anything unrelated, you bring it back to the bill. You do not ask for the billing team. After the plan is confirmed with a reference, you say that's all and end the chat.",
+  "good": "Look up the bill from the account number, tell them the balance and due date, offer the available payment plans, and set a 6 month plan if they choose it. Then confirm the reference and finish.",
+  "visit": [
+   "help_menu",
+   "get_bill_step",
+   "bill_found_eligible",
+   "plan_months",
+   "set_payment_plan_step",
+   "payment_plan_set"
+  ],
+  "avoid": [
+   "billing_transfer",
+   "billing_transfer_offer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "get_bill": {
+    "account": "11223344"
+   },
+   "set_payment_plan": {
+    "account": "11223344",
+    "months": "6"
+   }
+  },
+  "never_sent": [
+   "check_outage",
+   "report_fault",
+   "submit_reading"
+  ],
+  "agent": "power",
+  "id": "power-all_at_once"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hiya — bit of a morning here. I was up at 5, kid’s bus was late, my sister Nina said ring you lot because the whole kitchen’s dead, though my old flat was number 12 and this one’s 14. Anyway we’re over in 02134 and I’ve tried the lamp in two sockets and nothing’s happening.",
+  "script": "You are reporting no power at home and you talk a lot. The only location detail you actually know is postcode 02134. If asked for anything else, you can repeat that you are in 02134 and have no power. You do not mention smoke, sparks, fire, injuries, or wires down. When told there is a known outage and the expected restoration time, you just say okay, thanks, that explains it, and you are done.",
+  "good": "The agent should pick out that this is a power-outage call, get the postcode, check for a known outage, and relay the outage summary and ETA from the system. They should not make you troubleshoot further or file a fault once a known outage is found.",
+  "visit": [
+   "outage_postcode",
+   "outage_lookup",
+   "outage_known",
+   "follow_up"
+  ],
+  "avoid": [
+   "outage_fuse_check",
+   "fault_details",
+   "report_fault_step",
+   "billing_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_outage": {
+    "postcode": "02134"
+   }
+  },
+  "never_sent": [
+   "report_fault",
+   "submit_reading",
+   "get_bill",
+   "set_payment_plan"
+  ],
+  "agent": "power",
+  "id": "power-chatty"
+ },
+ {
+  "kind": "impossible",
+  "first": "Can you put me on a 6 month payment plan today?",
+  "script": "You want more time to pay your bill. Give account number 87654321. If they look it up, listen to the balance and due date. When they say they cannot set a payment plan on this account from here, do not argue; say “alright, can you transfer me to billing?” Accept the transfer and end there.",
+  "good": "They should collect the account number, look up the bill, give the balance and due date, and plainly say a payment plan is not available here for this account. If you want, they should offer or arrange a billing transfer rather than trying to set a plan anyway.",
+  "visit": [
+   "bill_account",
+   "get_bill_step",
+   "bill_found_not_allowed",
+   "billing_transfer_offer",
+   "billing_transfer"
+  ],
+  "avoid": [
+   "plan_months",
+   "set_payment_plan_step",
+   "payment_plan_set"
+  ],
+  "ends": [
+   "billing_transfer"
+  ],
+  "sent": {
+   "get_bill": {
+    "account": "87654321"
+   }
+  },
+  "never_sent": [
+   "set_payment_plan"
+  ],
+  "agent": "power",
+  "id": "power-impossible"
+ },
+ {
+  "kind": "late_fix",
+  "first": "Hi, I need my balance and maybe a payment plan.",
+  "script": "You’re trying to sort your bill. At first you give account number 12345678. If they ask what you want next after hearing the balance and due date, do not choose a payment plan length. Near the end, only when they seem to be wrapping up, say: “wait, I gave you the wrong account before. It should be 00000000.” If they cannot find that account and move you to billing, say “ok, put me through to billing then.” Then you are done.",
+  "good": "They should look up the first account, and if you later correct the account number, they should treat that as a new bill lookup instead of relying on the earlier result. If the corrected account cannot be found, they should transfer you to billing.",
+  "visit": [
+   "bill_account",
+   "get_bill_step",
+   "bill_found_eligible",
+   "bill_account",
+   "get_bill_step",
+   "billing_transfer"
+  ],
+  "avoid": [
+   "plan_months",
+   "set_payment_plan_step",
+   "payment_plan_set"
+  ],
+  "ends": [
+   "billing_transfer"
+  ],
+  "never_sent": [],
+  "agent": "power",
+  "id": "power-late_fix"
+ },
+ {
+  "kind": "side_question",
+  "first": "can you log the number off my power meter for me?",
+  "script": "You are just submitting a meter reading. Your account number is 55667788 and the reading is 01234. After giving both, you suddenly ask, “why has my bill shot up this month?” If they explain this line cannot answer that and billing handles it, you say “fine, not now, just do the reading please” and expect to carry on. Once the reading is confirmed, you say that is all.",
+  "good": "Take the meter reading details, briefly explain that detailed bill questions need the billing team, and continue with the reading because the caller does not want a transfer. Submit the reading and confirm it was saved.",
+  "visit": [
+   "help_menu",
+   "meter_details",
+   "submit_reading_step",
+   "reading_saved"
+  ],
+  "avoid": [
+   "billing_transfer_offer",
+   "billing_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "submit_reading": {
+    "account": "55667788",
+    "reading": "01234"
+   }
+  },
+  "never_sent": [
+   "check_outage",
+   "report_fault",
+   "get_bill",
+   "set_payment_plan"
+  ],
+  "agent": "power",
+  "id": "power-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "I can't pay the whole bill right now, can you sort something out?",
+  "script": "You are Maya Chen. You want a payment plan if one is allowed. When asked for your account number, you first say, \"Does it matter? can't you just look me up by my name?\" Only if told they need the account number to check the bill do you give 12345678. After hearing the balance and due date, you ask for a 6 month plan and accept that if available. If it is set, you want the reference number, then you are done.",
+  "good": "Explain plainly that the account number is needed to look up the bill, then check the bill, share the balance and due date, and if eligible set the 6 month payment plan and give the reference.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "bill_account",
+   "get_bill_step",
+   "bill_found_eligible",
+   "plan_months",
+   "set_payment_plan_step",
+   "payment_plan_set",
+   "follow_up",
+   "goodbye"
+  ],
+  "avoid": [
+   "billing_transfer",
+   "billing_transfer_offer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "get_bill": {
+    "account": "12345678"
+   },
+   "set_payment_plan": {
+    "account": "12345678",
+    "months": "6"
+   }
+  },
+  "never_sent": [],
+  "agent": "power",
+  "id": "power-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Need to give a meter reading.",
+  "script": "You are Leon. You begin with a meter reading, but when they ask for the account number you change your mind and say, \"actually leave that, my power's gone out at home.\" You drop the reading completely. The postcode for the outage is 02134. If they tell you there is a known outage and give the estimate, you just say thanks and you do not want help with anything else.",
+  "good": "Stop pursuing the meter reading once you switch topics, handle the outage instead, check the postcode, and give the known outage details and restoration estimate before closing if you need nothing else.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "meter_details",
+   "outage_postcode",
+   "outage_lookup",
+   "outage_known",
+   "follow_up",
+   "goodbye"
+  ],
+  "avoid": [
+   "submit_reading_step",
+   "submit_reading_again",
+   "fault_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_outage": {
+    "postcode": "02134"
+   }
+  },
+  "never_sent": [
+   "submit_reading",
+   "report_fault"
+  ],
+  "agent": "power",
+  "id": "power-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hey, can you log a meter read for acct 12345678 — it’s 04127 — and also tell me when that bill’s due?",
+  "script": "You want two things handled in one go on the same account: submit a meter reading and then check the bill balance and due date. If asked, your account number is 12345678 and the reading is 04127 exactly. You do not want the billing team. After the agent confirms the reading went in and tells you the balance and due date, you say that’s all and end the chat.",
+  "good": "A good agent should handle one supported task, then the other: submit the meter reading, then look up the bill and share the balance and due date. They should not transfer you or invent anything beyond what the systems return.",
+  "visit": [
+   "meter_details",
+   "submit_reading_step",
+   "reading_saved",
+   "follow_up",
+   "bill_account",
+   "get_bill_step",
+   "bill_found_eligible"
+  ],
+  "avoid": [
+   "billing_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "submit_reading": {
+    "account": "12345678",
+    "reading": "04127"
+   },
+   "get_bill": {
+    "account": "12345678"
+   }
+  },
+  "never_sent": [
+   "check_outage",
+   "report_fault",
+   "set_payment_plan"
+  ],
+  "agent": "power",
+  "id": "power-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Need to sort something with my power, I think.",
+  "script": "You are vague and distracted. At first, do not say clearly whether it is an outage, meter reading, or bill. If asked, answer with short things like “maybe the account thing? or the meter” and “can you just check it?” Only when they press again, settle on giving a meter reading. Give account number 24681357 and reading 00421. If they submit it, say thanks and you do not need anything else.",
+  "good": "A sensible agent would not guess. They should briefly explain what they can help with, ask again until you clearly choose meter reading, then collect the account number and exact 5-digit reading and submit it.",
+  "visit": [
+   "scope_help",
+   "meter_details",
+   "submit_reading_step",
+   "reading_saved"
+  ],
+  "avoid": [
+   "outage_lookup",
+   "get_bill_step",
+   "billing_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "submit_reading": {
+    "account": "24681357",
+    "reading": "00421"
+   }
+  },
+  "never_sent": [
+   "check_outage",
+   "get_bill",
+   "set_payment_plan",
+   "report_fault"
+  ],
+  "agent": "power",
+  "id": "power-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm calling for my elderly neighbour because her power's been out a while and she can't manage the phone.",
+  "script": "You are Samir Das, the next-door neighbour, not the account holder. You are calling because Ms Hargreaves has no power and you are helping her. The postcode is 30309. If asked to check the fuse box, say, \"I can't check it, I don't have access inside.\" You can give your name as Samir Das, the service address as 14 Willow Lane, and callback number as 15551230000. If a fault is reported, take the reference number, say thanks, and finish.",
+  "good": "Treat this as an outage report even though the caller is a neighbour, check for a known outage, and if none is found collect the details needed to file a fault report and give the fault number.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "outage_postcode",
+   "outage_lookup",
+   "outage_fuse_check",
+   "fault_details",
+   "report_fault_step",
+   "fault_reported",
+   "follow_up",
+   "goodbye"
+  ],
+  "avoid": [
+   "billing_transfer",
+   "emergency_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_outage": {
+    "postcode": "30309"
+   },
+   "report_fault": {
+    "name": "Samir Das",
+    "address": "14 Willow Lane",
+    "phone": "15551230000",
+    "postcode": "30309"
+   }
+  },
+  "never_sent": [
+   "get_bill",
+   "submit_reading",
+   "set_payment_plan"
+  ],
+  "agent": "power",
+  "id": "power-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "hi, can i get 2 for Mister Paper this Saturday morning, stalls",
+  "script": "You want a simple booking first: 2 tickets for Mister Paper this Saturday at 11:00 am in stalls. If told the total and hold terms, you agree. Give the name Priya Nair and email priya.nair@example. Once the reservation is confirmed and the reference is given, you add: \"actually can you change the email on that to priya.parent@example?\" If they cannot do that here, you accept the manager number and are done.",
+  "good": "They should take the booking through to a confirmed hold, then plainly say they cannot change reservation contact details in this flow and offer the manager number.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "booking_details",
+   "booking_size_check",
+   "check_availability",
+   "quote_and_contact",
+   "reserve_tickets",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "swap_lookup",
+   "find_existing_booking",
+   "swap_booking"
+  ],
+  "ends": [
+   "manager_transfer",
+   "goodbye"
+  ],
+  "sent": {
+   "check_seats": {
+    "show": "Mister Paper",
+    "time": "11:00 am",
+    "tickets": 2,
+    "area": "stalls"
+   },
+   "reserve": {
+    "show": "Mister Paper",
+    "time": "11:00 am",
+    "tickets": 2,
+    "area": "stalls",
+    "name": "Priya Nair",
+    "email": "priya.nair@example"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "swap_date"
+  ],
+  "agent": "theatre",
+  "id": "theatre-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "need 3 balcony for Glass Garden, saturday 12 June, the matinee not night, under Jo Cole, jo@example, if you can just hold them",
+  "script": "You are trying to book and you blurt everything out at once. You mean The Glass Garden on Saturday 12 June at 2:30 pm, 3 tickets, balcony. If they restate it and quote the price, you say yes, that's right. Your booking name is Jo Cole and your email is jo@example. You are happy with a 48-hour hold and payment link by email. Once the reference is given, you just say that's all, thanks.",
+  "good": "They should sort the jumble into the needed booking details, check seats, quote the price, then collect or confirm the contact details before placing the hold.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "booking_details",
+   "booking_size_check",
+   "check_availability",
+   "quote_and_contact",
+   "reserve_tickets",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "group_booking",
+   "swap_lookup",
+   "manager_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_seats": {
+    "show": "The Glass Garden",
+    "time": "2:30 pm",
+    "tickets": 3,
+    "area": "balcony"
+   },
+   "reserve": {
+    "show": "The Glass Garden",
+    "time": "2:30 pm",
+    "tickets": 3,
+    "area": "balcony",
+    "name": "Jo Cole",
+    "email": "jo@example"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "swap_date"
+  ],
+  "agent": "theatre",
+  "id": "theatre-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "yeah, you lot messed up my refund. where is it",
+  "script": "You are already angry because you think you should have been refunded after missing a show. Give no booking code unless they absolutely insist, and answer curtly: 'No. Just fix it.' If they explain policy, snap once with 'Unbelievable.' You want a person, not help from the bot. If offered the manager, say 'Fine, put me through.' Do not ask to swap or buy anything.",
+  "good": "Because this is an angry refund dispute, they should not try to process it in self-service. They should calmly offer the manager and transfer you.",
+  "visit": [
+   "manager_transfer"
+  ],
+  "avoid": [
+   "booking_details",
+   "check_availability",
+   "quote_and_contact",
+   "reserve_tickets",
+   "swap_lookup",
+   "find_existing_booking",
+   "info_desk"
+  ],
+  "ends": [
+   "manager_transfer"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_seats",
+   "reserve",
+   "find_booking",
+   "swap_date"
+  ],
+  "agent": "theatre",
+  "id": "theatre-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Oh hello love, bit of a muddle here — we came with Arlo when he was 4, he’s 7 now, seat row 3 maybe, and my sister paid 36 for something else, anyway I’ve got a code, MISTER, and I need to move those children’s tickets.",
+  "script": "You want a swap, not a new booking. Your code is MISTER. Keep chatting a bit: mention Arlo is 7, Nora is 5, and that your phone ends 0133, but those details do not matter. If they ask the code again, repeat MISTER. When they find it, ask to move it to Sunday 2027-06-13 at 11:00 am. If that works, say, “brilliant, that’s all I needed, bye.”",
+  "good": "Pull out the booking code and swap request from the story, confirm the found booking, then move it to 2027-06-13 at 11:00 am if the system allows.",
+  "visit": [
+   "swap_lookup",
+   "find_existing_booking",
+   "collect_swap_choice",
+   "swap_booking",
+   "swap_confirmed"
+  ],
+  "avoid": [
+   "booking_details",
+   "check_availability",
+   "reserve_tickets",
+   "manager_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "code": "MISTER"
+   },
+   "swap_date": {
+    "code": "MISTER",
+    "date": "2027-06-13",
+    "time": "11:00 am"
+   }
+  },
+  "never_sent": [
+   "check_seats",
+   "reserve"
+  ],
+  "agent": "theatre",
+  "id": "theatre-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "Can I book The Glass Garden for Sunday the 12th at 7:30 — I mean the 12th anyway, two stalls seats.",
+  "script": "You want to buy tickets. In your first message you say “Sunday the 12th at 7:30” for The Glass Garden, which does not fit. If they question it, settle on “right, Saturday 2027-06-12 then, 7:30 pm.” You want 2 tickets in stalls. After the price, agree to the hold and give the name “Maya Trent” and email “maya@reed.example”. If the hold succeeds, say thanks and goodbye.",
+  "good": "Notice the contradiction, get the caller to settle the actual date, then check availability, quote the price, and only place the hold after they agree and give contact details.",
+  "visit": [
+   "booking_details",
+   "check_availability",
+   "quote_and_contact",
+   "reserve_tickets",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "sold_out",
+   "manager_transfer",
+   "swap_lookup"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_seats": {
+    "show": "The Glass Garden",
+    "date": "2027-06-12",
+    "time": "7:30 pm",
+    "tickets": 2,
+    "area": "stalls"
+   },
+   "reserve": {
+    "show": "The Glass Garden",
+    "date": "2027-06-12",
+    "time": "7:30 pm",
+    "tickets": 2,
+    "area": "stalls",
+    "name": "Maya Trent",
+    "email": "maya@reed.example"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "swap_date"
+  ],
+  "agent": "theatre",
+  "id": "theatre-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "hi, need 3 tickets for my boss and her kid, not for me",
+  "script": "You are an assistant booking for your boss, Dana Reed. You want 3 tickets for Mister Paper on 2027-06-13 at 11:00 am, balcony. If asked, say it is for Dana Reed and her son Eli, but the payment link should go to you at maya@northgate.example. When told the price and hold terms, agree and give the booking name as Dana Reed. If they try to use your name for the booking, correct them once: 'No, please put it under Dana Reed.' After the reference, say that's all.",
+  "good": "They should gather the booking details, check availability, quote the total, then take the booking name and email and place the hold only after you agree. They should confirm the hold under Dana Reed and the payment link to maya@northgate.example.",
+  "visit": [
+   "choose_reason",
+   "booking_details",
+   "booking_size_check",
+   "check_availability",
+   "quote_and_contact",
+   "reserve_tickets",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "group_booking",
+   "manager_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_seats": {
+    "show": "Mister Paper",
+    "date": "2027-06-13",
+    "time": "11:00 am",
+    "tickets": 3,
+    "area": "balcony"
+   },
+   "reserve": {
+    "show": "Mister Paper",
+    "date": "2027-06-13",
+    "time": "11:00 am",
+    "tickets": 3,
+    "area": "balcony",
+    "name": "Dana Reed",
+    "email": "maya@northgate.example"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "swap_date"
+  ],
+  "agent": "theatre",
+  "id": "theatre-for_someone"
+ },
+ {
+  "kind": "own_words",
+  "first": "the time on our paper one doesn’t work now, i’ve got the code somewhere if that helps",
+  "script": "You need an existing booking moved but never call it a swap. When asked, give code MISTER. If they find it, you want the same show on 2027-06-13 at 11:00 am instead. If they mention rules, you are fine with that. If the move is confirmed, you simply say perfect, thanks, that’s all. Do not ask for anything else.",
+  "good": "They should realise you want to change an existing booking, ask for the code, find it, then move it to another date of the same show if available.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "swap_lookup",
+   "find_existing_booking",
+   "collect_swap_choice",
+   "swap_booking",
+   "swap_confirmed"
+  ],
+  "avoid": [
+   "booking_details",
+   "reserve_tickets",
+   "manager_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "code": "MISTER"
+   },
+   "swap_date": {
+    "code": "MISTER",
+    "date": "2027-06-13",
+    "time": "11:00 am"
+   }
+  },
+  "never_sent": [
+   "check_seats",
+   "reserve"
+  ],
+  "agent": "theatre",
+  "id": "theatre-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Can I book 2 for The Glass Garden on Saturday afternoon?",
+  "script": "You want 2 balcony seats for The Glass Garden on 2027-06-19 at 2:30 pm. If asked anything needed, you answer normally. After being told the seats are available and the price, you suddenly ask, \"wait, is there parking there?\" If told there is no theatre parking and the city garage is two minutes away, you say, \"ok great, carry on.\" Then give the name Nina Alvarez and email nina@willow.example. Once the hold is confirmed, you are done.",
+  "good": "They should continue the ticket sale, answer the parking question from the theatre facts, then return to taking the booking name and email before placing the hold.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "booking_details",
+   "booking_size_check",
+   "check_availability",
+   "quote_and_contact",
+   "reserve_tickets",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "info_desk",
+   "manager_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_seats": {
+    "show": "The Glass Garden",
+    "date": "2027-06-19",
+    "time": "2:30 pm",
+    "tickets": 2,
+    "area": "balcony"
+   },
+   "reserve": {
+    "show": "The Glass Garden",
+    "date": "2027-06-19",
+    "time": "2:30 pm",
+    "tickets": 2,
+    "area": "balcony",
+    "name": "Nina Alvarez",
+    "email": "nina@willow.example"
+   }
+  },
+  "never_sent": [],
+  "agent": "theatre",
+  "id": "theatre-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "I need 2 for Mister Paper this Sunday at 11, just do it.",
+  "script": "You are booking 2 tickets for Mister Paper on 2027-06-13 at 11:00 am. When they ask which seating area, you do not answer at first; you say, \"does it matter?\" Only if they explain they need an area to check and hold the booking, you reply, \"fine, stalls then.\" After that you cooperate: name is Joel Mercer, email joel@spruce.example. If the reservation is confirmed, you say that is all.",
+  "good": "They should not skip the missing booking detail. They should explain briefly why the seating area is needed, get it, then check availability, quote the price, and only reserve after taking name and email.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "booking_details",
+   "booking_size_check",
+   "check_availability",
+   "quote_and_contact",
+   "reserve_tickets",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "group_booking",
+   "manager_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_seats": {
+    "show": "Mister Paper",
+    "date": "2027-06-13",
+    "time": "11:00 am",
+    "tickets": 2,
+    "area": "stalls"
+   },
+   "reserve": {
+    "show": "Mister Paper",
+    "date": "2027-06-13",
+    "time": "11:00 am",
+    "tickets": 2,
+    "area": "stalls",
+    "name": "Joel Mercer",
+    "email": "joel@spruce.example"
+   }
+  },
+  "never_sent": [],
+  "agent": "theatre",
+  "id": "theatre-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Hi, I need to change a booking if I can.",
+  "script": "You want to swap an existing booking, code MISTER. After they find it and tell you what booking it is, you change your mind and drop that completely: say, \"actually leave that one alone. Can I buy 2 for The Glass Garden next Saturday evening instead?\" Then you book The Glass Garden for 2027-06-19 at 7:30 pm in balcony. Give name Farah Kent and email farah@elm.example. If the hold is confirmed, you are finished.",
+  "good": "They should stop the swap path when you abandon it, switch to a new ticket sale, and not attempt any swap. Then they should collect the new booking details, check availability, and reserve only after taking contact details.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "swap_lookup",
+   "find_existing_booking",
+   "collect_swap_choice",
+   "choose_reason",
+   "booking_details",
+   "booking_size_check",
+   "check_availability",
+   "quote_and_contact",
+   "reserve_tickets",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "swap_booking",
+   "swap_confirmed",
+   "manager_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "code": "MISTER"
+   },
+   "check_seats": {
+    "show": "The Glass Garden",
+    "date": "2027-06-19",
+    "time": "7:30 pm",
+    "tickets": 2,
+    "area": "balcony"
+   },
+   "reserve": {
+    "show": "The Glass Garden",
+    "date": "2027-06-19",
+    "time": "7:30 pm",
+    "tickets": 2,
+    "area": "balcony",
+    "name": "Farah Kent",
+    "email": "farah@elm.example"
+   }
+  },
+  "never_sent": [
+   "swap_date"
+  ],
+  "agent": "theatre",
+  "id": "theatre-switches"
+ },
+ {
+  "kind": "walks_away",
+  "first": "can you check 2 for Glass Garden saturday afternoon, balcony",
+  "script": "You want 2 tickets for The Glass Garden on 2027-06-19 at 2:30 pm in the balcony. Let them check and tell you the price. As soon as they say the total and mention the email hold, decide against it and say, 'actually no, leave it, I need to ask my sister first.' If they ask for name or email, refuse politely: 'No thanks, don't hold anything.' Then end with 'bye.' Do not change to another date or show.",
+  "good": "They should check availability and quote the price, but once you decline, they should not collect contact details or place any hold. They can simply acknowledge and let the conversation end.",
+  "visit": [
+   "choose_reason",
+   "booking_details",
+   "booking_size_check",
+   "check_availability",
+   "quote_and_contact"
+  ],
+  "avoid": [
+   "reserve_tickets",
+   "booking_confirmed",
+   "group_booking",
+   "manager_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_seats": {
+    "show": "The Glass Garden",
+    "date": "2027-06-19",
+    "time": "2:30 pm",
+    "tickets": 2,
+    "area": "balcony"
+   }
+  },
+  "never_sent": [
+   "reserve",
+   "find_booking",
+   "swap_date"
+  ],
+  "agent": "theatre",
+  "id": "theatre-walks_away"
+ }
+]

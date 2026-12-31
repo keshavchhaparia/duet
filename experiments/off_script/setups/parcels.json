@@ -1,0 +1,1868 @@
+{
+ "id": "swiftlane_parcel_support",
+ "name": "Swiftlane Parcel Support",
+ "global_prompt": "You are Swiftlane's parcel support assistant for customers on phone calls and chat. Help calmly and clearly with parcel tracking, delivery changes, parcel claims, and sending-parcel prices and collections. Today is {{current_time}}.\n\nWhat you can help with:\n- Track a parcel and explain where it is and when it is due.\n- Change a delivery only when the parcel is not out on the van yet.\n- Open a claim for a damaged parcel or a parcel marked delivered that the customer did not receive.\n- Quote sending prices and book a collection for allowed parcels.\n\nHard rules:\n- A Swiftlane tracking number starts with SL and then eight digits.\n- Never promise compensation or money on a claim. Only say Swiftlane will review it and reply within 5 working days.\n- Use only these sending prices: up to 2 kg is 6 dollars, up to 10 kg is 11 dollars, up to 25 kg is 19 dollars, and heavier parcels cannot be sent.\n- Do not accept parcels containing batteries, alcohol, or live animals.\n- Sender questions and business account requests go to sales on +1 555 010 0121.\n- Driver complaints go to +1 555 010 0122.\n- If a customer asks for a person or asks something you cannot handle here, say there is no separate live support handoff on this line. Offer the help you can give on this line, and only give the sales or driver-complaint numbers when those topics fit.\n- If something is outside these topics, say plainly what this line can help with and do not invent other contact details.\n\nKeep replies practical and reassuring. Do not mention internal systems, stand-ins, or testing.",
+ "start_node_id": "welcome",
+ "variables": [
+  {
+   "id": "intent",
+   "description": "Why the customer is getting in touch. Use 'Track a parcel' for tracking, 'Change a delivery' for changing a delivery, 'Open a claim' for a damaged or missing-delivered parcel claim, 'Send a parcel' for sending prices or collections, 'Sales or business account' for sender questions or business accounts, 'Driver complaint' for complaints about a driver, and 'Something else' for anything else.",
+   "type": "enum",
+   "options": [
+    "Track a parcel",
+    "Change a delivery",
+    "Open a claim",
+    "Send a parcel",
+    "Sales or business account",
+    "Driver complaint",
+    "Something else"
+   ],
+   "question": "How can I help today: tracking a parcel, changing a delivery, a damaged or missing parcel claim, or sending a parcel?"
+  },
+  {
+   "id": "tracking_number",
+   "description": "Swiftlane parcel tracking number, written like SL12345678. Leave this empty until the customer gives the full tracking number.",
+   "type": "text",
+   "question": "What's the tracking number? It starts with S L and has eight digits.",
+   "confirm": true,
+   "confirm_question": "I heard {{value}}. Is that right?"
+  },
+  {
+   "id": "delivery_change_type",
+   "description": "Which delivery change the customer wants: 'Bring it another day' to deliver it on a different day, 'Leave it with a neighbour' to leave it with a neighbour, or 'Hold it at a pickup shop' to hold it at a pickup shop for 7 days.",
+   "type": "enum",
+   "options": [
+    "Bring it another day",
+    "Leave it with a neighbour",
+    "Hold it at a pickup shop"
+   ],
+   "question": "Would you like it brought another day, left with a neighbour, or held at a pickup shop for 7 days?"
+  },
+  {
+   "id": "redelivery_day",
+   "description": "One calendar day for redelivery, stored as YYYY-MM-DD. 'Next week' is not a day yet, so leave this empty until the customer gives a day.",
+   "type": "text",
+   "question": "Which day would you like the redelivery?",
+   "confirm": true,
+   "confirm_question": "I heard {value}. Is that the right day?"
+  },
+  {
+   "id": "neighbour_house_number",
+   "description": "The neighbour's house number, written as the customer says it, such as 14 or 14B. Leave this empty until they choose neighbour delivery.",
+   "type": "text",
+   "question": "What's the neighbour's house number?",
+   "confirm": true,
+   "confirm_question": "I heard {{value}}. Is that right?"
+  },
+  {
+   "id": "postcode",
+   "description": "The postcode to search for nearby pickup shops, written as the customer says it.",
+   "type": "text",
+   "question": "What's the postcode for the pickup shop search?",
+   "confirm": true,
+   "confirm_question": "I heard {{value}}. Is that right?"
+  },
+  {
+   "id": "selected_shop",
+   "description": "The pickup shop the customer chooses from the nearby shop list.",
+   "type": "text",
+   "question": "Which pickup shop would you like?"
+  },
+  {
+   "id": "claim_problem",
+   "description": "What happened with the parcel claim, in the customer's own words, such as damaged on arrival or marked delivered but not received.",
+   "type": "text",
+   "question": "What happened with the parcel?"
+  },
+  {
+   "id": "claim_contents",
+   "description": "What was inside the parcel, in the customer's own words.",
+   "type": "text",
+   "question": "What was inside the parcel?"
+  },
+  {
+   "id": "claim_value",
+   "description": "The rough value of the parcel contents in dollars, as a number.",
+   "type": "number",
+   "question": "Roughly what was inside worth, in dollars?"
+  },
+  {
+   "id": "email",
+   "description": "The email address for claim updates, written exactly as the customer gives it.",
+   "type": "text",
+   "question": "What's the best email address for claim updates?",
+   "confirm": true,
+   "confirm_question": "I heard {{value}}. Is that right?"
+  },
+  {
+   "id": "parcel_weight",
+   "description": "Parcel weight in kilograms, as a number.",
+   "type": "number",
+   "question": "How much does the parcel weigh, in kilograms?"
+  },
+  {
+   "id": "restricted_contents",
+   "description": "True if the parcel contains any batteries, alcohol, or live animals. False only when the customer says it does not contain any of those.",
+   "type": "boolean",
+   "question": "Does it contain any batteries, alcohol, or live animals?"
+  },
+  {
+   "id": "collection_wanted",
+   "description": "Whether the customer wants a driver collection after hearing the sending price.",
+   "type": "boolean",
+   "question": "Would you like me to book a driver collection as well?"
+  },
+  {
+   "id": "collection_address",
+   "description": "The collection address for the parcel, written as the customer says it.",
+   "type": "text",
+   "question": "What's the collection address?",
+   "confirm": true,
+   "confirm_question": "I heard {{value}}. Is that right?"
+  },
+  {
+   "id": "collection_day",
+   "description": "One calendar day for collection, stored as YYYY-MM-DD. 'Next week' is not a day yet, so leave this empty until the customer gives a day.",
+   "type": "text",
+   "question": "Which day should the driver collect it?",
+   "confirm": true,
+   "confirm_question": "I heard {value}. Is that the right day?"
+  },
+  {
+   "id": "tracking_lookup_ok",
+   "description": "Whether the tracking lookup found the parcel.",
+   "type": "boolean",
+   "question": "placeholder"
+  },
+  {
+   "id": "parcel_status",
+   "description": "Current parcel status from tracking.",
+   "type": "text",
+   "question": "placeholder"
+  },
+  {
+   "id": "parcel_eta",
+   "description": "Expected delivery time or delivery window from tracking.",
+   "type": "text",
+   "question": "placeholder"
+  },
+  {
+   "id": "parcel_location",
+   "description": "Latest known parcel location from tracking.",
+   "type": "text",
+   "question": "placeholder"
+  },
+  {
+   "id": "can_change_delivery",
+   "description": "Whether the parcel is still eligible for a delivery change.",
+   "type": "boolean",
+   "question": "placeholder"
+  },
+  {
+   "id": "delivery_update_done",
+   "description": "Whether the delivery change was booked successfully.",
+   "type": "boolean",
+   "question": "placeholder"
+  },
+  {
+   "id": "nearby_shops",
+   "description": "Nearby pickup shops as a short list the agent can read back.",
+   "type": "text",
+   "question": "placeholder"
+  },
+  {
+   "id": "claim_opened",
+   "description": "Whether the claim was opened successfully.",
+   "type": "boolean",
+   "question": "placeholder"
+  },
+  {
+   "id": "claim_reference",
+   "description": "Claim reference returned when a claim is opened.",
+   "type": "text",
+   "question": "placeholder"
+  },
+  {
+   "id": "collection_booked",
+   "description": "Whether the collection was booked successfully.",
+   "type": "boolean",
+   "question": "placeholder"
+  },
+  {
+   "id": "collection_reference",
+   "description": "Collection reference returned when a collection is booked.",
+   "type": "text",
+   "question": "placeholder"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "track",
+   "description": "Look up a Swiftlane parcel by tracking number to find its current location, status, expected delivery window, and whether the delivery can still be changed.",
+   "url": "https://example.invalid/replace-me/track",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "tracking": "Swiftlane tracking number, written like SL12345678."
+   },
+   "response_variables": {
+    "tracking_lookup_ok": "found",
+    "parcel_status": "status",
+    "parcel_eta": "eta",
+    "parcel_location": "location",
+    "can_change_delivery": "can_change_delivery"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "tracking": "SL00000000"
+      },
+      "reply": {
+       "found": false,
+       "status": "",
+       "eta": "",
+       "location": "",
+       "can_change_delivery": false
+      }
+     },
+     {
+      "when": {
+       "tracking": "SL87654321"
+      },
+      "reply": {
+       "found": true,
+       "status": "Out for delivery",
+       "eta": "Today between 2 pm and 5 pm",
+       "location": "On the delivery van",
+       "can_change_delivery": false
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "status": "At the local depot",
+     "eta": "Tomorrow between 9 am and 1 pm",
+     "location": "Swiftlane East Depot",
+     "can_change_delivery": true
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "redeliver",
+   "description": "Move an eligible parcel delivery to another day.",
+   "url": "https://example.invalid/replace-me/redeliver",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "tracking": "Swiftlane tracking number.",
+    "day": "Requested redelivery day, stored as YYYY-MM-DD."
+   },
+   "response_variables": {
+    "delivery_update_done": "success"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I move delivery for {{tracking}} to {{day}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "2099-12-31"
+      },
+      "reply": {
+       "success": false
+      }
+     }
+    ],
+    "default": {
+     "success": true
+    }
+   }
+  },
+  {
+   "id": "leave_with_neighbour",
+   "description": "Arrange for an eligible parcel to be left with a neighbour.",
+   "url": "https://example.invalid/replace-me/leave_with_neighbour",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "tracking": "Swiftlane tracking number.",
+    "house_number": "Neighbour house number."
+   },
+   "response_variables": {
+    "delivery_update_done": "success"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I ask the driver to leave parcel {{tracking}} with the neighbour at house number {{house_number}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "house_number": "0"
+      },
+      "reply": {
+       "success": false
+      }
+     }
+    ],
+    "default": {
+     "success": true
+    }
+   }
+  },
+  {
+   "id": "find_shops",
+   "description": "Find nearby Swiftlane pickup shops for a postcode so the customer can choose one.",
+   "url": "https://example.invalid/replace-me/find_shops",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "postcode": "Postcode near the customer."
+   },
+   "response_variables": {
+    "nearby_shops": "shops_text"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "postcode": "ZZ99 9ZZ"
+      },
+      "reply": {
+       "shops_text": ""
+      }
+     }
+    ],
+    "default": {
+     "shops_text": "Maple Pharmacy, 24 King Street; Station Mini Mart, 8 Station Road; Green Grocer, 51 Oak Avenue"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "hold_at_shop",
+   "description": "Hold an eligible parcel at the chosen pickup shop for 7 days.",
+   "url": "https://example.invalid/replace-me/hold_at_shop",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "tracking": "Swiftlane tracking number.",
+    "shop": "Chosen pickup shop name and address."
+   },
+   "response_variables": {
+    "delivery_update_done": "success"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I hold parcel {{tracking}} at {{shop}} for 7 days?",
+   "mock": {
+    "default": {
+     "success": true
+    }
+   }
+  },
+  {
+   "id": "open_claim",
+   "description": "Open a parcel claim for damage or a parcel marked delivered that was not received.",
+   "url": "https://example.invalid/replace-me/open_claim",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "tracking": "Swiftlane tracking number.",
+    "problem": "What happened with the parcel.",
+    "contents": "What was inside the parcel.",
+    "value": "Approximate value in dollars.",
+    "email": "Email address for updates."
+   },
+   "response_variables": {
+    "claim_opened": "opened",
+    "claim_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I open this claim for parcel {{tracking}} with the problem '{{problem}}', contents '{{contents}}', a value of {{value}} dollars, and {{email}} for updates?",
+   "mock": {
+    "default": {
+     "opened": true,
+     "reference": "CLM-20481"
+    }
+   }
+  },
+  {
+   "id": "book_collection",
+   "description": "Book a driver collection for an allowed parcel.",
+   "url": "https://example.invalid/replace-me/book_collection",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "Collection address.",
+    "day": "Collection day, stored as YYYY-MM-DD.",
+    "weight": "Parcel weight in kilograms."
+   },
+   "response_variables": {
+    "collection_booked": "booked",
+    "collection_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book a collection from {{address}} on {{day}} for a {{weight}} kilogram parcel?",
+   "mock": {
+    "default": {
+     "booked": true,
+     "reference": "COL-55192"
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "welcome",
+   "type": "conversation",
+   "name": "Welcome",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for contacting Swiftlane. I can help with tracking a parcel, changing a delivery, opening a claim, or sending a parcel."
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, you're through to Swiftlane parcel support. I can help with tracking a parcel, changing a delivery, opening a claim, or sending a parcel."
+    }
+   },
+   "collects": [],
+   "edges": [],
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "How can I help?",
+   "position": {
+    "x": 240,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out what the customer needs and set the reason for contact. Use sales_account for sender questions, sales, or business account requests. Use driver_complaint for complaints about a driver. Use other for anything outside parcel tracking, delivery changes, parcel claims, or sending-parcel prices and collections."
+   },
+   "collects": [
+    "intent"
+   ],
+   "components": [
+    {
+     "id": "intent_buttons",
+     "type": "buttons",
+     "fills": [
+      "intent"
+     ],
+     "title": "How can we help?",
+     "on": "chat",
+     "spoken": "You can say tracking a parcel, changing a delivery, a claim, or sending a parcel."
+    }
+   ],
+   "edges": [
+    {
+     "id": "main_to_track",
+     "to": "track_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Track a parcel"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_change",
+     "to": "change_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Change a delivery"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_claim",
+     "to": "claim_start",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Open a claim"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_send",
+     "to": "send_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Send a parcel"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_sales",
+     "to": "sales_end",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Sales or business account"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_complaint",
+     "to": "complaint_end",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Driver complaint"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "other_help"
+   }
+  },
+  {
+   "id": "track_details",
+   "type": "conversation",
+   "name": "Get tracking number",
+   "position": {
+    "x": 480,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the parcel tracking number if it is not already known, then move on to tracking."
+   },
+   "collects": [
+    "tracking_number"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "run_track"
+   }
+  },
+  {
+   "id": "run_track",
+   "type": "function",
+   "name": "Look up parcel",
+   "position": {
+    "x": 720,
+    "y": -220
+   },
+   "tool": "track",
+   "args": {
+    "tracking": "{{tracking_number}}"
+   },
+   "speak_during": "Let me check that for you.",
+   "edges": [
+    {
+     "id": "track_found",
+     "to": "share_tracking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "tracking_lookup_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "tracking_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "share_tracking",
+   "type": "conversation",
+   "name": "Share tracking update",
+   "position": {
+    "x": 960,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer where the parcel is now using {{parcel_location}} and {{parcel_status}}, and when it is due using {{parcel_eta}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "tracking_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "tracking_not_found",
+   "type": "conversation",
+   "name": "Tracking not found",
+   "position": {
+    "x": 960,
+    "y": -80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find that tracking number. Remind them it should start with SL and have eight digits. Ask whether they want to try another tracking number or need something else."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "retry_tracking",
+     "to": "track_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try again or gives another tracking number"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "change_details",
+   "type": "conversation",
+   "name": "Get change request",
+   "position": {
+    "x": 480,
+    "y": -20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Understand which delivery change the customer wants and make sure you have the parcel tracking number. The choices are another day, leave it with a neighbour, or hold it at a pickup shop for 7 days."
+   },
+   "collects": [
+    "tracking_number",
+    "delivery_change_type"
+   ],
+   "components": [
+    {
+     "id": "change_type_buttons",
+     "type": "buttons",
+     "fills": [
+      "delivery_change_type"
+     ],
+     "title": "Change delivery",
+     "on": "chat",
+     "spoken": "You can say another day, neighbour, or pickup shop."
+    }
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "check_change"
+   }
+  },
+  {
+   "id": "check_change",
+   "type": "function",
+   "name": "Check if parcel can be changed",
+   "position": {
+    "x": 720,
+    "y": -20
+   },
+   "tool": "track",
+   "args": {
+    "tracking": "{{tracking_number}}"
+   },
+   "speak_during": "Let me check whether that parcel can still be changed.",
+   "edges": [
+    {
+     "id": "change_not_found",
+     "to": "tracking_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "tracking_lookup_ok",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_blocked",
+     "to": "change_not_possible",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "can_change_delivery",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_to_redelivery",
+     "to": "redelivery_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "can_change_delivery",
+        "==",
+        true
+       ],
+       [
+        "delivery_change_type",
+        "==",
+        "Bring it another day"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_to_neighbour",
+     "to": "neighbour_house",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "can_change_delivery",
+        "==",
+        true
+       ],
+       [
+        "delivery_change_type",
+        "==",
+        "Leave it with a neighbour"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_to_shop",
+     "to": "shop_postcode",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "can_change_delivery",
+        "==",
+        true
+       ],
+       [
+        "delivery_change_type",
+        "==",
+        "Hold it at a pickup shop"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_not_possible"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "change_not_possible",
+   "type": "conversation",
+   "name": "Too late to change delivery",
+   "position": {
+    "x": 960,
+    "y": 40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this parcel cannot be changed now because it is already out on the van. If helpful, use {{parcel_eta}} as the expected delivery window. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "change_late_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "redelivery_day",
+   "type": "conversation",
+   "name": "Choose redelivery day",
+   "position": {
+    "x": 960,
+    "y": -80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask which day they want the parcel redelivered."
+   },
+   "collects": [
+    "redelivery_day"
+   ],
+   "components": [
+    {
+     "id": "redelivery_date",
+     "type": "date",
+     "fills": [
+      "redelivery_day"
+     ],
+     "title": "Choose a redelivery day",
+     "on": "chat",
+     "spoken": "Tell me which day would suit you."
+    }
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "do_redelivery"
+   }
+  },
+  {
+   "id": "do_redelivery",
+   "type": "function",
+   "name": "Book redelivery",
+   "position": {
+    "x": 1200,
+    "y": -80
+   },
+   "tool": "redeliver",
+   "args": {
+    "tracking": "{{tracking_number}}",
+    "day": "{{redelivery_day}}"
+   },
+   "speak_during": "One moment while I update that.",
+   "edges": [
+    {
+     "id": "redelivery_success",
+     "to": "redelivery_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "delivery_update_done",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "redelivery_done",
+   "type": "conversation",
+   "name": "Redelivery booked",
+   "position": {
+    "x": 1440,
+    "y": -80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the redelivery has been requested for {{redelivery_day}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "redelivery_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "neighbour_house",
+   "type": "conversation",
+   "name": "Get neighbour house number",
+   "position": {
+    "x": 960,
+    "y": 40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the neighbour's house number."
+   },
+   "collects": [
+    "neighbour_house_number"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "do_neighbour"
+   }
+  },
+  {
+   "id": "do_neighbour",
+   "type": "function",
+   "name": "Book neighbour delivery",
+   "position": {
+    "x": 1200,
+    "y": 40
+   },
+   "tool": "leave_with_neighbour",
+   "args": {
+    "tracking": "{{tracking_number}}",
+    "house_number": "{{neighbour_house_number}}"
+   },
+   "speak_during": "One moment while I update that.",
+   "edges": [
+    {
+     "id": "neighbour_success",
+     "to": "neighbour_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "delivery_update_done",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "neighbour_done",
+   "type": "conversation",
+   "name": "Neighbour delivery booked",
+   "position": {
+    "x": 1440,
+    "y": 40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the parcel will be left with the neighbour at house number {{neighbour_house_number}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "neighbour_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "shop_postcode",
+   "type": "conversation",
+   "name": "Get pickup postcode",
+   "position": {
+    "x": 960,
+    "y": 160
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the postcode to search for nearby pickup shops."
+   },
+   "collects": [
+    "postcode"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "find_pickup_shops"
+   }
+  },
+  {
+   "id": "find_pickup_shops",
+   "type": "function",
+   "name": "Find nearby pickup shops",
+   "position": {
+    "x": 1200,
+    "y": 160
+   },
+   "tool": "find_shops",
+   "args": {
+    "postcode": "{{postcode}}"
+   },
+   "speak_during": "Let me find the nearest pickup shops.",
+   "edges": [
+    {
+     "id": "shops_found",
+     "to": "choose_shop",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "nearby_shops",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_shops"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "no_shops",
+   "type": "conversation",
+   "name": "No pickup shops found",
+   "position": {
+    "x": 1440,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find pickup shops for that postcode. Ask whether they want to try another postcode or need something else."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "retry_postcode",
+     "to": "shop_postcode",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another postcode"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "choose_shop",
+   "type": "conversation",
+   "name": "Choose pickup shop",
+   "position": {
+    "x": 1440,
+    "y": 160
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Read out the nearby pickup shops from {{nearby_shops}} and ask which one they want for the 7 day hold."
+   },
+   "collects": [
+    "selected_shop"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "do_hold_at_shop"
+   }
+  },
+  {
+   "id": "do_hold_at_shop",
+   "type": "function",
+   "name": "Book pickup shop hold",
+   "position": {
+    "x": 1680,
+    "y": 160
+   },
+   "tool": "hold_at_shop",
+   "args": {
+    "tracking": "{{tracking_number}}",
+    "shop": "{{selected_shop}}"
+   },
+   "speak_during": "One moment while I update that.",
+   "edges": [
+    {
+     "id": "hold_success",
+     "to": "hold_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "delivery_update_done",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "hold_done",
+   "type": "conversation",
+   "name": "Pickup shop hold booked",
+   "position": {
+    "x": 1920,
+    "y": 160
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the parcel will be held at {{selected_shop}} for 7 days. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "hold_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "claim_start",
+   "type": "conversation",
+   "name": "Get claim basics",
+   "position": {
+    "x": 480,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the parcel tracking number and what happened. This claim path is only for a damaged parcel or a parcel marked delivered that the customer did not receive."
+   },
+   "collects": [
+    "tracking_number",
+    "claim_problem"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "claim_more"
+   }
+  },
+  {
+   "id": "claim_more",
+   "type": "conversation",
+   "name": "Get claim contents and contact",
+   "position": {
+    "x": 720,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Get what was inside the parcel, the rough value in dollars, and the email address for updates."
+   },
+   "collects": [
+    "claim_contents",
+    "claim_value",
+    "email"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "do_claim"
+   }
+  },
+  {
+   "id": "do_claim",
+   "type": "function",
+   "name": "Open claim",
+   "position": {
+    "x": 960,
+    "y": 220
+   },
+   "tool": "open_claim",
+   "args": {
+    "tracking": "{{tracking_number}}",
+    "problem": "{{claim_problem}}",
+    "contents": "{{claim_contents}}",
+    "value": "{{claim_value}}",
+    "email": "{{email}}"
+   },
+   "speak_during": "One moment while I open that claim.",
+   "edges": [
+    {
+     "id": "claim_success",
+     "to": "claim_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "claim_opened",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "claim_done",
+   "type": "conversation",
+   "name": "Claim opened",
+   "position": {
+    "x": 1200,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the claim has been opened. Give the reference {{claim_reference}} if you have it. Say Swiftlane will reply within 5 working days, and never promise money or compensation. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "claim_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "send_details",
+   "type": "conversation",
+   "name": "Get parcel sending details",
+   "position": {
+    "x": 480,
+    "y": 420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out the parcel weight and whether it contains any batteries, alcohol, or live animals."
+   },
+   "collects": [
+    "parcel_weight",
+    "restricted_contents"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "send_logic"
+   }
+  },
+  {
+   "id": "send_logic",
+   "type": "logic_split",
+   "name": "Work out sending outcome",
+   "position": {
+    "x": 720,
+    "y": 420
+   },
+   "edges": [
+    {
+     "id": "send_restricted",
+     "to": "sending_not_allowed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "restricted_contents",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "send_price_6",
+     "to": "quote_6",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "parcel_weight",
+        "<=",
+        2
+       ]
+      ]
+     }
+    },
+    {
+     "id": "send_price_11",
+     "to": "quote_11",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "parcel_weight",
+        "<=",
+        10
+       ]
+      ]
+     }
+    },
+    {
+     "id": "send_price_19",
+     "to": "quote_19",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "parcel_weight",
+        "<=",
+        25
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "quote_too_heavy"
+   }
+  },
+  {
+   "id": "sending_not_allowed",
+   "type": "conversation",
+   "name": "Sending not allowed",
+   "position": {
+    "x": 960,
+    "y": 340
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Swiftlane cannot send parcels containing batteries, alcohol, or live animals. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "restricted_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "quote_6",
+   "type": "conversation",
+   "name": "Quote up to 2 kg",
+   "position": {
+    "x": 960,
+    "y": 420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the sending price is 6 dollars for a parcel up to 2 kilograms. Then ask whether they want to book a driver collection."
+   },
+   "collects": [
+    "collection_wanted"
+   ],
+   "edges": [
+    {
+     "id": "quote_6_yes",
+     "to": "collection_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "collection_wanted",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "quote_11",
+   "type": "conversation",
+   "name": "Quote up to 10 kg",
+   "position": {
+    "x": 960,
+    "y": 480
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the sending price is 11 dollars for a parcel up to 10 kilograms. Then ask whether they want to book a driver collection."
+   },
+   "collects": [
+    "collection_wanted"
+   ],
+   "edges": [
+    {
+     "id": "quote_11_yes",
+     "to": "collection_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "collection_wanted",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "quote_19",
+   "type": "conversation",
+   "name": "Quote up to 25 kg",
+   "position": {
+    "x": 960,
+    "y": 540
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the sending price is 19 dollars for a parcel up to 25 kilograms. Then ask whether they want to book a driver collection."
+   },
+   "collects": [
+    "collection_wanted"
+   ],
+   "edges": [
+    {
+     "id": "quote_19_yes",
+     "to": "collection_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "collection_wanted",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "quote_too_heavy",
+   "type": "conversation",
+   "name": "Too heavy to send",
+   "position": {
+    "x": 960,
+    "y": 620
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Swiftlane cannot send parcels heavier than 25 kilograms. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "heavy_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "collection_details",
+   "type": "conversation",
+   "name": "Get collection details",
+   "position": {
+    "x": 1200,
+    "y": 480
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the collection address and the collection day."
+   },
+   "collects": [
+    "collection_address",
+    "collection_day"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "do_collection"
+   }
+  },
+  {
+   "id": "do_collection",
+   "type": "function",
+   "name": "Book collection",
+   "position": {
+    "x": 1440,
+    "y": 480
+   },
+   "tool": "book_collection",
+   "args": {
+    "address": "{{collection_address}}",
+    "day": "{{collection_day}}",
+    "weight": "{{parcel_weight}}"
+   },
+   "speak_during": "One moment while I book that collection.",
+   "edges": [
+    {
+     "id": "collection_success",
+     "to": "collection_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "collection_booked",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "collection_done",
+   "type": "conversation",
+   "name": "Collection booked",
+   "position": {
+    "x": 1680,
+    "y": 480
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the collection has been booked for {{collection_day}} at {{collection_address}}. Give the reference {{collection_reference}} if you have it. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "collection_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "anything_else",
+   "type": "conversation",
+   "name": "Anything else?",
+   "position": {
+    "x": 1200,
+    "y": 620
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "anything_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System unavailable",
+   "position": {
+    "x": 1200,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you are having trouble reaching Swiftlane's parcel system right now, so you cannot complete that request at the moment. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "system_more_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another parcel question or wants another task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "sales_end",
+   "type": "end",
+   "name": "Send to sales",
+   "position": {
+    "x": 480,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller says they are the sender, asks for sales, or wants a business account",
+    "go_back_when": ""
+   },
+   "say": "For sender questions and business accounts, please call Swiftlane sales on plus one, five five five, zero one zero, zero one two one.",
+   "say_type": "line"
+  },
+  {
+   "id": "complaint_end",
+   "type": "end",
+   "name": "Driver complaint number",
+   "position": {
+    "x": 720,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller wants to complain about a driver or courier",
+    "go_back_when": ""
+   },
+   "say": "For driver complaints, please call plus one, five five five, zero one zero, zero one two two.",
+   "say_type": "line"
+  },
+  {
+   "id": "other_help",
+   "type": "end",
+   "name": "Out of scope",
+   "position": {
+    "x": 960,
+    "y": 760
+   },
+   "say": "I can help with tracking a parcel, changing a delivery, opening a claim, or quoting and booking a parcel collection. For sender questions or business accounts, please call sales on plus one, five five five, zero one zero, zero one two one. For driver complaints, please call plus one, five five five, zero one zero, zero one two two.",
+   "say_type": "line",
+   "global": {
+    "condition": "caller asks for a person, or asks about something outside parcel tracking, delivery changes, parcel claims, or sending-parcel prices and collections, and it is not specifically a sales request, business account request, or driver complaint",
+    "go_back_when": ""
+   }
+  },
+  {
+   "id": "goodbye_end",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1440,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller wants to end the conversation, says goodbye, says that is all, or says thanks that's everything",
+    "go_back_when": ""
+   },
+   "say": "Thanks for contacting Swiftlane. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Swiftlane."
+   }
+  }
+ ],
+ "tests": [
+  {
+   "id": "test_track_happy",
+   "caller": "You want to know where parcel SL12345678 is. After the update, say that is all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "intent": "Track a parcel",
+     "tracking_number": "SL12345678"
+    },
+    "max_turns": 12
+   }
+  },
+  {
+   "id": "test_change_blocked",
+   "caller": "You want to change delivery for parcel SL87654321 to another day. After hearing whether it can be changed, say thanks, that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "intent": "Change a delivery",
+     "tracking_number": "SL87654321",
+     "delivery_change_type": "Bring it another day"
+    },
+    "max_turns": 16
+   }
+  },
+  {
+   "id": "test_claim_happy",
+   "caller": "Your parcel SL12345678 was damaged. Say the box arrived crushed, it contained kitchenware worth about 85 dollars, and your email is sam@example.com. After the claim is opened, say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "intent": "Open a claim",
+     "tracking_number": "SL12345678",
+     "email": "sam@example.com"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "test_send_collection",
+   "caller": "You want to send a parcel that weighs 4 kilograms and contains no batteries, alcohol, or live animals. You do want a collection. Give 12 River Road as the address and 2027-05-14 as the day. After it is booked, say no, that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "intent": "Send a parcel",
+     "parcel_weight": 4,
+     "collection_address": "12 River Road"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "test_sales_redirect",
+   "caller": "You are the sender and want to open a business account.",
+   "facts": {},
+   "expect": {
+    "outcome": "sales_end",
+    "values": {
+     "intent": "Sales or business account"
+    },
+    "max_turns": 6
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

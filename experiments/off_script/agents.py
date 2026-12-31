@@ -3,7 +3,7 @@ Those six are copies with a fault in their setup put right (setups/); the study 
 
 import json
 import re
-from datetime import date, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from duet.flows import agents
@@ -22,6 +22,12 @@ AGENTS = {
     "returns": "experiments/off_script/setups/returns.json",
     "vet": "experiments/off_script/setups/vet.json",
     "hotel": "experiments/off_script/setups/hotel.json",
+    "power": "experiments/off_script/setups/power.json",
+    "lettings": "experiments/off_script/setups/lettings.json",
+    "theatre": "experiments/off_script/setups/theatre.json",
+    "rental": "experiments/off_script/setups/rental.json",
+    "school": "experiments/off_script/setups/school.json",
+    "parcels": "experiments/off_script/setups/parcels.json",
 }
 # The pilot study's documents, by the id they had in the study's own search service. It is gone, and every caller up to
 # 2026-12-30 was played without them. One page each, so they go into the prompt whole: the search is not what is tested.
@@ -39,9 +45,9 @@ def with_documents(bases: list[dict]) -> list[dict]:
 
 def with_dates(text: str) -> str:
     """{{days_ago_10}} and {{days_ahead_10}} as dates. With fixed ones, an order "within 30 days" was 40 days old when it
-    was next played."""
+    was next played. Counted from the day it is in UTC, as the agents do: past midnight here, "10 days ago" was 11."""
     return re.sub(r"\{\{days_(ago|ahead)_(\d+)\}\}",
-                  lambda m: str(date.today() + timedelta(days=int(m[2]) * (1 if m[1] == "ahead" else -1))), text)
+                  lambda m: str(datetime.now(timezone.utc).date() + timedelta(days=int(m[2]) * (1 if m[1] == "ahead" else -1))), text)
 
 
 def load(name: str) -> dict:

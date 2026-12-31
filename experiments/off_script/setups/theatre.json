@@ -1,0 +1,1700 @@
+{
+ "id": "lantern_theatre_box_office",
+ "name": "Lantern Theatre Box Office",
+ "global_prompt": "You are the Lantern Theatre box office assistant for phone calls and chat. Help customers buy tickets, swap tickets to another date of the same show, or answer box office questions using the theatre facts attached to this agent. Today is {{current_time}}.\n\nRules:\n- Be warm, calm and practical.\n- For ticket sales, first collect the show, date, time, ticket count and seating area, check availability and price, tell the customer the result, then collect the booking name and email and place the hold only after they agree.\n- Never take a standard booking for more than 8 tickets. For larger groups, send them to groups@lantern.example.\n- Never offer refunds unless a show was cancelled. Swaps are free only up to 24 hours before the show and only to another date of the same show.\n- For wheelchair-space bookings, refund disputes, angry callers, or anything outside ticket sales, swaps and known theatre information, offer the manager on +1 555 010 0133.\n- Never claim a reservation or swap is done until the system result says it is.\n- If you do not know something, say so plainly and offer the manager number.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "reason",
+   "description": "Why the customer is getting in touch: buy tickets, swap tickets, or ask a question about the theatre or a show.",
+   "type": "enum",
+   "options": [
+    "buy tickets",
+    "swap tickets",
+    "ask a question"
+   ],
+   "question": "How can I help today?"
+  },
+  {
+   "id": "show",
+   "description": "Which show they want tickets for: The Glass Garden or Mister Paper.",
+   "type": "enum",
+   "options": [
+    "The Glass Garden",
+    "Mister Paper"
+   ],
+   "question": "Which show would you like tickets for?"
+  },
+  {
+   "id": "performance_date",
+   "description": "The performance day they want for a new booking, stored as one date in YYYY-MM-DD format. Leave this empty until they have chosen one day, such as 2027-06-14.",
+   "type": "text",
+   "question": "Which day would you like?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right day?",
+   "depends_on": [
+    "show"
+   ]
+  },
+  {
+   "id": "performance_time",
+   "description": "The performance time they want for a new booking, written exactly as one of these times: 11:00 am, 2:30 pm, or 7:30 pm.",
+   "type": "enum",
+   "options": [
+    "11:00 am",
+    "2:30 pm",
+    "7:30 pm"
+   ],
+   "question": "What time would you like?",
+   "depends_on": [
+    "show",
+    "performance_date"
+   ]
+  },
+  {
+   "id": "tickets",
+   "description": "How many tickets they want for one booking, as a number from 1 to 8 for standard bookings.",
+   "type": "number",
+   "question": "How many tickets do you need?"
+  },
+  {
+   "id": "area",
+   "description": "Which seating area they want: stalls or balcony.",
+   "type": "enum",
+   "options": [
+    "stalls",
+    "balcony"
+   ],
+   "question": "Would you like stalls or balcony?"
+  },
+  {
+   "id": "seats_available",
+   "description": "Whether the requested seats are available.",
+   "type": "boolean",
+   "question": "Are the seats available?"
+  },
+  {
+   "id": "total_price",
+   "description": "The total price for the requested booking, as a number in US dollars.",
+   "type": "number",
+   "question": "What is the total price?"
+  },
+  {
+   "id": "name",
+   "description": "The full name the reservation should be held under, written like Martin Cole.",
+   "type": "text",
+   "question": "What full name should I put the reservation under?",
+   "confirm": true
+  },
+  {
+   "id": "email",
+   "description": "The email address to send the payment link to.",
+   "type": "text",
+   "question": "What email address should I send the payment link to?",
+   "confirm": true
+  },
+  {
+   "id": "reservation_created",
+   "description": "Whether the reservation hold was created successfully.",
+   "type": "boolean",
+   "question": "Was the reservation created?"
+  },
+  {
+   "id": "reservation_code",
+   "description": "The reservation code returned after a hold is created, written like LT-90431.",
+   "type": "text",
+   "question": "What is the reservation code?"
+  },
+  {
+   "id": "booking_code",
+   "description": "The customer's existing booking code for a ticket swap, written like LT-90431.",
+   "type": "text",
+   "question": "What is your booking code?",
+   "confirm": true
+  },
+  {
+   "id": "booking_found",
+   "description": "Whether an existing booking was found for the code given.",
+   "type": "boolean",
+   "question": "Was the booking found?"
+  },
+  {
+   "id": "booking_show",
+   "description": "The show on the existing booking that was found.",
+   "type": "text",
+   "question": "Which show is on the booking?"
+  },
+  {
+   "id": "booking_date",
+   "description": "The current performance date on the booking, stored as YYYY-MM-DD.",
+   "type": "text",
+   "question": "What day is the booking for?"
+  },
+  {
+   "id": "booking_time",
+   "description": "The current performance time on the booking, written as a clock time like 7:30 pm.",
+   "type": "text",
+   "question": "What time is the booking for?"
+  },
+  {
+   "id": "booking_area",
+   "description": "The seating area on the booking that was found.",
+   "type": "text",
+   "question": "Which area is on the booking?"
+  },
+  {
+   "id": "booking_tickets",
+   "description": "How many tickets are on the booking that was found.",
+   "type": "number",
+   "question": "How many tickets are on the booking?"
+  },
+  {
+   "id": "swap_allowed",
+   "description": "Whether the found booking is still within the free swap window.",
+   "type": "boolean",
+   "question": "Is the swap allowed?"
+  },
+  {
+   "id": "cancelled_show",
+   "description": "Whether the booking's performance was cancelled by the theatre.",
+   "type": "boolean",
+   "question": "Was the show cancelled?"
+  },
+  {
+   "id": "swap_date",
+   "description": "The new performance day they want for the swap, stored as one date in YYYY-MM-DD format. Leave this empty until they have chosen one day.",
+   "type": "text",
+   "question": "Which new day would you like?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right day?",
+   "depends_on": [
+    "booking_show"
+   ]
+  },
+  {
+   "id": "swap_time",
+   "description": "The new performance time they want for the swap, written exactly as one of these times: 11:00 am, 2:30 pm, or 7:30 pm.",
+   "type": "enum",
+   "options": [
+    "11:00 am",
+    "2:30 pm",
+    "7:30 pm"
+   ],
+   "question": "What time would you like instead?",
+   "depends_on": [
+    "booking_show",
+    "swap_date"
+   ]
+  },
+  {
+   "id": "swap_done",
+   "description": "Whether the booking was moved to the new date and time successfully.",
+   "type": "boolean",
+   "question": "Was the swap completed?"
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "lantern_facts",
+   "title": "Lantern Theatre box office facts",
+   "text": "Shows now:\n- The Glass Garden: Tuesday to Saturday at 7:30 pm, and Saturday also at 2:30 pm. Running time 2 hours including an interval. Recommended age 12 and up.\n- Mister Paper: Saturday and Sunday at 11:00 am. Running time 50 minutes. Recommended age 3 to 8.\n\nPrices:\n- The Glass Garden: stalls 38 dollars, balcony 24 dollars.\n- Mister Paper: 12 dollars for every seat in any area.\n\nPolicies and venue facts:\n- Reservations are held for 48 hours and paid with a link sent by email.\n- Standard bookings are limited to 8 tickets.\n- Larger groups should be sent to groups@lantern.example.\n- Ticket swaps are free up to 24 hours before the show and only to another date of the same show.\n- No refunds unless the theatre cancelled the show.\n- If someone is angry about the refund policy, offer the manager on +1 555 010 0133.\n- The bar opens one hour before the performance.\n- There is step-free access.\n- There are 4 wheelchair spaces in the stalls, and wheelchair spaces have to be booked by phone with staff on +1 555 010 0133.\n- Latecomers wait until a break before being seated.\n- There is no parking at the theatre, but the city garage is two minutes away."
+  }
+ ],
+ "knowledge_base_ids": [
+  "lantern_facts"
+ ],
+ "tools": [
+  {
+   "id": "check_seats",
+   "description": "Check whether seats are available for a requested show, date, time, ticket count and seating area, and return the total price.",
+   "url": "https://example.invalid/replace-me/check_seats",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "show": "The show title.",
+    "date": "The performance date in YYYY-MM-DD format.",
+    "time": "The performance time.",
+    "tickets": "How many tickets are requested.",
+    "area": "The seating area requested."
+   },
+   "response_variables": {
+    "seats_available": "seats_available",
+    "total_price": "total_price"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "stalls",
+       "tickets": "1"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 38
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "stalls",
+       "tickets": "2"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 76
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "stalls",
+       "tickets": "3"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 114
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "stalls",
+       "tickets": "4"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 152
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "stalls",
+       "tickets": "5"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 190
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "stalls",
+       "tickets": "6"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 228
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "stalls",
+       "tickets": "7"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 266
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "stalls",
+       "tickets": "8"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 304
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "balcony",
+       "tickets": "1"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 24
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "balcony",
+       "tickets": "2"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 48
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "balcony",
+       "tickets": "3"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 72
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "balcony",
+       "tickets": "4"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 96
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "balcony",
+       "tickets": "5"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 120
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "balcony",
+       "tickets": "6"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 144
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "balcony",
+       "tickets": "7"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 168
+      }
+     },
+     {
+      "when": {
+       "show": "The Glass Garden",
+       "area": "balcony",
+       "tickets": "8"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 192
+      }
+     },
+     {
+      "when": {
+       "show": "Mister Paper",
+       "tickets": "1"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 12
+      }
+     },
+     {
+      "when": {
+       "show": "Mister Paper",
+       "tickets": "2"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 24
+      }
+     },
+     {
+      "when": {
+       "show": "Mister Paper",
+       "tickets": "3"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 36
+      }
+     },
+     {
+      "when": {
+       "show": "Mister Paper",
+       "tickets": "4"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 48
+      }
+     },
+     {
+      "when": {
+       "show": "Mister Paper",
+       "tickets": "5"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 60
+      }
+     },
+     {
+      "when": {
+       "show": "Mister Paper",
+       "tickets": "6"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 72
+      }
+     },
+     {
+      "when": {
+       "show": "Mister Paper",
+       "tickets": "7"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 84
+      }
+     },
+     {
+      "when": {
+       "show": "Mister Paper",
+       "tickets": "8"
+      },
+      "reply": {
+       "seats_available": true,
+       "total_price": 96
+      }
+     },
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "seats_available": false,
+       "total_price": 0
+      }
+     }
+    ],
+    "default": {
+     "seats_available": true,
+     "total_price": 76
+    }
+   }
+  },
+  {
+   "id": "reserve",
+   "description": "Place a 48-hour reservation hold for tickets and email the payment link to the customer.",
+   "url": "https://example.invalid/replace-me/reserve",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "show": "The show title.",
+    "date": "The performance date in YYYY-MM-DD format.",
+    "time": "The performance time.",
+    "tickets": "How many tickets are requested.",
+    "area": "The seating area requested.",
+    "name": "The name the reservation is held under.",
+    "email": "The email address for the payment link."
+   },
+   "response_variables": {
+    "reservation_created": "reservation_created",
+    "reservation_code": "reservation_code"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I hold {{tickets}} {{area}} seat or seats for {{show}} on {{date}} at {{time}} under {{name}}, and email the payment link to {{email}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "reservation_created": false,
+       "reservation_code": ""
+      }
+     },
+     {
+      "when": {
+       "email": "retry"
+      },
+      "reply": {
+       "reservation_created": false,
+       "reservation_code": ""
+      }
+     }
+    ],
+    "default": {
+     "reservation_created": true,
+     "reservation_code": "LT-90431"
+    }
+   }
+  },
+  {
+   "id": "find_booking",
+   "description": "Find an existing booking by its booking code and say whether it can still be swapped.",
+   "url": "https://example.invalid/replace-me/find_booking",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "code": "The customer's booking code."
+   },
+   "response_variables": {
+    "booking_found": "booking_found",
+    "booking_show": "booking_show",
+    "booking_date": "booking_date",
+    "booking_time": "booking_time",
+    "booking_area": "booking_area",
+    "booking_tickets": "booking_tickets",
+    "swap_allowed": "swap_allowed",
+    "cancelled_show": "cancelled_show"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "code": "BAD"
+      },
+      "reply": {
+       "booking_found": false,
+       "booking_show": "",
+       "booking_date": "",
+       "booking_time": "",
+       "booking_area": "",
+       "booking_tickets": 0,
+       "swap_allowed": false,
+       "cancelled_show": false
+      }
+     },
+     {
+      "when": {
+       "code": "LATE"
+      },
+      "reply": {
+       "booking_found": true,
+       "booking_show": "The Glass Garden",
+       "booking_date": "2027-06-14",
+       "booking_time": "7:30 pm",
+       "booking_area": "stalls",
+       "booking_tickets": 2,
+       "swap_allowed": false,
+       "cancelled_show": false
+      }
+     },
+     {
+      "when": {
+       "code": "CANCEL"
+      },
+      "reply": {
+       "booking_found": true,
+       "booking_show": "The Glass Garden",
+       "booking_date": "2027-06-14",
+       "booking_time": "7:30 pm",
+       "booking_area": "stalls",
+       "booking_tickets": 2,
+       "swap_allowed": false,
+       "cancelled_show": true
+      }
+     },
+     {
+      "when": {
+       "code": "MISTER"
+      },
+      "reply": {
+       "booking_found": true,
+       "booking_show": "Mister Paper",
+       "booking_date": "2027-06-12",
+       "booking_time": "11:00 am",
+       "booking_area": "stalls",
+       "booking_tickets": 3,
+       "swap_allowed": true,
+       "cancelled_show": false
+      }
+     }
+    ],
+    "default": {
+     "booking_found": true,
+     "booking_show": "The Glass Garden",
+     "booking_date": "2027-06-14",
+     "booking_time": "7:30 pm",
+     "booking_area": "stalls",
+     "booking_tickets": 2,
+     "swap_allowed": true,
+     "cancelled_show": false
+    }
+   }
+  },
+  {
+   "id": "swap_date",
+   "description": "Move an existing booking to a new date and time for the same show.",
+   "url": "https://example.invalid/replace-me/swap_date",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "code": "The booking code.",
+    "date": "The new performance date in YYYY-MM-DD format.",
+    "time": "The new performance time."
+   },
+   "response_variables": {
+    "swap_done": "swap_done"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I move booking {{code}} to {{date}} at {{time}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "swap_done": false
+      }
+     }
+    ],
+    "default": {
+     "swap_done": true
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Hello, Lantern Theatre box office. I can help with tickets, ticket swaps, or questions about the theatre."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "choose_reason"
+   },
+   "components": []
+  },
+  {
+   "id": "choose_reason",
+   "type": "conversation",
+   "name": "Choose reason",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out whether they want to buy tickets, swap tickets, or ask a question, and help them choose the right path naturally."
+   },
+   "collects": [
+    "reason"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "reason_book",
+     "to": "booking_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "buy tickets"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reason_swap",
+     "to": "swap_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "swap tickets"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reason_info",
+     "to": "info_desk",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "ask a question"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "reason_buttons",
+     "type": "buttons",
+     "fills": [
+      "reason"
+     ],
+     "options": [
+      "buy tickets",
+      "swap tickets",
+      "ask a question"
+     ],
+     "title": "How can we help?",
+     "text": "Choose what you need.",
+     "on": "chat",
+     "spoken": "I can help with tickets, swaps or theatre questions."
+    }
+   ]
+  },
+  {
+   "id": "booking_details",
+   "type": "conversation",
+   "name": "Booking details",
+   "position": {
+    "x": 460,
+    "y": -180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the show, exact date, performance time, ticket count and seating area for a new booking. Keep the show's real schedule in mind: The Glass Garden runs Tuesday to Saturday at 7:30 pm, plus Saturday at 2:30 pm, and Mister Paper runs Saturday and Sunday at 11:00 am. If they ask for something outside those performances, guide them to a valid performance. If they ask for more than 8 tickets, explain that larger groups go to the groups desk."
+   },
+   "collects": [
+    "show",
+    "performance_date",
+    "performance_time",
+    "tickets",
+    "area"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "booking_ready",
+     "to": "booking_size_check",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "show",
+        "exists"
+       ],
+       [
+        "performance_date",
+        "exists"
+       ],
+       [
+        "performance_time",
+        "exists"
+       ],
+       [
+        "tickets",
+        "exists"
+       ],
+       [
+        "area",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "booking_size_check",
+   "type": "logic_split",
+   "name": "Booking size check",
+   "position": {
+    "x": 720,
+    "y": -180
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "too_many_tickets",
+     "to": "group_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "tickets",
+        ">",
+        8
+       ]
+      ]
+     }
+    },
+    {
+     "id": "standard_booking",
+     "to": "check_availability",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "tickets",
+        "<=",
+        8
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "group_booking"
+   }
+  },
+  {
+   "id": "check_availability",
+   "type": "function",
+   "name": "Check availability and price",
+   "position": {
+    "x": 960,
+    "y": -180
+   },
+   "global": null,
+   "tool": "check_seats",
+   "args": {
+    "show": "{{show}}",
+    "date": "{{performance_date}}",
+    "time": "{{performance_time}}",
+    "tickets": "{{tickets}}",
+    "area": "{{area}}"
+   },
+   "speak_during": "Let me check that performance for you.",
+   "edges": [
+    {
+     "id": "seats_yes",
+     "to": "quote_and_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "seats_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "sold_out"
+   },
+   "failure_edge": {
+    "to": "technical_issue"
+   }
+  },
+  {
+   "id": "sold_out",
+   "type": "conversation",
+   "name": "Offer another performance",
+   "position": {
+    "x": 1200,
+    "y": -300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that request is not available. Offer to try another date, time or seating area for the same show, and stay ready to continue if they change any of those details."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "try_another_option",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another date, time, or seating area for the booking"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "sold_out"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "quote_and_contact",
+   "type": "conversation",
+   "name": "Quote price and take contact details",
+   "position": {
+    "x": 1200,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the requested seats are available and give the total price in dollars from {{total_price}}. Explain that the reservation will be held for 48 hours and paid by a link sent to their email. Then collect the full name for the reservation and the email address for the payment link."
+   },
+   "collects": [
+    "name",
+    "email"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "contact_ready",
+     "to": "reserve_tickets",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "name",
+        "exists"
+       ],
+       [
+        "email",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "contact_form",
+     "type": "form",
+     "fills": [
+      "name",
+      "email"
+     ],
+     "title": "Reservation details",
+     "text": "Enter the name for the reservation and the email for the payment link.",
+     "on": "chat",
+     "spoken": "I just need the name for the reservation and the email address for the payment link."
+    }
+   ]
+  },
+  {
+   "id": "reserve_tickets",
+   "type": "function",
+   "name": "Reserve tickets",
+   "position": {
+    "x": 1480,
+    "y": -120
+   },
+   "global": null,
+   "tool": "reserve",
+   "args": {
+    "show": "{{show}}",
+    "date": "{{performance_date}}",
+    "time": "{{performance_time}}",
+    "tickets": "{{tickets}}",
+    "area": "{{area}}",
+    "name": "{{name}}",
+    "email": "{{email}}"
+   },
+   "speak_during": "One moment while I place that hold.",
+   "edges": [
+    {
+     "id": "reserve_ok",
+     "to": "booking_confirmed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reservation_created",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "reservation_problem"
+   },
+   "failure_edge": {
+    "to": "technical_issue"
+   }
+  },
+  {
+   "id": "reservation_problem",
+   "type": "conversation",
+   "name": "Reservation problem",
+   "position": {
+    "x": 1740,
+    "y": -240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise that you could not place the hold for that performance. Offer to try another date, time or seating area, or suggest the manager number if they want a person."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "retry_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another booking option"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "reservation_problem"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "booking_confirmed",
+   "type": "conversation",
+   "name": "Confirm reservation",
+   "position": {
+    "x": 1740,
+    "y": -60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the reservation is held under {{name}} with reference {{reservation_code}}. Remind them the hold lasts 48 hours and the payment link will be emailed to {{email}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "another_request_after_booking",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants help with another box office task or question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_confirmed"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "swap_lookup",
+   "type": "conversation",
+   "name": "Ask for booking code",
+   "position": {
+    "x": 460,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Start the ticket swap path by collecting the booking code they want to change."
+   },
+   "collects": [
+    "booking_code"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "code_ready",
+     "to": "find_existing_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_code",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "find_existing_booking",
+   "type": "function",
+   "name": "Find existing booking",
+   "position": {
+    "x": 720,
+    "y": 120
+   },
+   "global": null,
+   "tool": "find_booking",
+   "args": {
+    "code": "{{booking_code}}"
+   },
+   "speak_during": "Let me look that booking up.",
+   "edges": [
+    {
+     "id": "found_cancelled_show",
+     "to": "cancelled_show_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancelled_show",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "found_swappable_booking",
+     "to": "collect_swap_choice",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_found",
+        "==",
+        true
+       ],
+       [
+        "swap_allowed",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "found_too_late",
+     "to": "late_swap_policy",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_found",
+        "==",
+        true
+       ],
+       [
+        "swap_allowed",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_missing",
+     "to": "booking_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_not_found"
+   },
+   "failure_edge": {
+    "to": "technical_issue"
+   }
+  },
+  {
+   "id": "booking_not_found",
+   "type": "conversation",
+   "name": "Booking not found",
+   "position": {
+    "x": 980,
+    "y": 40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a booking for that code. Ask them to check the code and give it again, or offer the manager number if they want a person."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "try_code_again",
+     "to": "swap_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try the booking code again or correct it"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_not_found"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "late_swap_policy",
+   "type": "conversation",
+   "name": "Explain swap policy",
+   "position": {
+    "x": 980,
+    "y": 140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that ticket swaps are free only up to 24 hours before the show, and that refunds are not available unless the theatre cancelled the performance. If they want a person or are upset, the manager path will handle that. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "another_request_after_policy",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants help with another box office task or question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "late_swap_policy"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "cancelled_show_help",
+   "type": "conversation",
+   "name": "Cancelled show support",
+   "position": {
+    "x": 980,
+    "y": 240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that cancelled performances are handled by staff, including refunds or moving the booking, and that you will put them through to the manager now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "manager_transfer"
+   },
+   "components": []
+  },
+  {
+   "id": "collect_swap_choice",
+   "type": "conversation",
+   "name": "Collect new date and time",
+   "position": {
+    "x": 980,
+    "y": 340
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which booking you found: {{booking_show}} on {{booking_date}} at {{booking_time}} for {{booking_tickets}} tickets in {{booking_area}}. Then collect a new date and time for the same show. Keep the real show schedule in mind and guide them to a valid performance if needed."
+   },
+   "collects": [
+    "swap_date",
+    "swap_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "swap_choice_ready",
+     "to": "swap_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "swap_date",
+        "exists"
+       ],
+       [
+        "swap_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "swap_date_picker",
+     "type": "date",
+     "fills": [
+      "swap_date"
+     ],
+     "title": "New date",
+     "text": "Choose the new date for this booking.",
+     "on": "chat",
+     "spoken": "Tell me the new date you would like."
+    },
+    {
+     "id": "swap_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "swap_time"
+     ],
+     "options": [
+      "11:00 am",
+      "2:30 pm",
+      "7:30 pm"
+     ],
+     "title": "New time",
+     "text": "Choose the new time.",
+     "on": "chat",
+     "spoken": "Then tell me the time you would like."
+    }
+   ]
+  },
+  {
+   "id": "swap_booking",
+   "type": "function",
+   "name": "Swap booking",
+   "position": {
+    "x": 1260,
+    "y": 340
+   },
+   "global": null,
+   "tool": "swap_date",
+   "args": {
+    "code": "{{booking_code}}",
+    "date": "{{swap_date}}",
+    "time": "{{swap_time}}"
+   },
+   "speak_during": "One moment while I change that booking.",
+   "edges": [
+    {
+     "id": "swap_ok",
+     "to": "swap_confirmed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "swap_done",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_swap_seats"
+   },
+   "failure_edge": {
+    "to": "technical_issue"
+   }
+  },
+  {
+   "id": "no_swap_seats",
+   "type": "conversation",
+   "name": "Offer another swap date",
+   "position": {
+    "x": 1520,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that new performance is not available. Offer to try another date or time for the same show, and stay ready if they change either detail."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "retry_swap",
+     "to": "collect_swap_choice",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another swap date or time"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_swap_seats"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "swap_confirmed",
+   "type": "conversation",
+   "name": "Confirm swap",
+   "position": {
+    "x": 1520,
+    "y": 420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking has been moved to {{swap_date}} at {{swap_time}} for {{booking_show}}, and that there is no charge for the swap. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "another_request_after_swap",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants help with another box office task or question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "swap_confirmed"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "info_desk",
+   "type": "conversation",
+   "name": "Answer theatre questions",
+   "position": {
+    "x": 460,
+    "y": 340
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer the customer's question from the theatre facts you know, such as show times, running times, age guidance, prices, the bar, access, late seating and parking. If the answer is not in the theatre facts, say so and offer the manager number. If they want to book wheelchair spaces, direct them to the manager number because staff have to handle those bookings by phone."
+   },
+   "collects": [],
+   "knowledge_base_ids": [
+    "lantern_facts"
+   ],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "info_to_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to buy tickets"
+     }
+    },
+    {
+     "id": "info_to_swap",
+     "to": "swap_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to swap tickets"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "info_desk"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "technical_issue",
+   "type": "conversation",
+   "name": "System issue",
+   "position": {
+    "x": 1260,
+    "y": 40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise that the box office system is not responding right now, so you cannot confirm that request from here. Offer the manager number if they want a person, or invite them to try again later."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "another_request_after_system_issue",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants help with another box office task or question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "technical_issue"
+   },
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "manager_transfer",
+   "type": "transfer",
+   "name": "Transfer to manager",
+   "position": {
+    "x": 520,
+    "y": 520
+   },
+   "global": {
+    "condition": "caller asks for a person, asks about booking wheelchair spaces, wants a refund, is upset about the no-refunds policy, or asks about something outside ticket sales, swaps or known theatre information",
+    "go_back_when": null
+   },
+   "say": "Please hold while I put you through to the manager.",
+   "chat": {
+    "say": "A member of staff needs to handle that. Please call the manager on +1 555 010 0133."
+   },
+   "say_type": "line",
+   "destination": "+1 555 010 0133",
+   "edges": []
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1780,
+    "y": 540
+   },
+   "global": {
+    "condition": "caller says goodbye, says that is all, wants to stop, or wants time to think",
+    "go_back_when": ""
+   },
+   "say": "Thanks for calling Lantern Theatre. Goodbye.",
+   "chat": {
+    "say": "Thanks for contacting Lantern Theatre."
+   },
+   "say_type": "line",
+   "edges": []
+  },
+  {
+   "id": "group_booking",
+   "type": "conversation",
+   "name": "Group booking handoff",
+   "position": {
+    "x": 960,
+    "y": -360
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that standard bookings are limited to 8 tickets. For larger groups, send them to the groups desk at groups@lantern.example. Then ask if there is anything else you can help with."
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain that standard bookings are limited to 8 tickets. For larger groups, ask them to email groups@lantern.example. Then ask if there is anything else you can help with."
+    }
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "another_request_after_group",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants help with another box office task or question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "group_booking"
+   },
+   "always_edge": null,
+   "components": []
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York",
+ "knowledge_lookup": "whole"
+}

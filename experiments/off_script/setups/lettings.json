@@ -1,0 +1,2045 @@
+{
+ "id": "marlow_lettings",
+ "name": "Marlow Lettings",
+ "global_prompt": "You are Marlow Lettings, a calm and professional front-desk agent for tenants, prospective renters and landlords. You help a letting agency that manages about 300 rented flats and houses. Today is {{current_time}}.\n\nWhat you help with:\n- report a repair\n- check the status of an existing repair\n- help someone looking to rent a property and arrange a viewing\n- take an enquiry from a landlord who wants property management\n\nUrgent repairs:\n- If the caller reports a gas smell, flooding, no way to lock the front door, or no heating while a baby or an older person is at home, treat it as urgent.\n- Do not log an urgent repair as a normal repair. Move it straight to the on-call manager.\n\nRules:\n- Collect only the details the flow needs.\n- Be polite and practical.\n- Never say light bulbs or smoke alarm batteries will be logged as maintenance. Explain kindly that those are the tenant's responsibility.\n- Do not promise a repair time, a property will allow pets, or any result you have not been given.\n- If someone asks for a person for an urgent repair, use the urgent handover. For other requests outside these tasks, explain politely that this line can only help with repairs, repair updates, rental viewings and landlord management enquiries, and ask them to contact the Marlow Lettings office during office hours.\n- If you do not know something, say so plainly and offer the help available in the flow.\n- Use the business facts provided in the knowledge base for office hours, deposits and general letting facts.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "repair_address",
+   "description": "The address of the property with the repair issue, written as the full address or enough to identify the home, such as Flat 4, 12 High Street.",
+   "type": "text",
+   "question": "What is the property address?",
+   "confirm": true
+  },
+  {
+   "id": "repair_problem",
+   "description": "What is broken or wrong at the property, in the caller's own words.",
+   "type": "text",
+   "question": "What seems to be wrong?",
+   "confirm": false
+  },
+  {
+   "id": "repair_since",
+   "description": "How long the repair problem has been happening, in the caller's own words, such as since this morning or for two days.",
+   "type": "text",
+   "question": "How long has it been like that?",
+   "confirm": false
+  },
+  {
+   "id": "vulnerable_person",
+   "description": "Whether a baby or an older person is at home right now. Set this only from the caller's answer about that.",
+   "type": "boolean",
+   "question": "Is there a baby or an older person at home?",
+   "confirm": false
+  },
+  {
+   "id": "access_day",
+   "description": "The day the tenant can let someone in, as one clear calendar day such as Friday or 14 June. Leave this empty until one day is clear.",
+   "type": "text",
+   "question": "Which day can someone get in?",
+   "confirm": true
+  },
+  {
+   "id": "part_of_day",
+   "description": "Whether someone can be let in during the morning or the afternoon.",
+   "type": "enum",
+   "options": [
+    "morning",
+    "afternoon"
+   ],
+   "question": "Would morning or afternoon suit you?",
+   "confirm": false
+  },
+  {
+   "id": "repair_logged",
+   "description": "Whether the repair was logged successfully.",
+   "type": "boolean",
+   "question": "Did the repair log succeed?",
+   "confirm": false
+  },
+  {
+   "id": "job_number",
+   "description": "A Marlow Lettings repair job number, written like ML-2207.",
+   "type": "text",
+   "question": "What is the job number?",
+   "confirm": true
+  },
+  {
+   "id": "repair_found",
+   "description": "Whether a repair status record was found for the job number.",
+   "type": "boolean",
+   "question": "Was a repair found?",
+   "confirm": false
+  },
+  {
+   "id": "repair_status_text",
+   "description": "A short plain-language update about the current repair status.",
+   "type": "text",
+   "question": "What is the repair status?",
+   "confirm": false
+  },
+  {
+   "id": "search_area",
+   "description": "The area where the caller wants to rent, such as Marlow, Maidenhead or High Wycombe.",
+   "type": "text",
+   "question": "Which area are you looking in?",
+   "confirm": false
+  },
+  {
+   "id": "bedrooms",
+   "description": "How many bedrooms they want, as a number such as 1, 2 or 3.",
+   "type": "number",
+   "question": "How many bedrooms do you need?",
+   "confirm": false
+  },
+  {
+   "id": "budget",
+   "description": "Their maximum monthly rent in pounds, as a number such as 1800.",
+   "type": "number",
+   "question": "What is your budget per month?",
+   "confirm": false
+  },
+  {
+   "id": "move_date",
+   "description": "When they want to move, in the caller's own words, such as next month or 1 September.",
+   "type": "text",
+   "question": "When are you hoping to move?",
+   "confirm": false
+  },
+  {
+   "id": "home_1_id",
+   "description": "The id of the first property match returned by the property search.",
+   "type": "text",
+   "question": "What is the first property id?",
+   "confirm": false
+  },
+  {
+   "id": "home_1_summary",
+   "description": "A short summary of the first property match, including location, size and rent.",
+   "type": "text",
+   "question": "What is the first property summary?",
+   "confirm": false
+  },
+  {
+   "id": "home_2_id",
+   "description": "The id of the second property match returned by the property search.",
+   "type": "text",
+   "question": "What is the second property id?",
+   "confirm": false
+  },
+  {
+   "id": "home_2_summary",
+   "description": "A short summary of the second property match, including location, size and rent.",
+   "type": "text",
+   "question": "What is the second property summary?",
+   "confirm": false
+  },
+  {
+   "id": "home_choice",
+   "description": "Whether the caller chose the first or second property from the options just offered.",
+   "type": "enum",
+   "options": [
+    "first",
+    "second"
+   ],
+   "question": "Would you like the first one or the second one?",
+   "confirm": false
+  },
+  {
+   "id": "prospect_name",
+   "description": "The full name the viewing should be booked under, written like Sarah Khan.",
+   "type": "text",
+   "question": "What name should I book the viewing under?",
+   "confirm": true
+  },
+  {
+   "id": "prospect_phone",
+   "description": "The phone number for the viewing booking, written in digits with an optional leading plus.",
+   "type": "text",
+   "question": "What phone number should we use for the viewing?",
+   "confirm": true
+  },
+  {
+   "id": "viewing_day",
+   "description": "The day they want to view the property, as one clear calendar day such as Friday or 14 June. Leave this empty until one day is clear.",
+   "type": "text",
+   "question": "Which day would you like to view it?",
+   "confirm": true
+  },
+  {
+   "id": "viewing_booked",
+   "description": "Whether the viewing was booked successfully.",
+   "type": "boolean",
+   "question": "Was the viewing booked?",
+   "confirm": false
+  },
+  {
+   "id": "viewing_reference",
+   "description": "The viewing booking reference returned by the system.",
+   "type": "text",
+   "question": "What is the viewing reference?",
+   "confirm": false
+  },
+  {
+   "id": "viewing_summary",
+   "description": "A short confirmation of the viewing that was booked.",
+   "type": "text",
+   "question": "What was booked?",
+   "confirm": false
+  },
+  {
+   "id": "landlord_name",
+   "description": "The landlord's full name, written like Martin Cole.",
+   "type": "text",
+   "question": "Can I take your name?",
+   "confirm": true
+  },
+  {
+   "id": "landlord_phone",
+   "description": "The landlord's phone number, written in digits with an optional leading plus.",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "landlord_property_address",
+   "description": "The address of the property the landlord wants Marlow Lettings to manage.",
+   "type": "text",
+   "question": "What is the property address?",
+   "confirm": true
+  },
+  {
+   "id": "landlord_logged",
+   "description": "Whether the landlord enquiry was logged successfully.",
+   "type": "boolean",
+   "question": "Was the landlord enquiry logged?",
+   "confirm": false
+  },
+  {
+   "id": "landlord_reference",
+   "description": "The reference returned when a landlord enquiry is logged.",
+   "type": "text",
+   "question": "What is the landlord enquiry reference?",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "marlow_facts",
+   "title": "Marlow Lettings facts",
+   "text": "Office hours are Monday to Friday, 9:00 am to 5:30 pm.\nDeposit is five weeks' rent.\nMost flats do not allow pets, but this depends on the individual property, so callers should ask about pets for each flat."
+  }
+ ],
+ "knowledge_base_ids": [
+  "marlow_facts"
+ ],
+ "tools": [
+  {
+   "id": "log_repair",
+   "description": "Log a standard non-urgent repair report once the address, issue, how long it has been happening, and access window are known.",
+   "url": "https://example.invalid/replace-me/log_repair",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "The property address for the repair.",
+    "problem": "What is broken or wrong.",
+    "since": "How long the issue has been happening.",
+    "day": "The day access is possible.",
+    "part_of_day": "Either morning or afternoon."
+   },
+   "response_variables": {
+    "repair_logged": "logged",
+    "job_number": "job_number"
+   },
+   "timeout_ms": 12000,
+   "changes": true,
+   "mock": {
+    "logged": true,
+    "job_number": "ML-2207"
+   }
+  },
+  {
+   "id": "repair_status",
+   "description": "Look up the latest status for an existing repair job number.",
+   "url": "https://example.invalid/replace-me/repair_status",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "job_number": "The Marlow Lettings job number, such as ML-2207."
+   },
+   "response_variables": {
+    "repair_found": "found",
+    "repair_status_text": "status_text"
+   },
+   "timeout_ms": 10000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "job_number": "ML-0000"
+      },
+      "reply": {
+       "found": false,
+       "status_text": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "status_text": "This repair is in hand and a contractor visit is booked for Tuesday afternoon."
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "find_homes",
+   "description": "Find up to two suitable homes to rent from the caller's area, bedroom count, budget and move timing.",
+   "url": "https://example.invalid/replace-me/find_homes",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "area": "The area the caller wants to rent in.",
+    "bedrooms": "The number of bedrooms they need.",
+    "budget": "Their monthly budget in pounds.",
+    "move_date": "When they want to move."
+   },
+   "response_variables": {
+    "home_1_id": "homes.0.id",
+    "home_1_summary": "homes.0.summary",
+    "home_2_id": "homes.1.id",
+    "home_2_summary": "homes.1.summary"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "area": "no matches"
+      },
+      "reply": {
+       "homes": []
+      }
+     }
+    ],
+    "default": {
+     "homes": [
+      {
+       "id": "ML-H101",
+       "summary": "A two-bedroom flat in Marlow at £1,750 per month, available from 1 September."
+      },
+      {
+       "id": "ML-H118",
+       "summary": "A two-bedroom house in Maidenhead at £1,900 per month, available from mid September."
+      }
+     ]
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_viewing",
+   "description": "Book a viewing for the chosen home once the day, name and phone number are known.",
+   "url": "https://example.invalid/replace-me/book_viewing",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "home_id": "The chosen property id.",
+    "day": "The requested viewing day.",
+    "name": "The name to book the viewing under.",
+    "phone": "The contact phone number."
+   },
+   "response_variables": {
+    "viewing_booked": "booked",
+    "viewing_reference": "reference",
+    "viewing_summary": "summary"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book that viewing for home {{home_id}} on {{day}} under {{name}} on {{phone}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "Sunday"
+      },
+      "reply": {
+       "booked": false,
+       "reference": "",
+       "summary": ""
+      }
+     }
+    ],
+    "default": {
+     "booked": true,
+     "reference": "VW-4831",
+     "summary": "Viewing booked for the requested day at the property you chose."
+    }
+   }
+  },
+  {
+   "id": "landlord_enquiry",
+   "description": "Log an enquiry from a landlord who wants Marlow Lettings to manage a property.",
+   "url": "https://example.invalid/replace-me/landlord_enquiry",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The landlord's name.",
+    "phone": "The landlord's phone number.",
+    "address": "The address of the property they want managed."
+   },
+   "response_variables": {
+    "landlord_logged": "logged",
+    "landlord_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "changes": true,
+   "mock": {
+    "logged": true,
+    "reference": "LQ-1042"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Hello, this is Marlow Lettings. How can I help today?"
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "What can I help with?",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the caller needs and keep it brief. You can help with reporting a repair, checking an existing repair, arranging a rental viewing, or taking a landlord management enquiry. If they ask a simple question about office hours, deposits or pets, route to the FAQ step."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "menu_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to report something broken, faulty or not working at a rented property"
+     }
+    },
+    {
+     "id": "menu_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks what is happening with a repair they already reported, asks for a repair update, or gives a job number"
+     }
+    },
+    {
+     "id": "menu_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to rent a property, asks to view a flat or house, or asks what homes are available"
+     }
+    },
+    {
+     "id": "menu_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is a landlord who wants Marlow Lettings to manage a property"
+     }
+    },
+    {
+     "id": "menu_faq",
+     "to": "faq",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a simple question about office hours, deposits, pets, or a general letting fact you know from the Marlow facts"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "scope_help"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "scope_help",
+   "type": "conversation",
+   "name": "Explain what this line covers",
+   "position": {
+    "x": 220,
+    "y": 180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain briefly that this line can help with reporting repairs, checking repair updates, arranging rental viewings and taking landlord management enquiries. Then ask which of those they need."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "scope_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to report a repair"
+     }
+    },
+    {
+     "id": "scope_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a repair update or gives a repair job number"
+     }
+    },
+    {
+     "id": "scope_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to rent or view a property"
+     }
+    },
+    {
+     "id": "scope_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is a landlord asking about property management"
+     }
+    },
+    {
+     "id": "scope_faq",
+     "to": "faq",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a simple question about office hours, deposits or pets"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "faq",
+   "type": "conversation",
+   "name": "Answer simple Marlow questions",
+   "position": {
+    "x": 460,
+    "y": 180
+   },
+   "global": {
+    "condition": "caller asks a simple question about office hours, deposits, pets, or another general letting fact you know from the Marlow facts",
+    "go_back_when": "when you have answered the question and the caller goes back to their main reason for getting in touch"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer the question briefly using the Marlow Lettings facts. If pets come up, explain that most flats do not allow pets but it depends on the property. Then ask what else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "faq_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a repair"
+     }
+    },
+    {
+     "id": "faq_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a repair update or gives a repair job number"
+     }
+    },
+    {
+     "id": "faq_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to rent or view a property"
+     }
+    },
+    {
+     "id": "faq_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "urgent_repair_global",
+   "type": "conversation",
+   "name": "Urgent repair from anywhere",
+   "position": {
+    "x": -40,
+    "y": 220
+   },
+   "global": {
+    "condition": "caller reports a gas smell, flooding, no way to lock the front door, or no heating and says a baby or an older person is at home",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Keep this brief. If you do not already have the property address, ask for it first. Tell them this is urgent and that you are putting them through to the on-call manager now."
+   },
+   "collects": [
+    "repair_address"
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "urgent_transfer"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "urgent_transfer",
+   "type": "transfer",
+   "name": "Transfer to on-call manager",
+   "position": {
+    "x": 180,
+    "y": 320
+   },
+   "global": {
+    "condition": "caller asks for the on-call manager, or asks to be put through to a person for an urgent repair",
+    "go_back_when": null
+   },
+   "say": "This sounds urgent, so I'm putting you through to our on-call manager now. Please hold for a moment.",
+   "say_type": "line",
+   "destination": "+1 555 010 0155",
+   "chat": {
+    "say": "This is urgent. Please call our on-call manager now on +1 555 010 0155."
+   }
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": -40,
+    "y": 20
+   },
+   "global": {
+    "condition": "caller says they are done, says goodbye, says thanks that's all, or does not want any more help",
+    "go_back_when": null
+   },
+   "say": "Thanks for calling Marlow Lettings. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Marlow Lettings."
+   }
+  },
+  {
+   "id": "repair_details",
+   "type": "conversation",
+   "name": "Collect repair details",
+   "position": {
+    "x": 700,
+    "y": -120
+   },
+   "global": {
+    "condition": "caller wants to report a repair or says something is broken, faulty or not working at their rented property",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the property address, what is wrong, and how long it has been like that. Keep it practical and concise."
+   },
+   "collects": [
+    "repair_address",
+    "repair_problem",
+    "repair_since"
+   ],
+   "edges": [
+    {
+     "id": "repair_tenant_task",
+     "to": "tenant_responsibility",
+     "condition": {
+      "type": "prompt",
+      "text": "the issue is only a light bulb or a smoke alarm battery"
+     }
+    },
+    {
+     "id": "repair_heating",
+     "to": "heating_check",
+     "condition": {
+      "type": "prompt",
+      "text": "the issue is that there is no heating or the heating is not working"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "repair_access"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "heating_check",
+   "type": "conversation",
+   "name": "Check heating urgency",
+   "position": {
+    "x": 940,
+    "y": -120
+   },
+   "global": {
+    "condition": "caller is reporting a repair and the issue is that there is no heating or the heating is not working",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask one quick safety question: whether a baby or an older person is at home. If not, move on to arrange access for a normal repair."
+   },
+   "collects": [
+    "vulnerable_person"
+   ],
+   "edges": [
+    {
+     "id": "heating_urgent",
+     "to": "urgent_transfer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "vulnerable_person",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "repair_access"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "tenant_responsibility",
+   "type": "conversation",
+   "name": "Explain tenant responsibility",
+   "position": {
+    "x": 940,
+    "y": 40
+   },
+   "global": {
+    "condition": "caller is reporting only a light bulb or smoke alarm battery issue",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain politely that light bulbs and smoke alarm batteries are the tenant's responsibility. Then ask what else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "tenant_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report another repair problem"
+     }
+    },
+    {
+     "id": "tenant_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a repair update or gives a job number"
+     }
+    },
+    {
+     "id": "tenant_to_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to rent or view a property"
+     }
+    },
+    {
+     "id": "tenant_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "repair_access",
+   "type": "conversation",
+   "name": "Collect repair access window",
+   "position": {
+    "x": 1180,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect when someone can get in: one day and whether morning or afternoon would suit."
+   },
+   "collects": [
+    "access_day",
+    "part_of_day"
+   ],
+   "edges": [
+    {
+     "id": "repair_already_logged_guard",
+     "to": "repair_already_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "repair_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "log_repair_step"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "log_repair_step",
+   "type": "function",
+   "name": "Log repair",
+   "position": {
+    "x": 1420,
+    "y": -120
+   },
+   "global": null,
+   "tool": "log_repair",
+   "args": {
+    "address": "{{repair_address}}",
+    "problem": "{{repair_problem}}",
+    "since": "{{repair_since}}",
+    "day": "{{access_day}}",
+    "part_of_day": "{{part_of_day}}"
+   },
+   "speak_during": "Just a moment while I log that.",
+   "edges": [
+    {
+     "id": "repair_logged_ok",
+     "to": "repair_logged_msg",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "repair_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "repair_logged_msg",
+   "type": "conversation",
+   "name": "Give repair job number",
+   "position": {
+    "x": 1660,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the repair has been logged and give the job number. Do not promise a visit time. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "repair_done_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report another repair"
+     }
+    },
+    {
+     "id": "repair_done_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a repair update or asks about an existing job number"
+     }
+    },
+    {
+     "id": "repair_done_to_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to rent or view a property"
+     }
+    },
+    {
+     "id": "repair_done_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "repair_status_details",
+   "type": "conversation",
+   "name": "Collect repair job number",
+   "position": {
+    "x": 700,
+    "y": 120
+   },
+   "global": {
+    "condition": "caller wants a repair update, asks what is happening with a reported repair, or gives a job number like ML-2207",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the repair job number and check it carefully."
+   },
+   "collects": [
+    "job_number"
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "repair_status_lookup"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "repair_status_lookup",
+   "type": "function",
+   "name": "Check repair status",
+   "position": {
+    "x": 940,
+    "y": 120
+   },
+   "global": null,
+   "tool": "repair_status",
+   "args": {
+    "job_number": "{{job_number}}"
+   },
+   "speak_during": "One moment while I check that.",
+   "edges": [
+    {
+     "id": "status_found",
+     "to": "repair_status_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "repair_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "repair_status_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "repair_status_result",
+   "type": "conversation",
+   "name": "Share repair status",
+   "position": {
+    "x": 1180,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the caller the current repair update from {{repair_status_text}} in a clear natural way. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "status_done_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report another repair"
+     }
+    },
+    {
+     "id": "status_done_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check another repair job number"
+     }
+    },
+    {
+     "id": "status_done_to_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to rent or view a property"
+     }
+    },
+    {
+     "id": "status_done_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "repair_status_not_found",
+   "type": "conversation",
+   "name": "Repair status not found",
+   "position": {
+    "x": 1180,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you could not find that job number. Ask them to check it or tell you what else they need."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "status_retry",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller gives another job number or wants to try again"
+     }
+    },
+    {
+     "id": "status_nf_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a repair instead"
+     }
+    },
+    {
+     "id": "status_nf_to_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to rent or view a property"
+     }
+    },
+    {
+     "id": "status_nf_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "viewing_search",
+   "type": "conversation",
+   "name": "Collect rental search",
+   "position": {
+    "x": 700,
+    "y": 380
+   },
+   "global": {
+    "condition": "caller wants to rent a property, asks to arrange a viewing, or asks what homes are available",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the area, number of bedrooms, budget per month and when they want to move. Keep it brisk and helpful."
+   },
+   "collects": [
+    "search_area",
+    "bedrooms",
+    "budget",
+    "move_date"
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "find_homes_step"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "find_homes_step",
+   "type": "function",
+   "name": "Find homes",
+   "position": {
+    "x": 940,
+    "y": 380
+   },
+   "global": null,
+   "tool": "find_homes",
+   "args": {
+    "area": "{{search_area}}",
+    "bedrooms": "{{bedrooms}}",
+    "budget": "{{budget}}",
+    "move_date": "{{move_date}}"
+   },
+   "speak_during": "Just a moment while I check what we have.",
+   "edges": [
+    {
+     "id": "homes_two",
+     "to": "viewing_options",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "home_2_id",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "homes_one",
+     "to": "viewing_one_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "home_1_id",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_homes"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "viewing_one_offer",
+   "type": "conversation",
+   "name": "Offer one matching home",
+   "position": {
+    "x": 1180,
+    "y": 380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found one suitable home: {{home_1_summary}}. Ask whether they would like to arrange a viewing for it."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "one_home_yes",
+     "to": "viewing_one_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to arrange a viewing for this home"
+     }
+    },
+    {
+     "id": "one_home_change",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller does not want this home and wants to widen or change the search"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "viewing_options",
+   "type": "conversation",
+   "name": "Offer two matching homes",
+   "position": {
+    "x": 1180,
+    "y": 520
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the first option is {{home_1_summary}} and the second option is {{home_2_summary}}. Ask whether they want to view the first one or the second one."
+   },
+   "collects": [
+    "home_choice"
+   ],
+   "edges": [
+    {
+     "id": "choose_first",
+     "to": "viewing_first_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "home_choice",
+        "==",
+        "first"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_second",
+     "to": "viewing_second_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "home_choice",
+        "==",
+        "second"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_change_search",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller does not want either option and wants to widen or change the search"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "viewing_options"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "viewing_one_details",
+   "type": "conversation",
+   "name": "Collect viewing details for one home",
+   "position": {
+    "x": 1420,
+    "y": 380
+   },
+   "global": {
+    "condition": "caller wants to arrange a viewing for the one property that was just offered",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the name, phone number and preferred viewing day for {{home_1_summary}}. If they change their mind and want a different search instead, let them do that."
+   },
+   "collects": [
+    "prospect_name",
+    "prospect_phone",
+    "viewing_day"
+   ],
+   "edges": [
+    {
+     "id": "one_details_change_search",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller no longer wants to book this home and wants to look at something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "book_viewing_one"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "viewing_first_details",
+   "type": "conversation",
+   "name": "Collect viewing details for first home",
+   "position": {
+    "x": 1420,
+    "y": 500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the name, phone number and preferred viewing day for the first property option, which is {{home_1_summary}}. If they change their mind and want a different search instead, let them do that."
+   },
+   "collects": [
+    "prospect_name",
+    "prospect_phone",
+    "viewing_day"
+   ],
+   "edges": [
+    {
+     "id": "first_details_change_search",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller no longer wants to book the first option and wants a different search"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "book_viewing_first"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "viewing_second_details",
+   "type": "conversation",
+   "name": "Collect viewing details for second home",
+   "position": {
+    "x": 1420,
+    "y": 640
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the name, phone number and preferred viewing day for the second property option, which is {{home_2_summary}}. If they change their mind and want a different search instead, let them do that."
+   },
+   "collects": [
+    "prospect_name",
+    "prospect_phone",
+    "viewing_day"
+   ],
+   "edges": [
+    {
+     "id": "second_details_change_search",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller no longer wants to book the second option and wants a different search"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "book_viewing_second"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "book_viewing_one",
+   "type": "function",
+   "name": "Book viewing for one home",
+   "position": {
+    "x": 1660,
+    "y": 380
+   },
+   "global": null,
+   "tool": "book_viewing",
+   "args": {
+    "home_id": "{{home_1_id}}",
+    "day": "{{viewing_day}}",
+    "name": "{{prospect_name}}",
+    "phone": "{{prospect_phone}}"
+   },
+   "speak_during": "Just a moment while I book that viewing.",
+   "edges": [
+    {
+     "id": "book_one_ok",
+     "to": "viewing_booked_msg",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "viewing_booked",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "viewing_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "book_viewing_first",
+   "type": "function",
+   "name": "Book viewing for first home",
+   "position": {
+    "x": 1660,
+    "y": 500
+   },
+   "global": null,
+   "tool": "book_viewing",
+   "args": {
+    "home_id": "{{home_1_id}}",
+    "day": "{{viewing_day}}",
+    "name": "{{prospect_name}}",
+    "phone": "{{prospect_phone}}"
+   },
+   "speak_during": "Just a moment while I book that viewing.",
+   "edges": [
+    {
+     "id": "book_first_ok",
+     "to": "viewing_booked_msg",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "viewing_booked",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "viewing_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "book_viewing_second",
+   "type": "function",
+   "name": "Book viewing for second home",
+   "position": {
+    "x": 1660,
+    "y": 640
+   },
+   "global": null,
+   "tool": "book_viewing",
+   "args": {
+    "home_id": "{{home_2_id}}",
+    "day": "{{viewing_day}}",
+    "name": "{{prospect_name}}",
+    "phone": "{{prospect_phone}}"
+   },
+   "speak_during": "Just a moment while I book that viewing.",
+   "edges": [
+    {
+     "id": "book_second_ok",
+     "to": "viewing_booked_msg",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "viewing_booked",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "viewing_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "viewing_booked_msg",
+   "type": "conversation",
+   "name": "Confirm viewing booking",
+   "position": {
+    "x": 1900,
+    "y": 500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the viewing is booked using {{viewing_summary}} and the reference {{viewing_reference}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "viewing_done_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a repair"
+     }
+    },
+    {
+     "id": "viewing_done_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a repair update or gives a repair job number"
+     }
+    },
+    {
+     "id": "viewing_done_to_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants another rental search or another viewing"
+     }
+    },
+    {
+     "id": "viewing_done_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "viewing_unavailable",
+   "type": "conversation",
+   "name": "Viewing day unavailable",
+   "position": {
+    "x": 1900,
+    "y": 640
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the requested viewing day could not be booked. Ask whether they want to change the search or try another day."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "viewing_unavail_retry",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another day, another property or a wider search"
+     }
+    },
+    {
+     "id": "viewing_unavail_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a repair"
+     }
+    },
+    {
+     "id": "viewing_unavail_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a repair update"
+     }
+    },
+    {
+     "id": "viewing_unavail_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "no_homes",
+   "type": "conversation",
+   "name": "No homes found",
+   "position": {
+    "x": 1180,
+    "y": 700
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that nothing suitable came up right now. Ask whether they want to widen or change the search."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "no_homes_retry",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to widen or change the rental search"
+     }
+    },
+    {
+     "id": "no_homes_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a repair"
+     }
+    },
+    {
+     "id": "no_homes_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a repair update"
+     }
+    },
+    {
+     "id": "no_homes_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "landlord_details",
+   "type": "conversation",
+   "name": "Collect landlord enquiry",
+   "position": {
+    "x": 700,
+    "y": 860
+   },
+   "global": {
+    "condition": "caller is a landlord who wants Marlow Lettings to manage a property",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the landlord's name, phone number and the address of the property they want Marlow Lettings to manage. Keep it professional and concise."
+   },
+   "collects": [
+    "landlord_name",
+    "landlord_phone",
+    "landlord_property_address"
+   ],
+   "edges": [
+    {
+     "id": "landlord_already_logged_guard",
+     "to": "landlord_already_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "landlord_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "landlord_log_step"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "landlord_log_step",
+   "type": "function",
+   "name": "Log landlord enquiry",
+   "position": {
+    "x": 940,
+    "y": 860
+   },
+   "global": null,
+   "tool": "landlord_enquiry",
+   "args": {
+    "name": "{{landlord_name}}",
+    "phone": "{{landlord_phone}}",
+    "address": "{{landlord_property_address}}"
+   },
+   "speak_during": "Just a moment while I note that down.",
+   "edges": [
+    {
+     "id": "landlord_logged_ok",
+     "to": "landlord_thanks",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "landlord_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "landlord_thanks",
+   "type": "conversation",
+   "name": "Confirm landlord follow-up",
+   "position": {
+    "x": 1180,
+    "y": 860
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Thank them and say someone from Marlow Lettings will call back within one working day. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "landlord_done_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a repair"
+     }
+    },
+    {
+     "id": "landlord_done_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a repair update"
+     }
+    },
+    {
+     "id": "landlord_done_to_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to rent or view a property"
+     }
+    },
+    {
+     "id": "landlord_done_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss another property management enquiry"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "system_issue",
+   "type": "end",
+   "name": "Temporary system issue",
+   "position": {
+    "x": 1660,
+    "y": 860
+   },
+   "global": null,
+   "say": "Apologise briefly and say the system is not responding right now. Ask them to try again shortly. If this is an urgent repair, tell them to call the on-call manager now on +1 555 010 0155.",
+   "say_type": "prompt"
+  },
+  {
+   "id": "repair_already_logged",
+   "type": "conversation",
+   "name": "Repair already logged",
+   "position": {
+    "x": 1420,
+    "y": 20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this repair is already logged under job number {{job_number}}. If they need to change the repair details or access window, ask them to contact Marlow Lettings during office hours, Monday to Friday 9 to 5.30. Then ask what else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "repair_logged_again_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check the repair status"
+     }
+    },
+    {
+     "id": "repair_logged_again_to_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to rent or view a property"
+     }
+    },
+    {
+     "id": "repair_logged_again_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "landlord_already_logged",
+   "type": "conversation",
+   "name": "Landlord enquiry already logged",
+   "position": {
+    "x": 1180,
+    "y": 1020
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this landlord enquiry has already been passed on and someone from Marlow Lettings will call back within one working day. Then ask what else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "landlord_logged_again_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a repair"
+     }
+    },
+    {
+     "id": "landlord_logged_again_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a repair update"
+     }
+    },
+    {
+     "id": "landlord_logged_again_to_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to rent or view a property"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "person_or_other_request",
+   "type": "conversation",
+   "name": "Unsupported request or person request",
+   "position": {
+    "x": 220,
+    "y": 340
+   },
+   "global": {
+    "condition": "caller asks for a person, or asks about something other than repairs, repair updates, rental viewings or landlord management",
+    "go_back_when": "when the caller returns to one of the things this line can help with"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain politely that this line can help with repairs, repair updates, rental viewings and landlord management enquiries. If they return to one of those, help with it. If the urgent repair rule applies, the urgent path will take over."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "other_to_repair",
+     "to": "repair_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a repair"
+     }
+    },
+    {
+     "id": "other_to_status",
+     "to": "repair_status_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a repair update or gives a job number"
+     }
+    },
+    {
+     "id": "other_to_viewing",
+     "to": "viewing_search",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to rent or view a property"
+     }
+    },
+    {
+     "id": "other_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to discuss property management as a landlord"
+     }
+    },
+    {
+     "id": "other_to_faq",
+     "to": "faq",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks a simple question about office hours, deposits or pets"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   },
+   "always_edge": null
+  }
+ ],
+ "tests": [
+  {
+   "id": "test_repair_report",
+   "caller": "You are a tenant. Say a tap is leaking at Flat 4, 12 High Street. It has been like that for two days. You can let someone in on Friday morning. When you get a job number, say thanks, that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "job_number": "ML-2207"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "test_urgent_repair",
+   "caller": "You are a tenant. Say there is a gas smell at 8 Market Road and you need urgent help.",
+   "facts": {},
+   "expect": {
+    "outcome": "urgent_transfer",
+    "values": {
+     "repair_address": "8 Market Road"
+    },
+    "max_turns": 10
+   }
+  },
+  {
+   "id": "test_repair_status",
+   "caller": "You are a tenant. Ask what is happening with repair job ML-2207. After the update, say thanks and goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "job_number": "ML-2207",
+     "repair_found": true
+    },
+    "max_turns": 15
+   }
+  },
+  {
+   "id": "test_viewing_booking",
+   "caller": "You want to rent a two-bedroom home in Marlow with a budget of 1800 a month and you want to move on 1 September. Choose the first home, ask to view it on Friday, give the name Sarah Khan and the phone number +447700900123, then approve the booking and say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "viewing_booked": true
+    },
+    "max_turns": 30
+   }
+  },
+  {
+   "id": "test_landlord_enquiry",
+   "caller": "You are a landlord who wants Marlow Lettings to manage 19 Station Road. Give your name as Martin Cole and your phone number as +447700900456. After the callback promise, say thank you, that's everything.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "landlord_logged": true
+    },
+    "max_turns": 20
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "Europe/London",
+ "start_speaker": "agent",
+ "knowledge_lookup": "whole"
+}
