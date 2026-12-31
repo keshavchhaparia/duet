@@ -139,24 +139,6 @@ def test_lint_finds_design_problems_the_validator_allows():
     assert any("no tests" in f for f in found)
 
 
-def test_lint_names_a_retry_step_that_loops_back_without_asking():
-    # The Pilot study's return agent: "item not found" goes to a step that goes back to the tool as soon as an
-    # item is set, which it already is, so the call loops forever (2026-12-13). A step that tests the value
-    # ("== exchange") is not flagged: it holds only if the person changes their answer.
-    def returns(rule: list) -> dict:
-        return {"nodes": [
-            {"id": "create", "type": "function", "tool": "create_return", "args": {"item": "{{item_id}}"},
-             "edges": [{"id": "c1", "to": "pick_again", "condition": {"type": "equation", "match": "all",
-                                                                      "rules": [["status", "==", "not_found"]]}}],
-             "else_edge": {"to": "done"}},
-            {"id": "pick_again", "type": "conversation", "collects": ["item_id"],
-             "edges": [{"id": "p1", "to": "create", "condition": {"type": "equation", "match": "all", "rules": [rule]}}]},
-            {"id": "done", "type": "end"}]}
-    loops = [f for f in lint(returns(["item_id", "exists"])) if "loops without speaking" in f]
-    assert len(loops) == 1 and "pick_again goes straight back to create" in loops[0]
-    assert not [f for f in lint(returns(["item_id", "==", "I-2"])) if "loops without speaking" in f]
-
-
 def test_lint_names_a_transfer_or_tool_left_to_the_models_judgement():
     def agent(condition_type: str, text: str = "", to: str = "sales") -> dict:
         cond = {"type": condition_type, "text": text} if condition_type == "prompt" else \
@@ -171,6 +153,29 @@ def test_lint_names_a_transfer_or_tool_left_to_the_models_judgement():
     named = lint(agent("prompt", "find_owner has run", to="next"))
     assert any("names the tool find_owner" in f for f in named)
     assert not [f for f in lint(agent("prompt", "the caller is happy", to="next")) if "model judges" in f or "names the tool" in f]
+
+
+def test_lint_lets_a_step_hand_over_to_a_person_anyone_can_ask_for_anyway():
+    def judged(**transfer) -> list[str]:
+        return [f for f in lint({"nodes": [
+            {"id": "ask", "type": "conversation", "edges": [{"to": "desk", "condition": {"type": "prompt", "text": "they have no number"}}]},
+            {"id": "desk", "type": "transfer", **transfer}]}) if "model judges" in f]
+    assert judged() and not judged(**{"global": {"condition": "they ask for a person"}})
+
+
+def test_lint_does_not_take_an_ordinary_word_for_a_tool():
+    def named(tool: str, text: str) -> list[str]:
+        return [f for f in lint({"tools": [{"id": tool}], "nodes": [
+            {"id": "ask", "type": "conversation", "edges": [{"to": "next", "condition": {"type": "prompt", "text": text}}]},
+            {"id": "next", "type": "conversation"}]}) if "names the tool" in f]
+    assert not named("cancel", "they want to cancel") and not named("find_order", "find_orders is a word here")
+    assert named("find_order", "find_order has run")
+
+
+def test_lint_names_the_endings_of_one_step_together():
+    cut = [f for f in lint({"nodes": [{"id": "book", "type": "function", "edges": [{"to": "a"}, {"to": "b"}]},
+                                      {"id": "a", "type": "end"}, {"id": "b", "type": "end"}]}) if "cut off" in f]
+    assert len(cut) == 1 and "a, b" in cut[0]
 
 
 def test_lint_names_a_read_back_asked_for_before_the_check():

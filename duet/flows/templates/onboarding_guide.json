@@ -145,6 +145,9 @@
       "id": "guide_project",
       "type": "conversation",
       "name": "Guide: create a project",
+      "global": {
+        "condition": "they want help creating a project"
+      },
       "position": {
         "x": 420,
         "y": 0
@@ -194,6 +197,9 @@
       "id": "guide_invite",
       "type": "conversation",
       "name": "Guide: invite a teammate",
+      "global": {
+        "condition": "they want help inviting a teammate"
+      },
       "position": {
         "x": 840,
         "y": 0
@@ -235,6 +241,9 @@
       "id": "guide_billing",
       "type": "conversation",
       "name": "Guide: find billing",
+      "global": {
+        "condition": "they want help finding billing, their plan or invoices"
+      },
       "position": {
         "x": 1260,
         "y": 0

@@ -170,3 +170,7 @@ The build assistant teaches these, and that a call should not end the moment a j
 ## Tools that did not say they book (2026-12-31)
 
 None of the 11 tools that book, cancel or pass something on in the five agents in `setups/` said so (`changes` or `ask_first`). The engine took them for lookups: a caller cutting in while the booking was on its way got it sent twice (scripted, `tests/test_flows_changes_marked.py`; once when marked). The calls here are typed one message at a time, so none of them could show it. A lookup and a booking look the same in the request, so the engine does not guess: the setup check now names every tool that does not say, in flows and prompt agents, and the build assistant is told to say it each time. All tools here and in the starters are marked. No model was called for this.
+
+## What the setup check got wrong (2026-12-31)
+
+Run over all our agents, the check gave advice that would have made them worse. A way out to a person ("doesn't have the number") was told off in all four flow starters that have one, though a global transfer is open to every caller anyway. "Wants to cancel" was taken for a tool named `cancel`. A loop was warned of that the engine has stopped by itself since 30 December. The first two are now told apart, the third is gone, and several endings of one step make one warning. It was right about the onboarding starter: from one topic to another worked in 5 of 9 cases, now 9 of 9 (scripted). No model was called.

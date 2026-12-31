@@ -14,6 +14,7 @@ import pytest
 
 from duet.flows import templates
 from duet.flows.flow_config import load_flow
+from duet.flows.graph import CallState
 from duet.flows.harness import HarnessConfig, ScriptedUser, run_tests
 
 ICONS_JS = Path(__file__).resolve().parents[1] / "web" / "builder" / "dom.js"
@@ -207,7 +208,6 @@ def test_a_corrected_order_number_in_chat_runs_the_lookup_again():
     # "10428" was not found; "Sorry, it's 10482" goes back to the order-number step. Typed in chat the new
     # number needs no read-back, so the call walks on to the lookup. It was held there instead, the lookup
     # never ran again, and the agent said "let me take a look" with nothing behind it (harness, 2026-12-12).
-    from duet.flows.graph import CallState
     flow = load_flow(templates.instantiate("order_status", "x", "x"))
     st = CallState(flow, channel="chat")
     st.settle(flow["start_node_id"])
@@ -230,7 +230,6 @@ async def test_every_system_call_in_a_starter_sends_a_failure_to_its_system_down
     # Without a failure edge a failed call took the else edge, into a step that assumes a result
     # ("Tuesday is fully booked" when the schedule was down). Each template also has a mock case that fails,
     # so the path can be tried in the builder.
-    from duet.flows.graph import CallState
     from duet.flows.mocks import mock_tool
     from duet.flows.tools import failed
     flow = load_flow(templates.instantiate(template_id, "x", "x"))
@@ -251,3 +250,11 @@ def test_a_template_never_gives_a_price_without_its_currency(path):
     texts = [kb.get("text", "") for kb in json.loads(path.read_text()).get("knowledge_bases", [])]
     bare = r"\b(?:from|costs?|for|over|under|fee of)\s+\d+(?:\.\d\d)?(?=[.,;]|\s+(?:a|per)\s+(?:month|user|visit))"
     assert [m for text in texts for m in re.findall(bare, text)] == []
+
+
+@pytest.mark.parametrize("start", ["guide_project", "guide_invite", "guide_billing", "wrap_up"])
+@pytest.mark.parametrize("wanted", ["guide_project", "guide_invite", "guide_billing"])
+def test_the_onboarding_guide_turns_to_what_they_want_from_any_step(start, wanted):
+    state = CallState(load_flow(templates.instantiate("onboarding_guide", "x", "x")), node=start, channel="chat")
+    state.transition([("go", wanted)])
+    assert state.node == wanted
