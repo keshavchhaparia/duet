@@ -12,7 +12,7 @@
   "variables": [
     {
       "id": "customer_type",
-      "description": "whether the caller is an existing Paylane customer or a new prospect",
+      "description": "whether the caller is an existing Paylane customer or a new prospect. Leave it empty while they are not sure which, and ask",
       "question": "Are you an existing Paylane customer, or interested in our services?",
       "type": "enum",
       "options": [

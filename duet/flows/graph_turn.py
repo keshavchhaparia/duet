@@ -49,7 +49,7 @@ from loguru import logger
 from .common import env
 from .code_node import run_code
 from . import page as page_context
-from .flow_config import RUNS_ON_ENTRY
+from .flow_config import RUNS_ON_ENTRY, edges_of
 from .kb_search import KbSearch
 from .graph import (DONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
                     line_after, may_be_notes, note_ops, parse_notes, question, split_notes, spoken, system_prompt)
@@ -397,12 +397,12 @@ class Turn:
         # The model now says a transfer, ending or "checking" in its own words, so words written
         # for a system step the call did not reach would announce something that is not happening.
         promised = expected != before and _system_step(st.nodes[expected], st.channel)
-        if not st.not_sent and why != "agreed" and promised and dest != expected and st.nodes[expected]["type"] == "function":
+        if not st.not_sent and why != "agreed" and dest == before != expected and expected in {e["to"] for _, e in edges_of(node)}:
             # Refused because the step it left still needs something the caller may have said long before it, or the model may
             # have said without noting: "two nights", in a caller's first words, was asked for again at the end (2026-12-31).
             missing = [v for v in node.get("collects", []) if st.vars[v].value is None and v not in st.found_by_system]
             if missing and not self.tried:
-                st.not_sent = {"tool": st.nodes[expected]["tool"], "args": {}, "missing": missing, "wrong": "", "earlier": []}
+                st.not_sent = {"tool": st.nodes[expected].get("tool"), "step": expected, "args": {}, "missing": missing, "wrong": "", "earlier": []}
         # Words for sending it ("I'm booking that now") are not said when it is not sent.
         for_sending = promised or bool(self._calls(ops, node_before))
         invented = go if go and go != "back" and go not in st.nodes and dest == before else None

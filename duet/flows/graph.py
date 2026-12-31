@@ -374,6 +374,10 @@ class CallState:
         given: set[str] = set()         # the values taken, new or not
         changing = {op[1] for op in ops if op[0] == "set" and op[1] in self.vars and norm(op[2]) != norm(self.vars[op[1]].value or "")}
         had = {vid for vid, v in self.vars.items() if v.value}
+        both: dict[str, list[str]] = {}     # a number given twice over: "eight of us or ten" was kept as ten (2026-12-31)
+        for op in ops:
+            if op[0] == "set" and op[1] in self.vars and self.var_defs[op[1]]["type"] == "number" and op[2].strip() not in both.setdefault(op[1], []):
+                both[op[1]].append(op[2].strip())
         for op in ops:
             kind, vid = op[0], op[1] if len(op) > 1 else ""
             if vid not in self.vars or vid in self.system_vars:
@@ -384,6 +388,9 @@ class CallState:
                 if norm(value) == norm(NOT_GIVEN):
                     continue    # how an open detail is listed to the model, copied back as if it were a name or an address
                 if not value or (d["type"] == "enum" and norm(value) not in {norm(o) for o in d["options"]}):
+                    continue
+                if len(both.get(vid, [])) > 1:
+                    self.not_taken[vid] = [f"they gave more than one ({' and '.join(both[vid])}): ask which it is", ""]
                     continue
                 if d["type"] == "number" and SEVERAL_NUMBERS.search(value):
                     continue    # "4, maybe 5" went to a booking system as the number of guests: which one is still to be asked
@@ -1214,11 +1221,12 @@ def asking_text(st: CallState, recorded: bool) -> str:
 def not_sent_text(st: CallState) -> str:
     """What the model is told about a tool the engine did not send in this turn."""
     held = st.not_sent
-    text = f"{held['tool']} was not sent. Never say that it is done or on its way. "
+    text = (f"{held['tool']} was not sent. Never say that it is done or on its way. " if held["tool"] else
+            f"The call did not move to {held['step']}: it is still in this step. Never speak as if it had. ")
     if held["wrong"]:
         return text + f"It cannot be called like that: {held['wrong']}. Call it again with the right arguments, or go on without it."
     if held["missing"]:
-        told = {**st.tool(held["tool"])["parameters"], **{v: d["description"] for v, d in st.var_defs.items() if d["description"]}}
+        told = {**(st.tool(held["tool"])["parameters"] if held["tool"] else {}), **{v: d["description"] for v, d in st.var_defs.items() if d["description"]}}
         needs = "; ".join(f"{v} ({told.get(v, v)})" for v in held["missing"])
         return text + (f"It still needs: {needs}. If the caller said it, or you can work it out, write set for it in your notes: "
                        "saying it is not enough. If not, ask for it.")
@@ -1747,6 +1755,16 @@ What the caller wanted done is being told to them straight after you. In the sam
 {ground_rules(st.flow)}"""
 
 
+def _still_open(st: CallState) -> str:
+    """The last thing read before the notes: the details nobody has given yet, by name. Told only in the rules above to note
+    those of other steps too, gpt-4.1 left out "24 people, starting next month" and "two nights", and they were asked for
+    again. With this line it missed half as many (13 of 162, from 26) and made up fewer (1, from 5) (2026-12-31)."""
+    names = [v for v in st.var_defs if v not in st.system_vars and not st.vars[v].value]
+    return "" if not names else (
+        f"\n\n# Before you write your notes\nStill open: {', '.join(names)}. Go through them one by one against the caller's last message, "
+        "whichever step asks for them: write a set for every one it gives, also the ones this step does not ask for.")
+
+
 def reply_rules(st: CallState, recorded: bool, tools: bool = False, said: str = "", may_call: bool = False) -> str:
     rules = st.flow["rules"]
     if recorded and said.strip():
@@ -1815,4 +1833,4 @@ Then speak as the step the call is in after your notes, and say the FIRST of the
 3. otherwise {rules['in_step']}.
 {rules['manner']}
 
-{ground_rules(st.flow)}"""
+{ground_rules(st.flow)}{"" if recorded else _still_open(st)}"""

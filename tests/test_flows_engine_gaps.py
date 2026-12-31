@@ -425,3 +425,44 @@ def test_the_model_reads_what_each_tool_was_sent():
     assert "Nothing was sent just now" not in system_prompt(st, recorded=True)
     st.file_result({"tool": "book", "args": {"room": "double"}, "result": {"reference": "SG-1"}, "sent_for": {}})
     assert "Nothing was sent just now: book had already answered" in system_prompt(st, recorded=True, said="One moment.")
+
+
+def test_the_details_still_open_are_the_last_thing_the_model_reads():
+    st = CallState(load_flow(_hotel()), node="need")
+    st.apply_values([("set", "room", "twin")])
+    last = system_prompt(st).rsplit("Still open: ", 1)[1]
+    assert last.startswith("reference, guest.") or last.startswith("reference.")    # not the room, nor the price a tool looks up
+    assert "Still open" not in system_prompt(st, recorded=True)
+
+
+def test_two_numbers_for_one_detail_are_asked_about():
+    flow = _hotel()
+    flow["variables"].append({"id": "party", "description": "How many", "type": "number", "question": "How many?"})
+    st = CallState(load_flow(flow), node="need")
+    st.apply_values([("set", "party", "8"), ("set", "party", "10")])
+    assert not st.vars["party"].value and "8 and 10" in st.not_taken["party"][0]
+    st.apply_values([("set", "party", "10"), ("set", "party", "10")])
+    assert st.vars["party"].value == "10" and "party" not in st.not_taken
+
+
+def test_a_move_refused_for_a_detail_names_it_whatever_step_it_was_to():
+    # "24 people, next month" was never noted, the next step refused, and "you're all set" said, with both still to ask (2026-12-31).
+    flow = _hotel()
+    flow["nodes"][0]["edges"][0]["to"] = "booked"       # a step that talks, not one the system runs
+    flow["nodes"][4]["edges"] = [{"to": "check_room", "condition": {"type": "prompt", "text": "They want another"}}]
+    prompts, replies = [], ["[] Which room?", "[set guest=Ana; go booked] You're all set.", "[set room=twin; go booked] It is booked."]
+
+    def model(system, messages, m):
+        prompts.append(system)
+
+        async def gen():
+            yield replies.pop(0)
+        return gen()
+
+    async def said(pieces):
+        return "".join([p async for p in pieces])
+    conv = FlowConversation(load_flow(flow), "voice", stream=model, tool=mock_tool)
+    asyncio.run(said(conv.start()))
+    words = asyncio.run(said(conv.send("The twin, for Ana")))
+    assert "did not move to booked" in prompts[2] and "It still needs: room" in prompts[2]
+    assert conv.state.node == "booked" and "all set" not in words
