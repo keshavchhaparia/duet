@@ -532,7 +532,10 @@ class Turn:
         go = next((op[1] for op in ops if op[0] == "go"), None)
         if go == "back" and st.back:
             go = st.back[-1]
-        if go and go != "back" and go not in st.nodes and (turn := st.turn_towards({op[1] for op in ops if op[0] == "set"})):
+        # A step that is real and cannot be gone to from here is as good as one that does not exist: "and I'll be 20 minutes
+        # late", noted with go to the step that follows the late log, stayed put, and "I'll log that now" was all (2027-01-02).
+        near = {e["to"] for _, e in edges_of(node_before)} | set(st.globals()) | set(st.visited)
+        if go and go != "back" and go not in near and (turn := st.turn_towards({op[1] for op in ops if op[0] == "set"})):
             run.emit("turn_worked_out", written=go, choice=turn[1:])
             ops, go = [turn if op[0] == "go" else op for op in ops], None
         if st.no_step and go and go != "back" and go not in st.nodes:   # made up again, having been told
