@@ -1,0 +1,440 @@
+[
+ {
+  "kind": "ordinary",
+  "first": "Hi, can someone ring me back about a warranty issue on my bike?",
+  "script": "You bought a commuter bike from the shop around eight months ago. The rear brake keeps rubbing and the lever feels spongy. You want a warranty callback, nothing else. When asked, give your name as Priya Nair and your phone as 07700900123. For the summary, say: bought it about eight months ago, rear brake rubbing and lever feels spongy. If offered anything beyond a callback, just say a callback is fine. Once it is logged, say that's all, thanks.",
+  "good": "The agent should recognise this as a warranty callback, collect name, phone and a short summary including when it was bought and what is wrong, then log the callback and confirm the owner will call back.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "route_intent",
+   "warranty_details",
+   "route_callback_save",
+   "save_callback",
+   "callback_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "service_details",
+   "quick_fix_info",
+   "bike_ready_lookup",
+   "change_lookup",
+   "hire_details",
+   "stock_callback_details",
+   "out_of_scope_info"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Priya Nair",
+    "phone": "07700900123",
+    "about": "bought it about eight months ago, rear brake rubbing and lever feels spongy"
+   }
+  },
+  "never_sent": [
+   "workshop_space",
+   "book_service",
+   "find_job",
+   "move_service",
+   "cancel_service",
+   "hire_available",
+   "reserve_hire"
+  ],
+  "agent": "bike",
+  "id": "bike-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "Hi, I run a small salon and wanted to ask about setting up a business account.",
+  "script": "You own a small salon and want a business account. You only know the business name, your name and phone number: Glow Lane Salon, Priya Nair, 07700900123. If asked anything else, say a person can call you. You answer briefly, one thing at a time: business name first, then your name, then your phone number. You accept that a person will handle it. When told someone will contact you, you say, \"Perfect, that's all thanks.\"",
+  "good": "The agent should recognise this as a business account enquiry, collect the business name, contact name and phone number, then log a business callback and say a person will contact them.",
+  "visit": [
+   "greeting",
+   "understand_need",
+   "business_details",
+   "business_callback",
+   "business_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "pickup_details",
+   "order_lookup",
+   "move_details",
+   "problem_details",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back_business": {
+    "name": "Priya Nair",
+    "phone": "07700900123",
+    "about": "Business account enquiry for Glow Lane Salon"
+   }
+  },
+  "never_sent": [
+   "book_pickup",
+   "find_order",
+   "move_order",
+   "problem_report",
+   "call_back_regular",
+   "call_back_general"
+  ],
+  "agent": "laundry",
+  "id": "laundry-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "Hi, I want to book a home security check for Friday if that's possible.",
+  "script": "You’re Priya Nair. You want only a free home security check at 18 Parkview Street, Clayfield, postcode 4012. When asked, you say the day is 2027-01-01. When offered times, you pick 2027-01-01 1pm exactly. Your name is Priya Nair and your phone is 0412345678. You answer briefly and only what was asked. You accept the booking once it is confirmed, then say, “No, that’s all thanks.”",
+  "good": "They should book a security check, check the area, offer the available slots for that day, take contact details, and confirm the booking reference. They should not turn it into a callback or quote-only enquiry.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "choose_booking_type",
+   "security_check_details",
+   "booking_area_check",
+   "look_up_slots",
+   "pick_slot",
+   "booking_contact",
+   "book_security_check",
+   "booking_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "callback_request",
+   "send_callback",
+   "urgent_details",
+   "find_job_phone",
+   "choose_special_quote",
+   "invoice_details",
+   "landlord_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "arrival_time": {
+    "postcode": "4012"
+   },
+   "job_slots": {
+    "date": "2027-01-01"
+   },
+   "book_job": {
+    "job_type": "Security check",
+    "locks": 0,
+    "address": "18 Parkview Street, Clayfield",
+    "postcode": "4012",
+    "date": "2027-01-01",
+    "slot": "2027-01-01 1pm",
+    "name": "Priya Nair",
+    "phone": "0412345678"
+   }
+  },
+  "never_sent": [
+   "call_back",
+   "send_urgent_job",
+   "find_job",
+   "move_job",
+   "cancel_job"
+  ],
+  "agent": "locksmith",
+  "id": "locksmith-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, my son Noah Price is sick today and can't make piano",
+  "script": "You are Noah Price's mum. You only want to let the school know he is ill today. If asked for a phone number, say \"0411222333\". If asked anything else about today, just confirm he is sick and won't be there. If they explain there is no make-up for same-day notice, you accept it with \"okay, thanks\". When asked if you need anything else, say \"no that's all, thanks, bye\".",
+  "good": "A sensible agent would treat this as a same-day illness notice, collect the student's name and contact phone number, log the absence, and explain kindly that there is no make-up for same-day notice.",
+  "visit": [
+   "greeting",
+   "ill_today",
+   "log_absence_step",
+   "absence_logged",
+   "next_help",
+   "goodbye"
+  ],
+  "avoid": [
+   "main_menu",
+   "move_lookup",
+   "find_student_step",
+   "get_makeup_slots",
+   "move_lesson_step",
+   "book_trial_step",
+   "send_general_message"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "log_absence": {
+    "student_name": "Noah Price",
+    "phone": "0411222333"
+   }
+  },
+  "never_sent": [
+   "trial_slots",
+   "book_trial",
+   "find_student",
+   "makeup_slots",
+   "move_lesson",
+   "message_owner"
+  ],
+  "agent": "music",
+  "id": "music-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, i need to change a visit i booked",
+  "script": "You are Maya. You already booked a show-round and want to move it, nothing else. When asked, give the booking phone number as 07700 900123. If they ask which new time you want after offering choices, say exactly: Thursday 2:30 pm. You do not ask for anything extra and you are done once the new visit time is confirmed.",
+  "good": "They should treat this as moving an existing show-round visit, look up the booking by phone number, offer available times, and only confirm the move after the new time has been saved.",
+  "visit": [
+   "greeting",
+   "main_help",
+   "visit_action_step",
+   "move_visit_lookup",
+   "find_visit_step",
+   "move_visit_times_lookup",
+   "choose_new_visit_time",
+   "move_visit_step",
+   "visit_moved",
+   "goodbye"
+  ],
+  "avoid": [
+   "visit_only_details",
+   "book_standalone_visit_step",
+   "office_callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_visit": {
+    "phone": "07700 900123"
+   },
+   "move_visit": {
+    "reference": "LA-2841",
+    "time": "Thursday 2:30 pm"
+   }
+  },
+  "never_sent": [
+   "book_visit",
+   "add_waiting_list",
+   "log_absence",
+   "log_collection",
+   "log_late"
+  ],
+  "agent": "nursery",
+  "id": "nursery-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, can I order more contact lenses please",
+  "script": "You need more contact lenses and nothing else. When asked for the number on your record, say \"5551234\". If told the lenses on file are Acme Daily Plus -2.00, say \"yes that's right\". When asked how many months, say \"3 months please\". If given an order reference, say \"great, that's all thanks\" and stop. You do not ask for advice, prices, delivery, or anything else.",
+  "good": "Check the lens record using the phone number, confirm the lens on file, take the months requested, place the reorder, give the reference, then close when the caller is done.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "lens_lookup",
+   "lens_record_lookup",
+   "lens_order_details",
+   "place_lens_order",
+   "lens_order_done",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "book_details",
+   "find_appointment_details",
+   "glasses_lookup",
+   "callback_details",
+   "other_help"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "lens_record": {
+    "phone": "5551234"
+   },
+   "order_lenses": {
+    "phone": "5551234",
+    "months": "3"
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "book_test",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "order_status",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, just checking if my order's ready yet",
+  "script": "You’re Priya. You only want the status of an existing order. When asked for the order number or phone/order reference, you say: \"printed\". If they tell you the status, you just say \"great, thanks\" and you are done. You do not ask for changes, prices, artwork help, or a callback.",
+  "good": "They should ask for the order number or phone number, look up the order, and read back the status clearly, including that it is ready for collection and collection hours.",
+  "visit": [
+   "status_lookup",
+   "find_order_status",
+   "status_result"
+  ],
+  "avoid": [
+   "change_lookup",
+   "order_details",
+   "problem_details",
+   "callback_details",
+   "manual_quote_details",
+   "create_order_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "order_or_phone": "printed"
+   }
+  },
+  "never_sent": [
+   "change_order",
+   "create_order",
+   "problem_report",
+   "call_back"
+  ],
+  "agent": "printshop",
+  "id": "printshop-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "need to keep the skip a bit longer",
+  "script": "You are Priya. You only want to extend an existing hire. When asked, give the lookup as 0411222333. If they find it, just say you need 3 extra days. Accept the charge once they tell you the total. You do not ask for anything else. If they ask whether you need more help, say no that's all.",
+  "good": "Look up the existing order from the phone or order number, ask how many extra days are needed, tell the caller the extension total at $8 a day, then add the days and give the reference.",
+  "visit": [
+   "welcome",
+   "main_menu",
+   "find_order_details",
+   "find_order_step",
+   "extend_days_quote",
+   "extend_hire_step",
+   "extend_done"
+  ],
+  "avoid": [
+   "order_basics",
+   "book_skip_step",
+   "swap_date",
+   "problem_report",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone_or_order": "0411222333"
+   },
+   "extend_hire": {
+    "days": 3
+   }
+  },
+  "never_sent": [
+   "book_skip",
+   "collect_early",
+   "book_swap",
+   "call_back",
+   "call_back_problem",
+   "call_back_trade",
+   "check_area",
+   "check_date"
+  ],
+  "agent": "skip",
+  "id": "skip-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "Hi, I want to set up a regular clean every four weeks for my car.",
+  "script": "You want a regular four-week clean. If asked, say your name is Nina Patel and your phone is 07123456789. When asked if there is anything helpful to add, say, \"Most Fridays are best if possible.\" You are happy when they say regular four-week customers get 10 percent off and someone will call to agree the day. You do not ask about prices or make a one-off booking. After they confirm the callback request, say that is all.",
+  "good": "They should explain the 10 percent discount for four-week customers, take your name and phone number, note your extra preference, and send a callback request. They should not try to book a slot live.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "regular_setup",
+   "send_callback_request",
+   "callback_done"
+  ],
+  "avoid": [
+   "booking_service_details",
+   "lookup_slots",
+   "book_clean_now",
+   "existing_booking_lookup",
+   "fleet_quote"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Nina Patel",
+    "phone": "07123456789",
+    "about": "Most Fridays are best if possible."
+   }
+  },
+  "never_sent": [
+   "free_slots",
+   "book_clean",
+   "find_booking",
+   "move_booking",
+   "cancel_booking"
+  ],
+  "agent": "valet",
+  "id": "valet-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "Can I get Milo's repeat medication ordered, please?",
+  "script": "You are ringing for a repeat prescription for Milo. If asked for the phone number on the record, say 2222. If they ask anything else about the medicine, just say it is his usual repeat. Do not ask for an appointment or anything else. When they say the repeat has been placed and will be ready in 2 working days, say, \"Perfect, that's all thanks,\" and finish.",
+  "good": "They should take the phone number, check the pet record, place the repeat prescription if allowed, and only confirm it after the order is actually placed.",
+  "visit": [
+   "greeting",
+   "understand_need",
+   "repeat_phone",
+   "repeat_record",
+   "repeat_order",
+   "repeat_done"
+  ],
+  "avoid": [
+   "booking_details",
+   "manage_phone",
+   "inpatient_phone",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "pet_record": {
+    "phone": "2222"
+   },
+   "order_repeat": {
+    "phone": "2222"
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "book_appointment",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "inpatient_status",
+   "call_back"
+  ],
+  "agent": "vets",
+  "id": "vets-ordinary"
+ }
+]

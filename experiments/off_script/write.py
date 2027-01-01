@@ -28,6 +28,7 @@ CONTEXT_CHARS = 6000
 IN_ONE = 3          # callers written in one request
 PATIENCE_S = 180
 KINDS = {
+    "ordinary": "wants one thing the agent does, answers each question as it is asked, in their own short words, and changes nothing",
     "all_at_once": "says everything they know in the first message, in a jumble, out of the order the flow asks for it",
     "own_words": "describes their problem in everyday words that match none of the flow's options by name, never saying which option they want",
     "side_question": "in the middle of the flow asks something else entirely (one thing the agent can answer, or one it cannot), then expects to carry on where they were",
@@ -107,12 +108,12 @@ async def write(name: str, kinds: list[str], start: int) -> list[dict]:
     return kept
 
 
-async def main(out: str, per_agent: int, start: int, only: set[str]) -> None:
+async def main(out: str, per_agent: int, start: int, only: set[str], asked: list[str]) -> None:
     names = [n for n in AGENTS if not only or n in only]
     kinds, path, done = list(KINDS), HERE / f"{out}.json", []
 
     async def one(a: int, name: str) -> None:
-        done.extend(await write(name, [kinds[(start + a * 5 + i) % len(kinds)] for i in range(per_agent)], start))
+        done.extend(await write(name, asked or [kinds[(start + a * 5 + i) % len(kinds)] for i in range(per_agent)], start))
         path.write_text(json.dumps(sorted(done, key=lambda c: c["id"]), indent=1, ensure_ascii=False) + "\n")   # kept as it comes
     await asyncio.gather(*(one(a, name) for a, name in enumerate(names)))
     print(f"{out}: {len(done)} of {len(names) * per_agent} callers written")
@@ -124,6 +125,7 @@ if __name__ == "__main__":
     parser.add_argument("--per-agent", type=int, default=6)
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--only", default="", help="agents to write for, with commas; all of them when left out")
+    parser.add_argument("--kinds", default="", help="the kinds every agent gets, with commas; a turn through all of them when left out")
     args = parser.parse_args()
     with metered(f"write {args.out}"):
-        asyncio.run(main(args.out, args.per_agent, args.start, set(filter(None, args.only.split(",")))))
+        asyncio.run(main(args.out, args.per_agent, args.start, set(filter(None, args.only.split(","))), list(filter(None, args.kinds.split(",")))))

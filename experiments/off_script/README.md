@@ -295,6 +295,7 @@ The fairest test so far. The build assistant builds agents from a plain descript
 | L | vets, bike, laundry | 17 of 22 | 19 of 22 (86%) |
 | M | locksmith, nursery, printshop | 24 of 29 | 26 of 29 (90%) |
 | M on gpt-6-luna | same 29 callers, agent model changed | 14 of 29 | not read in full |
+| Ordinary (`built_plain`) | ten agents from rounds J to M, one plain caller each, gpt-4.1 | 9 of 10 | 10 of 10 |
 
 With about 32 calls a round, each figure can be some 13 points off, so this is no proof of a rise. The bar is 95%, and it is not met. Round D also has callers who ask for days gone by, because the caller writer took 2026 for the current year: those bookings were made, are not counted as faults, and are open below. The garage agent ended the call after each job while asking "anything else?"; only the call where that cost the caller something is counted.
 
