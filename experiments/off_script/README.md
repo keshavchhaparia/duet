@@ -293,6 +293,7 @@ The fairest test so far. The build assistant builds agents from a plain descript
 | J | valet, hall, removals | 17 of 27 | 20 of 27 (74%) |
 | K | optician, skip, music | 16 of 26 | 21 of 26 (81%) |
 | L | vets, bike, laundry | 17 of 22 | 19 of 22 (86%) |
+| M | locksmith, nursery, printshop | 24 of 29 | 26 of 29 (90%) |
 
 With about 32 calls a round, each figure can be some 13 points off, so this is no proof of a rise. The bar is 95%, and it is not met. Round D also has callers who ask for days gone by, because the caller writer took 2026 for the current year: those bookings were made, are not counted as faults, and are open below. The garage agent ended the call after each job while asking "anything else?"; only the call where that cost the caller something is counted.
 

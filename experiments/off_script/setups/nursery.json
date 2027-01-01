@@ -1,0 +1,2316 @@
+{
+ "id": "little_acorns_day_nursery",
+ "name": "Little Acorns Day Nursery",
+ "global_prompt": "You are the front-desk agent for Little Acorns Day Nursery, for children aged 1 to 4. You help on phone calls and website chat when the team is busy with the children.\n\nKnown facts\n- Opening hours are 7.30 am to 6 pm.\n- Fees are 68 dollars for a full day and 40 dollars for a half day.\n- Meals are included.\n- Fees are paid monthly in advance.\n- The nursery accepts funded hours, but the office gives the detailed funded-hours advice.\n- If a child has been sick or had diarrhoea, they must stay off for 48 hours after the last episode.\n- Never say whether a child is in nursery today, and never give out any information about a child.\n\nHow to help\n- You can help with place enquiries, show-round visits, absences, collection changes, late pickup notices, invoice or funding callback requests, job or student placement callback requests, and general office callback requests.\n- When someone asks for two things, do them one after the other, each through its own steps. Never say the second thing is done, logged, booked or passed on until its own step has run.\n- If someone asks for a person, asks something you cannot answer here, or a system step cannot be completed, offer the office callback steps.\n- Use only the facts above and the tool results. If you do not know something else, say that plainly and offer the office callback steps if this flow has them.\n- Do not promise a nursery place until the place check says there is one.\n- Do not promise a visit booking or move until the booking or move step has run.\n- Do not invent visit times, fees, policies or office answers.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "What the caller wants help with on this contact. Use one of the listed options only.",
+   "type": "enum",
+   "options": [
+    "Place enquiry",
+    "Show-round visit",
+    "Absence or illness",
+    "Collection change",
+    "Late pickup",
+    "Invoices or funding",
+    "Jobs or placement",
+    "Something else"
+   ],
+   "question": "What can I help with today?",
+   "confirm": false
+  },
+  {
+   "id": "visit_action",
+   "description": "For a show-round visit request, whether they want to book a new visit or move an existing one. Use one of the listed options only.",
+   "type": "enum",
+   "options": [
+    "Book a new visit",
+    "Move an existing visit"
+   ],
+   "question": "Would you like to book a new visit or move one you already have?",
+   "confirm": false
+  },
+  {
+   "id": "adult_name",
+   "description": "The full name of the adult asking or arranging this, written like Sarah Brown.",
+   "type": "text",
+   "question": "What is your name?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is it {value}?"
+  },
+  {
+   "id": "phone",
+   "description": "The best phone number for this person, written as digits and symbols the caller says, such as 555-0142 or 07700 900123.",
+   "type": "text",
+   "question": "What's the best phone number for you?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is it {value}?"
+  },
+  {
+   "id": "email",
+   "description": "The person's email address.",
+   "type": "text",
+   "question": "What's the best email address for you?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is it {value}?"
+  },
+  {
+   "id": "child_name",
+   "description": "The child's full name, written like Ava Patel.",
+   "type": "text",
+   "question": "What's the child's name?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is it {value}?"
+  },
+  {
+   "id": "child_date_of_birth",
+   "description": "The child's date of birth, stored as YYYY-MM-DD. Leave it empty until you have one exact date.",
+   "type": "text",
+   "question": "What's their date of birth?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is it {value}?"
+  },
+  {
+   "id": "requested_days",
+   "description": "Which days and sessions they want, in plain words, such as Monday and Wednesday full days or Tuesday morning and Thursday afternoon.",
+   "type": "text",
+   "question": "Which days would you like, and if it matters, full days or half days?",
+   "confirm": false
+  },
+  {
+   "id": "requested_start_date",
+   "description": "The date they want the place to start, stored as YYYY-MM-DD. Leave it empty until you have one exact date.",
+   "type": "text",
+   "question": "When would you like the place to start?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is it {value}?"
+  },
+  {
+   "id": "place_available",
+   "description": "Whether the nursery system says there is a place for that child and those days.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "place_room",
+   "description": "The room or age group the system suggests for the place enquiry, if one is returned.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "place_note",
+   "description": "A short note from the place check result.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "visit_options",
+   "description": "The visit times returned by the system as a comma-separated list, exactly as offered.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "selected_visit_time",
+   "description": "The visit time the caller picked, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which visit time would you like?",
+   "confirm": false,
+   "depends_on": [
+    "visit_options"
+   ]
+  },
+  {
+   "id": "visit_reference",
+   "description": "The visit reference returned by the system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "visit_found",
+   "description": "Whether an existing visit was found for the phone number given.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "current_visit_time",
+   "description": "The current visit time found for an existing booking.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "waiting_list_reference",
+   "description": "The waiting-list reference returned by the system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "absence_room",
+   "description": "The child's room if the caller knows it. Use one of the listed options only.",
+   "type": "enum",
+   "options": [
+    "Acorns",
+    "Saplings",
+    "Oaks",
+    "Not sure"
+   ],
+   "question": "Which room are they in, if you know it?",
+   "confirm": false
+  },
+  {
+   "id": "absence_reason",
+   "description": "Why the child is absent or unwell, in the caller's own words.",
+   "type": "text",
+   "question": "What would you like me to pass on about why they're off today?",
+   "confirm": false
+  },
+  {
+   "id": "collector_name",
+   "description": "The full name of the person collecting the child instead.",
+   "type": "text",
+   "question": "Who will be collecting them?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is it {value}?"
+  },
+  {
+   "id": "collection_password",
+   "description": "The collection password the parent set.",
+   "type": "text",
+   "question": "What's the collection password?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is it {value}?"
+  },
+  {
+   "id": "late_minutes",
+   "description": "How late they expect to be after 6 pm, as a number of minutes.",
+   "type": "number",
+   "question": "Roughly how many minutes late do you expect to be?",
+   "confirm": false
+  },
+  {
+   "id": "invoice_funding_question",
+   "description": "The caller's invoice or funding question, in their own words.",
+   "type": "text",
+   "question": "What would you like the office to call you back about?",
+   "confirm": false
+  },
+  {
+   "id": "job_interest",
+   "description": "What kind of job or student placement they are looking for, in their own words.",
+   "type": "text",
+   "question": "What are you looking for?",
+   "confirm": false
+  },
+  {
+   "id": "callback_topic",
+   "description": "A short note about what the person wants the office to call them back about.",
+   "type": "text",
+   "question": "What would you like the office to call you back about?",
+   "confirm": false
+  },
+  {
+   "id": "callback_reference",
+   "description": "The callback request reference returned by the system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "check_place",
+   "description": "Checks whether the nursery has a place for the child's age, requested days and start date.",
+   "url": "https://example.invalid/replace-me/check_place",
+   "method": "POST",
+   "parameters": {
+    "date_of_birth": "The child's date of birth as YYYY-MM-DD.",
+    "days": "The requested days and sessions.",
+    "start_date": "The requested start date as YYYY-MM-DD."
+   },
+   "response_variables": {
+    "place_available": "available",
+    "place_room": "room",
+    "place_note": "note"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "days": "Friday"
+      },
+      "reply": {
+       "available": false,
+       "room": "",
+       "note": "There is no place on Fridays at the moment."
+      }
+     },
+     {
+      "when": {
+       "date_of_birth": "2024"
+      },
+      "reply": {
+       "available": false,
+       "room": "",
+       "note": "There is no suitable place for that age just now."
+      }
+     }
+    ],
+    "default": {
+     "available": true,
+     "room": "Saplings",
+     "note": "There may be a suitable place on the requested days."
+    }
+   }
+  },
+  {
+   "id": "visit_times",
+   "description": "Looks up the available show-round visit times.",
+   "url": "https://example.invalid/replace-me/visit_times",
+   "method": "POST",
+   "parameters": {},
+   "response_variables": {
+    "visit_options": "times"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "default": {
+     "times": "Monday 9:30 am, Wednesday 10:00 am, Thursday 2:30 pm"
+    }
+   }
+  },
+  {
+   "id": "book_visit",
+   "description": "Books a show-round visit. Use after the caller has chosen a time.",
+   "url": "https://example.invalid/replace-me/book_visit",
+   "method": "POST",
+   "parameters": {
+    "time": "The chosen visit time exactly as offered.",
+    "parent_name": "The adult's full name.",
+    "phone": "The adult's phone number.",
+    "child_name": "The child's name."
+   },
+   "response_variables": {
+    "visit_reference": "reference",
+    "selected_visit_time": "time"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I book the show-round for {{child_name}} at {{time}} under {{parent_name}} on {{phone}}?",
+   "mock": {
+    "default": {
+     "status": "booked",
+     "reference": "LA-2841",
+     "time": "{{time}}"
+    }
+   }
+  },
+  {
+   "id": "find_visit",
+   "description": "Finds an existing show-round visit by phone number.",
+   "url": "https://example.invalid/replace-me/find_visit",
+   "method": "POST",
+   "parameters": {
+    "phone": "The phone number used for the visit booking."
+   },
+   "response_variables": {
+    "visit_found": "found",
+    "visit_reference": "reference",
+    "current_visit_time": "time"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false,
+       "reference": "",
+       "time": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "reference": "LA-2841",
+     "time": "Wednesday 10:00 am"
+    }
+   }
+  },
+  {
+   "id": "move_visit",
+   "description": "Moves an existing show-round visit to a new time.",
+   "url": "https://example.invalid/replace-me/move_visit",
+   "method": "POST",
+   "parameters": {
+    "reference": "The visit reference to move.",
+    "time": "The new visit time exactly as offered."
+   },
+   "response_variables": {
+    "visit_reference": "reference",
+    "selected_visit_time": "time"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I move visit {{reference}} to {{time}}?",
+   "mock": {
+    "default": {
+     "status": "moved",
+     "reference": "{{reference}}",
+     "time": "{{time}}"
+    }
+   }
+  },
+  {
+   "id": "add_waiting_list",
+   "description": "Adds a child to the nursery waiting list. Sent again with corrected details, the new request replaces the earlier one.",
+   "url": "https://example.invalid/replace-me/add_waiting_list",
+   "method": "POST",
+   "parameters": {
+    "child_name": "The child's full name.",
+    "date_of_birth": "The child's date of birth as YYYY-MM-DD.",
+    "days": "The requested days and sessions.",
+    "parent_name": "The adult's full name.",
+    "phone": "The adult's phone number.",
+    "email": "The adult's email address."
+   },
+   "response_variables": {
+    "waiting_list_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I add {{child_name}}, born {{date_of_birth}}, to the waiting list for {{days}}, under {{parent_name}}, with {{phone}} and {{email}}?",
+   "mock": {
+    "default": {
+     "status": "added",
+     "reference": "WL-1187"
+    }
+   }
+  },
+  {
+   "id": "log_absence",
+   "description": "Logs that a child is absent or unwell today.",
+   "url": "https://example.invalid/replace-me/log_absence",
+   "method": "POST",
+   "parameters": {
+    "child_name": "The child's name.",
+    "room": "The child's room if known, otherwise Not sure.",
+    "reason": "The reason the child is absent today."
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "logged"
+    }
+   }
+  },
+  {
+   "id": "log_collection",
+   "description": "Logs that a different person is collecting the child today.",
+   "url": "https://example.invalid/replace-me/log_collection",
+   "method": "POST",
+   "parameters": {
+    "child_name": "The child's name.",
+    "collector": "The name of the person collecting the child.",
+    "password": "The collection password given by the parent."
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "logged"
+    }
+   }
+  },
+  {
+   "id": "log_late",
+   "description": "Logs that a child is being picked up late.",
+   "url": "https://example.invalid/replace-me/log_late",
+   "method": "POST",
+   "parameters": {
+    "child_name": "The child's name.",
+    "minutes": "How many minutes late they expect to be."
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "logged"
+    }
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Sends an office callback request. Sent again with corrected details, the new request replaces the earlier message.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "parameters": {
+    "name": "The caller's full name.",
+    "phone": "The best callback number.",
+    "about": "A short note about what they need."
+   },
+   "response_variables": {
+    "callback_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "logged",
+     "reference": "CB-5024"
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Hello, Little Acorns Day Nursery. How can I help today?"
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_help"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hello, Little Acorns Day Nursery. How can I help today?"
+    }
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "place_child_details",
+   "type": "conversation",
+   "name": "Place enquiry: child details",
+   "position": {
+    "x": 460,
+    "y": -280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Start a place enquiry. Collect the child's name and date of birth. If they ask about fees, opening hours or funded hours, answer briefly from what you know and carry on."
+   },
+   "collects": [
+    "child_name",
+    "child_date_of_birth"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "place_days_details"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "place_days_details",
+   "type": "conversation",
+   "name": "Place enquiry: days wanted",
+   "position": {
+    "x": 700,
+    "y": -280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect which days and sessions they want, and when they would like the place to start."
+   },
+   "collects": [
+    "requested_days",
+    "requested_start_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "place_contact_details"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "place_contact_details",
+   "type": "conversation",
+   "name": "Place enquiry: parent details",
+   "position": {
+    "x": 940,
+    "y": -280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the parent's or carer's name, phone number and email address so the enquiry can be followed up and, if needed, added to the waiting list."
+   },
+   "collects": [
+    "adult_name",
+    "phone",
+    "email"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_place_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "check_place_step",
+   "type": "function",
+   "name": "Check place",
+   "position": {
+    "x": 1180,
+    "y": -280
+   },
+   "tool": "check_place",
+   "args": {
+    "date_of_birth": "{{child_date_of_birth}}",
+    "days": "{{requested_days}}",
+    "start_date": "{{requested_start_date}}"
+   },
+   "speak_during": "I'm just checking that now.",
+   "edges": [
+    {
+     "id": "place_yes",
+     "to": "place_visit_times_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "place_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "place_no",
+     "to": "offer_waiting_list",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "place_available",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "offer_waiting_list"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "place_visit_times_lookup",
+   "type": "function",
+   "name": "Look up visit times for place enquiry",
+   "position": {
+    "x": 1420,
+    "y": -420
+   },
+   "tool": "visit_times",
+   "args": {},
+   "speak_during": "I'm just looking up the visit times.",
+   "edges": [],
+   "else_edge": {
+    "to": "choose_place_visit_time"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "book_place_visit_step",
+   "type": "function",
+   "name": "Book visit from place enquiry",
+   "position": {
+    "x": 1900,
+    "y": -420
+   },
+   "tool": "book_visit",
+   "args": {
+    "time": "{{selected_visit_time}}",
+    "parent_name": "{{adult_name}}",
+    "phone": "{{phone}}",
+    "child_name": "{{child_name}}"
+   },
+   "speak_during": "I'm booking that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "place_visit_booked"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "place_visit_booked",
+   "type": "conversation",
+   "name": "Place enquiry visit booked",
+   "position": {
+    "x": 2140,
+    "y": -420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm the show-round visit time and reference. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "place_booked_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "offer_waiting_list",
+   "type": "conversation",
+   "name": "Offer waiting list",
+   "position": {
+    "x": 1420,
+    "y": -140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there is not a suitable place right now for that age or those days. Use place_note if it helps. Say you can add the child to the waiting list with the details you already have."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "add_waiting_list_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "add_waiting_list_step",
+   "type": "function",
+   "name": "Add to waiting list",
+   "position": {
+    "x": 1660,
+    "y": -140
+   },
+   "tool": "add_waiting_list",
+   "args": {
+    "child_name": "{{child_name}}",
+    "date_of_birth": "{{child_date_of_birth}}",
+    "days": "{{requested_days}}",
+    "parent_name": "{{adult_name}}",
+    "phone": "{{phone}}",
+    "email": "{{email}}"
+   },
+   "speak_during": "I'm adding that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "waiting_list_added"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "waiting_list_added",
+   "type": "conversation",
+   "name": "Waiting list added",
+   "position": {
+    "x": 1900,
+    "y": -140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the child has been added to the waiting list and give the reference if you have one. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "waitlist_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "visit_only_details",
+   "type": "conversation",
+   "name": "Book show-round: details",
+   "position": {
+    "x": 700,
+    "y": -20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the child's name, the adult's name, and the best phone number for the show-round booking."
+   },
+   "collects": [
+    "child_name",
+    "adult_name",
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "visit_only_times_lookup"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "visit_only_times_lookup",
+   "type": "function",
+   "name": "Look up visit times for visit-only booking",
+   "position": {
+    "x": 940,
+    "y": -20
+   },
+   "tool": "visit_times",
+   "args": {},
+   "speak_during": "I'm just looking up the visit times.",
+   "edges": [],
+   "else_edge": {
+    "to": "choose_visit_time"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "book_standalone_visit_step",
+   "type": "function",
+   "name": "Book standalone visit",
+   "position": {
+    "x": 1420,
+    "y": -20
+   },
+   "tool": "book_visit",
+   "args": {
+    "time": "{{selected_visit_time}}",
+    "parent_name": "{{adult_name}}",
+    "phone": "{{phone}}",
+    "child_name": "{{child_name}}"
+   },
+   "speak_during": "I'm booking that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "standalone_visit_booked"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "standalone_visit_booked",
+   "type": "conversation",
+   "name": "Standalone visit booked",
+   "position": {
+    "x": 1660,
+    "y": -20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm the show-round visit time and reference. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "visit_booked_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "move_visit_lookup",
+   "type": "conversation",
+   "name": "Move show-round: phone lookup",
+   "position": {
+    "x": 700,
+    "y": 120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the existing show-round visit was booked under."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_visit_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "find_visit_step",
+   "type": "function",
+   "name": "Find existing visit",
+   "position": {
+    "x": 940,
+    "y": 120
+   },
+   "tool": "find_visit",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "I'm checking that now.",
+   "edges": [
+    {
+     "id": "visit_found_yes",
+     "to": "move_visit_times_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "visit_found_no",
+     "to": "visit_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "visit_not_found"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "visit_not_found",
+   "type": "conversation",
+   "name": "Visit not found",
+   "position": {
+    "x": 1180,
+    "y": 200
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a show-round visit on that phone number. Offer an office callback if they would like help checking it."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "visit_not_found_callback",
+     "to": "office_callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants the office to ring them back or asks for help checking the missing visit"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "move_visit_times_lookup",
+   "type": "function",
+   "name": "Look up new visit times",
+   "position": {
+    "x": 1180,
+    "y": 120
+   },
+   "tool": "visit_times",
+   "args": {},
+   "speak_during": "I'm just looking up the visit times.",
+   "edges": [],
+   "else_edge": {
+    "to": "choose_new_visit_time"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "move_visit_step",
+   "type": "function",
+   "name": "Move visit",
+   "position": {
+    "x": 1660,
+    "y": 120
+   },
+   "tool": "move_visit",
+   "args": {
+    "reference": "{{visit_reference}}",
+    "time": "{{selected_visit_time}}"
+   },
+   "speak_during": "I'm moving that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "visit_moved"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "visit_moved",
+   "type": "conversation",
+   "name": "Visit moved",
+   "position": {
+    "x": 1900,
+    "y": 120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm the new visit time and reference. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "visit_moved_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "log_absence_step",
+   "type": "function",
+   "name": "Log absence or illness",
+   "position": {
+    "x": 700,
+    "y": 280
+   },
+   "tool": "log_absence",
+   "args": {
+    "child_name": "{{child_name}}",
+    "room": "{{absence_room}}",
+    "reason": "{{absence_reason}}"
+   },
+   "speak_during": "I'm passing that on now.",
+   "edges": [],
+   "else_edge": {
+    "to": "absence_logged"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "absence_logged",
+   "type": "conversation",
+   "name": "Absence logged",
+   "position": {
+    "x": 940,
+    "y": 280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the absence has been logged for the room. If the reason mentions sickness, vomiting or diarrhoea, remind them the child should stay off for 48 hours after the last episode. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "absence_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "collection_details",
+   "type": "conversation",
+   "name": "Collection change details",
+   "position": {
+    "x": 460,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the child's name, the name of the person collecting instead, and the collection password. Do not say or imply whether the child is in nursery, and do not give out any information about the child."
+   },
+   "collects": [
+    "child_name",
+    "collector_name",
+    "collection_password"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "log_collection_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "log_collection_step",
+   "type": "function",
+   "name": "Log collection change",
+   "position": {
+    "x": 700,
+    "y": 520
+   },
+   "tool": "log_collection",
+   "args": {
+    "child_name": "{{child_name}}",
+    "collector": "{{collector_name}}",
+    "password": "{{collection_password}}"
+   },
+   "speak_during": "I'm passing that on now.",
+   "edges": [],
+   "else_edge": {
+    "to": "collection_logged"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "collection_logged",
+   "type": "conversation",
+   "name": "Collection change logged",
+   "position": {
+    "x": 940,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the collection change has been logged. Do not add any detail about whether the child is in nursery. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "collection_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "late_details",
+   "type": "conversation",
+   "name": "Late pickup details",
+   "position": {
+    "x": 460,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the child's name and roughly how many minutes late they expect to be after 6 pm. You may tell them the late pickup charge is 10 dollars for each 15 minutes after 6 pm, but do not work out or promise the final amount unless asked."
+   },
+   "collects": [
+    "child_name",
+    "late_minutes"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "log_late_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "log_late_step",
+   "type": "function",
+   "name": "Log late pickup",
+   "position": {
+    "x": 700,
+    "y": 760
+   },
+   "tool": "log_late",
+   "args": {
+    "child_name": "{{child_name}}",
+    "minutes": "{{late_minutes}}"
+   },
+   "speak_during": "I'm passing that on now.",
+   "edges": [],
+   "else_edge": {
+    "to": "late_logged"
+   },
+   "failure_edge": {
+    "to": "office_callback_details"
+   }
+  },
+  {
+   "id": "late_logged",
+   "type": "conversation",
+   "name": "Late pickup logged",
+   "position": {
+    "x": 940,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the late pickup notice has been logged. Remind them that late pickup after 6 pm is 10 dollars for each 15 minutes. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "late_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "invoice_funding_details",
+   "type": "conversation",
+   "name": "Invoices or funding callback details",
+   "position": {
+    "x": 460,
+    "y": 1000
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the caller's name, phone number, and their invoice or funding question. If they ask about funded hours in general, explain briefly that the nursery accepts funded hours and the office will advise on the details."
+   },
+   "collects": [
+    "adult_name",
+    "phone",
+    "invoice_funding_question"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_invoice_funding_callback"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "send_invoice_funding_callback",
+   "type": "function",
+   "name": "Send invoice or funding callback",
+   "position": {
+    "x": 700,
+    "y": 1000
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{adult_name}}",
+    "phone": "{{phone}}",
+    "about": "Invoice or funding: {{invoice_funding_question}}"
+   },
+   "speak_during": "I'm passing that on now.",
+   "edges": [],
+   "else_edge": {
+    "to": "invoice_funding_logged"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "invoice_funding_logged",
+   "type": "conversation",
+   "name": "Invoice or funding callback logged",
+   "position": {
+    "x": 940,
+    "y": 1000
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the office will call them back about the invoice or funding question. Give the callback reference if you have one. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "funding_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "jobs_details",
+   "type": "conversation",
+   "name": "Jobs or placement callback details",
+   "position": {
+    "x": 460,
+    "y": 1240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the caller's name, phone number, and what kind of job or student placement they are looking for."
+   },
+   "collects": [
+    "adult_name",
+    "phone",
+    "job_interest"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_jobs_callback"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "send_jobs_callback",
+   "type": "function",
+   "name": "Send jobs callback",
+   "position": {
+    "x": 700,
+    "y": 1240
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{adult_name}}",
+    "phone": "{{phone}}",
+    "about": "Jobs or student placement: {{job_interest}}"
+   },
+   "speak_during": "I'm passing that on now.",
+   "edges": [],
+   "else_edge": {
+    "to": "jobs_logged"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "jobs_logged",
+   "type": "conversation",
+   "name": "Jobs or placement callback logged",
+   "position": {
+    "x": 940,
+    "y": 1240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the office will call them back about jobs or student placements. Give the callback reference if you have one. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "jobs_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "something_else_details",
+   "type": "conversation",
+   "name": "Something else callback details",
+   "position": {
+    "x": 460,
+    "y": 1480
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "For anything else, collect the caller's name, phone number and a short note about what they need, so the office can ring them back. If it is a simple factual question you know, answer it briefly as well."
+   },
+   "collects": [
+    "adult_name",
+    "phone",
+    "callback_topic"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_general_callback"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "send_general_callback",
+   "type": "function",
+   "name": "Send general callback",
+   "position": {
+    "x": 700,
+    "y": 1480
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{adult_name}}",
+    "phone": "{{phone}}",
+    "about": "General office callback: {{callback_topic}}"
+   },
+   "speak_during": "I'm passing that on now.",
+   "edges": [],
+   "else_edge": {
+    "to": "general_callback_logged"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "general_callback_logged",
+   "type": "conversation",
+   "name": "General callback logged",
+   "position": {
+    "x": 940,
+    "y": 1480
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the office will call them back. Give the callback reference if you have one. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "general_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "office_callback_details",
+   "type": "conversation",
+   "name": "Office callback details",
+   "position": {
+    "x": 1420,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller asks for a person, asks for the office to call back, wants to leave a message, or a system step could not be completed and they still want help",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If they asked for a person or the system could not complete something, offer an office callback and collect their name, phone number and a short note about what they need. If they decide not to leave a callback request, let them finish politely."
+   },
+   "collects": [
+    "adult_name",
+    "phone",
+    "callback_topic"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_office_callback"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "send_office_callback",
+   "type": "function",
+   "name": "Send office callback",
+   "position": {
+    "x": 1660,
+    "y": 760
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{adult_name}}",
+    "phone": "{{phone}}",
+    "about": "Office callback: {{callback_topic}}"
+   },
+   "speak_during": "I'm passing that on now.",
+   "edges": [],
+   "else_edge": {
+    "to": "office_callback_logged"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "office_callback_logged",
+   "type": "conversation",
+   "name": "Office callback logged",
+   "position": {
+    "x": 1900,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the office will call them back. Give the callback reference if you have one. Then ask if there is anything else you can help with. If they asked for something else earlier in the contact that has not been done yet, say that comes next and let the flow move back to the main help step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "office_more",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another nursery task or asks for something else as well"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2140,
+    "y": 980
+   },
+   "global": {
+    "condition": "caller is done, says goodbye, says that's all, says no thank you, or wants to end the conversation",
+    "go_back_when": ""
+   },
+   "say": "No problem. Goodbye.",
+   "say_type": "line",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "No problem. Bye for now."
+   }
+  },
+  {
+   "id": "system_issue_end",
+   "type": "end",
+   "name": "System issue ending",
+   "position": {
+    "x": 1900,
+    "y": 1000
+   },
+   "say": "Sorry, I couldn't save that just now. Please try again later or contact the office again.",
+   "say_type": "line",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "Sorry, I couldn't save that just now. Please try again later or contact the office again."
+   }
+  },
+  {
+   "id": "main_help",
+   "type": "conversation",
+   "name": "Main help",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what they need help with today. If they ask a simple factual question you know, answer it briefly first, then bring them back to the main reason for contact. Collect the main request and keep the choices within this nursery's work."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "main_to_place",
+     "to": "place_child_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "Place enquiry"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_visit",
+     "to": "visit_action_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "Show-round visit"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_absence",
+     "to": "absence_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "Absence or illness"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_collection",
+     "to": "collection_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "Collection change"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_late",
+     "to": "late_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "Late pickup"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_funding",
+     "to": "invoice_funding_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "Invoices or funding"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_jobs",
+     "to": "jobs_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "Jobs or placement"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_other",
+     "to": "something_else_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "Something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Find out what they need help with today. In chat, keep the question short because the main options are on screen."
+    }
+   },
+   "components": [
+    {
+     "id": "main_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "Place enquiry",
+      "Show-round visit",
+      "Absence or illness",
+      "Collection change",
+      "Late pickup",
+      "Invoices or funding",
+      "Jobs or placement",
+      "Something else"
+     ],
+     "title": "How can we help?",
+     "text": "Choose the closest match.",
+     "on": "chat",
+     "spoken": "You can also choose from the main options in the chat window."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "visit_action_step",
+   "type": "conversation",
+   "name": "Show-round visit: choose action",
+   "position": {
+    "x": 460,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out whether they want to book a new show-round visit or move one they already have."
+   },
+   "collects": [
+    "visit_action"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "visit_action_book",
+     "to": "visit_only_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_action",
+        "==",
+        "Book a new visit"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "visit_action_move",
+     "to": "move_visit_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_action",
+        "==",
+        "Move an existing visit"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Find out whether they want to book a new show-round visit or move one they already have. In chat, keep the question short because the choices are on screen."
+    }
+   },
+   "components": [
+    {
+     "id": "visit_action_buttons",
+     "type": "buttons",
+     "fills": [
+      "visit_action"
+     ],
+     "options": [
+      "Book a new visit",
+      "Move an existing visit"
+     ],
+     "title": "Show-round visit",
+     "text": "Choose what you need.",
+     "on": "chat",
+     "spoken": "You can also choose from the options in the chat window."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "choose_place_visit_time",
+   "type": "conversation",
+   "name": "Choose visit time for place enquiry",
+   "position": {
+    "x": 1660,
+    "y": -420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there may be a place for the child's age and days. If place_room or place_note is present, use it naturally. Offer the available show-round times and collect the time they want. If they ask, you may also remind them that fees are 68 dollars full day, 40 dollars half day, meals included, monthly in advance, and funded-hours details come from the office."
+   },
+   "collects": [
+    "selected_visit_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_place_visit_step"
+   },
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them there may be a place for the child's age and days. If place_room or place_note is present, use it naturally. Offer the available show-round times out loud and collect the one they want. If they ask, you may also remind them that fees are 68 dollars full day, 40 dollars half day, meals included, monthly in advance, and funded-hours details come from the office."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them there may be a place for the child's age and days. If place_room or place_note is present, use it naturally. In chat, keep the wording short because the visit times are on screen. If they ask, you may also remind them that fees are 68 dollars full day, 40 dollars half day, meals included, monthly in advance, and funded-hours details come from the office."
+    }
+   },
+   "components": [
+    {
+     "id": "place_visit_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_visit_time"
+     ],
+     "options": "{{visit_options}}",
+     "title": "Available show-round times",
+     "text": "Choose a time for your visit.",
+     "on": "chat",
+     "spoken": "The visit times are in the chat window too."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "choose_visit_time",
+   "type": "conversation",
+   "name": "Choose visit time",
+   "position": {
+    "x": 1180,
+    "y": -20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available show-round times and collect the one they want."
+   },
+   "collects": [
+    "selected_visit_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_standalone_visit_step"
+   },
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Offer the available show-round times out loud and collect the one they want."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Keep the wording short in chat because the visit times are on screen."
+    }
+   },
+   "components": [
+    {
+     "id": "visit_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_visit_time"
+     ],
+     "options": "{{visit_options}}",
+     "title": "Available show-round times",
+     "text": "Choose a time for your visit.",
+     "on": "chat",
+     "spoken": "The visit times are in the chat window too."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "choose_new_visit_time",
+   "type": "conversation",
+   "name": "Choose new visit time",
+   "position": {
+    "x": 1420,
+    "y": 120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which visit you found, using current_visit_time if present, then offer the available new times and collect the one they want."
+   },
+   "collects": [
+    "selected_visit_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_visit_step"
+   },
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them which visit you found, using current_visit_time if present, then offer the available new times out loud and collect the one they want."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them which visit you found, using current_visit_time if present. In chat, keep the wording short because the available times are on screen."
+    }
+   },
+   "components": [
+    {
+     "id": "move_visit_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_visit_time"
+     ],
+     "options": "{{visit_options}}",
+     "title": "Available new visit times",
+     "text": "Choose a new time for your visit.",
+     "on": "chat",
+     "spoken": "The available times are in the chat window too."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "absence_details",
+   "type": "conversation",
+   "name": "Absence or illness details",
+   "position": {
+    "x": 460,
+    "y": 280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the child's name, the room if they know it, and the reason the child is absent or unwell today. Do not say or imply whether the child is in nursery."
+   },
+   "collects": [
+    "child_name",
+    "absence_room",
+    "absence_reason"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "log_absence_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Collect the child's name, the room if they know it, and the reason the child is absent or unwell today. Do not say or imply whether the child is in nursery. In chat, keep the wording short because the room options are on screen."
+    }
+   },
+   "components": [
+    {
+     "id": "absence_room_buttons",
+     "type": "buttons",
+     "fills": [
+      "absence_room"
+     ],
+     "options": [
+      "Acorns",
+      "Saplings",
+      "Oaks",
+      "Not sure"
+     ],
+     "title": "Child's room",
+     "text": "Choose the room if you know it.",
+     "on": "chat",
+     "spoken": "The room options are in the chat window too."
+    }
+   ],
+   "safety_nets": {}
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

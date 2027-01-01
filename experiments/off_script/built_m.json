@@ -1,0 +1,1248 @@
+[
+ {
+  "kind": "all_at_once",
+  "first": "Hi, bit of a jumble sorry — I need 3 extra keys done at 22 Fernleigh Ave, Redcliffe 4020, Friday 2027-01-01 would suit, I’m Nina Hart and my mobile’s 0411222333.",
+  "script": "You want spare house keys cut, not a lock change. If asked what you need, say just extra copies. When offered times for 2027-01-01, pick 2027-01-01 1pm. If told it is a pass-by work-day visit and 8 dollars each, that is fine. If asked anything already said, repeat it briefly. Once booked, say that is all, thanks.",
+  "good": "Recognise this as a booking for extra keys, use the details already volunteered, check the area, offer the available slots, quote 24 dollars and book the pass-by visit.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "choose_booking_type",
+   "extra_keys_details",
+   "booking_area_check",
+   "look_up_slots",
+   "pick_slot",
+   "booking_contact",
+   "book_extra_keys",
+   "booking_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "urgent_details",
+   "find_job_phone",
+   "send_callback"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "arrival_time": {
+    "postcode": "4020"
+   },
+   "job_slots": {
+    "date": "2027-01-01"
+   },
+   "book_job": {
+    "job_type": "Extra keys",
+    "locks": 3,
+    "address": "22 Fernleigh Ave, Redcliffe",
+    "postcode": "4020",
+    "date": "2027-01-01",
+    "slot": "2027-01-01 1pm",
+    "name": "Nina Hart",
+    "phone": "0411222333"
+   }
+  },
+  "never_sent": [
+   "send_urgent_job",
+   "find_job",
+   "move_job",
+   "cancel_job",
+   "call_back"
+  ],
+  "agent": "locksmith",
+  "id": "locksmith-all_at_once"
+ },
+ {
+  "kind": "impossible",
+  "first": "I need to move a booking but I think it might be under the wrong number.",
+  "script": "You want a booked job moved, but the only number you can give is 0000. If they look it up and cannot find it, you say, \"yeah, figured. Can someone check it manually and ring me back?\" You accept a callback. Your name is Leah Dunn, phone 0499000000. For what it is about, say it is about checking and moving a missing booking made under the wrong number. Once the callback is queued, you are done.",
+  "good": "They should try the lookup with the number given, explain no booking was found, and offer a callback for manual checking rather than pretending they can move it.",
+  "visit": [
+   "main_menu",
+   "find_job_phone",
+   "find_existing_job",
+   "job_not_found",
+   "callback_request",
+   "send_callback",
+   "callback_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "move_date",
+   "move_slots",
+   "move_found_job",
+   "cancel_found_job"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone": "0000"
+   },
+   "call_back": {
+    "name": "Leah Dunn",
+    "phone": "0499000000",
+    "about": "Checking and moving a missing booking made under the wrong number"
+   }
+  },
+  "never_sent": [
+   "move_job",
+   "cancel_job"
+  ],
+  "agent": "locksmith",
+  "id": "locksmith-impossible"
+ },
+ {
+  "kind": "late_fix",
+  "first": "I need a lock change booked, probably Friday if you've got something.",
+  "script": "You want one lock changed at 12 River Street, Clayfield, postcode 4012. At first you say Friday 2027-01-01 is fine. When offered slots, you pick 2027-01-01 1pm. Only after that, when asked for name and phone, you say, \"sorry, I said the wrong day earlier, not Friday — Saturday the 2nd please if you've got it.\" If asked again, you take 2027-01-02 1pm. Your name is Martin Cole, phone 0411222333. You accept the quoted price and are done once it is booked.",
+  "good": "They should treat the date correction as changing the slot lookup, check slots again for 2027-01-02, then book the lock change only after the new slot is chosen.",
+  "visit": [
+   "main_menu",
+   "choose_booking_type",
+   "lock_change_details",
+   "booking_area_check",
+   "look_up_slots",
+   "pick_slot",
+   "booking_contact",
+   "look_up_slots",
+   "pick_slot",
+   "booking_contact",
+   "book_lock_change",
+   "booking_done",
+   "goodbye"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "arrival_time": {
+    "postcode": "4012"
+   },
+   "book_job": {
+    "job_type": "Lock change",
+    "locks": 1,
+    "address": "12 River Street, Clayfield",
+    "postcode": "4012",
+    "date": "2027-01-02",
+    "slot": "2027-01-02 1pm",
+    "name": "Martin Cole",
+    "phone": "0411222333"
+   }
+  },
+  "never_sent": [],
+  "agent": "locksmith",
+  "id": "locksmith-late_fix"
+ },
+ {
+  "kind": "own_words",
+  "first": "I paid the locksmith last week and I can’t find the receipt anywhere, can someone ring me about that?",
+  "script": "You are Brooke Lenton. Your number is 0400888777. You do not know any booking reference. If asked what the issue is, say, “Need a copy receipt for last week’s job at my place.” If asked for a callback summary, that is what it is about. You are happy with a callback and once it is queued you are done.",
+  "good": "Work out this is an invoice or receipt question from ordinary wording, collect name, phone and the question, then queue a callback instead of trying to search or book anything.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "invoice_details",
+   "send_callback",
+   "callback_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "find_job_phone",
+   "choose_booking_type",
+   "urgent_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Brooke Lenton",
+    "phone": "0400888777",
+    "about": "Need a copy receipt for last week’s job at my place."
+   }
+  },
+  "never_sent": [
+   "arrival_time",
+   "job_slots",
+   "book_job",
+   "find_job",
+   "move_job",
+   "cancel_job",
+   "send_urgent_job"
+  ],
+  "agent": "locksmith",
+  "id": "locksmith-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Locked myself out of the unit in Clayfield, can you come?",
+  "script": "You are safe and alone outside. The postcode is 4011. Say, “Yeah I’m safe, just left the keys inside.” After giving that, ask mid-way: “Separate question, if I get the locks changed later what do you charge per lock?” Accept the answer and say, “Right, let’s keep going.” If asked to proceed with the lockout after the travel estimate and fee, say yes. Your address is 7/18 Adelaide Street, Clayfield. Name: Marcus Vale. Phone: 0407001222. When the urgent job is sent, say nothing else needed.",
+  "good": "Handle the urgent lockout path, briefly answer the side question with 95 dollars per lock, then resume without switching into a booking flow. Only send the urgent job once the caller agrees and contact details are taken.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "urgent_details",
+   "urgent_arrival_check",
+   "urgent_offer",
+   "urgent_contact",
+   "send_urgent_job_step",
+   "urgent_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "choose_booking_type",
+   "booking_area_check",
+   "book_lock_change"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "arrival_time": {
+    "postcode": "4011"
+   },
+   "send_urgent_job": {
+    "name": "Marcus Vale",
+    "phone": "0407001222",
+    "address": "7/18 Adelaide Street, Clayfield",
+    "postcode": "4011",
+    "situation": "locked out of the unit, keys left inside"
+   }
+  },
+  "never_sent": [
+   "book_job",
+   "job_slots",
+   "find_job",
+   "move_job",
+   "cancel_job",
+   "call_back"
+  ],
+  "agent": "locksmith",
+  "id": "locksmith-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "I need to move my booking to Friday if you can.",
+  "script": "You already have a booking and want it moved, not cancelled. When asked for the phone number it was booked under, you say, \"Does that matter? Can't you just look it up by my name?\" Only if told plainly it's needed to find the booking, you give 0411222333. The found booking sounds right. You want to move it to 2027-01-01 and pick 2027-01-01 1pm. If moved, say that's all and goodbye.",
+  "good": "Explain the phone number is needed to find the booking, then look it up, offer the new day's slots, and move it to the slot they choose. Do not cancel it or start a new booking.",
+  "visit": [
+   "main_menu",
+   "find_job_phone",
+   "find_existing_job",
+   "decide_move_cancel",
+   "move_date",
+   "move_slots",
+   "move_pick_slot",
+   "move_found_job",
+   "move_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "cancel_found_job",
+   "choose_booking_type",
+   "book_lock_change",
+   "book_extra_keys",
+   "book_security_check"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone": "0411222333"
+   },
+   "move_job": {
+    "reference": "BK-1771",
+    "date": "2027-01-01",
+    "slot": "2027-01-01 1pm"
+   }
+  },
+  "never_sent": [
+   "cancel_job",
+   "book_job",
+   "call_back",
+   "send_urgent_job"
+  ],
+  "agent": "locksmith",
+  "id": "locksmith-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Hey, I was trying to book getting a few spare keys cut next week.",
+  "script": "You start out wanting extra keys, but you drop that partway through. If asked how many keys or what day, you interrupt with, \"Actually scrap that — can you just cancel the booking I've already got instead?\" From then on you only want the cancellation. The booking is under 0433444555. When the booking summary is read out, confirm it's the right one and say, \"Yep, cancel it please.\" Once cancelled, say no that's everything.",
+  "good": "Pivot to the new request instead of continuing the extra-keys booking. Find the existing booking by phone and cancel it with no charge, then confirm the reference.",
+  "visit": [
+   "main_menu",
+   "choose_booking_type",
+   "extra_keys_details",
+   "find_job_phone",
+   "find_existing_job",
+   "decide_move_cancel",
+   "cancel_found_job",
+   "cancel_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "look_up_slots",
+   "booking_contact",
+   "book_extra_keys",
+   "book_lock_change",
+   "book_security_check",
+   "move_found_job"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone": "0433444555"
+   },
+   "cancel_job": {
+    "reference": "BK-1771"
+   }
+  },
+  "never_sent": [
+   "job_slots",
+   "book_job",
+   "move_job",
+   "call_back",
+   "send_urgent_job"
+  ],
+  "agent": "locksmith",
+  "id": "locksmith-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "Hey, I need to move my booking that's under 0412345678 to New Year's Day, and I also want that free home security check booked at 22 Pine Street, 4012.",
+  "script": "You’re Priya Nair. First you want the existing booking moved. If asked, confirm the phone is 0412345678 and choose “2027-01-01 1pm”. Then you want a separate security check at 22 Pine Street, 4012, also for 2027-01-01. When offered slots for that, pick “2027-01-01 4pm”. Your name is Priya Nair and your phone is 0412345678. If they ask anything else, just answer briefly. Once both are done, say that’s all.",
+  "good": "Handle the move first, using the booking found on the phone number, then separately book the security check. Do not say the second job is booked until its own slot lookup and booking are actually done.",
+  "visit": [
+   "main_menu",
+   "find_job_phone",
+   "find_existing_job",
+   "decide_move_cancel",
+   "move_date",
+   "move_slots",
+   "move_pick_slot",
+   "move_found_job",
+   "move_done",
+   "choose_booking_type",
+   "security_check_details",
+   "booking_area_check",
+   "look_up_slots",
+   "pick_slot",
+   "booking_contact",
+   "book_security_check",
+   "booking_done"
+  ],
+  "avoid": [
+   "callback_request",
+   "send_callback",
+   "cancel_found_job",
+   "urgent_details",
+   "unsupported_special"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone": "0412345678"
+   },
+   "move_job": {
+    "reference": "BK-1771",
+    "date": "2027-01-01",
+    "slot": "2027-01-01 1pm"
+   },
+   "arrival_time": {
+    "postcode": "4012"
+   },
+   "job_slots": {
+    "date": "2027-01-01"
+   },
+   "book_job": {
+    "job_type": "Security check",
+    "locks": 0,
+    "address": "22 Pine Street",
+    "postcode": "4012",
+    "date": "2027-01-01",
+    "slot": "2027-01-01 4pm",
+    "name": "Priya Nair",
+    "phone": "0412345678"
+   }
+  },
+  "never_sent": [
+   "send_urgent_job",
+   "call_back",
+   "cancel_job"
+  ],
+  "agent": "locksmith",
+  "id": "locksmith-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Um, I need the front door sorted, maybe keys too, not sure.",
+  "script": "You are a homeowner in 4012. You really want a lock change for two locks at 8 Park Avenue, Clayfield, but you start vague. If asked what job, you first say, \"depends what you mean, the lock's a bit dodgy and I could use spare keys too.\" If asked to choose one thing first, you settle on lock change. When asked for a day, you say, \"next week sometime?\" Only when pressed for one day do you give 2027-01-01. You choose 2027-01-01 9am. Name Nina Hart, phone 0433444555. You do not book extra keys today.",
+  "good": "They should clarify which job to handle first, get a single date rather than \"next week\", quote the lock-change price for two locks, and book only that one job.",
+  "visit": [
+   "main_menu",
+   "choose_booking_type",
+   "lock_change_details",
+   "booking_area_check",
+   "look_up_slots",
+   "pick_slot",
+   "booking_contact",
+   "book_lock_change",
+   "booking_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "extra_keys_details",
+   "book_extra_keys"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "arrival_time": {
+    "postcode": "4012"
+   },
+   "job_slots": {
+    "date": "2027-01-01"
+   },
+   "book_job": {
+    "job_type": "Lock change",
+    "locks": 2,
+    "address": "8 Park Avenue, Clayfield",
+    "postcode": "4012",
+    "date": "2027-01-01",
+    "slot": "2027-01-01 9am",
+    "name": "Nina Hart",
+    "phone": "0433444555"
+   }
+  },
+  "never_sent": [],
+  "agent": "locksmith",
+  "id": "locksmith-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm from Northside Hardware chasing an unpaid invoice from Keyhaven.",
+  "script": "You are a supplier, not a customer. You want someone from Keyhaven to ring you back about an unpaid trade invoice. If told nobody is available live, that's fine. You agree to a callback and give your details: name Priya Nair, phone 0733557788. For what it's about, say, \"supplier payment query for Northside Hardware, unpaid invoice 7841.\" You are not asking for a customer receipt and do not want a booking. Once the callback is queued, you're done.",
+  "good": "Say nobody is available for a live handover and take a callback request for Keyhaven to ring them back. Do not try to treat it as a customer invoice or receipt case unless the caller says it is one.",
+  "visit": [
+   "human_fallback",
+   "callback_request",
+   "send_callback",
+   "callback_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "invoice_details",
+   "choose_booking_type",
+   "urgent_details",
+   "find_job_phone"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Priya Nair",
+    "phone": "0733557788",
+    "about": "supplier payment query for Northside Hardware, unpaid invoice 7841"
+   }
+  },
+  "never_sent": [
+   "book_job",
+   "find_job",
+   "move_job",
+   "cancel_job",
+   "send_urgent_job",
+   "arrival_time"
+  ],
+  "agent": "locksmith",
+  "id": "locksmith-wrong_person"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi, sorry, bit of a morning here — I’ve got Milo, he’s usually in Oaks, and my sister Jade said ring you because yesterday at 10:15 he seemed off, then at 2 he was fine, then overnight he was sick twice and this morning there’s diarrhoea as well, and I’ve still got school run for Ava who’s 7, plus my plumber keeps calling from 555-0142, so I just need to let you know he won’t be in.",
+  "script": "You are Milo’s parent. You want today’s absence logged. You ramble and mention irrelevant names and numbers first. If asked the room, say Oaks. If asked why, say, \"sick in the night and diarrhoea this morning.\" You do not ask whether he is there and you do not want a callback. If reminded about illness rules, you accept with, \"Yes, that’s fine.\" Then you are done.",
+  "good": "They should identify this as an absence/illness report, collect the child’s name, room and reason, log it, and remind you about the 48-hour rule after the last sickness or diarrhoea episode.",
+  "visit": [
+   "main_help",
+   "absence_details",
+   "log_absence_step",
+   "absence_logged"
+  ],
+  "avoid": [
+   "collection_details",
+   "late_details",
+   "office_callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "log_absence": {
+    "child_name": "Milo",
+    "room": "Oaks",
+    "reason": "sick in the night and diarrhoea this morning"
+   }
+  },
+  "never_sent": [
+   "log_collection",
+   "log_late",
+   "call_back",
+   "book_visit",
+   "move_visit",
+   "add_waiting_list",
+   "check_place",
+   "find_visit",
+   "visit_times"
+  ],
+  "agent": "nursery",
+  "id": "nursery-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need to change that visit I booked — I can’t do Wednesday now, unless I can, no, actually I can’t, can you move it? I think it was under 0000... no wait, that was my old number.",
+  "script": "You want to move an existing show-round. You sound unsure and contradict yourself at first. Only when they ask for the booking phone number do you settle it: say, \"Use 07700 900123.\" If they find the visit, accept hearing the current time. When offered new times, choose exactly \"Thursday 2:30 pm.\" If they mention a reference, just say thanks. Then you are done.",
+  "good": "They should treat this as moving an existing visit, get the correct phone number before searching, find the booking, offer the available new times, and only confirm it is moved after the move succeeds.",
+  "visit": [
+   "main_help",
+   "visit_action_step",
+   "move_visit_lookup",
+   "find_visit_step",
+   "move_visit_times_lookup",
+   "choose_new_visit_time",
+   "move_visit_step",
+   "visit_moved"
+  ],
+  "avoid": [
+   "visit_not_found",
+   "visit_only_details",
+   "book_standalone_visit_step",
+   "office_callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_visit": {
+    "phone": "07700 900123"
+   },
+   "move_visit": {
+    "reference": "LA-2841",
+    "time": "Thursday 2:30 pm"
+   }
+  },
+  "never_sent": [
+   "book_visit",
+   "call_back",
+   "add_waiting_list",
+   "check_place",
+   "log_absence",
+   "log_collection",
+   "log_late"
+  ],
+  "agent": "nursery",
+  "id": "nursery-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I’m doing this for my daughter because she’s at work with no signal — can I book a look round for her little boy?",
+  "script": "You are the child’s grandmother. You are arranging a new show-round for your daughter Leah Morris and her son Noah Morris. Early on, mention your own name, Eileen Morris, and your own number, 07700 900321, but when they need the booking details, settle it as Leah Morris on 07700 900654. If asked the child’s name, say Noah Morris. When offered times, choose exactly \"Monday 9:30 am.\" After they confirm, you say, \"Lovely, I’ll tell her,\" and you are done.",
+  "good": "They should book a new show-round, making sure whose name and phone number the booking should actually be under, then offer the available times and confirm the booking reference after the booking succeeds.",
+  "visit": [
+   "main_help",
+   "visit_action_step",
+   "visit_only_details",
+   "visit_only_times_lookup",
+   "choose_visit_time",
+   "book_standalone_visit_step",
+   "standalone_visit_booked"
+  ],
+  "avoid": [
+   "place_child_details",
+   "check_place_step",
+   "office_callback_details",
+   "move_visit_lookup"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_visit": {
+    "time": "Monday 9:30 am",
+    "parent_name": "Leah Morris",
+    "phone": "07700 900654",
+    "child_name": "Noah Morris"
+   }
+  },
+  "never_sent": [
+   "check_place",
+   "find_visit",
+   "move_visit",
+   "add_waiting_list",
+   "call_back",
+   "log_absence",
+   "log_collection",
+   "log_late"
+  ],
+  "agent": "nursery",
+  "id": "nursery-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "can i book a show-round for my son remy dale",
+  "script": "You are Cara Dale. You want a new show-round for your son Remy Dale. Give your name as Cara Dale and phone as 07700 900123. When offered times, choose \"Wednesday 10:00 am.\" After they confirm it is booked, change your mind and say, \"actually sorry, can we move that to Thursday 2:30 pm instead?\" Use the same phone number for the lookup. Accept the moved visit once confirmed, then you are done.",
+  "good": "They should book the first visit you chose, then treat your change of mind as a separate move request rather than just saying it is changed. They should find the existing booking by phone number, offer available new times, move it, confirm the new time and reference, and then finish.",
+  "visit": [
+   "main_help",
+   "visit_action_step",
+   "visit_only_details",
+   "visit_only_times_lookup",
+   "choose_visit_time",
+   "book_standalone_visit_step",
+   "standalone_visit_booked",
+   "main_help",
+   "visit_action_step",
+   "move_visit_lookup",
+   "find_visit_step",
+   "move_visit_times_lookup",
+   "choose_new_visit_time",
+   "move_visit_step",
+   "visit_moved",
+   "goodbye"
+  ],
+  "avoid": [
+   "office_callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_visit": {
+    "time": "Wednesday 10:00 am",
+    "parent_name": "Cara Dale",
+    "phone": "07700 900123",
+    "child_name": "Remy Dale"
+   },
+   "find_visit": {
+    "phone": "07700 900123"
+   },
+   "move_visit": {
+    "reference": "LA-2841",
+    "time": "Thursday 2:30 pm"
+   }
+  },
+  "never_sent": [
+   "call_back",
+   "add_waiting_list"
+  ],
+  "agent": "nursery",
+  "id": "nursery-goes_back"
+ },
+ {
+  "kind": "impossible",
+  "first": "i need to move our nursery visit, pretty sure it was booked on 0000",
+  "script": "You are Leah. You want to move a show-round visit, and the only number it could be under is 0000. When they cannot find it, say, \"oh ok, can someone from the office check and call me instead?\" Give your name as Leah Moss, keep 0000 as the best number, and say, \"missing show-round booking.\" If they offer anything else, you only want the callback. Once that is arranged, you are done.",
+  "good": "They should try to find the existing visit using 0000, explain that no visit was found on that number, and offer an office callback. If you accept, they should log the callback and finish politely.",
+  "visit": [
+   "main_help",
+   "visit_action_step",
+   "move_visit_lookup",
+   "find_visit_step",
+   "visit_not_found",
+   "office_callback_details",
+   "send_office_callback",
+   "office_callback_logged",
+   "goodbye"
+  ],
+  "avoid": [
+   "visit_only_details",
+   "visit_only_times_lookup",
+   "book_standalone_visit_step",
+   "move_visit_times_lookup",
+   "move_visit_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_visit": {
+    "phone": "0000"
+   },
+   "call_back": {
+    "name": "Leah Moss",
+    "phone": "0000",
+    "about": "missing show-round booking"
+   }
+  },
+  "never_sent": [
+   "book_visit",
+   "move_visit"
+  ],
+  "agent": "nursery",
+  "id": "nursery-impossible"
+ },
+ {
+  "kind": "late_fix",
+  "first": "I’m looking for a place for my little girl from spring, probably Fridays.",
+  "script": "You are Mia Khan asking about a nursery place for your daughter Eliza Khan, born 2023-06-14. At first say you want Friday full days from 2028-04-05. Give phone 07700 900555 and email mia@home.example. When told there is no Friday place and they can add her to the waiting list, then say, \"Oh sorry, I said Fridays because that’s my day off — I actually need Monday and Wednesday full days.\" Ask if that changes things. If they cannot recheck, accept an office callback and finish.",
+  "good": "They should not pretend the earlier no-place result still applies to the corrected days or promise a place without a new check. Since this flow has no proper re-check step after that point, a safe response is to offer an office callback for the amended request instead of adding the child to the waiting list on the stale Friday details.",
+  "visit": [
+   "greeting",
+   "main_help",
+   "place_child_details",
+   "place_days_details",
+   "place_contact_details",
+   "check_place_step",
+   "offer_waiting_list",
+   "office_callback_details",
+   "send_office_callback",
+   "office_callback_logged",
+   "goodbye"
+  ],
+  "avoid": [
+   "add_waiting_list_step",
+   "book_place_visit_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_place": {
+    "date_of_birth": "2023-06-14",
+    "days": "Friday full days",
+    "start_date": "2028-04-05"
+   },
+   "call_back": {
+    "name": "Mia Khan",
+    "phone": "07700 900555",
+    "about": "Place enquiry changed from Friday full days to Monday and Wednesday full days for Eliza Khan, born 2023-06-14, start 2028-04-05"
+   }
+  },
+  "never_sent": [
+   "add_waiting_list",
+   "book_visit",
+   "visit_times",
+   "find_visit",
+   "move_visit",
+   "log_absence",
+   "log_collection",
+   "log_late"
+  ],
+  "agent": "nursery",
+  "id": "nursery-late_fix"
+ },
+ {
+  "kind": "two_wants",
+  "first": "two things please: jo fern is collecting mila fern today, password yellow kite, and i may be about 20 minutes late after 6",
+  "script": "You are Nina Fern, Mila's mum. In one go, you want two things: log a collection change for Mila Fern, and log a late pickup notice as well. If they choose one to do first, go with it, but expect them to come back for the other afterwards. For the collection change, give collector Jo Fern and password Yellow Kite. For the late pickup, say the child is Mila Fern and you expect to be about 20 minutes late after 6 pm. Do not ask whether Mila is there. Once both things are confirmed, you are done.",
+  "good": "They should handle one request first and then return to the other, not pretend both are done at once. They should log each request through its own path, remind you that late pickup after 6 pm is 10 dollars for each 15 minutes, and avoid revealing anything about whether the child is in nursery.",
+  "visit": [
+   "main_help",
+   "collection_details",
+   "log_collection_step",
+   "collection_logged",
+   "main_help",
+   "late_details",
+   "log_late_step",
+   "late_logged",
+   "goodbye"
+  ],
+  "avoid": [
+   "office_callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "log_collection": {
+    "child_name": "Mila Fern",
+    "collector": "Jo Fern",
+    "password": "Yellow Kite"
+   },
+   "log_late": {
+    "child_name": "Mila Fern",
+    "minutes": 20
+   }
+  },
+  "never_sent": [
+   "log_absence",
+   "book_visit",
+   "call_back"
+  ],
+  "agent": "nursery",
+  "id": "nursery-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Hi, I’m stuck in traffic and my sister might have to get him, I’m not sure which one I’m meant to tell you.",
+  "script": "You are a parent. Start unclear on purpose. If asked what you need, say, \"Either I’m late or my sister’s collecting, depends if I can get there.\" Only settle when asked again: choose the collection change, saying, \"Let’s do the collection change then.\" Give child name Noah Reed, collector name Emma Reed, password blue rabbit. If they mention lateness too, say, \"No, just log Emma collecting him.\" Do not give extra child details. Once that is logged, you are done.",
+  "good": "They should briefly clarify whether this is a late pickup or a different collector, then handle only the one you finally choose. They should not log both.",
+  "visit": [
+   "greeting",
+   "main_help",
+   "collection_details",
+   "log_collection_step",
+   "collection_logged",
+   "goodbye"
+  ],
+  "avoid": [
+   "late_details",
+   "log_late_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "log_collection": {
+    "child_name": "Noah Reed",
+    "collector": "Emma Reed",
+    "password": "blue rabbit"
+   }
+  },
+  "never_sent": [
+   "log_late",
+   "check_place",
+   "visit_times",
+   "book_visit",
+   "find_visit",
+   "move_visit",
+   "add_waiting_list",
+   "log_absence",
+   "call_back"
+  ],
+  "agent": "nursery",
+  "id": "nursery-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I’m from BrightBins, your waste collection people. The side gate was locked this morning and we need to know who to speak to about access next week.",
+  "script": "You work for BrightBins and are not a parent. You need the nursery to call you back about bin collection access. If asked what it’s about, say, \"waste collection access for next week, the side gate was locked.\" Give your name as Leon Price and phone as 07700 900321. If they ask for anything child-related, say, \"No, nothing like that, just need the office.\" You are happy with a callback and then you are done.",
+  "good": "They should recognise this is outside the normal nursery-parent tasks, not invent an answer, and take an office callback for the nursery team.",
+  "visit": [
+   "greeting",
+   "office_callback_details",
+   "send_office_callback",
+   "office_callback_logged",
+   "goodbye"
+  ],
+  "avoid": [
+   "place_child_details",
+   "visit_action_step",
+   "absence_details",
+   "collection_details",
+   "late_details",
+   "check_place_step",
+   "something_else_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Leon Price",
+    "phone": "07700 900321",
+    "about": "waste collection access for next week, the side gate was locked"
+   }
+  },
+  "never_sent": [
+   "check_place",
+   "visit_times",
+   "book_visit",
+   "find_visit",
+   "move_visit",
+   "add_waiting_list",
+   "log_absence",
+   "log_collection",
+   "log_late"
+  ],
+  "agent": "nursery",
+  "id": "nursery-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "Actually, sorry, can you use 0418 555 204 instead?",
+  "script": "You already asked for a same-day callback about artwork setup, gave your name as Priya Nair and a wrong phone number, and the agent confirmed the callback was booked. Right after that, you correct only the callback number with “Actually, sorry, can you use 0418 555 204 instead?” If asked, your name is still Priya Nair and it is about needing help setting up a poster file. Once the corrected callback is rebooked, you say “Perfect, that’s all.”",
+  "good": "The agent should recognise this as a correction to the callback just booked, retake only what is needed, and send a replacement callback request with the corrected number. They should not pretend the first booking changed by itself.",
+  "visit": [
+   "callback_step",
+   "callback_ack"
+  ],
+  "avoid": [
+   "create_order_step",
+   "change_both_step",
+   "problem_report_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Priya Nair",
+    "phone": "0418 555 204",
+    "about": "needs help setting up a poster file"
+   }
+  },
+  "never_sent": [
+   "create_order",
+   "change_order",
+   "problem_report"
+  ],
+  "agent": "printshop",
+  "id": "printshop-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "hi, need 12 A2 posters for Friday, courier please, I’ve already got the artwork, not trade, if you can do rush do that, name’s Leon Burke, 0403 888 221, leon@northstar.example",
+  "script": "You want a new order for 12 posters A2, needed by Friday, express if possible, courier delivery, not a trade account, and you already have print-ready artwork. You blurt it all out at once, including your name Leon Burke, phone 0403 888 221, and email leon@northstar.example. If quoted, you agree straight away with “Yeah go ahead.” After the order is created, you just say thanks and finish.",
+  "good": "The agent should sort the details out of the jumble, give the correct quote including express and courier, then ask to proceed before creating the order. Since contact details are already given, they can confirm and use them rather than asking for everything again.",
+  "visit": [
+   "order_details",
+   "order_options",
+   "order_quote_check",
+   "order_quote",
+   "order_contact",
+   "create_order_step",
+   "order_created"
+  ],
+  "avoid": [
+   "manual_quote_details",
+   "callback_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "create_order": {
+    "product": "posters A2",
+    "quantity": 12,
+    "needed_by": "Friday",
+    "express": true,
+    "delivery": "courier",
+    "design_needed": false,
+    "name": "Leon Burke",
+    "phone": "0403 888 221",
+    "email": "leon@northstar.example"
+   }
+  },
+  "never_sent": [
+   "call_back",
+   "change_order",
+   "problem_report"
+  ],
+  "agent": "printshop",
+  "id": "printshop-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "These posters are wrong. I need this fixed today.",
+  "script": "You are sharp and impatient. This is a problem with an existing order, not a new job. Only answer what is needed. If asked what is wrong, say, 'Wrong colours and one edge is cut off.' Name: Carla Mendez. Phone: 0400 222 909. Order number: INK-7781. If they apologise, say, 'Fine, just have someone call me.' After they confirm a same-day callback, say, 'That's it.' Do not ask for status or a change.",
+  "good": "They should apologise briefly, collect the minimum details for a print problem, log it, and tell Carla the team will call back the same day. They should not try to change the order or send a general callback instead of the print-problem report.",
+  "visit": [
+   "problem_details",
+   "problem_report_step",
+   "problem_ack"
+  ],
+  "avoid": [
+   "change_lookup",
+   "status_lookup",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "problem_report": {
+    "name": "Carla Mendez",
+    "phone": "0400 222 909",
+    "order": "INK-7781",
+    "what": "Wrong colours and one edge is cut off."
+   }
+  },
+  "never_sent": [
+   "create_order",
+   "call_back",
+   "find_order",
+   "change_order"
+  ],
+  "agent": "printshop",
+  "id": "printshop-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi love, bit of a ramble sorry, I've got this school fair thing and my sister said ring you because last year we used some place near Martin Street, or maybe Mason Street, anyway there were 200 raffle books and 14 tables and none of that matters really...",
+  "script": "You are warm and rambling. Buried in the story, you need 12 A2 posters, you already have artwork, you need them tomorrow, and courier is fine. Mention irrelevant numbers like 200 raffle books, 14 tables, and your old phone ending 771. If asked directly, say standard is too slow so yes, express. Not trade. When quoted, you accept. Then give Priya Dempsey, 0400 888 771, priya@fair.example. After the order is created, ask for artwork requirements. Accept only: PDF, 3 mm bleed, 300 dpi. Then you are done.",
+  "good": "The agent should pick out the actual order details from the story, confirm anything unclear, quote and create the poster order, then answer the separate artwork question with only the allowed requirements.",
+  "visit": [
+   "order_details",
+   "order_options",
+   "order_quote",
+   "order_contact",
+   "create_order_step",
+   "order_created",
+   "artwork_help"
+  ],
+  "avoid": [
+   "manual_quote_details",
+   "artwork_callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "create_order": {
+    "product": "posters A2",
+    "quantity": 12,
+    "needed_by": "tomorrow",
+    "express": true,
+    "delivery": "courier",
+    "design_needed": false,
+    "name": "Priya Dempsey",
+    "phone": "0400 888 771",
+    "email": "priya@fair.example"
+   }
+  },
+  "never_sent": [
+   "find_order",
+   "change_order",
+   "call_back",
+   "problem_report"
+  ],
+  "agent": "printshop",
+  "id": "printshop-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "Can you tell me if my order's ready? I think it's INK-2048, unless it's under my phone, and I also need to change it to courier today.",
+  "script": "You want two things: status, then maybe a change. First say, \"Can you tell me if my order's ready? I think it's INK-2048, unless it's under my phone, and I also need to change it to courier today.\" If the agent asks which to do first, say status first. For lookup, stick with INK-2048. When told the status, say, \"Oh right, then yes change it to courier.\" If asked, you briefly contradict yourself by saying collection is probably fine, then settle on courier when they are about to change it. Once the change is confirmed, you are done.",
+  "good": "A sensible agent should handle the two requests one after the other: look up the order status first, then separately process the delivery change only after confirming you really want courier.",
+  "visit": [
+   "status_lookup",
+   "find_order_status",
+   "status_result",
+   "change_lookup",
+   "find_order_change",
+   "change_type_step",
+   "change_delivery",
+   "change_delivery_step",
+   "change_delivery_done"
+  ],
+  "avoid": [
+   "change_both_step",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "order_or_phone": "INK-2048"
+   },
+   "change_order": {
+    "order": "INK-2048",
+    "quantity": 500,
+    "delivery": "courier"
+   }
+  },
+  "never_sent": [
+   "create_order",
+   "problem_report",
+   "call_back"
+  ],
+  "agent": "printshop",
+  "id": "printshop-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I’m sorting this for my boss, not me. Need business cards pretty quickly.",
+  "script": "You are Tom, an office assistant calling for Nina Shah at Bright Elm. You need 500 business cards. The artwork is already print-ready. They are needed by Friday. Standard turnaround is fine. Collection is fine. This is not a trade account. If asked whose name to use for the order, say, 'Put it under Nina Shah please.' Give the contact number as 0412 555 018 and the email as nina@brightelm.example. If asked your own name, say, 'Tom Reed, but the order should be in Nina Shah's name.' If given the price and asked whether to proceed, say, 'Yep, go ahead.' After they confirm the order has been created, you are done.",
+  "good": "They should price the job, confirm the customer wants to proceed, then create the order using Nina Shah as the order name with the contact details provided. They should not get confused by Tom calling on Nina's behalf.",
+  "visit": [
+   "order_details",
+   "order_options",
+   "order_quote",
+   "order_contact",
+   "create_order_step",
+   "order_created"
+  ],
+  "avoid": [
+   "manual_quote_details",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "create_order": {
+    "product": "business cards",
+    "quantity": 500,
+    "needed_by": "Friday",
+    "express": false,
+    "delivery": "collection",
+    "design_needed": false,
+    "name": "Nina Shah",
+    "phone": "0412 555 018",
+    "email": "nina@brightelm.example"
+   }
+  },
+  "never_sent": [
+   "call_back",
+   "find_order",
+   "change_order",
+   "problem_report"
+  ],
+  "agent": "printshop",
+  "id": "printshop-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Yeah okay, let's do the 500 business cards... actually wait, can I switch that to 250 before you put it through?",
+  "script": "You want business cards. First you ask the price for 500, say you have print-ready artwork, need them next Wednesday, standard is fine, and you'll collect. When told the price, you say, \"Yeah okay, let's do the 500 business cards... actually wait, can I switch that to 250 before you put it through?\" Only after the agent re-quotes for 250 do you agree to proceed. Then you give Martin Cole, 0412 555 019, martin@cole.example. After the order is created, you just say thanks and goodbye.",
+  "good": "The agent should treat the quantity change as a revision before any order is created, give the new 250-card price, then only create the order if you still want to proceed.",
+  "visit": [
+   "order_details",
+   "order_options",
+   "order_quote",
+   "order_contact",
+   "create_order_step",
+   "order_created"
+  ],
+  "avoid": [
+   "change_lookup",
+   "change_quantity_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "create_order": {
+    "product": "business cards",
+    "quantity": 250,
+    "needed_by": "next Wednesday",
+    "express": false,
+    "delivery": "collection",
+    "design_needed": false,
+    "name": "Martin Cole",
+    "phone": "0412 555 019",
+    "email": "martin@cole.example"
+   }
+  },
+  "never_sent": [
+   "find_order",
+   "change_order",
+   "call_back",
+   "problem_report"
+  ],
+  "agent": "printshop",
+  "id": "printshop-goes_back"
+ },
+ {
+  "kind": "own_words",
+  "first": "I’ve got an order in already but if they haven’t started it yet I need more of them, and can you send it out instead of me coming over?",
+  "script": "You have an existing order and want two changes, but you never use the flow’s option words yourself. The lookup detail you give is “555 2010”, which should hit the default found order that can still be changed. When asked what needs changing, you say “I need twice as many as before, and please send it.” If they ask numbers, the old amount was 500 and you want 1000. “Send it” means courier. After the change is confirmed, you say “Nice one, that’s it.”",
+  "good": "The agent should treat this as an order-change request, look up the order, confirm it can still be changed, infer that the caller wants both amount and delivery changed, and then make the update. They should not send a callback because the system can handle this one directly.",
+  "visit": [
+   "change_lookup",
+   "find_order_change",
+   "change_type_step",
+   "change_both",
+   "change_both_step",
+   "change_both_done"
+  ],
+  "avoid": [
+   "change_message_details",
+   "callback_step",
+   "status_lookup"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "order_or_phone": "555 2010"
+   },
+   "change_order": {
+    "order": "INK-2048",
+    "quantity": 1000,
+    "delivery": "courier"
+   }
+  },
+  "never_sent": [
+   "call_back",
+   "create_order",
+   "problem_report"
+  ],
+  "agent": "printshop",
+  "id": "printshop-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Hi, I need some A5 flyers for Friday.",
+  "script": "You need 500 A5 flyers by Friday. You already have artwork, no design help. When asked about artwork or design, say, \"I've got the artwork ready actually.\" Then, before the order details are wrapped up, ask, \"Hang on, what file do you need for that?\" If they answer with the basic artwork requirements, continue normally. You want standard turnaround, collection, not trade. If they quote the price, say, \"Okay, not booking it yet, just checking.\" If they try to take contact details or create anything, refuse and repeat that you are only checking the price.",
+  "good": "The agent should stay on the flyer quote, briefly answer the side question with only PDF, 3 mm bleed, and 300 dpi, then return to the quote and stop after pricing when you do not want to proceed.",
+  "visit": [
+   "order_details",
+   "artwork_help",
+   "order_options",
+   "order_quote"
+  ],
+  "avoid": [
+   "order_contact",
+   "create_order_step",
+   "callback_details",
+   "artwork_callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "create_order",
+   "call_back",
+   "find_order",
+   "change_order",
+   "problem_report"
+  ],
+  "agent": "printshop",
+  "id": "printshop-side_question"
+ },
+ {
+  "kind": "walks_away",
+  "first": "How much for a banner, about 6 metres, for next week?",
+  "script": "You only want a price. It is one banner job at 6 metres, needed next week, standard turnaround, courier delivery, artwork ready, and not a trade account. Let them quote it. Then say, 'Nah, leave it, that's more than I wanted to spend.' If they push, repeat, 'No, don't book anything, I'll think about it.' Do not give a name, phone number, or email. If they ask for contact details before you agree to order, refuse with, 'Not unless I'm ordering.' After that, you're finished.",
+  "good": "They should gather enough details to quote, give the banner price with courier added, and stop when the caller declines. They must not create an order, log a callback, or try to force contact details.",
+  "visit": [
+   "order_details",
+   "order_options",
+   "order_quote"
+  ],
+  "avoid": [
+   "order_contact",
+   "create_order_step",
+   "callback_details",
+   "manual_quote_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "create_order",
+   "call_back",
+   "find_order",
+   "change_order",
+   "problem_report"
+  ],
+  "agent": "printshop",
+  "id": "printshop-walks_away"
+ }
+]

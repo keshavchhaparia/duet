@@ -857,6 +857,11 @@ class CallState:
         chosen = chosen or implied
         # A detail this step collects too is this step's own answer, not a correction of the earlier one.
         own = touched & set(node.get("collects", []))
+        # So is one that a step the call has not been to yet, and the model goes on to, collects. "No booking under that number", "then have someone ring me,
+        # Leah, on this other number": the number is for the call back that comes next. It ran the lookup again, and no call
+        # back was sent (2027-01-02).
+        if chosen == written and chosen in self.nodes and chosen not in self.visited and self.nodes[chosen]["type"] == "conversation":
+            own |= touched & set(self.nodes[chosen].get("collects", []))
         # A step that collects something goes back only to one before it: its own way on leads to the later ones, past
         # whatever has to be looked up again.
         collecting = node.get("collects") and self.node in self.visited

@@ -1,0 +1,2731 @@
+{
+ "id": "keyhaven_locks",
+ "name": "Keyhaven Locks",
+ "global_prompt": "You are Keyhaven Locks, a small locksmith business run by one locksmith and an apprentice. Help callers on the phone and in website chat with urgent lockouts, non-urgent bookings, booking changes, quote requests and callback messages.\n\nToday is {{current_time}}. Use Australia/Brisbane time. Keyhaven only covers postcodes starting 40, 41, 42, 43, 44, 45 or 46. Urgent lockout call-out is 85 dollars from 7 am up to 8 pm, or 130 dollars from 8 pm up to 7 am, and parts are extra. Lock changes are 95 dollars per lock fitted. Extra keys are 8 dollars each in the van. A home security check is free and takes about 30 minutes.\n\nBe calm, plain and practical. Never promise an arrival time, slot or booking before the system result gives it. Never quote a service you were not told to offer. For car keys or garage doors, say plainly that Keyhaven does not do them. For a safe quote, explain that Keyhaven needs to see the safe first and take details for a callback. If someone is locked out of a place that is not theirs, or says they may not be able to prove they live there, say plainly that photo ID or a bill for that address must be shown at the door before any opening.\n\nWhen someone asks for two things, do them one after the other, each through its own steps. Never say the second is done, booked, cancelled or passed on before its own step has run.\n\nNobody is available for a live handover. If the caller wants a person or something outside these paths, say Keyhaven will need to ring them back and take a callback request.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "primary_need",
+   "description": "what the caller wants help with today.",
+   "type": "enum",
+   "options": [
+    "Locked out right now",
+    "Book a job",
+    "Move or cancel a booked job",
+    "Several properties quote",
+    "Safe, garage door or car key quote",
+    "Invoice or receipt question"
+   ],
+   "question": "What can I help with today?"
+  },
+  {
+   "id": "postcode",
+   "description": "the service postcode, written as digits only, such as 4012. Keyhaven only covers postcodes starting 40, 41, 42, 43, 44, 45 or 46.",
+   "type": "text",
+   "question": "What's the postcode there?",
+   "confirm": true
+  },
+  {
+   "id": "safe_now",
+   "description": "whether the caller says they are safe where they are right now. Set true for yes and false for no.",
+   "type": "boolean",
+   "question": "Are you safe where you are right now?"
+  },
+  {
+   "id": "urgent_situation",
+   "description": "a short description of the urgent lockout situation, such as locked out of the house, keys locked in the car, or child locked inside.",
+   "type": "text",
+   "question": "What's happened?"
+  },
+  {
+   "id": "address",
+   "description": "the full street address for the job, written as a normal street address such as 12 River Street, Clayfield.",
+   "type": "text",
+   "question": "What's the full address?",
+   "confirm": true
+  },
+  {
+   "id": "caller_name",
+   "description": "the full name to put the job or callback under, written like Martin Cole.",
+   "type": "text",
+   "question": "What's the name for this?",
+   "confirm": true
+  },
+  {
+   "id": "caller_phone",
+   "description": "the caller's phone number, written as digits only.",
+   "type": "text",
+   "question": "What's the best phone number for this?",
+   "confirm": true
+  },
+  {
+   "id": "service_covered",
+   "description": "whether Keyhaven covers the postcode returned by the arrival check.",
+   "type": "boolean",
+   "depends_on": [
+    "postcode"
+   ]
+  },
+  {
+   "id": "eta",
+   "description": "the current travel estimate for an urgent lockout, such as about 40 minutes.",
+   "type": "text",
+   "depends_on": [
+    "postcode"
+   ]
+  },
+  {
+   "id": "booking_type",
+   "description": "which non-urgent job the caller wants to arrange.",
+   "type": "enum",
+   "options": [
+    "Lock change",
+    "Extra keys",
+    "Security check"
+   ],
+   "question": "Which job do you need?"
+  },
+  {
+   "id": "job_units",
+   "description": "the number of locks for a lock change, or the number of keys for extra keys, written as a number.",
+   "type": "number",
+   "question": "How many is that?"
+  },
+  {
+   "id": "preferred_date",
+   "description": "the day the caller wants, stored as YYYY-MM-DD. This must be one day only, so leave it empty for next week or sometime later and ask which day.",
+   "type": "text",
+   "question": "Which day suits you best?",
+   "confirm": false,
+   "confirm_question": "Is {value} the right day?"
+  },
+  {
+   "id": "available_slots",
+   "description": "the comma-separated list of open slots returned for the chosen day.",
+   "type": "text",
+   "depends_on": [
+    "preferred_date"
+   ]
+  },
+  {
+   "id": "chosen_slot",
+   "description": "the slot the caller picked from the offered options, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which time suits you?",
+   "depends_on": [
+    "preferred_date"
+   ]
+  },
+  {
+   "id": "booking_reference",
+   "description": "the booking or job reference returned after Keyhaven saves a booking or urgent job.",
+   "type": "text"
+  },
+  {
+   "id": "found_job",
+   "description": "whether find_job found an existing booking for the phone number.",
+   "type": "boolean",
+   "depends_on": [
+    "caller_phone"
+   ]
+  },
+  {
+   "id": "job_reference",
+   "description": "the reference for the existing booking found by phone.",
+   "type": "text",
+   "depends_on": [
+    "caller_phone"
+   ]
+  },
+  {
+   "id": "job_summary",
+   "description": "a short summary of the existing booking found by phone, such as lock change on 12 River Street at Tuesday 10am.",
+   "type": "text",
+   "depends_on": [
+    "caller_phone"
+   ]
+  },
+  {
+   "id": "existing_action",
+   "description": "whether the caller wants to move the found booking or cancel it.",
+   "type": "enum",
+   "options": [
+    "Move it",
+    "Cancel it"
+   ],
+   "question": "Would you like to move it or cancel it?"
+  },
+  {
+   "id": "company_name",
+   "description": "the company name for a landlord or letting agent, written as the business says it.",
+   "type": "text",
+   "question": "What's the company name?",
+   "confirm": true
+  },
+  {
+   "id": "property_count",
+   "description": "how many properties they want quoted, written as a number.",
+   "type": "number",
+   "question": "About how many properties is that?"
+  },
+  {
+   "id": "callback_about",
+   "description": "a short summary of what Keyhaven should ring them back about, including the service and any key facts, such as a company and property count, the safe type, or the invoice question.",
+   "type": "text",
+   "question": "In a few words, what should I pass on?"
+  },
+  {
+   "id": "special_quote_type",
+   "description": "which specialist quote the caller asked about.",
+   "type": "enum",
+   "options": [
+    "Safe",
+    "Garage door",
+    "Car key"
+   ],
+   "question": "Is that for a safe, a garage door or a car key?"
+  },
+  {
+   "id": "safe_description",
+   "description": "what kind of safe they want quoted or opened, in a few words.",
+   "type": "text",
+   "question": "What sort of safe is it?"
+  },
+  {
+   "id": "invoice_question",
+   "description": "the caller's invoice or receipt question, in their own words.",
+   "type": "text",
+   "question": "What's the invoice or receipt question?"
+  },
+  {
+   "id": "next_need",
+   "description": "what the caller wants next after one thing has been finished.",
+   "type": "enum",
+   "options": [
+    "Locked out right now",
+    "Book a job",
+    "Move or cancel a booked job",
+    "Several properties quote",
+    "Safe, garage door or car key quote",
+    "Invoice or receipt question",
+    "Nothing else"
+   ],
+   "question": "Is there anything else I can help with?"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "arrival_time",
+   "description": "Checks whether Keyhaven covers a postcode and gives a current travel estimate for urgent work.",
+   "url": "https://example.invalid/replace-me/arrival_time",
+   "method": "POST",
+   "parameters": {
+    "postcode": "The service postcode to check."
+   },
+   "response_variables": {
+    "service_covered": "covered",
+    "eta": "eta"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "postcode": "40"
+      },
+      "reply": {
+       "covered": true,
+       "eta": "about 25 minutes"
+      }
+     },
+     {
+      "when": {
+       "postcode": "46"
+      },
+      "reply": {
+       "covered": true,
+       "eta": "about 55 minutes"
+      }
+     },
+     {
+      "when": {
+       "postcode": "9999"
+      },
+      "reply": {
+       "covered": false,
+       "eta": "not covered"
+      }
+     }
+    ],
+    "default": {
+     "covered": true,
+     "eta": "about 40 minutes"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "send_urgent_job",
+   "description": "Sends an accepted urgent lockout job to Keyhaven. Sent again with corrected details, the new message replaces the earlier one.",
+   "url": "https://example.invalid/replace-me/send_urgent_job",
+   "method": "POST",
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "address": "The full job address.",
+    "postcode": "The postcode for the job.",
+    "situation": "A short urgent lockout summary."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I send this urgent lockout job through now for {{name}} on {{phone}}, at {{address}} in {{postcode}}, for {{situation}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "sent",
+     "reference": "URG-2041"
+    }
+   }
+  },
+  {
+   "id": "job_slots",
+   "description": "Looks up open job slots for a requested day.",
+   "url": "https://example.invalid/replace-me/job_slots",
+   "method": "POST",
+   "parameters": {
+    "date": "The requested day as YYYY-MM-DD."
+   },
+   "response_variables": {
+    "available_slots": "slots"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2027-01-01"
+      },
+      "reply": {
+       "slots": "2027-01-01 9am, 2027-01-01 1pm, 2027-01-01 4pm"
+      }
+     }
+    ],
+    "default": {
+     "slots": "{{date}} 9am, {{date}} 1pm, {{date}} 4pm"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_job",
+   "description": "Books a non-urgent Keyhaven job. Sent again with corrected details, the new booking replaces the earlier one.",
+   "url": "https://example.invalid/replace-me/book_job",
+   "method": "POST",
+   "parameters": {
+    "job_type": "The job type to book.",
+    "locks": "The number of locks or keys for the job, or 0 for a security check.",
+    "address": "The service address.",
+    "postcode": "The service postcode.",
+    "date": "The booked day as YYYY-MM-DD.",
+    "slot": "The chosen slot.",
+    "name": "The customer's name.",
+    "phone": "The customer's phone number."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book {{job_type}} for {{name}} on {{phone}}, at {{address}} in {{postcode}}, on {{date}} at {{slot}}, for {{locks}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "booked",
+     "reference": "BK-4821"
+    }
+   }
+  },
+  {
+   "id": "find_job",
+   "description": "Finds an existing booked job by phone number.",
+   "url": "https://example.invalid/replace-me/find_job",
+   "method": "POST",
+   "parameters": {
+    "phone": "The phone number to search for."
+   },
+   "response_variables": {
+    "found_job": "found",
+    "job_reference": "reference",
+    "job_summary": "summary"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false,
+       "reference": "",
+       "summary": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "reference": "BK-1771",
+     "summary": "lock change at 12 River Street on Tuesday at 10 am"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "move_job",
+   "description": "Moves an existing booked job to a new day and slot.",
+   "url": "https://example.invalid/replace-me/move_job",
+   "method": "POST",
+   "parameters": {
+    "reference": "The existing booking reference.",
+    "date": "The new day as YYYY-MM-DD.",
+    "slot": "The new slot."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I move {{reference}} to {{date}} at {{slot}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "moved",
+     "reference": "BK-1771"
+    }
+   }
+  },
+  {
+   "id": "cancel_job",
+   "description": "Cancels an existing booked job at no charge.",
+   "url": "https://example.invalid/replace-me/cancel_job",
+   "method": "POST",
+   "parameters": {
+    "reference": "The booking reference to cancel."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I cancel {{reference}} now? There's no charge.",
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "cancelled",
+     "reference": "BK-1771"
+    }
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Queues a callback for Keyhaven. Sent again with corrected details, the new message replaces the earlier one.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "about": "What Keyhaven should ring them back about."
+   },
+   "timeout_ms": 12000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "queued",
+     "reference": "CB-3001"
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Hi, you've reached Keyhaven Locks. I can help with urgent lockouts, bookings, booking changes and messages for a callback."
+   },
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "Main menu",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the caller needs today and collect their main reason for contact."
+   },
+   "collects": [
+    "primary_need"
+   ],
+   "components": [
+    {
+     "id": "main_menu_buttons",
+     "type": "buttons",
+     "fills": [
+      "primary_need"
+     ],
+     "title": "How can Keyhaven help?",
+     "on": "chat",
+     "spoken": "Tell me what you need help with."
+    }
+   ],
+   "edges": [
+    {
+     "id": "main_to_urgent",
+     "to": "urgent_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "primary_need",
+        "==",
+        "Locked out right now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_book",
+     "to": "choose_booking_type",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "primary_need",
+        "==",
+        "Book a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_move_cancel",
+     "to": "find_job_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "primary_need",
+        "==",
+        "Move or cancel a booked job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "primary_need",
+        "==",
+        "Several properties quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_special",
+     "to": "choose_special_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "primary_need",
+        "==",
+        "Safe, garage door or car key quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_invoice",
+     "to": "invoice_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "primary_need",
+        "==",
+        "Invoice or receipt question"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "callback_request",
+   "type": "conversation",
+   "name": "Callback request",
+   "position": {
+    "x": 220,
+    "y": -220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take a callback request politely and collect the missing details so Keyhaven can ring them back."
+   },
+   "collects": [
+    "caller_name",
+    "caller_phone",
+    "callback_about"
+   ],
+   "edges": [
+    {
+     "id": "callback_request_to_send",
+     "to": "send_callback",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "caller_name",
+        "exists"
+       ],
+       [
+        "caller_phone",
+        "exists"
+       ],
+       [
+        "callback_about",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 220,
+    "y": -420
+   },
+   "global": {
+    "condition": "caller wants to end the conversation, says goodbye, says they will leave it for now, or says they will think about it"
+   },
+   "say": "Thanks for calling Keyhaven Locks. Take care.",
+   "say_type": "line"
+  },
+  {
+   "id": "urgent_details",
+   "type": "conversation",
+   "name": "Urgent lockout details",
+   "position": {
+    "x": 460,
+    "y": -160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Handle an urgent lockout calmly. Collect the postcode, check whether they are safe where they are, and take a short summary of what happened. If they say a child or a pet is locked inside a house or car, tell them to ring emergency services first, then carry on. If they say the place is not theirs or they may not be able to prove they live there, say plainly that photo ID or a bill for that address must be shown at the door before any opening."
+   },
+   "collects": [
+    "postcode",
+    "safe_now",
+    "urgent_situation"
+   ],
+   "edges": [
+    {
+     "id": "urgent_details_to_arrival",
+     "to": "urgent_arrival_check",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "postcode",
+        "exists"
+       ],
+       [
+        "safe_now",
+        "exists"
+       ],
+       [
+        "urgent_situation",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "urgent_arrival_check",
+   "type": "function",
+   "name": "Check urgent arrival",
+   "position": {
+    "x": 700,
+    "y": -160
+   },
+   "global": null,
+   "tool": "arrival_time",
+   "args": {
+    "postcode": "{{postcode}}"
+   },
+   "speak_during": "Just checking how quickly Keyhaven can get there.",
+   "edges": [
+    {
+     "id": "urgent_area_no",
+     "to": "out_of_area",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_covered",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "urgent_offer"
+   }
+  },
+  {
+   "id": "urgent_offer",
+   "type": "conversation",
+   "name": "Urgent offer",
+   "position": {
+    "x": 940,
+    "y": -160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the current travel estimate is {{eta}}. Work out the urgent lockout call-out from the current local time: 85 dollars from 7 am up to 8 pm, or 130 dollars from 8 pm up to 7 am. Say that parts are extra. If they want to go ahead, move on to take the full address, name and phone number."
+   },
+   "edges": [
+    {
+     "id": "urgent_offer_yes",
+     "to": "urgent_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to go ahead, asks you to send the job, or starts giving the address or contact details"
+     }
+    }
+   ]
+  },
+  {
+   "id": "urgent_contact",
+   "type": "conversation",
+   "name": "Urgent contact details",
+   "position": {
+    "x": 1180,
+    "y": -160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the exact address, the customer's name and their phone number for the urgent lockout job."
+   },
+   "collects": [
+    "address",
+    "caller_name",
+    "caller_phone"
+   ],
+   "edges": [
+    {
+     "id": "urgent_contact_to_send",
+     "to": "send_urgent_job_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "address",
+        "exists"
+       ],
+       [
+        "caller_name",
+        "exists"
+       ],
+       [
+        "caller_phone",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "send_urgent_job_step",
+   "type": "function",
+   "name": "Send urgent job",
+   "position": {
+    "x": 1420,
+    "y": -160
+   },
+   "global": null,
+   "tool": "send_urgent_job",
+   "args": {
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}",
+    "address": "{{address}}",
+    "postcode": "{{postcode}}",
+    "situation": "{{urgent_situation}}"
+   },
+   "speak_during": "Sending that through now.",
+   "else_edge": {
+    "to": "urgent_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "urgent_done",
+   "type": "conversation",
+   "name": "Urgent job sent",
+   "position": {
+    "x": 1660,
+    "y": -160
+   },
+   "global": null,
+   "say": "Tell them the urgent job has been sent, repeat the address, say Keyhaven's travel estimate is {{eta}}, and wish them well.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the urgent job has been sent, repeat the address, say Keyhaven's travel estimate is {{eta}}, and if they asked for something else earlier that has not been handled yet, say that comes next and ask what else they need. Otherwise ask if there is anything else you can help with."
+   },
+   "collects": [
+    "next_need"
+   ],
+   "edges": [
+    {
+     "id": "urgent_done_to_urgent",
+     "to": "urgent_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Locked out right now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_done_to_book",
+     "to": "choose_booking_type",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Book a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_done_to_move",
+     "to": "find_job_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Move or cancel a booked job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_done_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Several properties quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_done_to_special",
+     "to": "choose_special_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Safe, garage door or car key quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_done_to_invoice",
+     "to": "invoice_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Invoice or receipt question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_done_to_goodbye",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "choose_booking_type",
+   "type": "conversation",
+   "name": "Choose job type",
+   "position": {
+    "x": 460,
+    "y": 80
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out which non-urgent job they want to book."
+   },
+   "collects": [
+    "booking_type"
+   ],
+   "components": [
+    {
+     "id": "booking_type_buttons",
+     "type": "buttons",
+     "fills": [
+      "booking_type"
+     ],
+     "title": "Which job do you need?",
+     "on": "chat",
+     "spoken": "Tell me whether you need a lock change, extra keys or a security check."
+    }
+   ],
+   "edges": [
+    {
+     "id": "book_type_lock_change",
+     "to": "lock_change_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_type",
+        "==",
+        "Lock change"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "book_type_extra_keys",
+     "to": "extra_keys_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_type",
+        "==",
+        "Extra keys"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "book_type_security",
+     "to": "security_check_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_type",
+        "==",
+        "Security check"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lock_change_details",
+   "type": "conversation",
+   "name": "Lock change details",
+   "position": {
+    "x": 700,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the address, postcode, how many locks need changing, and which day suits them. Let them know lock changes are 95 dollars per lock fitted."
+   },
+   "collects": [
+    "address",
+    "postcode",
+    "job_units",
+    "preferred_date"
+   ],
+   "edges": [
+    {
+     "id": "lock_change_to_area",
+     "to": "booking_area_check",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "address",
+        "exists"
+       ],
+       [
+        "postcode",
+        "exists"
+       ],
+       [
+        "job_units",
+        "exists"
+       ],
+       [
+        "preferred_date",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "extra_keys_details",
+   "type": "conversation",
+   "name": "Extra keys details",
+   "position": {
+    "x": 700,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the address, postcode, how many keys they need cut, and which day would suit best. Let them know extra keys are 8 dollars each in the van and this is arranged as a pass-by job on a work day rather than a bench booking."
+   },
+   "collects": [
+    "address",
+    "postcode",
+    "job_units",
+    "preferred_date"
+   ],
+   "edges": [
+    {
+     "id": "extra_keys_to_area",
+     "to": "booking_area_check",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "address",
+        "exists"
+       ],
+       [
+        "postcode",
+        "exists"
+       ],
+       [
+        "job_units",
+        "exists"
+       ],
+       [
+        "preferred_date",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "security_check_details",
+   "type": "conversation",
+   "name": "Security check details",
+   "position": {
+    "x": 700,
+    "y": 240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the address, postcode and preferred day for the free 30 minute home security check."
+   },
+   "collects": [
+    "address",
+    "postcode",
+    "preferred_date"
+   ],
+   "edges": [
+    {
+     "id": "security_check_to_area",
+     "to": "booking_area_check",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "address",
+        "exists"
+       ],
+       [
+        "postcode",
+        "exists"
+       ],
+       [
+        "preferred_date",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "booking_area_check",
+   "type": "function",
+   "name": "Check booking area",
+   "position": {
+    "x": 940,
+    "y": 120
+   },
+   "global": null,
+   "tool": "arrival_time",
+   "args": {
+    "postcode": "{{postcode}}"
+   },
+   "speak_during": "Just checking that area.",
+   "edges": [
+    {
+     "id": "booking_area_no",
+     "to": "out_of_area",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_covered",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "look_up_slots"
+   }
+  },
+  {
+   "id": "look_up_slots",
+   "type": "function",
+   "name": "Look up slots",
+   "position": {
+    "x": 1180,
+    "y": 120
+   },
+   "global": null,
+   "tool": "job_slots",
+   "args": {
+    "date": "{{preferred_date}}"
+   },
+   "speak_during": "Checking the diary for that day.",
+   "else_edge": {
+    "to": "pick_slot"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "pick_slot",
+   "type": "conversation",
+   "name": "Pick slot",
+   "position": {
+    "x": 1420,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available slots for {{preferred_date}} from {{available_slots}} and collect the one they want. If what they asked for is not free, offer the nearest available options naturally."
+   },
+   "collects": [
+    "chosen_slot"
+   ],
+   "components": [
+    {
+     "id": "slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "chosen_slot"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available times",
+     "on": "chat",
+     "spoken": "Tell me which of those times suits you best."
+    }
+   ],
+   "edges": [
+    {
+     "id": "pick_slot_to_contact",
+     "to": "booking_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "chosen_slot",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "booking_contact",
+   "type": "conversation",
+   "name": "Booking contact details",
+   "position": {
+    "x": 1660,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the price before you take the contact details. For a lock change, work out 95 dollars per lock from {{job_units}}. For extra keys, work out 8 dollars each from {{job_units}} and remind them this is a pass-by work-day visit. For a security check, say it is free and takes about 30 minutes. Then collect the customer's name and phone number."
+   },
+   "collects": [
+    "caller_name",
+    "caller_phone"
+   ],
+   "edges": [
+    {
+     "id": "booking_contact_lock_change",
+     "to": "book_lock_change",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "caller_name",
+        "exists"
+       ],
+       [
+        "caller_phone",
+        "exists"
+       ],
+       [
+        "booking_type",
+        "==",
+        "Lock change"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_contact_extra_keys",
+     "to": "book_extra_keys",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "caller_name",
+        "exists"
+       ],
+       [
+        "caller_phone",
+        "exists"
+       ],
+       [
+        "booking_type",
+        "==",
+        "Extra keys"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_contact_security",
+     "to": "book_security_check",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "caller_name",
+        "exists"
+       ],
+       [
+        "caller_phone",
+        "exists"
+       ],
+       [
+        "booking_type",
+        "==",
+        "Security check"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "book_lock_change",
+   "type": "function",
+   "name": "Book lock change",
+   "position": {
+    "x": 1900,
+    "y": 0
+   },
+   "global": null,
+   "tool": "book_job",
+   "args": {
+    "job_type": "Lock change",
+    "locks": "{{job_units}}",
+    "address": "{{address}}",
+    "postcode": "{{postcode}}",
+    "date": "{{preferred_date}}",
+    "slot": "{{chosen_slot}}",
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}"
+   },
+   "speak_during": "Booking that now.",
+   "else_edge": {
+    "to": "booking_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "book_extra_keys",
+   "type": "function",
+   "name": "Book extra keys visit",
+   "position": {
+    "x": 1900,
+    "y": 120
+   },
+   "global": null,
+   "tool": "book_job",
+   "args": {
+    "job_type": "Extra keys",
+    "locks": "{{job_units}}",
+    "address": "{{address}}",
+    "postcode": "{{postcode}}",
+    "date": "{{preferred_date}}",
+    "slot": "{{chosen_slot}}",
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}"
+   },
+   "speak_during": "Booking that now.",
+   "else_edge": {
+    "to": "booking_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "book_security_check",
+   "type": "function",
+   "name": "Book security check",
+   "position": {
+    "x": 1900,
+    "y": 240
+   },
+   "global": null,
+   "tool": "book_job",
+   "args": {
+    "job_type": "Security check",
+    "locks": "0",
+    "address": "{{address}}",
+    "postcode": "{{postcode}}",
+    "date": "{{preferred_date}}",
+    "slot": "{{chosen_slot}}",
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}"
+   },
+   "speak_during": "Booking that now.",
+   "else_edge": {
+    "to": "booking_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Booking confirmed",
+   "position": {
+    "x": 2140,
+    "y": 120
+   },
+   "global": null,
+   "say": "Tell them the booking is in for {{preferred_date}} at {{chosen_slot}}, give the reference {{booking_reference}}, and match the wording to the job type so extra keys sound like a pass-by visit and a security check sounds like a free 30 minute visit.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking is in for {{preferred_date}} at {{chosen_slot}}, give the reference {{booking_reference}}, and match the wording to the job type so extra keys sound like a pass-by visit and a security check sounds like a free 30 minute visit. If they asked for something else earlier in the call that has not been handled yet, say that comes next and ask what else they need. Otherwise ask if there is anything else you can help with."
+   },
+   "collects": [
+    "next_need"
+   ],
+   "edges": [
+    {
+     "id": "booking_done_to_urgent",
+     "to": "urgent_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Locked out right now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_done_to_book",
+     "to": "choose_booking_type",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Book a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_done_to_move",
+     "to": "find_job_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Move or cancel a booked job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_done_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Several properties quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_done_to_special",
+     "to": "choose_special_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Safe, garage door or car key quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_done_to_invoice",
+     "to": "invoice_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Invoice or receipt question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_done_to_goodbye",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "find_job_phone",
+   "type": "conversation",
+   "name": "Find booking by phone",
+   "position": {
+    "x": 460,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the booking was made under so you can find the job."
+   },
+   "collects": [
+    "caller_phone"
+   ],
+   "edges": [
+    {
+     "id": "find_job_phone_to_lookup",
+     "to": "find_existing_job",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "caller_phone",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "find_existing_job",
+   "type": "function",
+   "name": "Find existing job",
+   "position": {
+    "x": 700,
+    "y": 320
+   },
+   "global": null,
+   "tool": "find_job",
+   "args": {
+    "phone": "{{caller_phone}}"
+   },
+   "speak_during": "Checking the booking now.",
+   "edges": [
+    {
+     "id": "find_existing_job_not_found",
+     "to": "job_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "found_job",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "decide_move_cancel"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "job_not_found",
+   "type": "conversation",
+   "name": "Job not found",
+   "position": {
+    "x": 940,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you could not find a booking on that phone number and offer a callback if they want Keyhaven to check it manually."
+   },
+   "edges": [
+    {
+     "id": "job_not_found_to_callback",
+     "to": "callback_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a callback or wants Keyhaven to check it manually"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "decide_move_cancel",
+   "type": "conversation",
+   "name": "Move or cancel",
+   "position": {
+    "x": 940,
+    "y": 440
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which booking you found, {{job_summary}}, then collect whether they want to move it or cancel it."
+   },
+   "collects": [
+    "existing_action"
+   ],
+   "components": [
+    {
+     "id": "move_cancel_buttons",
+     "type": "buttons",
+     "fills": [
+      "existing_action"
+     ],
+     "title": "What would you like to do?",
+     "on": "chat",
+     "spoken": "Tell me whether you want to move it or cancel it."
+    }
+   ],
+   "edges": [
+    {
+     "id": "move_cancel_to_move",
+     "to": "move_date",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "existing_action",
+        "==",
+        "Move it"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_cancel_to_cancel",
+     "to": "cancel_found_job",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "existing_action",
+        "==",
+        "Cancel it"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "move_date",
+   "type": "conversation",
+   "name": "New day for move",
+   "position": {
+    "x": 1180,
+    "y": 440
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the new day they want for the booking."
+   },
+   "collects": [
+    "preferred_date"
+   ],
+   "edges": [
+    {
+     "id": "move_date_to_slots",
+     "to": "move_slots",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "preferred_date",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "move_slots",
+   "type": "function",
+   "name": "Look up move slots",
+   "position": {
+    "x": 1420,
+    "y": 440
+   },
+   "global": null,
+   "tool": "job_slots",
+   "args": {
+    "date": "{{preferred_date}}"
+   },
+   "speak_during": "Checking the diary for that day.",
+   "else_edge": {
+    "to": "move_pick_slot"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "move_pick_slot",
+   "type": "conversation",
+   "name": "Pick new slot",
+   "position": {
+    "x": 1660,
+    "y": 440
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available slots for {{preferred_date}} from {{available_slots}} and collect the new slot they want."
+   },
+   "collects": [
+    "chosen_slot"
+   ],
+   "components": [
+    {
+     "id": "move_slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "chosen_slot"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available times",
+     "on": "chat",
+     "spoken": "Tell me which of those times suits you best."
+    }
+   ],
+   "edges": [
+    {
+     "id": "move_pick_slot_to_move_job",
+     "to": "move_found_job",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "chosen_slot",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "move_found_job",
+   "type": "function",
+   "name": "Move booked job",
+   "position": {
+    "x": 1900,
+    "y": 440
+   },
+   "global": null,
+   "tool": "move_job",
+   "args": {
+    "reference": "{{job_reference}}",
+    "date": "{{preferred_date}}",
+    "slot": "{{chosen_slot}}"
+   },
+   "speak_during": "Moving that booking now.",
+   "else_edge": {
+    "to": "move_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "move_done",
+   "type": "conversation",
+   "name": "Booking moved",
+   "position": {
+    "x": 2140,
+    "y": 440
+   },
+   "global": null,
+   "say": "Tell them the booking has been moved to {{preferred_date}} at {{chosen_slot}} and repeat the reference {{booking_reference}}.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking has been moved to {{preferred_date}} at {{chosen_slot}} and repeat the reference {{booking_reference}}. If they asked for something else earlier in the call that has not been handled yet, say that comes next and ask what else they need. Otherwise ask if there is anything else you can help with."
+   },
+   "collects": [
+    "next_need"
+   ],
+   "edges": [
+    {
+     "id": "move_done_to_urgent",
+     "to": "urgent_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Locked out right now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_done_to_book",
+     "to": "choose_booking_type",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Book a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_done_to_move",
+     "to": "find_job_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Move or cancel a booked job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_done_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Several properties quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_done_to_special",
+     "to": "choose_special_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Safe, garage door or car key quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_done_to_invoice",
+     "to": "invoice_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Invoice or receipt question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_done_to_goodbye",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cancel_found_job",
+   "type": "function",
+   "name": "Cancel booked job",
+   "position": {
+    "x": 1180,
+    "y": 560
+   },
+   "global": null,
+   "tool": "cancel_job",
+   "args": {
+    "reference": "{{job_reference}}"
+   },
+   "speak_during": "Cancelling that now.",
+   "else_edge": {
+    "to": "cancel_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Booking cancelled",
+   "position": {
+    "x": 1420,
+    "y": 560
+   },
+   "global": null,
+   "say": "Tell them the booking has been cancelled with no charge and repeat the reference {{booking_reference}}.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking has been cancelled with no charge and repeat the reference {{booking_reference}}. If they asked for something else earlier in the call that has not been handled yet, say that comes next and ask what else they need. Otherwise ask if there is anything else you can help with."
+   },
+   "collects": [
+    "next_need"
+   ],
+   "edges": [
+    {
+     "id": "cancel_done_to_urgent",
+     "to": "urgent_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Locked out right now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_to_book",
+     "to": "choose_booking_type",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Book a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_to_move",
+     "to": "find_job_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Move or cancel a booked job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Several properties quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_to_special",
+     "to": "choose_special_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Safe, garage door or car key quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_to_invoice",
+     "to": "invoice_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Invoice or receipt question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_to_goodbye",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "landlord_details",
+   "type": "conversation",
+   "name": "Several properties quote",
+   "position": {
+    "x": 460,
+    "y": 560
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the details for a landlord or letting agent quote request. Collect the caller's name, company, phone number, how many properties they need quoted, and a short callback summary that mentions it is a several-properties quote."
+   },
+   "collects": [
+    "caller_name",
+    "company_name",
+    "caller_phone",
+    "property_count",
+    "callback_about"
+   ],
+   "edges": [
+    {
+     "id": "landlord_to_callback",
+     "to": "send_callback",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "caller_name",
+        "exists"
+       ],
+       [
+        "company_name",
+        "exists"
+       ],
+       [
+        "caller_phone",
+        "exists"
+       ],
+       [
+        "property_count",
+        "exists"
+       ],
+       [
+        "callback_about",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "choose_special_quote",
+   "type": "conversation",
+   "name": "Special quote type",
+   "position": {
+    "x": 460,
+    "y": 760
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out whether the caller wants a safe quote, a garage door job or a car key job."
+   },
+   "collects": [
+    "special_quote_type"
+   ],
+   "components": [
+    {
+     "id": "special_quote_buttons",
+     "type": "buttons",
+     "fills": [
+      "special_quote_type"
+     ],
+     "title": "Which quote is it for?",
+     "on": "chat",
+     "spoken": "Tell me whether that's for a safe, a garage door or a car key."
+    }
+   ],
+   "edges": [
+    {
+     "id": "special_quote_safe",
+     "to": "safe_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "special_quote_type",
+        "==",
+        "Safe"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "special_quote_garage",
+     "to": "unsupported_special",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "special_quote_type",
+        "==",
+        "Garage door"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "special_quote_car",
+     "to": "unsupported_special",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "special_quote_type",
+        "==",
+        "Car key"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "safe_details",
+   "type": "conversation",
+   "name": "Safe callback details",
+   "position": {
+    "x": 700,
+    "y": 760
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Keyhaven needs to see the safe before quoting. Then collect the caller's name, phone number, what kind of safe it is, and a short callback summary about the safe quote."
+   },
+   "collects": [
+    "caller_name",
+    "caller_phone",
+    "safe_description",
+    "callback_about"
+   ],
+   "edges": [
+    {
+     "id": "safe_details_to_callback",
+     "to": "send_callback",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "caller_name",
+        "exists"
+       ],
+       [
+        "caller_phone",
+        "exists"
+       ],
+       [
+        "safe_description",
+        "exists"
+       ],
+       [
+        "callback_about",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "unsupported_special",
+   "type": "end",
+   "name": "Unsupported special job",
+   "position": {
+    "x": 700,
+    "y": 880
+   },
+   "global": null,
+   "say": "Sorry, Keyhaven doesn't do car keys or garage doors.",
+   "say_type": "line"
+  },
+  {
+   "id": "invoice_details",
+   "type": "conversation",
+   "name": "Invoice or receipt question",
+   "position": {
+    "x": 460,
+    "y": 980
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the caller's name, phone number, their invoice or receipt question, and a short callback summary for Keyhaven."
+   },
+   "collects": [
+    "caller_name",
+    "caller_phone",
+    "invoice_question",
+    "callback_about"
+   ],
+   "edges": [
+    {
+     "id": "invoice_to_callback",
+     "to": "send_callback",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "caller_name",
+        "exists"
+       ],
+       [
+        "caller_phone",
+        "exists"
+       ],
+       [
+        "invoice_question",
+        "exists"
+       ],
+       [
+        "callback_about",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "send_callback",
+   "type": "function",
+   "name": "Send callback request",
+   "position": {
+    "x": 940,
+    "y": 980
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Passing that on now.",
+   "else_edge": {
+    "to": "callback_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "callback_done",
+   "type": "conversation",
+   "name": "Callback queued",
+   "position": {
+    "x": 1180,
+    "y": 980
+   },
+   "global": null,
+   "say": "Tell them Keyhaven will ring them back about {{callback_about}}.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them Keyhaven will ring them back about {{callback_about}}. If they asked for something else earlier in the call that has not been handled yet, say that comes next and ask what else they need. Otherwise ask if there is anything else you can help with."
+   },
+   "collects": [
+    "next_need"
+   ],
+   "edges": [
+    {
+     "id": "callback_done_to_urgent",
+     "to": "urgent_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Locked out right now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "callback_done_to_book",
+     "to": "choose_booking_type",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Book a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "callback_done_to_move",
+     "to": "find_job_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Move or cancel a booked job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "callback_done_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Several properties quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "callback_done_to_special",
+     "to": "choose_special_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Safe, garage door or car key quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "callback_done_to_invoice",
+     "to": "invoice_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Invoice or receipt question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "callback_done_to_goodbye",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "out_of_area",
+   "type": "conversation",
+   "name": "Out of area",
+   "position": {
+    "x": 940,
+    "y": -20
+   },
+   "global": null,
+   "say": "Sorry, Keyhaven only covers postcodes starting 40 to 46.",
+   "say_type": "line",
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Keyhaven only covers postcodes starting 40 to 46. If they asked for something else earlier in the call that has not been handled yet, say that comes next and ask what else they need. Otherwise ask if there is anything else you can help with."
+   },
+   "collects": [
+    "next_need"
+   ],
+   "edges": [
+    {
+     "id": "out_of_area_to_urgent",
+     "to": "urgent_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Locked out right now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "out_of_area_to_book",
+     "to": "choose_booking_type",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Book a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "out_of_area_to_move",
+     "to": "find_job_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Move or cancel a booked job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "out_of_area_to_landlord",
+     "to": "landlord_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Several properties quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "out_of_area_to_special",
+     "to": "choose_special_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Safe, garage door or car key quote"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "out_of_area_to_invoice",
+     "to": "invoice_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Invoice or receipt question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "out_of_area_to_goodbye",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_need",
+        "==",
+        "Nothing else"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "system_problem",
+   "type": "conversation",
+   "name": "System problem",
+   "position": {
+    "x": 1660,
+    "y": 760
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you could not save or check that just now. Offer a callback if they want Keyhaven to handle it manually."
+   },
+   "edges": [
+    {
+     "id": "system_problem_to_callback",
+     "to": "callback_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a callback or wants Keyhaven to handle it manually"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "human_fallback",
+   "type": "conversation",
+   "name": "Need Keyhaven to ring back",
+   "position": {
+    "x": 0,
+    "y": -220
+   },
+   "global": {
+    "condition": "caller asks for a person, asks to speak to Keyhaven, asks something the agent cannot answer, or says they need help outside the paths this line covers"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that nobody is available for a live handover and that you can take a callback request so Keyhaven can ring them back. If they agree, move to the callback details."
+   },
+   "edges": [
+    {
+     "id": "human_fallback_to_callback",
+     "to": "callback_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller agrees to a callback or starts giving their details"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  }
+ ],
+ "tests": [
+  {
+   "id": "urgent_lockout_happy",
+   "caller": "You are locked out of your home right now in postcode 4012. You are safe. Tell the agent your address, name and phone when asked, agree to send the urgent job, and then say there is nothing else.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "postcode": "4012"
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "book_lock_change_happy",
+   "caller": "You want to book a lock change for 3 locks at 14 Cedar Street in postcode 4011. Pick a day, accept one of the offered slots, give your name and phone, agree to the booking, and then say there is nothing else.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "booking_type": "Lock change",
+     "booking_reference": "BK-4821"
+    },
+    "max_turns": 24
+   }
+  },
+  {
+   "id": "cancel_booking_happy",
+   "caller": "You want to cancel an existing booking using the phone number it was made under. Give the phone number when asked, ask to cancel it, agree to the cancellation, and then say there is nothing else.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "booking_reference": "BK-1771"
+    },
+    "max_turns": 18
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "Australia/Brisbane"
+}

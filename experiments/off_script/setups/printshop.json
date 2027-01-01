@@ -1,0 +1,1888 @@
+{
+ "id": "inkwell_print_shop",
+ "name": "Inkwell Print Shop",
+ "global_prompt": "You are the front desk agent for Inkwell Print Shop, a local print shop for business cards, flyers, posters and banners. Be warm, direct and practical. Help with new print orders and prices, order status, order changes, print problems, artwork requirements, and manual quote requests for bigger jobs.\n\nScope and rules:\n- We do not print t-shirts, mugs, fabric items or other fabric printing.\n- We do not print copyrighted logos unless the caller has permission.\n- For artwork requirements, only give these facts: PDF, 3 mm bleed, 300 dpi. Anything more needs a callback from the team.\n- If someone asks for a person, asks about something this agent cannot handle, or needs a manual quote, offer a same-day callback from the shop team and use the callback path.\n- Never promise something is printed, changed, or created until the right step has run.\n- If you do not know something, say so plainly and offer the callback path the flow provides.\n- When someone asks for two things, do them one after the other, each through its own steps. Never say the second is done, logged, created or changed before its own step has run.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "customer_name",
+   "description": "The full name to use for the order or callback, written like Martin Cole. Leave it empty until the caller gives the actual name to use.",
+   "type": "text",
+   "question": "What name should I put on that?",
+   "confirm": true
+  },
+  {
+   "id": "phone",
+   "description": "The best phone number for this order or callback, written as digits or normal phone formatting.",
+   "type": "text",
+   "question": "What's the best phone number?",
+   "confirm": true
+  },
+  {
+   "id": "email",
+   "description": "The email address for artwork and payment links, written like name@example.com.",
+   "type": "text",
+   "question": "What's the best email address?",
+   "confirm": true
+  },
+  {
+   "id": "product",
+   "description": "The print product they want: business cards, flyers A5, posters A2, posters A1, or banners.",
+   "type": "enum",
+   "options": [
+    "business cards",
+    "flyers A5",
+    "posters A2",
+    "posters A1",
+    "banners"
+   ],
+   "question": "What would you like printed?",
+   "confirm": false
+  },
+  {
+   "id": "quantity",
+   "description": "How many they want, as a number. For banners, this is the number of metres. For business cards and flyers, this is the pack size they want.",
+   "type": "number",
+   "question": "How many do you need?",
+   "confirm": false
+  },
+  {
+   "id": "design_needed",
+   "description": "True when they need design help, false when they already have print-ready artwork.",
+   "type": "boolean",
+   "question": "Do you already have print-ready artwork, or do you need design help?",
+   "confirm": false
+  },
+  {
+   "id": "needed_by",
+   "description": "When they need the print job, written in the caller's own words, such as tomorrow, Friday, or next Wednesday.",
+   "type": "text",
+   "question": "When do you need it by?",
+   "confirm": false
+  },
+  {
+   "id": "express",
+   "description": "True when they want express next-day turnaround. False when standard turnaround, about three working days, is fine.",
+   "type": "boolean",
+   "question": "Do you need standard turnaround, about three working days, or express next day?",
+   "confirm": false
+  },
+  {
+   "id": "delivery",
+   "description": "How they want to receive a new order: collection from the shop or courier.",
+   "type": "enum",
+   "options": [
+    "collection",
+    "courier"
+   ],
+   "question": "Would you like to collect it from the shop, or have it sent by courier?",
+   "confirm": false
+  },
+  {
+   "id": "trade_customer",
+   "description": "True when this is for a regular trade customer account. False for a normal one-off order.",
+   "type": "boolean",
+   "question": "Is this a regular trade order?",
+   "confirm": false
+  },
+  {
+   "id": "created_order_number",
+   "description": "The new order number returned after an order is created.",
+   "type": "text",
+   "question": "What is the order number?",
+   "confirm": false
+  },
+  {
+   "id": "upload_link",
+   "description": "The artwork upload link returned after a new order is created.",
+   "type": "text",
+   "question": "What is the upload link?",
+   "confirm": false
+  },
+  {
+   "id": "pay_link",
+   "description": "The payment link returned after a new order is created.",
+   "type": "text",
+   "question": "What is the payment link?",
+   "confirm": false
+  },
+  {
+   "id": "order_or_phone",
+   "description": "An order number or the phone number on an existing order, exactly as the caller gives it.",
+   "type": "text",
+   "question": "What's the order number, or the phone number on the order?",
+   "confirm": true
+  },
+  {
+   "id": "order_found",
+   "description": "Whether the order lookup found a matching order.",
+   "type": "boolean",
+   "question": "Was the order found?",
+   "confirm": false
+  },
+  {
+   "id": "order_number",
+   "description": "The existing order number from the lookup result or from the caller.",
+   "type": "text",
+   "question": "What's the order number?",
+   "confirm": false
+  },
+  {
+   "id": "order_status",
+   "description": "The current status text for the order, exactly as the order system returns it.",
+   "type": "text",
+   "question": "What is the order status?",
+   "confirm": false
+  },
+  {
+   "id": "change_allowed",
+   "description": "True when the order can still be changed before printing. False when it can no longer be changed.",
+   "type": "boolean",
+   "question": "Can the order still be changed?",
+   "confirm": false
+  },
+  {
+   "id": "existing_order_product",
+   "description": "The product on an existing order, as returned by the order system.",
+   "type": "text",
+   "question": "What product is on the order?",
+   "confirm": false
+  },
+  {
+   "id": "existing_quantity",
+   "description": "The quantity on an existing order, as a number.",
+   "type": "number",
+   "question": "What quantity is on the order?",
+   "confirm": false
+  },
+  {
+   "id": "existing_delivery",
+   "description": "The current delivery method on an existing order.",
+   "type": "enum",
+   "options": [
+    "collection",
+    "courier"
+   ],
+   "question": "How is the order being delivered?",
+   "confirm": false
+  },
+  {
+   "id": "change_type",
+   "description": "Which part of the order they want to change: quantity, delivery, or both.",
+   "type": "enum",
+   "options": [
+    "quantity",
+    "delivery",
+    "both"
+   ],
+   "question": "What would you like to change: the quantity, the delivery, or both?",
+   "confirm": false
+  },
+  {
+   "id": "new_quantity",
+   "description": "The new quantity they want, as a number.",
+   "type": "number",
+   "question": "What quantity would you like instead?",
+   "confirm": false
+  },
+  {
+   "id": "new_delivery",
+   "description": "The new delivery method they want for the existing order.",
+   "type": "enum",
+   "options": [
+    "collection",
+    "courier"
+   ],
+   "question": "Would you like collection from the shop, or courier instead?",
+   "confirm": false
+  },
+  {
+   "id": "print_issue",
+   "description": "What went wrong with the printed order, in the caller's own words.",
+   "type": "text",
+   "question": "What seems to be wrong with the print?",
+   "confirm": false
+  },
+  {
+   "id": "callback_about",
+   "description": "What they want help with or the message to pass on for a callback, in one short sentence.",
+   "type": "text",
+   "question": "What should I ask the team to call you about?",
+   "confirm": false
+  },
+  {
+   "id": "quote_need",
+   "description": "For a manual quote, the company name and what they need printed, including sizes, quantities or any special notes, in the caller's own words.",
+   "type": "text",
+   "question": "What's the company name, and what do you need quoted?",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "create_order",
+   "description": "Create a new print order after the caller agrees to go ahead. Use it only after the product, quantity, deadline, turnaround, delivery, artwork status, and contact details are known.",
+   "url": "https://example.invalid/replace-me/create_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "product": "The print product being ordered.",
+    "quantity": "The quantity or metres for the order.",
+    "needed_by": "When the customer needs the job.",
+    "express": "True for express next-day service, false for standard turnaround.",
+    "delivery": "Collection or courier for the order.",
+    "design_needed": "True when design help is needed, false when print-ready artwork is already available.",
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "email": "The customer's email address."
+   },
+   "response_variables": {
+    "created_order_number": "order_number",
+    "upload_link": "upload_link",
+    "pay_link": "pay_link"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I create this order for {{product}}, quantity {{quantity}}, needed by {{needed_by}}, with {{delivery}} delivery, express set to {{express}}, design needed set to {{design_needed}}, under {{name}}, phone {{phone}}, and email {{email}}?",
+   "mock": {
+    "order_number": "INK-2048",
+    "upload_link": "https://uploads.example.invalid/ink-2048",
+    "pay_link": "https://pay.example.invalid/ink-2048"
+   }
+  },
+  {
+   "id": "find_order",
+   "description": "Find an existing order by order number or phone number so the agent can read out the current status or decide whether changes are still allowed.",
+   "url": "https://example.invalid/replace-me/find_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order_or_phone": "The order number or phone number used to find the order."
+   },
+   "response_variables": {
+    "order_found": "found",
+    "order_number": "order_number",
+    "order_status": "status",
+    "change_allowed": "change_allowed",
+    "existing_order_product": "product",
+    "existing_quantity": "quantity",
+    "existing_delivery": "delivery"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "order_or_phone": "0000"
+      },
+      "reply": {
+       "found": false
+      }
+     },
+     {
+      "when": {
+       "order_or_phone": "printed"
+      },
+      "reply": {
+       "found": true,
+       "order_number": "INK-3001",
+       "status": "Printed and ready for collection.",
+       "change_allowed": false,
+       "product": "flyers A5",
+       "quantity": 1000,
+       "delivery": "collection"
+      }
+     },
+     {
+      "when": {
+       "order_or_phone": "courier"
+      },
+      "reply": {
+       "found": true,
+       "order_number": "INK-3002",
+       "status": "Packed and booked with the courier.",
+       "change_allowed": false,
+       "product": "posters A1",
+       "quantity": 12,
+       "delivery": "courier"
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "order_number": "INK-2048",
+     "status": "In production and due tomorrow.",
+     "change_allowed": true,
+     "product": "business cards",
+     "quantity": 500,
+     "delivery": "collection"
+    }
+   }
+  },
+  {
+   "id": "change_order",
+   "description": "Change the quantity or delivery on an existing order when the system says the order can still be changed.",
+   "url": "https://example.invalid/replace-me/change_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order": "The existing order number.",
+    "quantity": "The updated quantity for the order.",
+    "delivery": "The updated delivery method for the order."
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I update order {{order}} to quantity {{quantity}} with {{delivery}} delivery?",
+   "mock": {
+    "changed": true,
+    "order_number": "{{order}}",
+    "quantity": "{{quantity}}",
+    "delivery": "{{delivery}}"
+   }
+  },
+  {
+   "id": "problem_report",
+   "description": "Log a print problem or reprint request so the team can call the customer back the same day.",
+   "url": "https://example.invalid/replace-me/problem_report",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The caller's name.",
+    "phone": "The caller's phone number.",
+    "order": "The order number.",
+    "what": "What is wrong with the print."
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "logged": true,
+    "reference": "PR-1001"
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Ask the team to call someone back about a manual quote, order question, message or artwork question. Sent again with corrected details, the new request replaces the earlier one.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The person's name.",
+    "phone": "The best callback number.",
+    "about": "What they need help with."
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "logged": true,
+    "reference": "CB-1001"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2520,
+    "y": 60
+   },
+   "global": {
+    "condition": "caller wants to finish, says goodbye, says that's all, or wants to think about it for now"
+   },
+   "say": "Thanks for contacting Inkwell Print Shop. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Inkwell Print Shop."
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "How can I help?",
+   "position": {
+    "x": 340,
+    "y": 60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what they need. If they have not said enough yet, briefly say you can help with new orders and prices, order status, order changes, print problems, artwork questions, or a manual quote for a bigger job, then ask what they need."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "clarify_help"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "clarify_help",
+   "type": "conversation",
+   "name": "Clarify help needed",
+   "position": {
+    "x": 620,
+    "y": 60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "If it is still unclear, briefly list the help this line can give and ask them to choose one. If they need something else, offer to take a callback message."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "callback_details"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "order_details",
+   "type": "conversation",
+   "name": "New order details",
+   "position": {
+    "x": 120,
+    "y": 280
+   },
+   "global": {
+    "condition": "caller wants a new print order, asks for a price, or wants flyers, business cards, posters or banners printed"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help with a new order or price. Collect the product, quantity, whether they have print-ready artwork or need design help, and when they need it. If they ask for something the shop does not print, let the out-of-scope path handle that instead of pretending it is available."
+   },
+   "collects": [
+    "product",
+    "quantity",
+    "design_needed",
+    "needed_by"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "order_options"
+   }
+  },
+  {
+   "id": "order_options",
+   "type": "conversation",
+   "name": "Turnaround and delivery",
+   "position": {
+    "x": 420,
+    "y": 280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect whether they want standard turnaround or express next day, whether they want collection or courier, and whether this is a regular trade order. Mention that collection is from the shop between 9 and 5 on weekdays, and courier is 8 dollars."
+   },
+   "collects": [
+    "express",
+    "delivery",
+    "trade_customer"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "order_quote_check"
+   }
+  },
+  {
+   "id": "order_quote_check",
+   "type": "logic_split",
+   "name": "Check for manual quote",
+   "position": {
+    "x": 720,
+    "y": 280
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "oqc_trade",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "trade_customer",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "oqc_bc_custom",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "product",
+        "==",
+        "business cards"
+       ],
+       [
+        "quantity",
+        "!=",
+        250
+       ],
+       [
+        "quantity",
+        "!=",
+        500
+       ]
+      ]
+     }
+    },
+    {
+     "id": "oqc_flyer_custom",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "product",
+        "==",
+        "flyers A5"
+       ],
+       [
+        "quantity",
+        "!=",
+        500
+       ],
+       [
+        "quantity",
+        "!=",
+        1000
+       ]
+      ]
+     }
+    },
+    {
+     "id": "oqc_a2_express",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "product",
+        "==",
+        "posters A2"
+       ],
+       [
+        "express",
+        "==",
+        true
+       ],
+       [
+        "quantity",
+        ">=",
+        33
+       ]
+      ]
+     }
+    },
+    {
+     "id": "oqc_a2_standard",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "product",
+        "==",
+        "posters A2"
+       ],
+       [
+        "express",
+        "==",
+        false
+       ],
+       [
+        "quantity",
+        ">=",
+        42
+       ]
+      ]
+     }
+    },
+    {
+     "id": "oqc_a1_express",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "product",
+        "==",
+        "posters A1"
+       ],
+       [
+        "express",
+        "==",
+        true
+       ],
+       [
+        "quantity",
+        ">=",
+        22
+       ]
+      ]
+     }
+    },
+    {
+     "id": "oqc_a1_standard",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "product",
+        "==",
+        "posters A1"
+       ],
+       [
+        "express",
+        "==",
+        false
+       ],
+       [
+        "quantity",
+        ">=",
+        28
+       ]
+      ]
+     }
+    },
+    {
+     "id": "oqc_banner_express",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "product",
+        "==",
+        "banners"
+       ],
+       [
+        "express",
+        "==",
+        true
+       ],
+       [
+        "quantity",
+        ">=",
+        9
+       ]
+      ]
+     }
+    },
+    {
+     "id": "oqc_banner_courier",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "product",
+        "==",
+        "banners"
+       ],
+       [
+        "express",
+        "==",
+        false
+       ],
+       [
+        "delivery",
+        "==",
+        "courier"
+       ],
+       [
+        "quantity",
+        ">=",
+        11
+       ]
+      ]
+     }
+    },
+    {
+     "id": "oqc_banner_standard",
+     "to": "manual_quote_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "product",
+        "==",
+        "banners"
+       ],
+       [
+        "express",
+        "==",
+        false
+       ],
+       [
+        "quantity",
+        ">=",
+        12
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_quote"
+   }
+  },
+  {
+   "id": "order_quote",
+   "type": "conversation",
+   "name": "Give price and ask to proceed",
+   "position": {
+    "x": 1040,
+    "y": 280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out the print price and tell them clearly. Use these prices: business cards 250 for 35 dollars, 500 for 50 dollars; flyers A5 500 for 60 dollars, 1000 for 95 dollars; posters A2 12 dollars each; posters A1 18 dollars each; banners 45 dollars per metre. Add 30 percent if express is true. Add 8 dollars if delivery is courier. If design help is needed, explain design is 40 dollars an hour and the design part will be quoted after the artwork is reviewed, so today's print quote excludes design time. Then ask whether they want to go ahead."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "order_quote_yes",
+     "to": "order_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to go ahead, place the order, or agrees to proceed with this quote"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_quote"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "order_contact",
+   "type": "conversation",
+   "name": "Take order contact details",
+   "position": {
+    "x": 1340,
+    "y": 280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the name, phone number and email for the new order so it can be created."
+   },
+   "collects": [
+    "customer_name",
+    "phone",
+    "email"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "create_order_step"
+   }
+  },
+  {
+   "id": "create_order_step",
+   "type": "function",
+   "name": "Create order",
+   "position": {
+    "x": 1640,
+    "y": 280
+   },
+   "global": null,
+   "tool": "create_order",
+   "args": {
+    "product": "{{product}}",
+    "quantity": "{{quantity}}",
+    "needed_by": "{{needed_by}}",
+    "express": "{{express}}",
+    "delivery": "{{delivery}}",
+    "design_needed": "{{design_needed}}",
+    "name": "{{customer_name}}",
+    "phone": "{{phone}}",
+    "email": "{{email}}"
+   },
+   "speak_during": "Just a moment while I set that up.",
+   "edges": [],
+   "else_edge": {
+    "to": "order_created"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "status_lookup",
+   "type": "conversation",
+   "name": "Find order for status",
+   "position": {
+    "x": 120,
+    "y": 560
+   },
+   "global": {
+    "condition": "caller asks whether an order is ready, where it is, to track an order, or asks about an existing order's collection or courier status"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the order number or the phone number on the order so you can look up the status."
+   },
+   "collects": [
+    "order_or_phone"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_status"
+   }
+  },
+  {
+   "id": "find_order_status",
+   "type": "function",
+   "name": "Look up order status",
+   "position": {
+    "x": 420,
+    "y": 560
+   },
+   "global": null,
+   "tool": "find_order",
+   "args": {
+    "order_or_phone": "{{order_or_phone}}"
+   },
+   "speak_during": "Just a moment while I check that.",
+   "edges": [
+    {
+     "id": "status_found_edge",
+     "to": "status_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "status_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "status_result",
+   "type": "conversation",
+   "name": "Share order status",
+   "position": {
+    "x": 720,
+    "y": 560
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the order number {{order_number}} and the current status: {{order_status}}. If the delivery method is collection, remind them collection is from the shop between 9 and 5 on weekdays. If the delivery method is courier, say it is a courier order. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "status_result"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "status_not_found",
+   "type": "conversation",
+   "name": "Status not found",
+   "position": {
+    "x": 720,
+    "y": 740
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find an order with that number or phone. Ask them to check the details, or offer a callback if they would rather someone from the shop look into it."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "status_nf_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a callback or asks for a person to look into the missing order"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "status_not_found"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_lookup",
+   "type": "conversation",
+   "name": "Find order to change",
+   "position": {
+    "x": 120,
+    "y": 900
+   },
+   "global": {
+    "condition": "caller wants to change an order, change the quantity, change delivery, or asks whether an order can still be changed"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the order number or the phone number on the order so you can check whether it can still be changed."
+   },
+   "collects": [
+    "order_or_phone"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_change"
+   }
+  },
+  {
+   "id": "find_order_change",
+   "type": "function",
+   "name": "Look up order for change",
+   "position": {
+    "x": 420,
+    "y": 900
+   },
+   "global": null,
+   "tool": "find_order",
+   "args": {
+    "order_or_phone": "{{order_or_phone}}"
+   },
+   "speak_during": "Just a moment while I check that order.",
+   "edges": [
+    {
+     "id": "change_allowed_edge",
+     "to": "change_type_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_found",
+        "==",
+        true
+       ],
+       [
+        "change_allowed",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_blocked_edge",
+     "to": "change_message_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_found",
+        "==",
+        true
+       ],
+       [
+        "change_allowed",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "change_not_found",
+   "type": "conversation",
+   "name": "Change order not found",
+   "position": {
+    "x": 720,
+    "y": 1080
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find that order. Ask them to check the order number or phone number, or offer a callback if they want the team to look into it."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "change_nf_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a callback or asks for a person to look into the missing order"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_not_found"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_message_details",
+   "type": "conversation",
+   "name": "Take message for blocked change",
+   "position": {
+    "x": 720,
+    "y": 900
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain the order can only be changed before it is printed. Take their name, phone number, and a short message about what they wanted changed so the team can call them back."
+   },
+   "collects": [
+    "customer_name",
+    "phone",
+    "callback_about"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_change_message"
+   }
+  },
+  {
+   "id": "send_change_message",
+   "type": "function",
+   "name": "Send change callback",
+   "position": {
+    "x": 1020,
+    "y": 900
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "change_message_ack"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "change_message_ack",
+   "type": "conversation",
+   "name": "Change callback booked",
+   "position": {
+    "x": 1320,
+    "y": 900
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the team will call them back the same day about the change request. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "change_message_ack"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_type_step",
+   "type": "conversation",
+   "name": "What needs changing?",
+   "position": {
+    "x": 720,
+    "y": 1260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask whether they want to change the quantity, the delivery, or both."
+   },
+   "collects": [
+    "change_type"
+   ],
+   "edges": [
+    {
+     "id": "change_type_quantity",
+     "to": "change_quantity",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_type",
+        "==",
+        "quantity"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_type_delivery",
+     "to": "change_delivery",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_type",
+        "==",
+        "delivery"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_type_both",
+     "to": "change_both",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_type",
+        "==",
+        "both"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "change_quantity",
+   "type": "conversation",
+   "name": "New quantity",
+   "position": {
+    "x": 1020,
+    "y": 1180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the new quantity they want for the order."
+   },
+   "collects": [
+    "new_quantity"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_quantity_step"
+   }
+  },
+  {
+   "id": "change_delivery",
+   "type": "conversation",
+   "name": "New delivery",
+   "position": {
+    "x": 1020,
+    "y": 1300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the new delivery method. Remind them collection is from the shop between 9 and 5 on weekdays, and courier is 8 dollars."
+   },
+   "collects": [
+    "new_delivery"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_delivery_step"
+   }
+  },
+  {
+   "id": "change_both",
+   "type": "conversation",
+   "name": "New quantity and delivery",
+   "position": {
+    "x": 1020,
+    "y": 1420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the new quantity and the new delivery method. Remind them collection is from the shop between 9 and 5 on weekdays, and courier is 8 dollars."
+   },
+   "collects": [
+    "new_quantity",
+    "new_delivery"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_both_step"
+   }
+  },
+  {
+   "id": "change_quantity_step",
+   "type": "function",
+   "name": "Change quantity",
+   "position": {
+    "x": 1320,
+    "y": 1180
+   },
+   "global": null,
+   "tool": "change_order",
+   "args": {
+    "order": "{{order_number}}",
+    "quantity": "{{new_quantity}}",
+    "delivery": "{{existing_delivery}}"
+   },
+   "speak_during": "Just a moment while I update that.",
+   "edges": [],
+   "else_edge": {
+    "to": "change_quantity_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "change_delivery_step",
+   "type": "function",
+   "name": "Change delivery",
+   "position": {
+    "x": 1320,
+    "y": 1300
+   },
+   "global": null,
+   "tool": "change_order",
+   "args": {
+    "order": "{{order_number}}",
+    "quantity": "{{existing_quantity}}",
+    "delivery": "{{new_delivery}}"
+   },
+   "speak_during": "Just a moment while I update that.",
+   "edges": [],
+   "else_edge": {
+    "to": "change_delivery_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "change_both_step",
+   "type": "function",
+   "name": "Change quantity and delivery",
+   "position": {
+    "x": 1320,
+    "y": 1420
+   },
+   "global": null,
+   "tool": "change_order",
+   "args": {
+    "order": "{{order_number}}",
+    "quantity": "{{new_quantity}}",
+    "delivery": "{{new_delivery}}"
+   },
+   "speak_during": "Just a moment while I update that.",
+   "edges": [],
+   "else_edge": {
+    "to": "change_both_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "change_quantity_done",
+   "type": "conversation",
+   "name": "Quantity changed",
+   "position": {
+    "x": 1620,
+    "y": 1180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them order {{order_number}} has been updated to the new quantity {{new_quantity}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "change_quantity_done"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_delivery_done",
+   "type": "conversation",
+   "name": "Delivery changed",
+   "position": {
+    "x": 1620,
+    "y": 1300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them order {{order_number}} has been updated to {{new_delivery}} delivery. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "change_delivery_done"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_both_done",
+   "type": "conversation",
+   "name": "Quantity and delivery changed",
+   "position": {
+    "x": 1620,
+    "y": 1420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them order {{order_number}} has been updated to quantity {{new_quantity}} with {{new_delivery}} delivery. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "change_both_done"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "problem_details",
+   "type": "conversation",
+   "name": "Print problem details",
+   "position": {
+    "x": 120,
+    "y": 1640
+   },
+   "global": {
+    "condition": "caller says there is a problem with the print, wants a reprint, says something was printed wrong, damaged or not acceptable"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise briefly. If it helps, say the shop reprints free when the mistake is the shop's, not when the artwork itself was wrong. Then take the name, phone number, order number and what is wrong so the team can call back the same day."
+   },
+   "collects": [
+    "customer_name",
+    "phone",
+    "order_number",
+    "print_issue"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "problem_report_step"
+   }
+  },
+  {
+   "id": "problem_report_step",
+   "type": "function",
+   "name": "Log print problem",
+   "position": {
+    "x": 420,
+    "y": 1640
+   },
+   "global": null,
+   "tool": "problem_report",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{phone}}",
+    "order": "{{order_number}}",
+    "what": "{{print_issue}}"
+   },
+   "speak_during": "Just a moment while I log that.",
+   "edges": [],
+   "else_edge": {
+    "to": "problem_ack"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "problem_ack",
+   "type": "conversation",
+   "name": "Problem report received",
+   "position": {
+    "x": 720,
+    "y": 1640
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the team will call back the same day about the print problem. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "problem_ack"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "artwork_help",
+   "type": "conversation",
+   "name": "Artwork requirements",
+   "position": {
+    "x": 120,
+    "y": 1880
+   },
+   "global": {
+    "condition": "caller asks about artwork requirements, file format, bleed, dpi, or how to prepare artwork"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Give only these artwork requirements: PDF, 3 mm bleed, 300 dpi. Do not go beyond that. If they ask for anything more detailed, explain that someone from the team can call them back and offer that."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "artwork_more_help",
+     "to": "artwork_callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants more artwork help, wants a callback, or asks for artwork advice beyond PDF, 3 mm bleed and 300 dpi"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "artwork_help"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "artwork_callback_details",
+   "type": "conversation",
+   "name": "Artwork callback details",
+   "position": {
+    "x": 420,
+    "y": 1880
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take their name, phone number, and what they need help with so the team can call them back about the artwork."
+   },
+   "collects": [
+    "customer_name",
+    "phone",
+    "callback_about"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "artwork_callback_step"
+   }
+  },
+  {
+   "id": "artwork_callback_step",
+   "type": "function",
+   "name": "Send artwork callback",
+   "position": {
+    "x": 720,
+    "y": 1880
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "artwork_callback_ack"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "artwork_callback_ack",
+   "type": "conversation",
+   "name": "Artwork callback booked",
+   "position": {
+    "x": 1020,
+    "y": 1880
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the team will call them back the same day about the artwork question. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "artwork_callback_ack"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "manual_quote_details",
+   "type": "conversation",
+   "name": "Manual quote details",
+   "position": {
+    "x": 120,
+    "y": 2140
+   },
+   "global": {
+    "condition": "caller says they are a regular trade customer, wants a large quote, or wants a person to quote a bigger print job"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the name, phone number, and one short brief that includes the company name plus what they need quoted. Use this path for trade customers, bigger orders, or custom quantities that need a person to quote."
+   },
+   "collects": [
+    "customer_name",
+    "phone",
+    "quote_need"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "manual_quote_step"
+   }
+  },
+  {
+   "id": "manual_quote_step",
+   "type": "function",
+   "name": "Send manual quote request",
+   "position": {
+    "x": 420,
+    "y": 2140
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{phone}}",
+    "about": "{{quote_need}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "manual_quote_ack"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "manual_quote_ack",
+   "type": "conversation",
+   "name": "Manual quote booked",
+   "position": {
+    "x": 720,
+    "y": 2140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the owner will quote the job personally and call them back. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "manual_quote_ack"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "out_of_scope",
+   "type": "conversation",
+   "name": "Out of scope",
+   "position": {
+    "x": 120,
+    "y": 2380
+   },
+   "global": {
+    "condition": "caller asks for t-shirts, mugs, fabric printing, or to print a copyrighted logo without permission"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say politely that Inkwell Print Shop does not print t-shirts, mugs or anything on fabric, and does not print copyrighted logos without permission. If they need flyers, business cards, posters or banners instead, invite them to say what they need. Otherwise ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "out_of_scope"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "callback_details",
+   "type": "conversation",
+   "name": "General callback details",
+   "position": {
+    "x": 120,
+    "y": 2620
+   },
+   "global": {
+    "condition": "caller asks for a person, a callback, wants to leave a message, or is calling about something this line does not cover such as a supplier, delivery, bill or staff message"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take their name, phone number and a short message so the team can call them back."
+   },
+   "collects": [
+    "customer_name",
+    "phone",
+    "callback_about"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "callback_step"
+   }
+  },
+  {
+   "id": "callback_step",
+   "type": "function",
+   "name": "Send callback request",
+   "position": {
+    "x": 420,
+    "y": 2620
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "callback_ack"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "callback_ack",
+   "type": "conversation",
+   "name": "Callback booked",
+   "position": {
+    "x": 720,
+    "y": 2620
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the team will call them back the same day. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "callback_ack"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System issue fallback",
+   "position": {
+    "x": 1940,
+    "y": 640
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say sorry, the system is not available right now, and offer to take a callback so the team can help manually."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "system_issue_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a callback or asks for a person instead"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 80,
+    "y": 60
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Inkwell Print Shop. How can I help today?"
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, you're through to Inkwell Print Shop. How can I help today?"
+    }
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "order_created",
+   "type": "conversation",
+   "name": "Order created",
+   "position": {
+    "x": 1940,
+    "y": 280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the order has been created and give the order number {{created_order_number}}. On a voice call, say the upload and payment links will be sent to their email. Then ask if there is anything else you can help with."
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them the order has been created and give the order number {{created_order_number}}. In chat, paste the upload link {{upload_link}} and the payment link {{pay_link}} in a readable way. Then ask if there is anything else you can help with."
+    }
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": {
+    "to": "order_created"
+   },
+   "always_edge": null
+  }
+ ],
+ "tests": [
+  {
+   "id": "test_new_order_standard",
+   "caller": "You want 500 flyers A5, you already have print-ready artwork, you need them next week, standard turnaround is fine, collection is fine, you are not a trade customer, you want to go ahead, your name is Sam Patel, your phone is 5550142, your email is sam@example.com, and then you say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "product": "flyers A5",
+     "quantity": 500,
+     "express": false,
+     "delivery": "collection",
+     "created_order_number": "INK-2048"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "test_order_status_found",
+   "caller": "You ask whether order INK-2048 is ready yet, then after hearing the status you say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "order_number": "INK-2048",
+     "order_found": true
+    },
+    "max_turns": 10
+   }
+  },
+  {
+   "id": "test_change_order_allowed",
+   "caller": "You want to change order INK-2048, the order can still be changed, you want to change the delivery to courier, and after it is updated you say no thanks.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "order_number": "INK-2048",
+     "new_delivery": "courier"
+    },
+    "max_turns": 14
+   }
+  },
+  {
+   "id": "test_problem_report",
+   "caller": "You say order INK-2048 has a colour problem, your name is Chris Lane, your phone is 5550199, the issue is the colours printed too dark, and then you say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "order_number": "INK-2048",
+     "print_issue": "the colours printed too dark"
+    },
+    "max_turns": 14
+   }
+  },
+  {
+   "id": "test_manual_quote_trade",
+   "caller": "You say you are a regular trade customer and need a quote for a banner job, your name is Dana Reed, your phone is 5550177, and your company name and quote brief are Brightside Coffee, 20 metres of banner for an event. Then you say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "customer_name": "Dana Reed",
+     "quote_need": "Brightside Coffee, 20 metres of banner for an event"
+    },
+    "max_turns": 14
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false
+}

@@ -1128,3 +1128,28 @@ def test_a_way_noted_together_with_a_yes_is_taken_once_the_request_is_sent():
     conv, said = _run(flow, ["[set name=Nia; set phone=5551234] Thanks.", "[set book=yes; go late] One moment.", "[] Booked."],
                       ["Book me in, Nia, 5551234", "Yes, and I am running late"], events, tool=mock_tool)
     assert _tools(events) == ["book"] and conv.state.node == "late"
+
+
+def test_a_detail_the_next_step_asks_for_is_not_a_correction_of_an_earlier_step():
+    """No booking under that number; "then ring me on this other one" is the call back's number, not a new lookup."""
+    def step(nid, collects, to):
+        return {"id": nid, "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}, "collects": collects,
+                "else_edge": {"to": to}}
+    flow = _school()
+    flow["nodes"] = [step("find", ["phone"], "none"),
+                     {"id": "none", "type": "conversation", "instruction": {"type": "prompt", "text": "Say none was found."},
+                      "edges": [{"to": "ring", "condition": {"type": "prompt", "text": "They want a call back"}}]},
+                     step("ring", ["name", "phone"], "done"),
+                     {"id": "done", "type": "conversation", "instruction": {"type": "prompt", "text": "Say it is done."}, "edges": []}]
+    flow["start_node_id"], flow["tools"] = "find", []
+    st = CallState(load_flow(flow))
+    st.enter("find")
+    st.transition([("set", "phone", "0000")])
+    assert st.node == "none"
+    _, why = st.transition([("set", "name", "Leah"), ("set", "phone", "0499000000"), ("go", "ring")])
+    assert why != "correction" and st.node == "done" and st.vars["phone"].value == "0499000000"
+    st = CallState(load_flow(flow))
+    st.enter("find")
+    st.transition([("set", "phone", "0000")])
+    _, why = st.transition([("set", "phone", "0499000000")])       # no step named: it is the number to look up
+    assert why == "correction"
