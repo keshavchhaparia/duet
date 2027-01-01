@@ -562,7 +562,11 @@ class CallState:
             return vid in self.sources and self.vars[vid].status == EMPTY and all(self.vars[d].value for d in self.sources[vid])
         def finds(node: dict) -> dict:
             return (self.tool(node["tool"]) if node["type"] == "function" else node)["response_variables"]
-        return next((n for n in self.visited if self.nodes[n]["type"] in RUNS_ON_ENTRY and any(map(lost, finds(self.nodes[n])))), None)
+        # Only one on the way the call is on now. A phone number changed while booking a new tow ran the lookup of the
+        # cancellation they had finished with, and "shall I cancel RL-4821?" was asked of a job nobody had named (2027-01-02).
+        began = self._began()
+        return next((n for n in self.visited if self.nodes[n]["type"] in RUNS_ON_ENTRY and any(map(lost, finds(self.nodes[n])))
+                     and self.node in self.steps_from(n, began - {n})), None)
 
     def given_for(self, detail: str) -> list[str]:
         """The values that are about this detail: looked up with it, or declared so (``depends_on``)."""

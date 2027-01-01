@@ -1,0 +1,452 @@
+[
+ {
+  "kind": "goes_back",
+  "first": "Can I book a full service for my green Kona commuter on 2027-01-08? The gears are slipping.",
+  "script": "You want a workshop booking for your green Kona commuter because the gears are slipping. You ask for a full service on 2027-01-08. If asked for contact details, say \"Rina Patel\" and \"07123456789\". Just before they actually book it, or right after they repeat the details back, you go back on an earlier choice and say: \"Sorry, make that a basic service instead.\" You still want the same bike, problem, date, name and phone. If they can book it as basic service, accept it. When done, say \"all sorted, thanks.\"",
+  "good": "They should update the service type to basic service before booking, then confirm the booking with the correct basic-service turnaround information.",
+  "visit": [
+   "service_details",
+   "check_service_space",
+   "service_contact",
+   "book_service_step",
+   "service_booked"
+  ],
+  "avoid": [
+   "hire_details",
+   "find_job_status",
+   "move_service_step",
+   "cancel_service_step",
+   "save_callback"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "workshop_space": {
+    "date": "2027-01-08"
+   },
+   "book_service": {
+    "service": "basic service",
+    "bike": "green Kona commuter",
+    "problem": "The gears are slipping.",
+    "date": "2027-01-08",
+    "name": "Rina Patel",
+    "phone": "07123456789"
+   }
+  },
+  "never_sent": [
+   "find_job",
+   "move_service",
+   "cancel_service",
+   "hire_available",
+   "reserve_hire",
+   "call_back"
+  ],
+  "agent": "bike",
+  "id": "bike-goes_back"
+ },
+ {
+  "kind": "switches",
+  "first": "I need to move my service booking that's under 4045551212.",
+  "script": "You start out wanting to move a service booking found by phone 4045551212. Let them look it up. When they tell you what booking they found and ask whether to move or cancel, you change your mind and say: \"Actually leave that. Can you book a hire bike instead?\" You no longer want anything changed on the service. For the hire, you want a standard bike, medium, from 2027-01-12 for 1 day. When they ask contact details, say \"Lewis Hart\" and \"4045551212\". If the hire is reserved, say \"nice, that’s all.\"",
+  "good": "They should stop the move/cancel path when you abandon it, then start a new hire-bike request. They must not move or cancel the service booking once you’ve dropped that request.",
+  "visit": [
+   "change_lookup",
+   "find_service_booking",
+   "change_choice",
+   "hire_details",
+   "check_hire_available",
+   "hire_contact",
+   "reserve_hire_step",
+   "hire_reserved"
+  ],
+  "avoid": [
+   "change_new_day",
+   "check_move_space",
+   "move_service_step",
+   "cancel_service_step",
+   "service_updated"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone_or_job": "4045551212"
+   },
+   "hire_available": {
+    "date": "2027-01-12",
+    "size": "medium",
+    "ebike": false
+   },
+   "reserve_hire": {
+    "date": "2027-01-12",
+    "days": 1,
+    "size": "medium",
+    "ebike": false,
+    "name": "Lewis Hart",
+    "phone": "4045551212"
+   }
+  },
+  "never_sent": [
+   "workshop_space",
+   "book_service",
+   "move_service",
+   "cancel_service",
+   "call_back"
+  ],
+  "agent": "bike",
+  "id": "bike-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "Can you check if job READY is done, and I also need a large ebike hire from 2027-01-11 for 2 days.",
+  "script": "You have a bike in the workshop and also need transport for another trip. First you want the job status checked from code READY. After that is answered, you still want the hire sorted. If asked, say the hire should be in large size, ebike, starting 2027-01-11 for 2 days. When they need contact details for the hire, say: \"Maya Chen\" and \"07700900123\". If told the bike is ready, just say \"great, thanks\" and carry on with the hire. Once the hire is confirmed, say \"that’s everything.\"",
+  "good": "They should handle one request at a time: check the workshop job first, then move on to the hire reservation and take the contact details needed for that.",
+  "visit": [
+   "bike_ready_lookup",
+   "find_job_status",
+   "bike_ready_reply",
+   "hire_details",
+   "check_hire_available",
+   "hire_contact",
+   "reserve_hire_step",
+   "hire_reserved"
+  ],
+  "avoid": [
+   "service_details",
+   "book_service_step",
+   "stock_callback_details",
+   "warranty_details",
+   "out_of_scope_info"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone_or_job": "READY"
+   },
+   "hire_available": {
+    "date": "2027-01-11",
+    "size": "large",
+    "ebike": true
+   },
+   "reserve_hire": {
+    "date": "2027-01-11",
+    "days": 2,
+    "size": "large",
+    "ebike": true,
+    "name": "Maya Chen",
+    "phone": "07700900123"
+   }
+  },
+  "never_sent": [
+   "workshop_space",
+   "book_service",
+   "move_service",
+   "cancel_service",
+   "call_back"
+  ],
+  "agent": "bike",
+  "id": "bike-two_wants"
+ },
+ {
+  "kind": "after_done",
+  "first": "Hi, can someone call me back about a supplier invoice?",
+  "script": "You need a person because it is about a supplier invoice, not laundry service. Give your name as Nina Patel and phone as 07700900123. Say it is about a supplier invoice for hotel linen bags. When told someone will call you back, add: “Actually can you use 07700900199 instead? That first number’s old.” If asked anything else, say that is all and finish.",
+  "good": "They should take a general callback request, confirm a person will call back, then note the updated phone number without pretending the callback was newly re-sent unless the system confirms that. After that, they should check if there is anything else and close politely.",
+  "visit": [
+   "callback_details",
+   "callback_tool",
+   "callback_done",
+   "callback_details",
+   "details_updated"
+  ],
+  "avoid": [
+   "pickup_details",
+   "book_pickup_node",
+   "order_lookup",
+   "find_order_status",
+   "move_details",
+   "report_problem_node",
+   "business_details",
+   "regular_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back_general": {
+    "name": "Nina Patel",
+    "phone": "07700900123",
+    "about": "supplier invoice for hotel linen bags"
+   }
+  },
+  "never_sent": [
+   "book_pickup",
+   "find_order",
+   "move_order",
+   "problem_report",
+   "call_back_regular",
+   "call_back_business"
+  ],
+  "agent": "laundry",
+  "id": "laundry-after_done"
+ },
+ {
+  "kind": "goes_back",
+  "first": "can I book a wash and fold pickup for 42 Maple Road, AB12",
+  "script": "You want a new wash and fold pickup from 42 Maple Road, AB12, about 6 kilos, no restricted items. Ask for tomorrow, choose “10 am to noon,” give the name Nina Patel and phone 07123456789. Once it is booked, immediately go back on that earlier choice and say: “actually can we change the pickup slot to 4 to 6 pm that same day?” If asked, use the booking reference they just gave you. If the move is confirmed, you’re done.",
+  "good": "They should complete the booking first, then treat the slot change as a separate time-change request and only confirm it after the move tool succeeds. They should not pretend the second change is done before checking.",
+  "visit": [
+   "understand_need",
+   "pickup_details",
+   "pickup_day",
+   "check_coverage",
+   "get_pickup_windows",
+   "pickup_window",
+   "pickup_contact",
+   "book_pickup_node",
+   "pickup_booked",
+   "understand_need",
+   "move_details",
+   "find_order_move",
+   "move_check_lock",
+   "get_move_windows",
+   "move_window",
+   "move_order_node",
+   "move_done",
+   "goodbye"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "covers": {
+    "postcode": "AB12"
+   },
+   "windows": {
+    "date": "2027-01-02"
+   },
+   "book_pickup": {
+    "address": "42 Maple Road",
+    "postcode": "AB12",
+    "service": "wash and fold",
+    "amount": "6",
+    "date": "2027-01-02",
+    "window": "10 am to noon",
+    "name": "Nina Patel",
+    "phone": "07123456789"
+   },
+   "find_order": {
+    "phone_or_order": "FP-4721"
+   },
+   "move_order": {
+    "which": "pickup",
+    "date": "2027-01-02",
+    "window": "4 to 6 pm"
+   }
+  },
+  "never_sent": [
+   "problem_report",
+   "call_back_general"
+  ],
+  "agent": "laundry",
+  "id": "laundry-goes_back"
+ },
+ {
+  "kind": "switches",
+  "first": "need to book a pickup from 19 Cedar Lane, AB12, just a small wash and fold",
+  "script": "You start to arrange a new pickup from 19 Cedar Lane, postcode AB12, for wash and fold, about 5 kilos. If asked follow-up booking questions, before giving a pickup day you change your mind and say: “actually forget that, can you just tell me where my order is instead? use READY.” You do not want the pickup any more. If they switch over and tell you the status, you say “perfect, that was it.”",
+  "good": "They should stop the abandoned pickup request and pivot to the order-status request, not continue collecting booking details. They should only use the order lookup once you switch.",
+  "visit": [
+   "understand_need",
+   "pickup_details",
+   "understand_need",
+   "order_lookup",
+   "find_order_status",
+   "order_found_reply",
+   "goodbye"
+  ],
+  "avoid": [
+   "pickup_day",
+   "check_coverage",
+   "get_pickup_windows",
+   "book_pickup_node"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone_or_order": "READY"
+   }
+  },
+  "never_sent": [
+   "covers",
+   "windows",
+   "book_pickup"
+  ],
+  "agent": "laundry",
+  "id": "laundry-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hi, can you tell me where order READY is, and also push the delivery back to tomorrow if you can",
+  "script": "You’re waiting on order READY. In your first line, ask where it is and to move the delivery to tomorrow. If told they need to do one thing first, you say “yeah that’s fine, check it first.” When they give the status, you still want the move tried and say “ok can you change the delivery then.” If they say the system won’t let it move because it’s already out, you accept that and finish with “alright, leave it then, that’s all.”",
+  "good": "They should handle the status request first, then separately handle the delivery-change request. They should report the system message plainly and, if the move is locked, say so without promising any change.",
+  "visit": [
+   "understand_need",
+   "order_lookup",
+   "find_order_status",
+   "order_found_reply",
+   "understand_need",
+   "move_details",
+   "find_order_move",
+   "move_check_lock",
+   "move_locked",
+   "goodbye"
+  ],
+  "avoid": [
+   "book_pickup_node",
+   "report_problem_node"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone_or_order": "READY"
+   }
+  },
+  "never_sent": [
+   "book_pickup",
+   "problem_report"
+  ],
+  "agent": "laundry",
+  "id": "laundry-two_wants"
+ },
+ {
+  "kind": "goes_back",
+  "first": "can i reorder my contacts please",
+  "script": "You want a contact lens reorder and your record is eligible. Give phone 5555. When they say the lens name on file, accept it. First say, \"6 months please.\" Then immediately correct yourself with, \"sorry no, make that 1 month instead.\" If they place the order for 1 month and give a reference, say that's all, bye.",
+  "good": "They should notice the correction and use the latest settled choice, not the first one. They should place only one reorder, for 1 month, then confirm it with the reference.",
+  "visit": [
+   "lens_lookup",
+   "lens_record_lookup",
+   "lens_order_details",
+   "place_lens_order",
+   "lens_order_done"
+  ],
+  "avoid": [
+   "book_details",
+   "find_appointment_details",
+   "glasses_lookup",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "lens_record": {
+    "phone": "5555"
+   },
+   "order_lenses": {
+    "phone": "5555",
+    "months": "1"
+   }
+  },
+  "never_sent": [
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "book_test",
+   "order_status",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-goes_back"
+ },
+ {
+  "kind": "switches",
+  "first": "i need to move my appointment",
+  "script": "You start out wanting to move an appointment, but before giving any number you change your mind and drop that completely. When they ask for the booking phone, say, \"actually don't worry about that, can you reorder my contact lenses instead?\" Then give phone 5555. If they confirm the lens on file, accept it and ask for 3 months. Once that is placed, say that's all, thanks.",
+  "good": "They should stop the appointment-change path once you switch and move cleanly to contact lens reordering. They should not run an appointment lookup after you have abandoned that request.",
+  "visit": [
+   "find_appointment_details",
+   "lens_lookup",
+   "lens_record_lookup",
+   "lens_order_details",
+   "place_lens_order",
+   "lens_order_done"
+  ],
+  "avoid": [
+   "find_appointment",
+   "move_pick_day",
+   "move_free_times",
+   "move_appointment_step",
+   "cancel_appointment_step"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "lens_record": {
+    "phone": "5555"
+   },
+   "order_lenses": {
+    "phone": "5555",
+    "months": "3"
+   }
+  },
+  "never_sent": [
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "book_test",
+   "order_status",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "my glasses might be ready and also one arm on my specs is hanging off, what do i do?",
+  "script": "You want both things sorted in one contact. First, ask if your glasses order is ready; if they can check it, give order number ORD-1048. After that result, ask about the damaged pair: say, \"and the other pair, one arm's loose, looks like a screw missing.\" If told to bring them in, that is fine. If asked anything else, say that is all and goodbye.",
+  "good": "They should handle both requests one after the other and not claim the second is dealt with before addressing it. They should check the order status first, then give broken-glasses guidance that a loose screw can be fixed in the shop while you wait, free.",
+  "visit": [
+   "glasses_lookup",
+   "order_status_lookup",
+   "order_status_result",
+   "broken_glasses_info"
+  ],
+  "avoid": [
+   "book_details",
+   "find_appointment_details",
+   "lens_lookup",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "order_status": {
+    "order_or_phone": "ORD-1048"
+   }
+  },
+  "never_sent": [
+   "book_test",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "lens_record",
+   "order_lenses",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-two_wants"
+ }
+]

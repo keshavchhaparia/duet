@@ -300,6 +300,8 @@ The fairest test so far. The build assistant builds agents from a plain descript
 | M again, engine of 2027-01-02, word check on (`dn1`) | same 29 callers, a day after they were written | 19 of 29 | not read in full |
 | N (`built_n`, `dn2`) | three new agents (florist, physio, towing), 20 difficult callers written the same day, gpt-4.1 | 17 of 20 | 17 of 20, every call read |
 | Ordinary (`built_n`, `built_n_plain`) | one plain caller for each of the three | 2 of 3 | 2 of 2 (the third caller answers "late" when asked for the order number: the script's fault) |
+| N again, all fixes of 2027-01-02 (`dn4`) | the same 20 difficult callers, third time played; three of the fixes were found on these calls, so not a clean measure | 16 of 20 | 19 of 20, every call read |
+| O (`built_o`, `do1`) | ten new callers of the four weakest kinds (two requests, switches, goes back, after it is done) on three older agents | 7 of 10 | 8 of 10, every call read |
 
 With about 32 calls a round, each figure can be some 13 points off, so this is no proof of a rise. The bar is 95%, and it is not met. Round D also has callers who ask for days gone by, because the caller writer took 2026 for the current year: those bookings were made, are not counted as faults, and are open below. The garage agent ended the call after each job while asking "anything else?"; only the call where that cost the caller something is counted.
 

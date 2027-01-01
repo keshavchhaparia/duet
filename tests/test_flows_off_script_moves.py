@@ -381,7 +381,7 @@ def test_a_starter_has_a_way_on_for_a_caller_without_the_detail(template, at, to
 # ---- the last words of a call -----------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("replies", [["[go bye] It is booked, reference B-42."],                      # another ending
-                                     ["[go look] It is booked, reference B-42."] * 2])                # the step that has just run
+                                     ["[go look] It is booked, reference B-42."]])                    # the step that has just run: said at once
 async def test_an_ending_is_said_whatever_step_its_note_names(replies):
     raw = json.loads(json.dumps(flow()))
     raw["nodes"] = [n for n in raw["nodes"] if n["id"] not in ("done", "offer")] + [

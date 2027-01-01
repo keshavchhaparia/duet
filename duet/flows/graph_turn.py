@@ -924,6 +924,7 @@ class Turn:
                 if run.state.ended and not again:   # asked once more already, and nothing comes after this
                     elsewhere = False
                 if self._holds_calls(calls) or elsewhere:   # and the words that go with it are not said
+                    run.emit("second_reply_held", notes=head[:len(head) - len(rest)].strip(), said=rest.strip())
                     calls, held = [], True
                     break
                 speaking, delta = True, rest.lstrip()
@@ -1036,6 +1037,12 @@ class Turn:
         st = self.run.state
         go = next((op[1] for op in st.by_id(ops) if op[0] == "go"), None)
         kept, st.then = st.then, None
+        ran = {t["id"] for t in self.timing.get("tools", [])}
+        if go in st.nodes and st.nodes[go].get("tool") in ran and go not in st.exits_after_system_step():
+            # The step that has just run, named once more in front of the words for what it found: "I found your appointment
+            # with Dana" was thrown away four times over as a move to a step that runs something, and the caller heard the
+            # line for a lost turn (3 of 8, 2027-01-02).
+            return False
         if go is None and kept in st.exits_after_system_step() and st.cur()["type"] == "conversation":
             go = kept          # the way the model noted with the caller's yes, now that what they agreed to is sent
         if st.ended and go in st.nodes and st.nodes[go]["type"] in TERMINAL:

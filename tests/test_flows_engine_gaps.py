@@ -1314,6 +1314,37 @@ def test_two_options_of_one_choice_noted_together_are_done_one_after_the_other()
     assert not st.second_want([("set", "want", "collect"), ("set", "want", "collect")]) and not st.second_want([("set", "want", "collect")])
 
 
+def test_a_second_reply_that_names_the_step_that_has_just_run_is_said():
+    """After the lookup ran, the model named it once more in front of "I found your appointment with Dana". Read as a
+    move to a step that runs something, the words were thrown away each time and the caller heard the line for a lost
+    turn."""
+    events = []
+    conv, said = _run(_two_requests(), ["[] What for?", "[set want=collect] Who?", "[set name=Jo] Thanks.", "[] The password?",
+                                        "[set word=kite] One moment.", "[set word=kite; go collect_send] Logged for Jo."],
+                      ["Jo is collecting", "Jo", "kite"], events, tool=mock_tool)
+    assert "Logged for Jo." in said[-1] and not [e for e in events if e["type"] == "second_reply_held"]
+
+
+def test_a_lookup_of_the_way_they_left_is_not_run_again_for_a_detail_changed_on_the_other():
+    """A phone number changed while booking a new tow ran the lookup of the cancellation they had finished with: "shall I
+    cancel RL-4821?" was asked of a job nobody had named. On its own way it is still looked up again."""
+    flow = _two_requests()
+    flow["variables"].append({"id": "found", "description": "What was found", "type": "text"})
+    flow["tools"].append({"id": "find", "description": "find", "url": "https://example.com/x", "parameters": {"name": "name"},
+                          "response_variables": {"found": "found"}, "mock": {"default": {"found": "a bag"}}})
+    flow["nodes"][2]["else_edge"] = {"to": "collect_find"}
+    flow["nodes"].insert(3, {"id": "collect_find", "type": "function", "tool": "find", "args": {"name": "{{name}}"}, "else_edge": {"to": "collect_send"}})
+    st = CallState(load_flow(flow))
+    for vid, value in {"want": "running late", "name": "Jo", "word": "kite"}.items():
+        st.store(vid, value)
+    st.store("found", "a bag", ["name"])
+    st.visited, st.node = ["menu", "collect_details", "collect_word", "collect_find", "collect_send", "done", "late_details"], "late_details"
+    st.apply_values([("set", "name", "Joan")])
+    assert not st.vars["found"].value and st.lost_lookup() is None
+    st.node = "done"
+    assert st.lost_lookup() == "collect_find"
+
+
 def test_a_move_that_names_a_step_both_ways_lead_to_turns_the_call_nowhere():
     events = []
     conv, _ = _run(_two_requests(), ["[] What for?", "[set want=collect] Who?", "[set name=Jo; go done] Thanks.", "[] The password?"],
