@@ -1044,3 +1044,28 @@ def test_a_step_that_collects_details_is_not_handed_over_before_it_has_them():
     for v in st.cur()["collects"]:
         st.vars[v] = Var("x", DONE)
     assert st.hand_over() == "late"
+
+
+def test_a_detail_given_again_for_a_new_job_does_not_go_back_to_the_job_that_was_left():
+    """Find a booking by phone, give up, book a new one: the phone for the new one ran the old lookup again."""
+    def step(nid, collects, to, **more):
+        return {"id": nid, "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}, "collects": collects,
+                "else_edge": {"to": to}, **more}
+    flow = _school()
+    flow["nodes"] = [step("find", ["phone"], "done"),
+                     step("new", ["name"], "slot", **{"global": {"condition": "They want a new booking"}}),
+                     step("slot", ["place"], "done"),
+                     {"id": "done", "type": "conversation", "instruction": {"type": "prompt", "text": "Say it is done."}, "edges": []}]
+    flow["start_node_id"], flow["tools"] = "find", []
+    st = CallState(load_flow(flow))
+    st.enter("find")
+    st.transition([("set", "phone", "0000")])
+    assert st.node == "done"
+    st.transition([("go", "new")])
+    assert st.node == "new" and st.job == "new"
+    st.transition([("set", "name", "Tom")])
+    assert st.node == "slot"
+    _, why = st.transition([("set", "phone", "07444555666")])       # theirs, for the new booking
+    assert why != "correction" and st.node == "slot" and st.vars["phone"].value == "07444555666"
+    _, why = st.transition([("set", "name", "Tim")])                # a real correction, inside the job they are in
+    assert why == "correction"

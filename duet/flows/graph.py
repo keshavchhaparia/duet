@@ -59,6 +59,7 @@ class CallState:
     vars: dict[str, Var] = field(default_factory=dict)
     visited: list[str] = field(default_factory=list)  # first-visit order, for going back on a correction
     back: list[str] = field(default_factory=list)     # where a global node returns to
+    job: str | None = None     # the step the caller last asked for by name (a global step that is no aside)
     # {tool, args, result} in the order they came. A tool that changes something outside also has ``sent_for``, the
     # details it was sent with, and is listed from the moment it is sent, with no result until it answers.
     tool_results: list[dict] = field(default_factory=list)
@@ -849,6 +850,10 @@ class CallState:
         before = self.visited[:self.visited.index(self.node)] if collecting else self.visited
         # Only a detail that had a value: one given for the first time corrects nothing. A caller who dropped booking lessons
         # to say they were running late gave a phone number, and was taken back to the booking they had left (2027-01-01).
+        # And only to a step of what the caller is doing now. A phone number given to find a booking, then given again for a
+        # new booking after "forget it, book a new one", ran the lookup again, and the old booking's reference was read out
+        # as the new one's (2027-01-01).
+        before = before[before.index(self.job):] if self.job in before else before
         earlier = [n for n in before if n != self.node and (touched - own) & had & set(self.nodes[n].get("collects", []))]
         if earlier and not (chosen == written and self.leaves(chosen)):
             # A changed earlier detail goes first: "actually we're existing customers" re-routes the call
@@ -864,6 +869,10 @@ class CallState:
             # which fired first once a value was settled the same turn (human_midway, 2026-12-11).
             self.back.append(self.node)
             target, why = chosen, "global"
+            # A step that talks and is no aside starts something new. A hand-off does not: cut in on with "no wait, make it
+            # Monday", the booking they were in is still what they are doing.
+            if self.nodes[chosen]["type"] == "conversation" and not self.nodes[chosen]["global"].get("go_back_when"):
+                self.job = chosen
         elif self.aside(node) and (chosen in ("back", self.back[-1]) or (on_business and not self.way_out(node, chosen, True))):
             # A go-back node is an aside (a question answered mid-call). A caller who gives or confirms a
             # detail there is back on the call's business, whether or not the model wrote "go back":
