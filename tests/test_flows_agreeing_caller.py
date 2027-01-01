@@ -16,6 +16,7 @@ import pytest
 
 from duet.flows.conversation import FlowConversation
 from duet.flows.graph import CallState, component_options, edges_of
+from duet.flows.tools import is_optional
 from experiments.off_script.agents import AGENTS, load
 
 PER_AGENT = int(os.getenv("DUET_AGREEING_PER_AGENT", "30"))
@@ -43,21 +44,24 @@ class Model:
     """Notes a careful model would write: this step's details, a yes to what was read back or asked before sending, and one
     way out, never the same one twice from a step. A further reply in the same turn moves nothing."""
 
-    def __init__(self, r: random.Random, go_ahead: str = "yes"):
+    def __init__(self, r: random.Random, go_ahead: str = "yes", at_once: int | None = None):
         self.r, self.replies, self.first, self.tried, self.go_ahead = r, 0, True, set(), go_ahead
+        self.at_once = at_once     # how many new details a turn gives; None = all the step asks for
 
     def notes(self, st: CallState) -> str:
         if st.to_check:
             return "[set fits=yes]"
         node = st.cur()
         wanted = [*(node.get("collects") or []), *(v for v in (st.not_sent or {}).get("missing", []) if v in st.vars)]
-        ops = [f"set {v}={value(st, v)}" for v in dict.fromkeys(wanted) if not st.vars[v].value]
+        ops = [f"set {v}={value(st, v)}" for v in dict.fromkeys(wanted) if not st.vars[v].value][:self.at_once]
         ops += [f"confirm {v}" for v in st.vars if st.vars[v].status == "heard"]
         ops += [f"set {tool}={self.go_ahead}" for tool in st.questions.open]
         ways = [e["to"] for _, e in edges_of(node) if e["to"] != st.node] or [g for g in st.globals() if g != st.node]
         ways = [w for w in ways if st.nodes[w]["type"] != "end"] or ways
         ways = [w for w in ways if (st.node, w) not in self.tried] or ways
-        if ways and self.first:
+        # One detail a turn: a careful model leaves a step only once it has what the step collects.
+        unfinished = self.at_once and any(not st.vars[v].value for v in node.get("collects") or [])
+        if ways and self.first and not unfinished:
             way = self.r.choice(ways)
             self.tried.add((st.node, way))
             ops.append(f"go {way}")
@@ -154,4 +158,41 @@ async def refuse(name: str, seed: int) -> str | None:
 async def test_nothing_is_sent_after_a_no_and_the_yes_is_not_asked_for_ever(name):
     for seed in range(PER_AGENT):
         wrong = await refuse(name, seed)
+        assert not wrong, f"{name}, conversation {seed}: {wrong}"
+
+
+async def one_at_a_time(name: str, seed: int) -> str | None:
+    """One call in which each turn gives one detail. Returns the first request sent with a detail nobody had given."""
+    model, empty = Model(random.Random(seed), at_once=1), []
+
+    def stream(*_):
+        async def words():
+            model.replies += 1
+            yield f"{model.notes(conv.state)} Reply {model.replies}."
+        return words()
+
+    async def tool(spec: dict, args: dict) -> dict:
+        empty.extend(f"{spec['id']} sent with no {p}" for p, d in spec["parameters"].items()
+                     if p in args and not str(args[p]).strip() and not is_optional(d))
+        return (spec.get("mock") or {}).get("default") or {"ok": True}
+
+    conv = FlowConversation(load(name), "chat", stream=stream, tool=tool)
+    async for _ in conv.start():
+        pass
+    for _ in range(2 * TURNS):
+        if conv.ended or empty:
+            break
+        model.first = True
+        async with asyncio.timeout(PATIENCE_S):
+            async for _ in conv.send("yes"):
+                pass
+    return empty[0] if empty else None
+
+
+@pytest.mark.parametrize("name", AGENTS)
+async def test_nothing_is_sent_with_a_detail_nobody_gave(name):
+    """Three steps that each always moved on were left before they had their details, and slots were looked up for a postcode
+    nobody had given (2027-01-01). A model that gives everything at once never saw it."""
+    for seed in range(PER_AGENT):
+        wrong = await one_at_a_time(name, seed)
         assert not wrong, f"{name}, conversation {seed}: {wrong}"
