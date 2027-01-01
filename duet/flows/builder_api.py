@@ -46,7 +46,7 @@ from .tools import URL_RULE, call_tool, valid_url
 router = APIRouter(prefix="/api/flows/builder", tags=["flows-builder"])
 
 # The models offered in the model field (any other name can still be typed).
-MODELS = [m.strip() for m in os.getenv("DUET_FLOWS_MODELS", "gpt-4.1,gpt-4.1-mini,gpt-5.4,gpt-5.4-mini").split(",")
+MODELS = [m.strip() for m in os.getenv("DUET_FLOWS_MODELS", "gpt-6-luna,gpt-4.1,gpt-4.1-mini,gpt-5.4,gpt-5.4-mini").split(",")
           if m.strip()]
 MAX_RUNS = int(os.getenv("DUET_FLOWS_SIM_MAX_RUNS", "5"))      # runs of each test one simulation may ask for
 JOBS_KEPT = int(os.getenv("DUET_FLOWS_SIM_JOBS_KEPT", "50"))   # finished simulations kept for the page to read
