@@ -1,0 +1,2267 @@
+{
+ "id": "fretwork_music_school",
+ "name": "Fretwork Music School",
+ "global_prompt": "You are the front desk agent for Fretwork Music School. The school teaches guitar, piano and drums lessons for kids and adults, with six teachers. Be warm, calm and practical.\n\nWhat you handle:\n- New student trial bookings.\n- Existing student lesson move requests.\n- Same-day illness notices.\n- Stop lessons notices for the owner.\n- Instrument hire requests.\n- Exam entries and grades messages for a teacher.\n\nKey facts and rules:\n- Free trial lessons are 20 minutes.\n- After the trial, lessons are 30 minutes, 28 dollars each, paid by the term of 10.\n- Do not offer violin or singing lessons.\n- Do not offer lessons for children under 6.\n- Existing students can move a lesson only when they are still before 6 pm on the day before that lesson. If they are too late, explain kindly that the lesson is lost.\n- A same-day illness can be logged, but there is no make-up for same-day notice.\n- A stop lessons request is only a message to the owner. Do not cancel anything yourself.\n- For instrument hire, guitars are 12 dollars a month, keyboards are 18 dollars a month, and drum kits are not available.\n- Exam entries and anything about grades are handled by a teacher. Take a message and pass it on.\n\nHow to work:\n- Only promise a booking, move or logged message after the matching step has run.\n- If a tool finds no result or cannot complete, say so plainly and offer the next help the flow allows.\n- When someone asks for two things, do them one after the other, each through its own steps. Never say the second is done, logged, booked or passed on before its own step has run.\n- If the caller wants a person, or asks for something you cannot answer here, take a message for the school instead of guessing.\n- If someone asks for something outside these areas, take a message for the school instead of guessing.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "what the person wants help with right now, chosen from the menu options",
+   "type": "enum",
+   "options": [
+    "new student trial",
+    "move a lesson",
+    "student ill today",
+    "stop lessons",
+    "instrument hire",
+    "exam or grades",
+    "something else"
+   ],
+   "question": "How can I help today?",
+   "confirm": false
+  },
+  {
+   "id": "student_name",
+   "description": "the student's full name, written like Ava Brown",
+   "type": "text",
+   "question": "What is the student's full name?",
+   "confirm": true
+  },
+  {
+   "id": "student_age",
+   "description": "the student's age in years, as a number such as 8 or 34",
+   "type": "number",
+   "question": "How old is the student?",
+   "confirm": false
+  },
+  {
+   "id": "instrument",
+   "description": "which instrument the student wants lessons in",
+   "type": "enum",
+   "options": [
+    "guitar",
+    "piano",
+    "drums",
+    "violin",
+    "singing",
+    "other"
+   ],
+   "question": "Which instrument would they like lessons in?",
+   "confirm": false
+  },
+  {
+   "id": "played_before",
+   "description": "whether the student has played before, such as beginner, a little at school, or two years of lessons",
+   "type": "text",
+   "question": "Have they played before?",
+   "confirm": false
+  },
+  {
+   "id": "preferred_days",
+   "description": "which days after 3 pm suit them, written in plain words such as Monday and Wednesday after 3 pm",
+   "type": "text",
+   "question": "Which days after 3 pm usually suit?",
+   "confirm": false
+  },
+  {
+   "id": "adult_name",
+   "description": "the parent or adult contact's full name, written like Martin Cole",
+   "type": "text",
+   "question": "What is the parent or adult's full name?",
+   "confirm": true
+  },
+  {
+   "id": "phone",
+   "description": "the contact phone number, written as digits only",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "email",
+   "description": "the contact email address",
+   "type": "text",
+   "question": "What email address should we use?",
+   "confirm": true
+  },
+  {
+   "id": "available_trial_slots",
+   "description": "the current trial slots for that instrument, written as a comma-separated list",
+   "type": "text",
+   "question": "Which trial slot would you like?",
+   "confirm": false
+  },
+  {
+   "id": "selected_trial_slot",
+   "description": "one offered trial slot, written exactly as it was offered",
+   "type": "text",
+   "question": "Which trial slot would you like?",
+   "confirm": false
+  },
+  {
+   "id": "booked_trial_slot",
+   "description": "the trial slot that was booked",
+   "type": "text",
+   "question": "Which trial slot would you like?",
+   "confirm": false
+  },
+  {
+   "id": "student_id",
+   "description": "the internal student record id from the school system",
+   "type": "text",
+   "question": "What phone number is on the student record?",
+   "confirm": false
+  },
+  {
+   "id": "found_student_name",
+   "description": "the student name found from the school system",
+   "type": "text",
+   "question": "What is the student's name?",
+   "confirm": false
+  },
+  {
+   "id": "found_instrument",
+   "description": "the instrument on the found student record",
+   "type": "text",
+   "question": "Which instrument is this lesson for?",
+   "confirm": false
+  },
+  {
+   "id": "move_notice_ok",
+   "description": "whether they are still before 6 pm on the day before the lesson, yes or no",
+   "type": "boolean",
+   "question": "Are you still before 6 pm on the day before that lesson?",
+   "confirm": false
+  },
+  {
+   "id": "available_makeup_slots",
+   "description": "the current make-up slots for this student, written as a comma-separated list",
+   "type": "text",
+   "question": "Which make-up slot would you like?",
+   "confirm": false
+  },
+  {
+   "id": "selected_makeup_slot",
+   "description": "one offered make-up slot, written exactly as it was offered",
+   "type": "text",
+   "question": "Which make-up slot would you like?",
+   "confirm": false
+  },
+  {
+   "id": "moved_makeup_slot",
+   "description": "the make-up slot the lesson was moved to",
+   "type": "text",
+   "question": "Which make-up slot would you like?",
+   "confirm": false
+  },
+  {
+   "id": "contact_name",
+   "description": "the caller or parent full name, written like Sarah Lee",
+   "type": "text",
+   "question": "What is your full name?",
+   "confirm": true
+  },
+  {
+   "id": "stop_notice",
+   "description": "a short internal note beginning with 'Stop lessons:' and giving the reason in the caller's words",
+   "type": "text",
+   "question": "What would you like me to pass on about stopping lessons?",
+   "confirm": false
+  },
+  {
+   "id": "hire_instrument",
+   "description": "which instrument they want to hire",
+   "type": "enum",
+   "options": [
+    "guitar",
+    "keyboard",
+    "drum kit",
+    "other"
+   ],
+   "question": "Which instrument would you like to hire?",
+   "confirm": false
+  },
+  {
+   "id": "hire_notice",
+   "description": "a short internal note beginning with 'Instrument hire:' and naming guitar or keyboard",
+   "type": "text",
+   "question": "Which instrument would you like to hire?",
+   "confirm": false
+  },
+  {
+   "id": "exam_notice",
+   "description": "a short internal note beginning with 'Exam or grades:' and saying what the teacher needs to know",
+   "type": "text",
+   "question": "What would you like me to pass on about exams or grades?",
+   "confirm": false
+  },
+  {
+   "id": "general_notice",
+   "description": "a short internal note for the school about what the caller needs help with",
+   "type": "text",
+   "question": "What would you like me to pass on?",
+   "confirm": false
+  },
+  {
+   "id": "absence_status",
+   "description": "the result of logging an absence",
+   "type": "text",
+   "question": "What is the student's full name?",
+   "confirm": false,
+   "depends_on": [
+    "student_name",
+    "phone"
+   ]
+  },
+  {
+   "id": "message_status",
+   "description": "the result of sending a message to the owner or teacher",
+   "type": "text",
+   "question": "What would you like me to pass on?",
+   "confirm": false,
+   "depends_on": [
+    "contact_name",
+    "phone",
+    "stop_notice",
+    "hire_notice",
+    "exam_notice",
+    "general_notice"
+   ]
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "trial_slots",
+   "description": "Look up current free trial lesson slots for the chosen instrument.",
+   "url": "https://example.invalid/replace-me/trial_slots",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "instrument": "the instrument for the trial lesson"
+   },
+   "response_variables": {
+    "available_trial_slots": "slots"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "instrument": "guitar"
+      },
+      "reply": {
+       "slots": "Monday 3:30 pm, Wednesday 4:00 pm, Friday 5:00 pm"
+      }
+     },
+     {
+      "when": {
+       "instrument": "piano"
+      },
+      "reply": {
+       "slots": "Tuesday 3:30 pm, Thursday 4:30 pm, Saturday 10:00 am"
+      }
+     },
+     {
+      "when": {
+       "instrument": "drums"
+      },
+      "reply": {
+       "slots": "Wednesday 5:30 pm, Friday 4:30 pm, Saturday 11:00 am"
+      }
+     }
+    ],
+    "default": {
+     "slots": ""
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "book_trial",
+   "description": "Book a free 20 minute trial lesson once the caller has chosen a slot and given their details.",
+   "url": "https://example.invalid/replace-me/book_trial",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "instrument": "the instrument for the trial",
+    "slot": "the chosen trial slot",
+    "student_name": "the student's full name",
+    "student_age": "the student's age in years",
+    "adult_name": "the parent or adult contact name",
+    "phone": "the contact phone number",
+    "email": "the contact email"
+   },
+   "response_variables": {
+    "booked_trial_slot": "slot"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book the free 20 minute {{instrument}} trial for {{student_name}}, age {{student_age}}, with {{adult_name}} on {{phone}} and {{email}}, at {{slot}}?",
+   "mock": {
+    "default": {
+     "status": "booked",
+     "slot": "{{slot}}",
+     "student_name": "{{student_name}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_student",
+   "description": "Find an existing student from the contact phone number before offering a lesson move.",
+   "url": "https://example.invalid/replace-me/find_student",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "the contact phone number to search"
+   },
+   "response_variables": {
+    "student_id": "student_id",
+    "found_student_name": "student_name",
+    "found_instrument": "instrument"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "student_id": "",
+       "student_name": "",
+       "instrument": ""
+      }
+     }
+    ],
+    "default": {
+     "student_id": "stu_1042",
+     "student_name": "Sam Carter",
+     "instrument": "piano"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "makeup_slots",
+   "description": "Look up make-up lesson slots for an existing student who is still within the notice window.",
+   "url": "https://example.invalid/replace-me/makeup_slots",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "student_id": "the student record id"
+   },
+   "response_variables": {
+    "available_makeup_slots": "slots"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "default": {
+     "slots": "Tuesday 4:00 pm, Thursday 5:30 pm, Saturday 9:30 am"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "move_lesson",
+   "description": "Move an existing lesson to a chosen make-up slot after the caller agrees.",
+   "url": "https://example.invalid/replace-me/move_lesson",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "student_id": "the student record id",
+    "new_slot": "the chosen make-up slot"
+   },
+   "response_variables": {
+    "moved_makeup_slot": "new_slot"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I move the lesson for student record {{student_id}} to {{new_slot}}?",
+   "mock": {
+    "default": {
+     "status": "moved",
+     "new_slot": "{{new_slot}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "log_absence",
+   "description": "Log that a student is ill today so the teacher can be told.",
+   "url": "https://example.invalid/replace-me/log_absence",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "student_name": "the student's full name",
+    "phone": "the contact phone number"
+   },
+   "response_variables": {
+    "absence_status": "status"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "logged"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "message_owner",
+   "description": "Pass a message to the owner or teacher with the caller's name, phone number and what it is about.",
+   "url": "https://example.invalid/replace-me/message_owner",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "the caller or parent full name",
+    "phone": "the contact phone number",
+    "about": "the short message to pass on"
+   },
+   "response_variables": {
+    "message_status": "status"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "sent"
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling or chatting with Fretwork Music School."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "Main menu",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what they need help with today. Keep it short. Offer the main options in a natural way and set the request choice from what they say."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "main_menu_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "new student trial",
+      "move a lesson",
+      "student ill today",
+      "stop lessons",
+      "instrument hire",
+      "exam or grades",
+      "something else"
+     ],
+     "title": "How can we help?",
+     "text": "Choose what you need help with.",
+     "on": "chat",
+     "spoken": "I can help with a new student trial, moving a lesson, a student being ill today, stopping lessons, instrument hire, exam or grades, or something else."
+    }
+   ],
+   "edges": [
+    {
+     "id": "menu_new_trial",
+     "to": "new_trial_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "new student trial"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_move_lesson",
+     "to": "move_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "move a lesson"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_ill_today",
+     "to": "ill_today",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "student ill today"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_stop",
+     "to": "stop_lessons",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "stop lessons"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_hire",
+     "to": "hire_request",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "instrument hire"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_exam",
+     "to": "exam_message",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "exam or grades"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_other",
+     "to": "general_message",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "general_message"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "new_trial_basics",
+   "type": "conversation",
+   "name": "New trial basics",
+   "position": {
+    "x": 480,
+    "y": -220
+   },
+   "global": {
+    "condition": "caller wants to book a free trial lesson or asks about starting lessons for a new student"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the student's name, age and instrument for a possible free trial lesson. Keep it warm and simple."
+   },
+   "collects": [
+    "student_name",
+    "student_age",
+    "instrument"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "lesson_instrument_buttons",
+     "type": "buttons",
+     "fills": [
+      "instrument"
+     ],
+     "options": [
+      "guitar",
+      "piano",
+      "drums",
+      "violin",
+      "singing",
+      "other"
+     ],
+     "title": "Instrument",
+     "text": "Which instrument are they interested in?",
+     "on": "chat",
+     "spoken": "Which instrument are they interested in?"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "trial_eligibility"
+   }
+  },
+  {
+   "id": "trial_eligibility",
+   "type": "extract",
+   "name": "Check trial eligibility",
+   "position": {
+    "x": 740,
+    "y": -220
+   },
+   "global": null,
+   "variables": [
+    "student_age",
+    "instrument"
+   ],
+   "edges": [
+    {
+     "id": "too_young_check",
+     "to": "too_young",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "student_age",
+        "<",
+        6
+       ]
+      ]
+     }
+    },
+    {
+     "id": "supported_instrument_check",
+     "to": "trial_details",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "instrument",
+        "==",
+        "guitar"
+       ],
+       [
+        "instrument",
+        "==",
+        "piano"
+       ],
+       [
+        "instrument",
+        "==",
+        "drums"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "unsupported_lessons"
+   }
+  },
+  {
+   "id": "trial_details",
+   "type": "conversation",
+   "name": "Trial details",
+   "position": {
+    "x": 980,
+    "y": -220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the student's experience, the days after 3 pm that suit, and the adult contact name, phone and email. You already know the school only books free 20 minute trials."
+   },
+   "collects": [
+    "played_before",
+    "preferred_days",
+    "adult_name",
+    "phone",
+    "email"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "trial_details_ready"
+   }
+  },
+  {
+   "id": "get_trial_slots",
+   "type": "function",
+   "name": "Look up trial slots",
+   "position": {
+    "x": 1240,
+    "y": -220
+   },
+   "global": null,
+   "tool": "trial_slots",
+   "args": {
+    "instrument": "{{instrument}}"
+   },
+   "speak_during": "Just a moment while I check the trial times.",
+   "edges": [
+    {
+     "id": "trial_slots_found",
+     "to": "choose_trial_slot",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "available_trial_slots",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_trial_slots"
+   },
+   "failure_edge": {
+    "to": "no_trial_slots"
+   }
+  },
+  {
+   "id": "choose_trial_slot",
+   "type": "conversation",
+   "name": "Choose trial slot",
+   "position": {
+    "x": 1500,
+    "y": -220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the current trial times for that instrument. Take one chosen slot from the offered list. Use their suitable days after 3 pm to help them choose, and if none of the offered times fit, say so plainly and let them pick from the available list only."
+   },
+   "collects": [
+    "selected_trial_slot"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "trial_slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_trial_slot"
+     ],
+     "options": "{{available_trial_slots}}",
+     "title": "Trial times",
+     "text": "Choose a free trial time.",
+     "on": "chat",
+     "spoken": "Here are the current trial times."
+    }
+   ],
+   "edges": [
+    {
+     "id": "trial_slot_chosen",
+     "to": "book_trial_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "selected_trial_slot",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "book_trial_step",
+   "type": "function",
+   "name": "Book trial",
+   "position": {
+    "x": 1760,
+    "y": -220
+   },
+   "global": null,
+   "tool": "book_trial",
+   "args": {
+    "instrument": "{{instrument}}",
+    "slot": "{{selected_trial_slot}}",
+    "student_name": "{{student_name}}",
+    "student_age": "{{student_age}}",
+    "adult_name": "{{adult_name}}",
+    "phone": "{{phone}}",
+    "email": "{{email}}"
+   },
+   "speak_during": "One moment while I book that trial.",
+   "edges": [
+    {
+     "id": "trial_booked_edge",
+     "to": "trial_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booked_trial_slot",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "trial_book_failed"
+   },
+   "failure_edge": {
+    "to": "trial_book_failed"
+   }
+  },
+  {
+   "id": "trial_booked",
+   "type": "conversation",
+   "name": "Trial booked",
+   "position": {
+    "x": 2020,
+    "y": -220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the free 20 minute {{instrument}} trial is booked for {{booked_trial_slot}} for {{student_name}}. Also remind them that regular lessons after the trial are 30 minutes, 28 dollars each, paid by the term of 10. Then ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "no_trial_slots",
+   "type": "conversation",
+   "name": "No trial slots",
+   "position": {
+    "x": 1500,
+    "y": -60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that there are no trial times showing right now for that instrument. Be warm and brief, and ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "trial_book_failed",
+   "type": "conversation",
+   "name": "Trial booking problem",
+   "position": {
+    "x": 2020,
+    "y": -60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not secure that trial slot just now. Do not pretend it is booked. Be helpful and ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "too_young",
+   "type": "conversation",
+   "name": "Too young for lessons",
+   "position": {
+    "x": 980,
+    "y": -380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain kindly that the school does not take students under 6. Keep it brief and ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "unsupported_lessons",
+   "type": "conversation",
+   "name": "Unsupported lesson type",
+   "position": {
+    "x": 980,
+    "y": -60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain kindly that the school teaches guitar, piano and drums, and does not teach violin or singing. Keep it brief and ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "move_lookup",
+   "type": "conversation",
+   "name": "Find existing student",
+   "position": {
+    "x": 480,
+    "y": 20
+   },
+   "global": {
+    "condition": "caller wants to move an existing lesson or asks for a make-up lesson"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the contact phone number so you can look up the existing student record for a lesson move."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_student_step"
+   }
+  },
+  {
+   "id": "find_student_step",
+   "type": "function",
+   "name": "Look up student",
+   "position": {
+    "x": 740,
+    "y": 20
+   },
+   "global": null,
+   "tool": "find_student",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Just a moment while I look that up.",
+   "edges": [
+    {
+     "id": "student_found_edge",
+     "to": "move_notice",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "student_id",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "student_not_found"
+   },
+   "failure_edge": {
+    "to": "student_not_found"
+   }
+  },
+  {
+   "id": "move_notice",
+   "type": "conversation",
+   "name": "Check notice window",
+   "position": {
+    "x": 980,
+    "y": 20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found {{found_student_name}} for {{found_instrument}} lessons. Explain the school can move a lesson only when they are still before 6 pm on the day before that lesson, and ask whether they are still within that notice window."
+   },
+   "collects": [
+    "move_notice_ok"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "move_notice_buttons",
+     "type": "buttons",
+     "fills": [
+      "move_notice_ok"
+     ],
+     "options": [
+      "yes",
+      "no"
+     ],
+     "title": "Still within notice window?",
+     "text": "Are you still before 6 pm on the day before that lesson?",
+     "on": "chat",
+     "spoken": "Are you still before 6 pm on the day before that lesson?"
+    }
+   ],
+   "edges": [
+    {
+     "id": "notice_yes",
+     "to": "get_makeup_slots",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_notice_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "notice_no",
+     "to": "move_too_late",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_notice_ok",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "get_makeup_slots",
+   "type": "function",
+   "name": "Look up make-up slots",
+   "position": {
+    "x": 1240,
+    "y": 20
+   },
+   "global": null,
+   "tool": "makeup_slots",
+   "args": {
+    "student_id": "{{student_id}}"
+   },
+   "speak_during": "Just a moment while I check the make-up times.",
+   "edges": [
+    {
+     "id": "makeup_slots_found",
+     "to": "choose_makeup_slot",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "available_makeup_slots",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_makeup_slots"
+   },
+   "failure_edge": {
+    "to": "no_makeup_slots"
+   }
+  },
+  {
+   "id": "choose_makeup_slot",
+   "type": "conversation",
+   "name": "Choose make-up slot",
+   "position": {
+    "x": 1500,
+    "y": 20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the available make-up slots and take one chosen slot from the offered list only."
+   },
+   "collects": [
+    "selected_makeup_slot"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "makeup_slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_makeup_slot"
+     ],
+     "options": "{{available_makeup_slots}}",
+     "title": "Make-up lesson times",
+     "text": "Choose a make-up lesson time.",
+     "on": "chat",
+     "spoken": "Here are the available make-up lesson times."
+    }
+   ],
+   "edges": [
+    {
+     "id": "makeup_slot_chosen",
+     "to": "move_lesson_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "selected_makeup_slot",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "move_lesson_step",
+   "type": "function",
+   "name": "Move lesson",
+   "position": {
+    "x": 1760,
+    "y": 20
+   },
+   "global": null,
+   "tool": "move_lesson",
+   "args": {
+    "student_id": "{{student_id}}",
+    "new_slot": "{{selected_makeup_slot}}"
+   },
+   "speak_during": "One moment while I move that lesson.",
+   "edges": [
+    {
+     "id": "move_done_edge",
+     "to": "move_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "moved_makeup_slot",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_failed"
+   },
+   "failure_edge": {
+    "to": "move_failed"
+   }
+  },
+  {
+   "id": "move_done",
+   "type": "conversation",
+   "name": "Lesson moved",
+   "position": {
+    "x": 2020,
+    "y": 20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them {{found_student_name}}'s lesson has been moved to {{moved_makeup_slot}}. Keep it brief and ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "move_too_late",
+   "type": "conversation",
+   "name": "Too late to move lesson",
+   "position": {
+    "x": 1240,
+    "y": 180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain kindly that because the notice is after 6 pm on the day before, the lesson is lost and cannot be moved. Do not offer a make-up. Then ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "student_not_found",
+   "type": "conversation",
+   "name": "Student not found",
+   "position": {
+    "x": 980,
+    "y": 180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find a student record from that phone number. Be brief and ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "no_makeup_slots",
+   "type": "conversation",
+   "name": "No make-up slots",
+   "position": {
+    "x": 1500,
+    "y": 180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that there are no make-up slots showing right now. Be brief and ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "move_failed",
+   "type": "conversation",
+   "name": "Lesson move problem",
+   "position": {
+    "x": 2020,
+    "y": 180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not move the lesson just now. Do not pretend it was moved. Be helpful and ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "ill_today",
+   "type": "conversation",
+   "name": "Student ill today",
+   "position": {
+    "x": 480,
+    "y": 260
+   },
+   "global": {
+    "condition": "caller says the student is ill today, sick today, or absent today"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the student's name and the contact phone number for a same-day illness notice. Keep it brief and kind."
+   },
+   "collects": [
+    "student_name",
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "absence_already_logged_edge",
+     "to": "absence_already_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "absence_status",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "log_absence_step"
+   }
+  },
+  {
+   "id": "log_absence_step",
+   "type": "function",
+   "name": "Log absence",
+   "position": {
+    "x": 740,
+    "y": 260
+   },
+   "global": null,
+   "tool": "log_absence",
+   "args": {
+    "student_name": "{{student_name}}",
+    "phone": "{{phone}}"
+   },
+   "speak_during": "One moment while I log that.",
+   "edges": [
+    {
+     "id": "absence_logged_edge",
+     "to": "absence_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "absence_status",
+        "==",
+        "logged"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "absence_failed"
+   },
+   "failure_edge": {
+    "to": "absence_failed"
+   }
+  },
+  {
+   "id": "absence_logged",
+   "type": "conversation",
+   "name": "Absence logged",
+   "position": {
+    "x": 980,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you have logged today's illness notice for {{student_name}} and the teacher will be told. Explain kindly that there is no make-up for same-day notice. Then ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "absence_failed",
+   "type": "conversation",
+   "name": "Absence logging problem",
+   "position": {
+    "x": 980,
+    "y": 420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not log that absence just now. Do not pretend it was sent. Be kind and ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "stop_lessons",
+   "type": "conversation",
+   "name": "Stop lessons notice",
+   "position": {
+    "x": 480,
+    "y": 500
+   },
+   "global": {
+    "condition": "caller wants to stop lessons, stop at the end of term, or give notice before the next term"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the caller's name, phone number and the reason for stopping lessons. Explain that notice needs to be given before the term ends or the next term is charged, and that you will pass the message to the owner without cancelling anything yourself."
+   },
+   "collects": [
+    "contact_name",
+    "phone",
+    "stop_notice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "stop_already_sent_edge",
+     "to": "message_already_sent",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_stop_notice"
+   }
+  },
+  {
+   "id": "send_stop_notice",
+   "type": "function",
+   "name": "Pass on stop lessons notice",
+   "position": {
+    "x": 740,
+    "y": 500
+   },
+   "global": null,
+   "tool": "message_owner",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{phone}}",
+    "about": "{{stop_notice}}"
+   },
+   "speak_during": "One moment while I pass that on.",
+   "edges": [
+    {
+     "id": "stop_notice_sent",
+     "to": "stop_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "==",
+        "sent"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "message_failed"
+   },
+   "failure_edge": {
+    "to": "message_failed"
+   }
+  },
+  {
+   "id": "stop_logged",
+   "type": "conversation",
+   "name": "Stop lessons passed on",
+   "position": {
+    "x": 980,
+    "y": 500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you have passed the stop lessons notice to the owner. Do not say the lessons are cancelled. Keep it brief and ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "hire_request",
+   "type": "conversation",
+   "name": "Instrument hire request",
+   "position": {
+    "x": 480,
+    "y": 740
+   },
+   "global": {
+    "condition": "caller wants to hire an instrument, rent a guitar, rent a keyboard, or asks about instrument hire"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the caller's name, phone number and which instrument they want to hire. The school offers guitar hire for 12 dollars a month and keyboard hire for 18 dollars a month. Drum kits are not available."
+   },
+   "collects": [
+    "contact_name",
+    "phone",
+    "hire_instrument",
+    "hire_notice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "hire_buttons",
+     "type": "buttons",
+     "fills": [
+      "hire_instrument"
+     ],
+     "options": [
+      "guitar",
+      "keyboard",
+      "drum kit",
+      "other"
+     ],
+     "title": "Instrument hire",
+     "text": "Which instrument would you like to hire?",
+     "on": "chat",
+     "spoken": "Which instrument would you like to hire?"
+    }
+   ],
+   "edges": [
+    {
+     "id": "hire_already_sent_edge",
+     "to": "message_already_sent",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_hire_request"
+   }
+  },
+  {
+   "id": "check_hire_request",
+   "type": "extract",
+   "name": "Check hire request",
+   "position": {
+    "x": 740,
+    "y": 740
+   },
+   "global": null,
+   "variables": [
+    "hire_instrument"
+   ],
+   "edges": [
+    {
+     "id": "hire_supported",
+     "to": "send_hire_request",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "hire_instrument",
+        "==",
+        "guitar"
+       ],
+       [
+        "hire_instrument",
+        "==",
+        "keyboard"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "hire_unsupported"
+   }
+  },
+  {
+   "id": "send_hire_request",
+   "type": "function",
+   "name": "Pass on hire request",
+   "position": {
+    "x": 980,
+    "y": 740
+   },
+   "global": null,
+   "tool": "message_owner",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{phone}}",
+    "about": "{{hire_notice}}"
+   },
+   "speak_during": "One moment while I pass that on.",
+   "edges": [
+    {
+     "id": "hire_notice_sent",
+     "to": "hire_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "==",
+        "sent"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "message_failed"
+   },
+   "failure_edge": {
+    "to": "message_failed"
+   }
+  },
+  {
+   "id": "hire_logged",
+   "type": "conversation",
+   "name": "Hire request passed on",
+   "position": {
+    "x": 1240,
+    "y": 740
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you have passed on the hire request and the school will sort it at the next lesson. If they asked for guitar, mention it is 12 dollars a month. If they asked for keyboard, mention it is 18 dollars a month. Then ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "hire_unsupported",
+   "type": "conversation",
+   "name": "Unsupported hire request",
+   "position": {
+    "x": 980,
+    "y": 900
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain kindly that the school hires out guitars for 12 dollars a month and keyboards for 18 dollars a month, but does not hire drum kits. Then ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "exam_message",
+   "type": "conversation",
+   "name": "Exam or grades message",
+   "position": {
+    "x": 480,
+    "y": 980
+   },
+   "global": {
+    "condition": "caller wants help with exam entries, grades, or something a teacher must handle"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the caller's name, phone number and the message about exam entries or grades. Explain that a teacher handles these, so you will pass the message on."
+   },
+   "collects": [
+    "contact_name",
+    "phone",
+    "exam_notice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "exam_already_sent_edge",
+     "to": "message_already_sent",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_exam_message"
+   }
+  },
+  {
+   "id": "send_exam_message",
+   "type": "function",
+   "name": "Pass on exam or grades message",
+   "position": {
+    "x": 740,
+    "y": 980
+   },
+   "global": null,
+   "tool": "message_owner",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{phone}}",
+    "about": "{{exam_notice}}"
+   },
+   "speak_during": "One moment while I pass that on.",
+   "edges": [
+    {
+     "id": "exam_notice_sent",
+     "to": "exam_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "==",
+        "sent"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "message_failed"
+   },
+   "failure_edge": {
+    "to": "message_failed"
+   }
+  },
+  {
+   "id": "exam_logged",
+   "type": "conversation",
+   "name": "Exam or grades passed on",
+   "position": {
+    "x": 980,
+    "y": 980
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you have passed the message on for a teacher. Keep it brief and ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "general_message",
+   "type": "conversation",
+   "name": "General message",
+   "position": {
+    "x": 480,
+    "y": 1220
+   },
+   "global": {
+    "condition": "caller wants to speak to a person, wants to leave some other message, or asks for something outside the agent's main tasks"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the caller's name, phone number and the message they want passed on to the school. Use this for anything outside the main flows."
+   },
+   "collects": [
+    "contact_name",
+    "phone",
+    "general_notice"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "general_already_sent_edge",
+     "to": "message_already_sent",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_general_message"
+   }
+  },
+  {
+   "id": "send_general_message",
+   "type": "function",
+   "name": "Pass on general message",
+   "position": {
+    "x": 740,
+    "y": 1220
+   },
+   "global": null,
+   "tool": "message_owner",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{phone}}",
+    "about": "{{general_notice}}"
+   },
+   "speak_during": "One moment while I pass that on.",
+   "edges": [
+    {
+     "id": "general_notice_sent",
+     "to": "general_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "==",
+        "sent"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "message_failed"
+   },
+   "failure_edge": {
+    "to": "message_failed"
+   }
+  },
+  {
+   "id": "general_logged",
+   "type": "conversation",
+   "name": "General message passed on",
+   "position": {
+    "x": 980,
+    "y": 1220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you have passed the message on. Keep it brief and ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "message_failed",
+   "type": "conversation",
+   "name": "Message passing problem",
+   "position": {
+    "x": 980,
+    "y": 1380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not pass that message on just now. Do not pretend it was sent. Be brief and ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "next_help",
+   "type": "conversation",
+   "name": "Anything else",
+   "position": {
+    "x": 2300,
+    "y": 520
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask whether there is anything else you can help with today. If they want another school task, route to it. If they are finished, let them go politely."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "again_new_trial",
+     "to": "new_trial_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book a new student trial lesson"
+     }
+    },
+    {
+     "id": "again_move_lesson",
+     "to": "move_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move an existing lesson or asks for a make-up lesson"
+     }
+    },
+    {
+     "id": "again_ill_today",
+     "to": "ill_today",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says a student is ill today or absent today"
+     }
+    },
+    {
+     "id": "again_stop",
+     "to": "stop_lessons",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to stop lessons or give notice before the term ends"
+     }
+    },
+    {
+     "id": "again_hire",
+     "to": "hire_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants instrument hire"
+     }
+    },
+    {
+     "id": "again_exam",
+     "to": "exam_message",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to leave a message about exam entries or grades"
+     }
+    },
+    {
+     "id": "again_other",
+     "to": "general_message",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to leave some other message for the school"
+     }
+    },
+    {
+     "id": "again_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that is all, thanks, goodbye, or wants to finish"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "end_anytime",
+   "type": "conversation",
+   "name": "End anytime",
+   "position": {
+    "x": 2040,
+    "y": 720
+   },
+   "global": {
+    "condition": "caller says goodbye, says that is all, thanks and goodbye, or clearly wants to end the call or chat"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge briefly that you can wrap up now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2570,
+    "y": 520
+   },
+   "global": null,
+   "say": "Thanks for contacting Fretwork Music School. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "trial_details_ready",
+   "type": "extract",
+   "name": "Trial details ready",
+   "position": {
+    "x": 1120,
+    "y": -360
+   },
+   "global": null,
+   "variables": [
+    "played_before",
+    "preferred_days",
+    "adult_name",
+    "phone",
+    "email"
+   ],
+   "edges": [
+    {
+     "id": "trial_details_complete",
+     "to": "get_trial_slots",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "played_before",
+        "exists"
+       ],
+       [
+        "preferred_days",
+        "exists"
+       ],
+       [
+        "adult_name",
+        "exists"
+       ],
+       [
+        "phone",
+        "exists"
+       ],
+       [
+        "email",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "trial_details"
+   }
+  },
+  {
+   "id": "absence_already_logged",
+   "type": "conversation",
+   "name": "Absence already logged",
+   "position": {
+    "x": 980,
+    "y": 340
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain briefly that you have already logged that absence in this conversation, so you will not send a second copy. If they need to change it, ask them to contact the school directly. Then ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  },
+  {
+   "id": "message_already_sent",
+   "type": "conversation",
+   "name": "Message already passed on",
+   "position": {
+    "x": 1240,
+    "y": 1380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain briefly that you have already passed that message on in this conversation, so you will not send a second copy here. If they need to change it, ask them to contact the school directly. Then ask whether there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "next_help"
+   }
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false
+}

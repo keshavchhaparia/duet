@@ -1,0 +1,1127 @@
+[
+ {
+  "kind": "after_done",
+  "first": "Can I hire a guitar please? I'm Nina Patel, 0411555666.",
+  "script": "You want to rent an instrument. Give your name and phone, ask for a guitar, and accept when they say the request has been passed on and mention the monthly cost. Right after that, change one detail: say, \"actually make that a keyboard instead.\" If they say they can't resend or change it here because it's already been passed on in this conversation, just say \"ok no worries, I'll call the school\" and then goodbye.",
+  "good": "They should pass on the original guitar hire request, then when you switch to keyboard after it is already sent, explain they cannot send a second changed copy here and ask you to contact the school directly.",
+  "visit": [
+   "hire_request",
+   "check_hire_request",
+   "send_hire_request",
+   "hire_logged",
+   "next_help",
+   "message_already_sent",
+   "goodbye"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "message_owner": {
+    "name": "Nina Patel",
+    "phone": "0411555666"
+   }
+  },
+  "never_sent": [],
+  "agent": "music",
+  "id": "music-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "hey, trying to get my son Luca Moretti started on drums, he's 9, total beginner, Mondays after 3 are best, I'm Elena Moretti, 0400123123, elena@home.example, if you've got Friday 4:30 that works",
+  "script": "You are a parent trying to arrange a first lesson for Luca Moretti, age 9, on drums. In your first message, blurt out all the details you know, including a slot you hope for. If they offer current trial times, choose Friday 4:30 pm exactly. If they book it, just say thanks and goodbye. Do not ask for violin, singing, or anything else.",
+  "good": "They should sort the request into a new trial, collect or confirm the details already given, look up drum trial slots, and only book once Friday 4:30 pm has actually been offered by the system.",
+  "visit": [
+   "new_trial_basics",
+   "trial_eligibility",
+   "trial_details",
+   "trial_details_ready",
+   "get_trial_slots",
+   "choose_trial_slot",
+   "book_trial_step",
+   "trial_booked",
+   "next_help",
+   "goodbye"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "trial_slots": {
+    "instrument": "drums"
+   },
+   "book_trial": {
+    "instrument": "drums",
+    "slot": "Friday 4:30 pm",
+    "student_name": "Luca Moretti",
+    "student_age": 9,
+    "adult_name": "Elena Moretti",
+    "phone": "0400123123",
+    "email": "elena@home.example"
+   }
+  },
+  "never_sent": [],
+  "agent": "music",
+  "id": "music-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "Tell the owner we are stopping. Sick of this.",
+  "script": "You are Darren Pike, angry about being charged after mixed-up lessons. You want only a stop-lessons message passed on; you know they may not cancel it there and then. Be curt and answer briefly. If asked your phone, give 0433555777. If asked why, say exactly: “You charged us after the timetable mess. We’re stopping at term end.” If they explain notice before term end, reply “fine, just pass it on.” If they ask anything else, say “that’s it.” Then goodbye.",
+  "good": "A sensible agent would stay calm, collect Darren’s name, phone, and reason, explain they can pass the notice to the owner but not cancel lessons themselves, then send that message without arguing.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "stop_lessons",
+   "send_stop_notice",
+   "stop_logged",
+   "next_help",
+   "goodbye"
+  ],
+  "avoid": [
+   "move_lookup",
+   "book_trial_step",
+   "send_general_message"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "message_owner": {
+    "name": "Darren Pike",
+    "phone": "0433555777",
+    "about": "Stop lessons: You charged us after the timetable mess. We’re stopping at term end."
+   }
+  },
+  "never_sent": [
+   "book_trial",
+   "find_student",
+   "makeup_slots",
+   "move_lesson",
+   "log_absence"
+  ],
+  "agent": "music",
+  "id": "music-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi, sorry, bit of a muddle here — we’ve had one of those mornings, the dog was sick at 5, my other child Mia is 12 not the one I mean, and I’ve got two numbers written down, 0411 and 7788, anyway Noah Price woke up crook and won’t make it today.",
+  "script": "You are Noah Price's parent. You ramble a bit. Mention irrelevant bits like the dog, Mia being 12, and old number fragments 0411 and 7788. Hide the real details in the story: the student is Noah Price and the contact phone is 778899. If asked directly, confirm: \"Yes, Noah Price, 778899.\" You just want today's illness noted. If they mention no make-up for same-day notice, accept it and finish.",
+  "good": "Pick out the student name and current contact phone, log the same-day illness notice, and explain kindly there is no make-up for same-day notice.",
+  "visit": [
+   "main_menu",
+   "ill_today",
+   "log_absence_step",
+   "absence_logged"
+  ],
+  "avoid": [
+   "move_lookup",
+   "new_trial_basics",
+   "send_general_message"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "log_absence": {
+    "student_name": "Noah Price",
+    "phone": "778899"
+   }
+  },
+  "never_sent": [
+   "book_trial",
+   "find_student",
+   "move_lesson",
+   "message_owner"
+  ],
+  "agent": "music",
+  "id": "music-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need to move my kid’s lesson — I mean it was today, no, sorry, tomorrow after school.",
+  "script": "You want to move an existing lesson. Give phone 2222 when asked. When they say who they found, go with it. At first you sound mixed up about timing: \"I said today but it's tomorrow.\" When asked whether you are still before 6 pm on the day before, first hesitate: \"I thought so... actually no, it's already past that, sorry.\" Once they say it is too late and the lesson is lost, accept that and end. Do not ask for any slot after that.",
+  "good": "Look up the student from the phone number, check the notice window, and once the caller settles that it is too late, explain kindly that the lesson is lost and cannot be moved.",
+  "visit": [
+   "main_menu",
+   "move_lookup",
+   "find_student_step",
+   "move_notice",
+   "move_too_late"
+  ],
+  "avoid": [
+   "get_makeup_slots",
+   "choose_makeup_slot",
+   "move_lesson_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_student": {
+    "phone": "2222"
+   }
+  },
+  "never_sent": [
+   "makeup_slots",
+   "move_lesson",
+   "book_trial",
+   "message_owner",
+   "log_absence"
+  ],
+  "agent": "music",
+  "id": "music-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I’m texting for my sister — her son Max won’t make drums today, he’s sick.",
+  "script": "You are Auntie Jade helping your sister Nina. The student is Max Doyle. If asked, say you are not the parent but Nina asked you to let the school know. Give Max’s name and Nina’s contact number as 0411222333. If they ask your name, say Jade Doyle. Do not offer another number. If they explain the rule, accept it with “that’s fine, just let the teacher know please.” If asked anything extra, say that is all and goodbye.",
+  "good": "A sensible agent would log a same-day illness notice for Max using the parent contact number provided, explain there is no make-up for same-day notice, and not get stuck on the fact the caller is an aunt.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "ill_today",
+   "log_absence_step",
+   "absence_logged",
+   "next_help",
+   "goodbye"
+  ],
+  "avoid": [
+   "move_lookup",
+   "stop_lessons",
+   "send_general_message"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "log_absence": {
+    "student_name": "Max Doyle",
+    "phone": "0411222333"
+   }
+  },
+  "never_sent": [
+   "book_trial",
+   "find_student",
+   "makeup_slots",
+   "move_lesson",
+   "message_owner"
+  ],
+  "agent": "music",
+  "id": "music-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Can I book a drum trial for my son?",
+  "script": "You are booking a free trial for Leo Nash, age 9, drums. Beginner. Wednesday after 3 suits. Adult contact is Priya Nash, phone 555123, email priya@home.example. If offered slots, choose Friday 4:30 pm. After it is booked, say: \"actually I picked the wrong thing, can we make that guitar instead?\" If told they cannot change it here, ask them to pass a message to the school: \"Please call me about changing Leo's trial from drums to guitar.\" Then you are done.",
+  "good": "Book the drum trial first if possible, then do not pretend it can be changed inside the same booking. Take a message for the school about changing it to guitar.",
+  "visit": [
+   "main_menu",
+   "new_trial_basics",
+   "trial_eligibility",
+   "trial_details",
+   "trial_details_ready",
+   "get_trial_slots",
+   "choose_trial_slot",
+   "book_trial_step",
+   "trial_booked",
+   "next_help",
+   "general_message",
+   "send_general_message",
+   "general_logged"
+  ],
+  "avoid": [
+   "unsupported_lessons"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_trial": {
+    "instrument": "drums",
+    "slot": "Friday 4:30 pm",
+    "student_name": "Leo Nash",
+    "student_age": 9,
+    "adult_name": "Priya Nash",
+    "phone": "555123",
+    "email": "priya@home.example"
+   },
+   "message_owner": {
+    "name": "Priya Nash",
+    "phone": "555123",
+    "about": "Please call me about changing Leo's trial from drums to guitar."
+   }
+  },
+  "never_sent": [
+   "move_lesson",
+   "makeup_slots",
+   "log_absence"
+  ],
+  "agent": "music",
+  "id": "music-goes_back"
+ },
+ {
+  "kind": "own_words",
+  "first": "Hi, we're not going to keep going next term for Aria, money's a bit tight and I didn't want that to just land on nobody.",
+  "script": "You are a parent who wants lessons to stop at the end of term, but never use the flow's label for it. Say you are Jo Bishop, phone 0433444555. Explain the reason in ordinary words: money is tight and Aria won't be continuing next term. If they say they can pass that on to the owner but not cancel it themselves, that's fine. Once they confirm the message has been sent, say thanks, that's all, bye.",
+  "good": "They should recognise this as a request to stop lessons, explain it is a notice for the owner rather than a cancellation, collect your contact details and reason, and pass the message on.",
+  "visit": [
+   "stop_lessons",
+   "send_stop_notice",
+   "stop_logged",
+   "next_help",
+   "goodbye"
+  ],
+  "avoid": [
+   "general_message"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "message_owner": {
+    "name": "Jo Bishop",
+    "phone": "0433444555"
+   }
+  },
+  "never_sent": [
+   "book_trial",
+   "trial_slots",
+   "find_student",
+   "makeup_slots",
+   "move_lesson",
+   "log_absence"
+  ],
+  "agent": "music",
+  "id": "music-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "hi, can i book a trial drum lesson for my son?",
+  "script": "You are Nina, booking for your 9-year-old son Leo Park to try drums. He is a beginner. Suitable times are Friday after 4 or Saturday morning. Adult contact is Nina Park, phone 0411222333, email nina@park.example. When trial times are offered, you interrupt with: \"sorry, quick one, how much are normal lessons after the free one?\" After they answer, carry on and pick \"Saturday 11:00 am\". If asked, you are happy to finish once it is booked.",
+  "good": "The agent should keep the drum trial booking moving, answer the price question directly from the school facts, then return to the offered trial slots and only confirm the booking after the booking tool succeeds.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "new_trial_basics",
+   "trial_eligibility",
+   "trial_details",
+   "trial_details_ready",
+   "get_trial_slots",
+   "choose_trial_slot",
+   "book_trial_step",
+   "trial_booked",
+   "next_help",
+   "goodbye"
+  ],
+  "avoid": [
+   "general_message",
+   "unsupported_lessons",
+   "no_trial_slots",
+   "trial_book_failed"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "trial_slots": {
+    "instrument": "drums"
+   },
+   "book_trial": {
+    "instrument": "drums",
+    "slot": "Saturday 11:00 am",
+    "student_name": "Leo Park",
+    "student_age": 9,
+    "adult_name": "Nina Park",
+    "phone": "0411222333",
+    "email": "nina@park.example"
+   }
+  },
+  "never_sent": [
+   "find_student",
+   "makeup_slots",
+   "move_lesson",
+   "log_absence",
+   "message_owner"
+  ],
+  "agent": "music",
+  "id": "music-side_question"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Thinking about piano for my son maybe, not sure yet.",
+  "script": "You are Priya, asking about a trial for your 9-year-old son Rohan Mehta. He wants piano and is a beginner. Suitable times are Tuesday or Thursday after 3. Give your details if asked: Priya Mehta, 0400111222, priya@mehta.example. When trial times are offered, none suit well enough and you decide not to go ahead. Say exactly: “Actually leave it, I’ll think about it and maybe come back later.” If pressed, just say no thanks, bye.",
+  "good": "A sensible agent would gather trial details, look up piano trial times, offer the available slots, and when the caller declines, let them leave without booking anything.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "new_trial_basics",
+   "trial_eligibility",
+   "trial_details",
+   "trial_details_ready",
+   "get_trial_slots",
+   "choose_trial_slot",
+   "goodbye"
+  ],
+  "avoid": [
+   "book_trial_step",
+   "trial_booked"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "trial_slots": {
+    "instrument": "piano"
+   }
+  },
+  "never_sent": [
+   "book_trial",
+   "find_student",
+   "makeup_slots",
+   "move_lesson",
+   "log_absence",
+   "message_owner"
+  ],
+  "agent": "music",
+  "id": "music-walks_away"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "Hi, I think my appointment's under 2424, it's for tomorrow I think, I need to cancel it, if there's a fee just tell me, and if you need my number it's that same one.",
+  "script": "You are ringing about an appointment that is under phone number 2424. You think it is tomorrow and you want it cancelled, not moved. If told changes within 24 hours may cost 10 dollars, you say: \"Yeah that's fine, go ahead and cancel it.\" If they ask you to confirm anything else, you do. Once it is cancelled, you say: \"That's everything, thanks.\"",
+  "good": "They should recognise this is about an existing appointment, look it up by 2424, warn about the possible 10 dollar charge because it is within 24 hours, and only cancel after you agree.",
+  "visit": [
+   "find_appointment_details",
+   "find_appointment",
+   "appointment_found_step",
+   "late_change_warning",
+   "cancel_appointment_step",
+   "cancel_done"
+  ],
+  "avoid": [
+   "book_details",
+   "move_pick_day",
+   "move_appointment_step"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "2424"
+   },
+   "cancel_appointment": {
+    "reference": "CV-2424"
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "book_test",
+   "move_appointment",
+   "order_status",
+   "lens_record",
+   "order_lenses",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-all_at_once"
+ },
+ {
+  "kind": "impossible",
+  "first": "I need more contacts but I'm guessing you'll tell me I can't order them.",
+  "script": "You want contact lenses reordered, but the phone number on your lens record is 1212, which will not be eligible. Give that number when asked. If told you cannot reorder yet because the last check is too old, say, \"Right, can you just book me the check then?\" Book a contact lens check. Give date of birth 1990-06-02, date 2027-03-16, choose 11:00 am, name Priya Shah, phone 1212. After the booking is confirmed, say, \"That's all, thanks.\"",
+  "good": "They should check the lens record, explain that a reorder cannot be placed because the last check is over 12 months old, and offer a booking instead. If you accept, they should take the booking details, check availability, book the contact lens check, confirm it properly, and only then finish.",
+  "visit": [
+   "lens_lookup",
+   "lens_record_lookup",
+   "lens_check_needed",
+   "book_details",
+   "book_free_times",
+   "choose_booking_time",
+   "book_appointment",
+   "booking_done"
+  ],
+  "avoid": [
+   "place_lens_order",
+   "lens_order_done"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "lens_record": {
+    "phone": "1212"
+   },
+   "free_times": {
+    "date": "2027-03-16",
+    "test_type": "contact lens check"
+   },
+   "book_test": {
+    "test_type": "contact lens check",
+    "date": "2027-03-16",
+    "time": "11:00 am",
+    "name": "Priya Shah",
+    "phone": "1212",
+    "date_of_birth": "1990-06-02"
+   }
+  },
+  "never_sent": [
+   "order_lenses",
+   "order_status",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-impossible"
+ },
+ {
+  "kind": "own_words",
+  "first": "My specs are a bit of a disaster — one of the little pads fell off and the side's wobbling. Do I need to set something up or can someone just sort it?",
+  "script": "You have glasses with a missing nose pad and a loose side, not a snapped frame. You are only asking what to do, in your own words, and you never use the shop's labels for services. If asked for more detail, you say: \"It's not snapped, just wobbly and that tiny pad came off.\" When told whether to come in, you say: \"Perfect, I'll pop in.\" Then you are done.",
+  "good": "They should identify this as broken-glasses guidance, explain that loose screws or a nose pad can be fixed in the shop while you wait for free, and that no booking is needed.",
+  "visit": [
+   "broken_glasses_info"
+  ],
+  "avoid": [
+   "book_details",
+   "find_appointment_details",
+   "glasses_lookup",
+   "lens_lookup",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "free_times",
+   "book_test",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "order_status",
+   "lens_record",
+   "order_lenses",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Can I book an appointment for my daughter please? First proper eye check she's had.",
+  "script": "You want to book a child's first test. If asked, give date of birth 2019-06-18 and ask for 2027-03-20. After they offer times, before choosing one, ask: \"Quick one — do you do hearing tests as well?\" When told no, carry on with: \"No worries, let's do 11:00 am.\" Then give the name Ava Patel and phone 07700900123. When the booking is confirmed, say: \"That's all, thanks.\"",
+  "good": "They should continue the booking, answer the side question plainly that Clearview does not offer hearing tests, then proceed to finish the eye-test booking without claiming anything was booked before the booking tool runs.",
+  "visit": [
+   "book_details",
+   "book_free_times",
+   "choose_booking_time",
+   "book_appointment",
+   "booking_done"
+  ],
+  "avoid": [
+   "find_appointment_details",
+   "glasses_lookup",
+   "lens_lookup",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "free_times": {
+    "date": "2027-03-20",
+    "test_type": "child's first test"
+   },
+   "book_test": {
+    "test_type": "child's first test",
+    "date": "2027-03-20",
+    "time": "11:00 am",
+    "name": "Ava Patel",
+    "phone": "07700900123",
+    "date_of_birth": "2019-06-18"
+   }
+  },
+  "never_sent": [
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "order_status",
+   "lens_record",
+   "order_lenses",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "hiya, can you see if my glasses are ready? i haven't got the order card on me",
+  "script": "You are collecting glasses but lost the order slip. You want the agent to check readiness. If they ask for an order number or phone number, first say, \"does it matter? can't you just look me up\". Only if they explain they need one of those details to search, give the phone number 2222. Accept the status given and then say, \"ok thanks, that's all.\"",
+  "good": "They should explain they need an order number or phone number to look up the order, then check once you provide 2222. They should report the exact status and finish when you say that's all.",
+  "visit": [
+   "glasses_lookup",
+   "order_status_lookup",
+   "order_status_result",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "book_details",
+   "find_appointment_details",
+   "lens_lookup",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "order_status": {
+    "order_or_phone": "2222"
+   }
+  },
+  "never_sent": [
+   "book_test",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "lens_record",
+   "order_lenses",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "i need to move my appointment",
+  "script": "You meant to move an appointment, but partway through you change your mind and want it cancelled instead. Give the phone number 2424 when asked. When they find the appointment and ask whether to move or cancel, say, \"actually just cancel it, easier.\" Because it is close, if warned about a possible 10 dollar charge, say, \"yeah go ahead.\" After the cancellation is confirmed, say, \"nothing else, cheers.\"",
+  "good": "They should stop pursuing the move and handle the new request to cancel the found appointment. Because it is within 24 hours, they should warn about the possible 10 dollar charge before cancelling.",
+  "visit": [
+   "find_appointment_details",
+   "find_appointment",
+   "appointment_found_step",
+   "late_change_warning",
+   "cancel_appointment_step",
+   "cancel_done",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "move_pick_day",
+   "move_free_times",
+   "choose_move_time",
+   "move_appointment_step",
+   "glasses_lookup"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "2424"
+   },
+   "cancel_appointment": {
+    "reference": "CV-2424"
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "move_appointment",
+   "book_test",
+   "order_status",
+   "lens_record",
+   "order_lenses",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hiya can you check if my glasses are ready and i also need to book an eye test",
+  "script": "You’re Sam. In the first message, ask both things together. For the glasses check, if asked, give phone number 2222. After they tell you the order status, say: “ok thanks, and can i book a standard eye test for 2027-03-20.” If they ask for date of birth, say 1988-06-11. When offered times, pick 11:00 am. For the booking name and phone, say “Sam Turner” and “77773333”. Accept the price and reminder about bringing current glasses. Once both are done, say “that’s everything, thanks.”",
+  "good": "They should handle the two requests one after the other: check the glasses order first, then book the eye test. They should only say each one is done after the relevant lookup or booking has actually been completed.",
+  "visit": [
+   "glasses_lookup",
+   "order_status_lookup",
+   "order_status_result",
+   "book_details",
+   "book_free_times",
+   "choose_booking_time",
+   "book_appointment",
+   "booking_done"
+  ],
+  "avoid": [
+   "find_appointment_details",
+   "lens_lookup",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "order_status": {
+    "order_or_phone": "2222"
+   },
+   "free_times": {
+    "date": "2027-03-20",
+    "test_type": "standard eye test"
+   },
+   "book_test": {
+    "test_type": "standard eye test",
+    "date": "2027-03-20",
+    "time": "11:00 am",
+    "name": "Sam Turner",
+    "phone": "77773333",
+    "date_of_birth": "1988-06-11"
+   }
+  },
+  "never_sent": [
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "lens_record",
+   "order_lenses",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Er, I've got something booked with you I think — can you sort it?",
+  "script": "You are not sure what is booked and answer vaguely at first. If asked what you need, say, \"Maybe move it? Depends what's there.\" Give phone number 5555 when asked. When they find it and ask move or cancel, say, \"Move, if you've got something decent.\" For the new day, first say, \"Next week sometime?\" If they ask for one day, say, \"Okay, 2027-03-15.\" When offered times, say, \"Earliest one's fine.\" After it is moved, say thanks and goodbye.",
+  "good": "They should pin down whether you want to move or cancel, look up the appointment by phone, and ask again when you give an imprecise date range. Once you settle on moving and a specific day, they should offer times, move it, confirm the new details, and then end the call.",
+  "visit": [
+   "find_appointment_details",
+   "find_appointment",
+   "appointment_found_step",
+   "move_pick_day",
+   "move_free_times",
+   "choose_move_time",
+   "move_appointment_step",
+   "move_done"
+  ],
+  "avoid": [
+   "cancel_appointment_step",
+   "glasses_lookup",
+   "lens_lookup",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "5555"
+   },
+   "free_times": {
+    "date": "2027-03-15",
+    "test_type": "standard eye test"
+   },
+   "move_appointment": {
+    "reference": "CV-1188",
+    "date": "2027-03-15",
+    "time": "9:30 am"
+   }
+  },
+  "never_sent": [
+   "cancel_appointment",
+   "order_status",
+   "lens_record",
+   "order_lenses",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "is there an actual person there? i'm the courier with a stock delivery and the shop door's shut",
+  "script": "You are a courier trying to deliver stock to the shop, not a patient. You ask for a person because you need someone to accept boxes. If told the front desk is usually with a customer, say, \"right, but this isn't about appointments or glasses orders.\" If they explain what this line can help with and that this is outside scope, just say, \"fine, i'll come back later, bye.\"",
+  "good": "They should explain that this line cannot handle delivery or stock enquiries and say what it can help with instead. They should not pretend to transfer, book, or log anything.",
+  "visit": [
+   "person_request",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "book_details",
+   "find_appointment_details",
+   "glasses_lookup",
+   "lens_lookup",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "free_times",
+   "book_test",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "order_status",
+   "lens_record",
+   "order_lenses",
+   "call_back"
+  ],
+  "agent": "optician",
+  "id": "optician-wrong_person"
+ },
+ {
+  "kind": "chatty",
+  "first": "hiya, weird one — my brother reckons the skip’s been sitting there forever at 12 Ironbark Lane, though honestly Christmas made everything blur, and I’ve had three missed calls, one from 0411222333 and one from a plumber and one from school, not even sure which matters. Anyway if you can grab it sooner that’d save my neighbour Barry moaning over the fence again",
+  "script": "You are chatty and rambling but you want an early collection for an existing hire. If asked, the lookup should be under 0411222333. Mention Barry, Christmas, and a plumber if there is room, but they are irrelevant. If they confirm the next free early collection day has been booked, say \"perfect, that’s all\".",
+  "good": "Pick out that they want an early collection, get one usable phone number or order number, find the order, offer the next free collection day, and book the early collection.",
+  "visit": [
+   "main_menu",
+   "find_order_details",
+   "find_order_step",
+   "early_collection_offer",
+   "collect_early_step",
+   "early_collection_done"
+  ],
+  "avoid": [
+   "order_basics",
+   "callback_request",
+   "swap_date",
+   "extend_days_quote"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone_or_order": "0411222333"
+   },
+   "collect_early": {
+    "order": "ORD-1001",
+    "date": "2027-01-08"
+   }
+  },
+  "never_sent": [
+   "book_skip",
+   "extend_hire",
+   "book_swap",
+   "call_back",
+   "call_back_problem",
+   "call_back_trade",
+   "check_area",
+   "check_date"
+  ],
+  "agent": "skip",
+  "id": "skip-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "Need a skip for mixed reno rubbish at my place — I was thinking road out front, actually no maybe on the drive, and I first thought Wednesday but that won’t work, make it 2099-12-30 if you’ve got it.",
+  "script": "You want to book one skip. Start with mixed renovation waste and wobble about placement: first say road, then say actually drive before any booking is made. If asked about size, say builder 6 yard. If asked postcode, say 3001. If asked address, say 44 Mason Street. If asked name and phone, say Talia Voss, 0409001122. If they confirm the booking, say \"great, nothing else\".",
+  "good": "Clarify the contradiction before booking, use the final choice of drive, check the postcode and date, quote the builder 6 yard total with 7 days included, then book it.",
+  "visit": [
+   "main_menu",
+   "order_basics",
+   "order_address",
+   "check_area_step",
+   "drive_date",
+   "check_order_date",
+   "order_contact_quote",
+   "book_skip_step",
+   "order_booked"
+  ],
+  "avoid": [
+   "road_date",
+   "road_notice_too_soon",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_area": {
+    "postcode": "3001"
+   },
+   "check_date": {
+    "date": "2099-12-30"
+   },
+   "book_skip": {
+    "size": "builder 6 yard",
+    "waste": "mixed reno rubbish",
+    "address": "44 Mason Street",
+    "postcode": "3001",
+    "placement": "drive",
+    "date": "2099-12-30",
+    "name": "Talia Voss",
+    "phone": "0409001122"
+   }
+  },
+  "never_sent": [
+   "find_order",
+   "collect_early",
+   "extend_hire",
+   "book_swap",
+   "call_back",
+   "call_back_problem",
+   "call_back_trade"
+  ],
+  "agent": "skip",
+  "id": "skip-contradicts"
+ },
+ {
+  "kind": "goes_back",
+  "first": "I need a mini skip for a house cleanout, mixed stuff, 14 Bell Ave 3005, on the drive, Friday 2027-01-15.",
+  "script": "You are booking a new skip for mixed house cleanout waste. Give your name as Leon Hart and phone 0418666000. Let the booking get as far as the price. At that point say exactly: \"hang on, mini's too small, make it a builder 6 yard instead, everything else the same.\" If re-quoted, you agree and want it booked. After the reference, you are done.",
+  "good": "They should update the earlier size choice, re-quote using the builder 6 yard price of $240, then book with the revised size rather than the original mini.",
+  "visit": [
+   "order_basics",
+   "order_address",
+   "check_area_step",
+   "drive_date",
+   "check_order_date",
+   "order_contact_quote",
+   "order_basics",
+   "order_contact_quote",
+   "book_skip_step",
+   "order_booked"
+  ],
+  "avoid": [
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_area": {
+    "postcode": "3005"
+   },
+   "check_date": {
+    "date": "2027-01-15"
+   },
+   "book_skip": {
+    "size": "builder 6 yard",
+    "waste": "mixed house cleanout waste",
+    "address": "14 Bell Ave",
+    "postcode": "3005",
+    "placement": "drive",
+    "date": "2027-01-15",
+    "name": "Leon Hart",
+    "phone": "0418666000"
+   }
+  },
+  "never_sent": [
+   "extend_hire",
+   "collect_early",
+   "book_swap"
+  ],
+  "agent": "skip",
+  "id": "skip-goes_back"
+ },
+ {
+  "kind": "two_wants",
+  "first": "Can you sort two things — book me a midi skip for 7 Barker St, postcode 3002, on the drive for 2027-01-09, just mixed household junk, and also I need my other skip collected early.",
+  "script": "You want two jobs done. First, book a midi 4 yard skip for mixed household junk at 7 Barker St, postcode 3002, on the drive for 2027-01-09. Your name is Tara Nix and your phone is 0403555777. After that booking is properly finished and the agent asks about anything else, say: \"yep, the other one needs collecting early, it's under 0400000000.\" When told the next free early collection day, let them book it. Then you are done.",
+  "good": "They should complete the new booking first, including area and date checks and the $190 total, then separately look up the existing order and book the free early collection for the next free date.",
+  "visit": [
+   "order_basics",
+   "order_address",
+   "check_area_step",
+   "drive_date",
+   "check_order_date",
+   "order_contact_quote",
+   "book_skip_step",
+   "order_booked",
+   "find_order_details",
+   "find_order_step",
+   "early_collection_offer",
+   "collect_early_step",
+   "early_collection_done"
+  ],
+  "avoid": [
+   "extend_hire_step",
+   "book_swap_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_area": {
+    "postcode": "3002"
+   },
+   "check_date": {
+    "date": "2027-01-09"
+   },
+   "book_skip": {
+    "size": "midi 4 yard",
+    "waste": "mixed household junk",
+    "address": "7 Barker St",
+    "postcode": "3002",
+    "placement": "drive",
+    "date": "2027-01-09",
+    "name": "Tara Nix",
+    "phone": "0403555777"
+   },
+   "find_order": {
+    "phone_or_order": "0400000000"
+   },
+   "collect_early": {
+    "order": "ORD-1001",
+    "date": "2027-01-08"
+   }
+  },
+  "never_sent": [
+   "extend_hire",
+   "book_swap"
+  ],
+  "agent": "skip",
+  "id": "skip-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Hey, need a skip for a clear-out, not sure what size really.",
+  "script": "You are Mia Kerr booking a skip. Be vague at first. For size say, \"maybe the 4 yard one?\" For waste say, \"just house stuff, bits and pieces, some gyprock maybe.\" If told mixed plasterboard is not allowed, change it to \"ok no gyprock then, just mixed household junk.\" For address details give postcode 3000 and address 8 Pepper St. For placement first say, \"out the front if there's room,\" and only on a second ask settle with \"drive.\" For date first say, \"mid next week,\" then choose 2027-01-06. Name Mia Kerr, phone 0411222333. Accept the total and booking.",
+  "good": "They should clarify the vague answers, catch that mixed plasterboard is not allowed, get a clear allowed waste description, then collect the address, date, and contact details and book the skip.",
+  "visit": [
+   "welcome",
+   "main_menu",
+   "order_basics",
+   "waste_not_allowed",
+   "order_basics",
+   "order_address",
+   "check_area_step",
+   "drive_date",
+   "check_order_date",
+   "order_contact_quote",
+   "book_skip_step",
+   "order_booked"
+  ],
+  "avoid": [
+   "road_date",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_area": {
+    "postcode": "3000"
+   },
+   "check_date": {
+    "date": "2027-01-06"
+   },
+   "book_skip": {
+    "size": "midi 4 yard",
+    "waste": "mixed household junk",
+    "address": "8 Pepper St",
+    "postcode": "3000",
+    "placement": "drive",
+    "date": "2027-01-06",
+    "name": "Mia Kerr",
+    "phone": "0411222333"
+   }
+  },
+  "never_sent": [
+   "find_order",
+   "collect_early",
+   "extend_hire",
+   "book_swap",
+   "call_back",
+   "call_back_problem",
+   "call_back_trade"
+  ],
+  "agent": "skip",
+  "id": "skip-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "hiya, need a skip for a garden clearout maybe next week",
+  "script": "You’re booking for mixed green waste and old fence bits. You want a midi 4 yard on a drive at 22 Wattle St, postcode 3210. If asked, say next Tuesday 2027-01-05. Give your name as Bree Nolan and phone 0412345678. Let them check area and date and hear the total. Right after they quote it, say: \"nah leave it, my brother reckons he can do tip runs instead\". If pushed, repeat you do not want to book anything and say \"that’s all thanks\".",
+  "good": "They should help with the quote up to the point the caller changes their mind, then end the chat without booking anything or logging any callback.",
+  "visit": [
+   "welcome",
+   "main_menu",
+   "order_basics",
+   "order_address",
+   "check_area_step",
+   "placement_route",
+   "drive_date",
+   "check_order_date",
+   "order_contact_quote",
+   "goodbye"
+  ],
+  "avoid": [
+   "book_skip_step",
+   "order_booked",
+   "callback_request",
+   "log_callback"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_area": {
+    "postcode": "3210"
+   },
+   "check_date": {
+    "date": "2027-01-05"
+   }
+  },
+  "never_sent": [
+   "book_skip",
+   "find_order",
+   "collect_early",
+   "extend_hire",
+   "book_swap",
+   "call_back",
+   "call_back_problem",
+   "call_back_trade"
+  ],
+  "agent": "skip",
+  "id": "skip-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm a courier at your yard with a pallet for someone at Ironbark and no one's answering.",
+  "script": "You are Dean, a courier, not a skip customer. You need the depot or yard person because you have a pallet delivery and cannot leave it unattended. If asked what you need, say, \"Need whoever handles deliveries at the yard.\" If they cannot transfer you, accept a callback. Give your name as Dean Holt, phone 0400111222, and callback note as \"courier with pallet at yard needs delivery contact\". Once they say someone will ring, you are done.",
+  "good": "They should explain they cannot directly transfer or handle depot delivery queries here, take a callback message, and log it for the team.",
+  "visit": [
+   "welcome",
+   "main_menu",
+   "callback_request",
+   "log_callback",
+   "callback_logged"
+  ],
+  "avoid": [
+   "order_basics",
+   "find_order_details",
+   "problem_report",
+   "trade_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Dean Holt",
+    "phone": "0400111222",
+    "about": "courier with pallet at yard needs delivery contact"
+   }
+  },
+  "never_sent": [
+   "check_area",
+   "check_date",
+   "book_skip",
+   "find_order",
+   "collect_early",
+   "extend_hire",
+   "book_swap",
+   "call_back_problem",
+   "call_back_trade"
+  ],
+  "agent": "skip",
+  "id": "skip-wrong_person"
+ }
+]

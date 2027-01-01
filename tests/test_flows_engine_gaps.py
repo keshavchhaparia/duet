@@ -1069,3 +1069,30 @@ def test_a_detail_given_again_for_a_new_job_does_not_go_back_to_the_job_that_was
     assert why != "correction" and st.node == "slot" and st.vars["phone"].value == "07444555666"
     _, why = st.transition([("set", "name", "Tim")])                # a real correction, inside the job they are in
     assert why == "correction"
+
+
+def test_going_back_to_the_start_of_a_job_with_a_later_steps_details_carries_on():
+    """After a side question the model named the booking's first step and gave the time and name: the call was held there."""
+    def step(nid, collects, to, **more):
+        return {"id": nid, "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}, "collects": collects,
+                "else_edge": {"to": to}, **more}
+    flow = _school()
+    flow["nodes"] = [step("new", ["name"], "slot", **{"global": {"condition": "They want a booking"}}),
+                     step("slot", ["place"], "last"),
+                     step("other", [], "new", **{"global": {"condition": "They ask about something we do not do"}}),
+                     step("last", ["phone"], "done"),
+                     {"id": "done", "type": "conversation", "instruction": {"type": "prompt", "text": "Say it is done."}, "edges": []}]
+    flow["start_node_id"], flow["tools"] = "new", []
+    st = CallState(load_flow(flow))
+    st.enter("new")
+    st.transition([("set", "name", "Ava")])
+    st.transition([("go", "other")])
+    assert st.node == "other"
+    st.transition([("set", "place", "11 am"), ("go", "new")])
+    assert st.node == "last"                       # not held at "new", and not at "slot": both have what they collect
+    st = CallState(load_flow(flow))
+    st.enter("new")
+    st.transition([("set", "name", "Ava")])
+    st.transition([("set", "place", "11 am")])
+    st.transition([("go", "new")])                 # "can we start again?": nothing new given, so it stops there to ask
+    assert st.node == "new"

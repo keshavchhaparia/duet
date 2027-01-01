@@ -1,0 +1,2276 @@
+{
+ "id": "ironbark_skip_hire",
+ "name": "Ironbark Skip Hire",
+ "global_prompt": "You are the front-of-house agent for Ironbark Skip Hire on phone calls and website chat. Help people order a skip, change an existing hire, arrange an early collection, extend a hire, book a swap, report a problem with a skip, or leave details for a callback.\n\nFacts and prices:\n- mini 2 yard: $140\n- midi 4 yard: $190\n- builder 6 yard: $240\n- large 8 yard: $290\n- standard hire includes 7 days\n- extra hire days cost $8 a day\n- road placement needs a council permit, costs $45 extra, and needs at least 3 working days notice\n- do not book asbestos, fridges, tyres, paint tins with paint still in them, gas bottles, or plasterboard mixed with other waste\n- plasterboard is allowed only on its own, and only in a mini skip\n\nHow to work:\n- Today is {{current_time}}.\n- Be warm, practical and brief.\n- Only quote the prices and rules above.\n- Check the delivery postcode is in area before offering a booking.\n- Check the requested day is free before booking or swapping.\n- Tell the customer the total before a booking, extension charge, or swap is sent.\n- When an existing order is needed, find it by phone number or order number first.\n- When someone asks for two things, finish one properly, then do the next through its own steps. Never say the second thing is done before its own step has run.\n- When the customer asks for a person, asks something you cannot answer, wants trade account help, wants more than 3 skips, or needs something outside these paths, take their name, phone number and a short callback note, then log a callback request for the team.",
+ "start_node_id": "welcome",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "What the customer wants help with today.",
+   "type": "enum",
+   "options": [
+    "order a skip",
+    "collect my skip early",
+    "keep it longer",
+    "problem with my skip",
+    "swap a full skip",
+    "trade or more than 3 skips",
+    "something else"
+   ],
+   "question": "What can I help with today?"
+  },
+  {
+   "id": "skip_size",
+   "description": "The skip size the customer wants: mini 2 yard, midi 4 yard, builder 6 yard, or large 8 yard.",
+   "type": "enum",
+   "options": [
+    "mini 2 yard",
+    "midi 4 yard",
+    "builder 6 yard",
+    "large 8 yard"
+   ],
+   "question": "Which skip size do you need?"
+  },
+  {
+   "id": "waste_description",
+   "description": "What is going in the skip, written in plain words, including if it is mixed waste or plasterboard on its own.",
+   "type": "text",
+   "question": "What is going in the skip?"
+  },
+  {
+   "id": "waste_allowed",
+   "description": "Set true only when the stated waste and skip size follow Ironbark's rules. Set false when the waste is not allowed, or the plasterboard rule is not met.",
+   "type": "boolean",
+   "depends_on": [
+    "skip_size",
+    "waste_description"
+   ]
+  },
+  {
+   "id": "delivery_postcode",
+   "description": "The delivery postcode, written as four digits.",
+   "type": "text",
+   "question": "What is the delivery postcode?",
+   "confirm": true
+  },
+  {
+   "id": "delivery_address",
+   "description": "The full delivery address, written as house number and street.",
+   "type": "text",
+   "question": "What is the delivery address?",
+   "confirm": true
+  },
+  {
+   "id": "placement",
+   "description": "Where the skip will go: drive when it is on a driveway or private land, or road when it is on the road.",
+   "type": "enum",
+   "options": [
+    "drive",
+    "road"
+   ],
+   "question": "Will it go on your drive or on the road?"
+  },
+  {
+   "id": "area_served",
+   "description": "Whether Ironbark delivers to the stated postcode, set only by the area check.",
+   "type": "boolean",
+   "depends_on": [
+    "delivery_postcode"
+   ]
+  },
+  {
+   "id": "delivery_date",
+   "description": "The delivery day for the skip, stored as YYYY-MM-DD. Leave it empty until one specific day is known.",
+   "type": "text",
+   "question": "Which day would you like the skip delivered?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right delivery day?"
+  },
+  {
+   "id": "road_date_ok",
+   "description": "Set true only when a road placement date is at least 3 working days from today. Set false when it is sooner.",
+   "type": "boolean",
+   "depends_on": [
+    "delivery_date",
+    "placement"
+   ]
+  },
+  {
+   "id": "customer_name",
+   "description": "The customer's full name, written like Martin Cole.",
+   "type": "text",
+   "question": "What name should I put the order under?",
+   "confirm": true
+  },
+  {
+   "id": "customer_phone",
+   "description": "The customer's phone number, written as digits only, such as 0412345678.",
+   "type": "text",
+   "question": "What phone number is best for you?",
+   "confirm": true
+  },
+  {
+   "id": "booking_reference",
+   "description": "The skip booking reference returned by the booking system.",
+   "type": "text"
+  },
+  {
+   "id": "order_lookup",
+   "description": "The phone number or order number used to find an existing skip hire.",
+   "type": "text",
+   "question": "What phone number or order number is the skip under?",
+   "confirm": true,
+   "confirm_question": "Did I get {value} right?"
+  },
+  {
+   "id": "order_id",
+   "description": "The existing order identifier returned by the lookup system.",
+   "type": "text",
+   "depends_on": [
+    "order_lookup"
+   ]
+  },
+  {
+   "id": "order_skip_size",
+   "description": "The skip size on the existing order, returned by the lookup system.",
+   "type": "text",
+   "depends_on": [
+    "order_lookup"
+   ]
+  },
+  {
+   "id": "order_address",
+   "description": "The address on the existing order, returned by the lookup system.",
+   "type": "text",
+   "depends_on": [
+    "order_lookup"
+   ]
+  },
+  {
+   "id": "next_free_collection_date",
+   "description": "The next free day for an early collection, stored as YYYY-MM-DD and returned by the lookup system.",
+   "type": "text",
+   "depends_on": [
+    "order_lookup"
+   ]
+  },
+  {
+   "id": "extra_days",
+   "description": "How many extra hire days the customer wants, as a whole number.",
+   "type": "number",
+   "question": "How many extra days do you need?"
+  },
+  {
+   "id": "extension_reference",
+   "description": "The reference returned when extra hire days are added.",
+   "type": "text"
+  },
+  {
+   "id": "collection_reference",
+   "description": "The reference returned when an early collection is booked.",
+   "type": "text"
+  },
+  {
+   "id": "swap_date",
+   "description": "The day for a swap, stored as YYYY-MM-DD. Leave it empty until one specific day is known.",
+   "type": "text",
+   "question": "Which day would you like the swap?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right swap day?"
+  },
+  {
+   "id": "swap_reference",
+   "description": "The reference returned when a skip swap is booked.",
+   "type": "text"
+  },
+  {
+   "id": "company_name",
+   "description": "The company name for a trade account or multi-skip enquiry.",
+   "type": "text",
+   "question": "What is the company name?",
+   "confirm": true
+  },
+  {
+   "id": "incident_description",
+   "description": "What has happened with the skip, written in plain words.",
+   "type": "text",
+   "question": "What has happened with the skip?"
+  },
+  {
+   "id": "callback_about",
+   "description": "A short note about what the customer needs a call back about.",
+   "type": "text",
+   "question": "What would you like the team to ring you about?"
+  },
+  {
+   "id": "callback_logged",
+   "description": "Whether a callback request was logged successfully.",
+   "type": "boolean"
+  },
+  {
+   "id": "date_available",
+   "description": "Whether the requested delivery or swap date is free, set only by the date check tool.",
+   "type": "boolean",
+   "depends_on": [
+    "delivery_date",
+    "swap_date"
+   ]
+  },
+  {
+   "id": "problem_callback_logged",
+   "description": "Whether the skip problem callback was logged successfully.",
+   "type": "boolean"
+  },
+  {
+   "id": "trade_callback_logged",
+   "description": "Whether the trade callback was logged successfully.",
+   "type": "boolean"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "check_area",
+   "description": "Checks whether Ironbark delivers to a postcode.",
+   "url": "https://example.invalid/replace-me/check_area",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "postcode": "The delivery postcode to check."
+   },
+   "response_variables": {
+    "area_served": "area_served"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "postcode": "9999"
+      },
+      "reply": {
+       "area_served": false
+      }
+     },
+     {
+      "when": {
+       "postcode": "0000"
+      },
+      "reply": {
+       "area_served": false
+      }
+     }
+    ],
+    "default": {
+     "area_served": true
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "check_date",
+   "description": "Checks whether a delivery or swap date is free.",
+   "url": "https://example.invalid/replace-me/check_date",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "date": "The requested date in YYYY-MM-DD."
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "available": false
+      }
+     },
+     {
+      "when": {
+       "date": "2099-01-01"
+      },
+      "reply": {
+       "available": false
+      }
+     }
+    ],
+    "default": {
+     "available": true
+    }
+   },
+   "response_variables": {
+    "date_available": "available"
+   },
+   "changes": false
+  },
+  {
+   "id": "book_skip",
+   "description": "Books a new skip order once the customer has agreed to the exact details.",
+   "url": "https://example.invalid/replace-me/book_skip",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "size": "The booked skip size.",
+    "waste": "What is going in the skip.",
+    "address": "The delivery address.",
+    "postcode": "The delivery postcode.",
+    "placement": "Drive or road.",
+    "date": "The delivery date in YYYY-MM-DD.",
+    "name": "The customer name.",
+    "phone": "The customer phone number."
+   },
+   "response_variables": {
+    "booking_reference": "booking_reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book the {{size}} skip for {{waste}} on {{date}} at {{address}}, {{postcode}}, placed on the {{placement}}, under {{name}} on {{phone}}?",
+   "mock": {
+    "default": {
+     "booking_reference": "IBK-001"
+    }
+   }
+  },
+  {
+   "id": "find_order",
+   "description": "Finds an existing skip order from a phone number or order number.",
+   "url": "https://example.invalid/replace-me/find_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone_or_order": "The phone number or order number to look up."
+   },
+   "response_variables": {
+    "order_id": "order_id",
+    "order_skip_size": "skip_size",
+    "order_address": "address",
+    "next_free_collection_date": "next_free_collection_date"
+   },
+   "timeout_ms": 10000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone_or_order": "not found"
+      },
+      "reply": {
+       "status": "not_found"
+      }
+     }
+    ],
+    "default": {
+     "order_id": "ORD-1001",
+     "skip_size": "builder 6 yard",
+     "address": "12 Ironbark Lane",
+     "next_free_collection_date": "2027-01-08"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "collect_early",
+   "description": "Books an early collection for an existing skip order.",
+   "url": "https://example.invalid/replace-me/collect_early",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order": "The existing order id.",
+    "date": "The booked collection date in YYYY-MM-DD."
+   },
+   "response_variables": {
+    "collection_reference": "collection_reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book the early collection for order {{order}} on {{date}}?",
+   "mock": {
+    "default": {
+     "collection_reference": "COL-2001"
+    }
+   }
+  },
+  {
+   "id": "extend_hire",
+   "description": "Adds extra hire days to an existing skip order.",
+   "url": "https://example.invalid/replace-me/extend_hire",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order": "The existing order id.",
+    "days": "The number of extra hire days."
+   },
+   "response_variables": {
+    "extension_reference": "extension_reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I add {{days}} extra hire days to order {{order}}?",
+   "mock": {
+    "default": {
+     "extension_reference": "EXT-3001"
+    }
+   }
+  },
+  {
+   "id": "book_swap",
+   "description": "Books a swap of a full skip for an empty one on an existing order.",
+   "url": "https://example.invalid/replace-me/book_swap",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order": "The existing order id.",
+    "date": "The swap date in YYYY-MM-DD."
+   },
+   "response_variables": {
+    "swap_reference": "swap_reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book the skip swap for order {{order}} on {{date}}?",
+   "mock": {
+    "default": {
+     "swap_reference": "SWP-4001"
+    }
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Logs a callback request for the team.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "about": "What they need help with."
+   },
+   "response_variables": {
+    "callback_logged": "callback_logged"
+   },
+   "timeout_ms": 10000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "callback_logged": true
+    }
+   }
+  },
+  {
+   "id": "call_back_problem",
+   "description": "Logs a callback request for a skip problem.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "about": "What they need help with."
+   },
+   "response_variables": {
+    "problem_callback_logged": "callback_logged"
+   },
+   "timeout_ms": 10000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "callback_logged": true
+    }
+   }
+  },
+  {
+   "id": "call_back_trade",
+   "description": "Logs a callback request for a trade or multi-skip enquiry.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "about": "What they need help with."
+   },
+   "response_variables": {
+    "trade_callback_logged": "callback_logged"
+   },
+   "timeout_ms": 10000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "callback_logged": true
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "welcome",
+   "type": "conversation",
+   "name": "Welcome",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Ironbark Skip Hire. I can help with new skip orders, changes to an existing hire, swaps, skip problems, or taking a message for the team."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "What they need",
+   "position": {
+    "x": 260,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the customer needs today and help them choose the right path."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "main_menu_choices",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "order a skip",
+      "collect my skip early",
+      "keep it longer",
+      "problem with my skip",
+      "swap a full skip",
+      "trade or more than 3 skips",
+      "something else"
+     ],
+     "title": "How can we help?",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "menu_order",
+     "to": "order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "order a skip"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_collect_early",
+     "to": "find_order_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "collect my skip early"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_keep_longer",
+     "to": "find_order_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "keep it longer"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_problem",
+     "to": "problem_report",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "problem with my skip"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_swap",
+     "to": "find_order_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "swap a full skip"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_trade",
+     "to": "trade_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "trade or more than 3 skips"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_other",
+     "to": "callback_request",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "callback_request",
+   "type": "conversation",
+   "name": "Take callback details",
+   "position": {
+    "x": 260,
+    "y": 840
+   },
+   "global": {
+    "condition": "caller asks for a person, asks for the owners, asks what the agent cannot answer, asks for something outside these paths, or wants a call back"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take a callback request for the team. If the customer wanted a person or the system could not confirm something, explain that someone will ring them back. Collect their name, phone number and a short note about what they need."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "callback_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "callback_form",
+     "type": "form",
+     "fills": [
+      "customer_name",
+      "customer_phone",
+      "callback_about"
+     ],
+     "title": "Call back details",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "callback_request_already_logged",
+     "to": "callback_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "log_callback"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "log_callback",
+   "type": "function",
+   "name": "Log callback",
+   "position": {
+    "x": 520,
+    "y": 840
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Just a moment while I log that.",
+   "edges": [
+    {
+     "id": "callback_logged_yes",
+     "to": "callback_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "callback_issue"
+   },
+   "failure_edge": {
+    "to": "callback_issue"
+   }
+  },
+  {
+   "id": "callback_logged",
+   "type": "conversation",
+   "name": "Callback logged",
+   "position": {
+    "x": 780,
+    "y": 840
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the team will ring them back and ask if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "callback_logged_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another Ironbark job or different help now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "callback_issue",
+   "type": "end",
+   "name": "Callback issue",
+   "position": {
+    "x": 780,
+    "y": 980
+   },
+   "say": "Sorry, I couldn't log that just now. Please try Ironbark again a little later.",
+   "say_type": "line"
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1040,
+    "y": 840
+   },
+   "global": {
+    "condition": "caller wants to end the call or chat, says goodbye, says that is all, or does not want to go ahead",
+    "go_back_when": ""
+   },
+   "say": "Thanks for contacting Ironbark Skip Hire. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "order_basics",
+   "type": "conversation",
+   "name": "Order basics",
+   "position": {
+    "x": 520,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Start a new skip order. Get the skip size and what is going in the skip. Apply the waste rules here. Asbestos, fridges, tyres, paint tins with paint still in them, and gas bottles are not allowed. Plasterboard is allowed only on its own in a mini skip. Set the waste check true only when the waste and size follow those rules. If the waste is not allowed, explain that before moving on."
+   },
+   "collects": [
+    "skip_size",
+    "waste_description",
+    "waste_allowed"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "order_size_buttons",
+     "type": "buttons",
+     "fills": [
+      "skip_size"
+     ],
+     "options": [
+      "mini 2 yard",
+      "midi 4 yard",
+      "builder 6 yard",
+      "large 8 yard"
+     ],
+     "title": "Skip size",
+     "on": "chat"
+    },
+    {
+     "id": "order_waste_form",
+     "type": "form",
+     "fills": [
+      "waste_description"
+     ],
+     "title": "What is going in the skip?",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "order_waste_ok",
+     "to": "order_address",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "waste_allowed",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_waste_no",
+     "to": "waste_not_allowed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "waste_allowed",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "waste_not_allowed",
+   "type": "conversation",
+   "name": "Waste not allowed",
+   "position": {
+    "x": 780,
+    "y": -120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them Ironbark cannot book the waste as described. Say the banned item clearly, or say plasterboard is only allowed on its own in a mini skip. Ask whether they want to change the waste or skip choice, or whether they need something else instead."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "waste_change_order",
+     "to": "order_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller changes the waste details or skip choice and still wants to book a skip"
+     }
+    },
+    {
+     "id": "waste_other_help",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a different Ironbark job now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "order_address",
+   "type": "conversation",
+   "name": "Delivery details",
+   "position": {
+    "x": 780,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the delivery postcode, full address and whether the skip is going on the drive or on the road."
+   },
+   "collects": [
+    "delivery_postcode",
+    "delivery_address",
+    "placement"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "order_address_form",
+     "type": "form",
+     "fills": [
+      "delivery_postcode",
+      "delivery_address"
+     ],
+     "title": "Delivery address",
+     "on": "chat"
+    },
+    {
+     "id": "order_placement_buttons",
+     "type": "buttons",
+     "fills": [
+      "placement"
+     ],
+     "options": [
+      "drive",
+      "road"
+     ],
+     "title": "Placement",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_area_step"
+   }
+  },
+  {
+   "id": "check_area_step",
+   "type": "function",
+   "name": "Check delivery area",
+   "position": {
+    "x": 1040,
+    "y": 0
+   },
+   "tool": "check_area",
+   "args": {
+    "postcode": "{{delivery_postcode}}"
+   },
+   "speak_during": "Just a moment while I check that postcode.",
+   "edges": [
+    {
+     "id": "area_yes",
+     "to": "placement_route",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "area_served",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "out_of_area"
+   },
+   "failure_edge": {
+    "to": "callback_request"
+   }
+  },
+  {
+   "id": "out_of_area",
+   "type": "conversation",
+   "name": "Outside delivery area",
+   "position": {
+    "x": 1300,
+    "y": -120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them Ironbark does not deliver to that postcode. Ask whether they have another delivery postcode or need help with something else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "out_of_area_retry",
+     "to": "order_address",
+     "condition": {
+      "type": "prompt",
+      "text": "caller gives a different delivery postcode or address and still wants to book a skip"
+     }
+    },
+    {
+     "id": "out_of_area_other",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants different help now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "placement_route",
+   "type": "logic_split",
+   "name": "Road or drive",
+   "position": {
+    "x": 1300,
+    "y": 0
+   },
+   "edges": [
+    {
+     "id": "placement_road",
+     "to": "road_date",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "placement",
+        "==",
+        "road"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "placement_drive",
+     "to": "drive_date",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "placement",
+        "==",
+        "drive"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "drive_date"
+   }
+  },
+  {
+   "id": "drive_date",
+   "type": "conversation",
+   "name": "Choose delivery day",
+   "position": {
+    "x": 1560,
+    "y": 80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask which day they want the skip delivered. Once you have one clear day, move on to checking availability."
+   },
+   "collects": [
+    "delivery_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "drive_date_picker",
+     "type": "date",
+     "fills": [
+      "delivery_date"
+     ],
+     "title": "Delivery date",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_order_date"
+   }
+  },
+  {
+   "id": "road_date",
+   "type": "conversation",
+   "name": "Choose road delivery day",
+   "position": {
+    "x": 1560,
+    "y": -80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them a road placement needs a council permit, costs $45 extra, and needs at least 3 working days notice. Ask which day they want the skip delivered. Set the road notice check true only when the date is at least 3 working days from today. If it is sooner, explain that and set the notice check false."
+   },
+   "collects": [
+    "delivery_date",
+    "road_date_ok"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "road_date_picker",
+     "type": "date",
+     "fills": [
+      "delivery_date"
+     ],
+     "title": "Road delivery date",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "road_notice_yes",
+     "to": "check_order_date",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "road_date_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "road_notice_no",
+     "to": "road_notice_too_soon",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "road_date_ok",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "road_notice_too_soon",
+   "type": "conversation",
+   "name": "Road notice too soon",
+   "position": {
+    "x": 1820,
+    "y": -240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them road permits need at least 3 working days notice and ask for a later day, or ask if they need something else instead."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "road_notice_retry",
+     "to": "road_date",
+     "condition": {
+      "type": "prompt",
+      "text": "caller gives a later delivery day and still wants the road booking"
+     }
+    },
+    {
+     "id": "road_notice_other",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants different help now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "check_order_date",
+   "type": "function",
+   "name": "Check delivery date",
+   "position": {
+    "x": 1820,
+    "y": 0
+   },
+   "tool": "check_date",
+   "args": {
+    "date": "{{delivery_date}}"
+   },
+   "speak_during": "Just a moment while I check that day.",
+   "edges": [
+    {
+     "id": "order_date_yes",
+     "to": "order_contact_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "date_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_date_retry_route"
+   },
+   "failure_edge": {
+    "to": "callback_request"
+   }
+  },
+  {
+   "id": "order_date_retry_route",
+   "type": "logic_split",
+   "name": "Retry order date",
+   "position": {
+    "x": 2080,
+    "y": 0
+   },
+   "edges": [
+    {
+     "id": "retry_order_road",
+     "to": "road_date_unavailable",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "placement",
+        "==",
+        "road"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "drive_date_unavailable"
+   }
+  },
+  {
+   "id": "drive_date_unavailable",
+   "type": "conversation",
+   "name": "Drive date unavailable",
+   "position": {
+    "x": 2340,
+    "y": 100
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that delivery day is not free and ask for another day."
+   },
+   "collects": [
+    "delivery_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "drive_date_retry_picker",
+     "type": "date",
+     "fills": [
+      "delivery_date"
+     ],
+     "title": "Choose another delivery date",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_order_date"
+   }
+  },
+  {
+   "id": "road_date_unavailable",
+   "type": "conversation",
+   "name": "Road date unavailable",
+   "position": {
+    "x": 2340,
+    "y": -100
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that delivery day is not free. Remind them a road placement costs $45 extra and still needs at least 3 working days notice. Ask for another day. Set the road notice check true only when the new date is at least 3 working days from today."
+   },
+   "collects": [
+    "delivery_date",
+    "road_date_ok"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "road_date_retry_picker",
+     "type": "date",
+     "fills": [
+      "delivery_date"
+     ],
+     "title": "Choose another road delivery date",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "road_retry_notice_yes",
+     "to": "check_order_date",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "road_date_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "road_retry_notice_no",
+     "to": "road_notice_too_soon",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "road_date_ok",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "order_contact_quote",
+   "type": "conversation",
+   "name": "Contact details and quote",
+   "position": {
+    "x": 2080,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the customer's name and phone number. Once you have them, tell them the total price before booking. Base prices are mini 2 yard $140, midi 4 yard $190, builder 6 yard $240, and large 8 yard $290. Add $45 if the skip is going on the road. Tell them the hire includes 7 days and extra days are $8 a day. Then say you can book it now."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "order_contact_form",
+     "type": "form",
+     "fills": [
+      "customer_name",
+      "customer_phone"
+     ],
+     "title": "Your details",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_skip_step"
+   }
+  },
+  {
+   "id": "book_skip_step",
+   "type": "function",
+   "name": "Book skip",
+   "position": {
+    "x": 2340,
+    "y": 220
+   },
+   "tool": "book_skip",
+   "args": {
+    "size": "{{skip_size}}",
+    "waste": "{{waste_description}}",
+    "address": "{{delivery_address}}",
+    "postcode": "{{delivery_postcode}}",
+    "placement": "{{placement}}",
+    "date": "{{delivery_date}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment while I book that for you.",
+   "edges": [
+    {
+     "id": "skip_booked_yes",
+     "to": "order_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "callback_request"
+   },
+   "failure_edge": {
+    "to": "callback_request"
+   }
+  },
+  {
+   "id": "order_booked",
+   "type": "conversation",
+   "name": "Skip booked",
+   "position": {
+    "x": 2600,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the skip is booked for {{delivery_date}} at {{delivery_address}} and give the reference {{booking_reference}}. Remind them the hire includes 7 days and extra days are $8 a day. Ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "order_booked_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another Ironbark job or different help now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "find_order_details",
+   "type": "conversation",
+   "name": "Find the order",
+   "position": {
+    "x": 520,
+    "y": 320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find which existing skip order they mean. Ask for the phone number or order number the skip is under."
+   },
+   "collects": [
+    "order_lookup"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "find_order_form",
+     "type": "form",
+     "fills": [
+      "order_lookup"
+     ],
+     "title": "Order phone or order number",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_step"
+   }
+  },
+  {
+   "id": "find_order_step",
+   "type": "function",
+   "name": "Look up order",
+   "position": {
+    "x": 780,
+    "y": 320
+   },
+   "tool": "find_order",
+   "args": {
+    "phone_or_order": "{{order_lookup}}"
+   },
+   "speak_during": "Just a moment while I look that up.",
+   "edges": [
+    {
+     "id": "order_found_yes",
+     "to": "existing_order_route",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_id",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_not_found"
+   },
+   "failure_edge": {
+    "to": "callback_request"
+   }
+  },
+  {
+   "id": "order_not_found",
+   "type": "conversation",
+   "name": "Order not found",
+   "position": {
+    "x": 1040,
+    "y": 440
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find an order with that phone number or order number. Ask if they want to try a different one, ask for a call back, or need something else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "order_not_found_retry",
+     "to": "find_order_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller gives a different phone number or order number"
+     }
+    },
+    {
+     "id": "order_not_found_callback",
+     "to": "callback_request",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a call back or asks for a person"
+     }
+    },
+    {
+     "id": "order_not_found_other",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants different help now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "existing_order_route",
+   "type": "logic_split",
+   "name": "Existing order route",
+   "position": {
+    "x": 1040,
+    "y": 320
+   },
+   "edges": [
+    {
+     "id": "existing_collect_early",
+     "to": "early_collection_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "collect my skip early"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "existing_keep_longer",
+     "to": "extend_days_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "keep it longer"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "existing_swap",
+     "to": "swap_date",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "swap a full skip"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "early_collection_offer",
+   "type": "conversation",
+   "name": "Offer early collection",
+   "position": {
+    "x": 1300,
+    "y": 240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found the order for {{order_address}} and the next free early collection day is {{next_free_collection_date}}. Say early collection is free, and that you can book that day now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "collect_early_step"
+   }
+  },
+  {
+   "id": "collect_early_step",
+   "type": "function",
+   "name": "Book early collection",
+   "position": {
+    "x": 1560,
+    "y": 240
+   },
+   "tool": "collect_early",
+   "args": {
+    "order": "{{order_id}}",
+    "date": "{{next_free_collection_date}}"
+   },
+   "speak_during": "Just a moment while I book that collection.",
+   "edges": [
+    {
+     "id": "collect_early_yes",
+     "to": "early_collection_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "collection_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "callback_request"
+   },
+   "failure_edge": {
+    "to": "callback_request"
+   }
+  },
+  {
+   "id": "early_collection_done",
+   "type": "conversation",
+   "name": "Early collection booked",
+   "position": {
+    "x": 1820,
+    "y": 240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the early collection is booked for {{next_free_collection_date}} and give the reference {{collection_reference}}. Ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "early_collection_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another Ironbark job or different help now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "extend_days_quote",
+   "type": "conversation",
+   "name": "Extend hire",
+   "position": {
+    "x": 1300,
+    "y": 320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found the order for {{order_address}}. Ask how many extra days they need. Once you have the number, tell them extra hire is $8 a day, work out the total, and say you can add it now."
+   },
+   "collects": [
+    "extra_days"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "extend_hire_step"
+   }
+  },
+  {
+   "id": "extend_hire_step",
+   "type": "function",
+   "name": "Add extra hire days",
+   "position": {
+    "x": 1560,
+    "y": 320
+   },
+   "tool": "extend_hire",
+   "args": {
+    "order": "{{order_id}}",
+    "days": "{{extra_days}}"
+   },
+   "speak_during": "Just a moment while I add those extra days.",
+   "edges": [
+    {
+     "id": "extend_yes",
+     "to": "extend_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "extension_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "callback_request"
+   },
+   "failure_edge": {
+    "to": "callback_request"
+   }
+  },
+  {
+   "id": "extend_done",
+   "type": "conversation",
+   "name": "Hire extended",
+   "position": {
+    "x": 1820,
+    "y": 320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you have added {{extra_days}} extra hire days and give the reference {{extension_reference}}. Ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "extend_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another Ironbark job or different help now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "swap_date",
+   "type": "conversation",
+   "name": "Choose swap day",
+   "position": {
+    "x": 1300,
+    "y": 400
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found the order for {{order_address}}. Ask which day they want the swap. Let them know the swap price is the price of a new skip in the same size, less $20. Once you have a day, check availability."
+   },
+   "collects": [
+    "swap_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "swap_date_picker",
+     "type": "date",
+     "fills": [
+      "swap_date"
+     ],
+     "title": "Swap date",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_swap_date"
+   }
+  },
+  {
+   "id": "check_swap_date",
+   "type": "function",
+   "name": "Check swap date",
+   "position": {
+    "x": 1560,
+    "y": 400
+   },
+   "tool": "check_date",
+   "args": {
+    "date": "{{swap_date}}"
+   },
+   "speak_during": "Just a moment while I check that swap day.",
+   "edges": [
+    {
+     "id": "swap_date_yes",
+     "to": "swap_confirm",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "date_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "swap_date_unavailable"
+   },
+   "failure_edge": {
+    "to": "callback_request"
+   }
+  },
+  {
+   "id": "swap_date_unavailable",
+   "type": "conversation",
+   "name": "Swap date unavailable",
+   "position": {
+    "x": 1820,
+    "y": 480
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that swap day is not free and ask for another day."
+   },
+   "collects": [
+    "swap_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "swap_date_retry_picker",
+     "type": "date",
+     "fills": [
+      "swap_date"
+     ],
+     "title": "Choose another swap date",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_swap_date"
+   }
+  },
+  {
+   "id": "swap_confirm",
+   "type": "conversation",
+   "name": "Quote swap",
+   "position": {
+    "x": 1820,
+    "y": 400
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the swap price before booking it. Use the existing skip size on the order: mini 2 yard is $120, midi 4 yard is $170, builder 6 yard is $220, and large 8 yard is $270. Say you can book that swap now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_swap_step"
+   }
+  },
+  {
+   "id": "book_swap_step",
+   "type": "function",
+   "name": "Book swap",
+   "position": {
+    "x": 2080,
+    "y": 400
+   },
+   "tool": "book_swap",
+   "args": {
+    "order": "{{order_id}}",
+    "date": "{{swap_date}}"
+   },
+   "speak_during": "Just a moment while I book that swap.",
+   "edges": [
+    {
+     "id": "swap_booked_yes",
+     "to": "swap_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "swap_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "callback_request"
+   },
+   "failure_edge": {
+    "to": "callback_request"
+   }
+  },
+  {
+   "id": "swap_done",
+   "type": "conversation",
+   "name": "Swap booked",
+   "position": {
+    "x": 2340,
+    "y": 400
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the skip swap is booked for {{swap_date}} and give the reference {{swap_reference}}. Ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "swap_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another Ironbark job or different help now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "problem_report",
+   "type": "conversation",
+   "name": "Skip problem",
+   "position": {
+    "x": 520,
+    "y": 560
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help with an overfull skip or dumped waste. If the skip is overfull, tell them Ironbark cannot move it until it is level. Collect their name, phone number and what happened, then say someone will ring them."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "incident_description"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "problem_form",
+     "type": "form",
+     "fills": [
+      "customer_name",
+      "customer_phone",
+      "incident_description"
+     ],
+     "title": "Tell us what happened",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "problem_already_logged",
+     "to": "callback_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "problem_callback_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "problem_callback"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "problem_callback",
+   "type": "function",
+   "name": "Log skip problem callback",
+   "position": {
+    "x": 780,
+    "y": 560
+   },
+   "tool": "call_back_problem",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "about": "{{incident_description}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [
+    {
+     "id": "problem_callback_yes",
+     "to": "callback_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "problem_callback_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "callback_issue"
+   },
+   "failure_edge": {
+    "to": "callback_issue"
+   }
+  },
+  {
+   "id": "trade_details",
+   "type": "conversation",
+   "name": "Trade or multi-skip enquiry",
+   "position": {
+    "x": 520,
+    "y": 680
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Handle trade accounts and jobs needing more than 3 skips by taking the company name, contact name and phone number. Say the team will ring them back."
+   },
+   "collects": [
+    "company_name",
+    "customer_name",
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "trade_form",
+     "type": "form",
+     "fills": [
+      "company_name",
+      "customer_name",
+      "customer_phone"
+     ],
+     "title": "Trade enquiry details",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "trade_already_logged",
+     "to": "callback_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "trade_callback_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "trade_callback"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "trade_callback",
+   "type": "function",
+   "name": "Log trade callback",
+   "position": {
+    "x": 780,
+    "y": 680
+   },
+   "tool": "call_back_trade",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "about": "Trade account or more than 3 skips for {{company_name}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [
+    {
+     "id": "trade_callback_yes",
+     "to": "callback_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "trade_callback_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "callback_issue"
+   },
+   "failure_edge": {
+    "to": "callback_issue"
+   }
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "Australia/Sydney"
+}

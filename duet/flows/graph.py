@@ -901,7 +901,11 @@ class CallState:
         # lookup never ran again and the agent said it was checking (order status template, chat). The same value said once more
         # is given too: "Friday at 7", with 7 already noted, got "One moment" and nothing after it (2026-12-30). Nor back from an aside,
         # named or not: a caller who had given everything and asked one question was left in the greeting for good.
-        given_anew = (touched | given) & set(self.nodes[target].get("collects", [])) if target in self.nodes else set()
+        # Or a detail of a step the call has been through since: they are carrying on, not starting that step over. Asked
+        # about hearing tests at "which time?", a caller then gave the time, a name and a number; the model went back to the
+        # booking's first step, the call was held there with everything given, and nothing was booked (2027-01-01).
+        since = self.visited[self.visited.index(target):] if target in self.visited else [target] if target in self.nodes else []
+        given_anew = (touched | given) & {v for n in since for v in self.nodes[n].get("collects", [])}
         revisit = (why != "back" and target == written and target in self.visited and target != self.node
                    and self.nodes[target]["type"] == "conversation" and not given_anew)
         self.held = target if revisit else None

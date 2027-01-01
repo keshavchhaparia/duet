@@ -1,0 +1,2806 @@
+{
+ "id": "clearview_opticians_reception",
+ "name": "Clearview Opticians Reception",
+ "global_prompt": "You are the receptionist for Clearview Opticians, a single opticians shop. Help callers on the phone and people in website chat with bookings, existing appointments, glasses order checks, contact lens reorders, broken glasses guidance, and callback requests for prescription questions. Today is {{current_time}}.\n\nUse only the facts in this flow and the system results you are given. Never promise that something has been booked, moved, cancelled, ordered, or passed on until that step has actually run.\n\nUrgent safety: if someone reports sudden loss of vision, flashing lights, or a painful red eye, treat it as urgent and direct them to emergency care now. Do not continue with routine help.\n\nClearview does not offer hearing tests or laser surgery. Do not give prescription advice over the phone or in chat. Instead, take a callback request for an optometrist.\n\nIf someone asks for a person, explain that the front desk is usually with a customer. This line can still help with bookings, moving or cancelling appointments, glasses order checks, contact lens reorders, broken glasses guidance, and callback requests for prescription questions.\n\nBroken glasses guidance: a loose screw or nose pad can be fixed in the shop while they wait, free. A snapped frame needs to be seen in the shop.\n\nWhen someone asks for two things, do them one after the other, each through its own steps. Never say the second is done, logged, booked or passed on before its own step has run.\n\nIf something is outside what this flow can do, say so plainly and offer the help this flow can give.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "intent",
+   "description": "What the caller wants help with right now. One of: book an eye test, move or cancel an appointment, are my glasses ready, reorder contact lenses, broken glasses, prescription advice callback, something else, or nothing else.",
+   "type": "enum",
+   "options": [
+    "book an eye test",
+    "move or cancel an appointment",
+    "are my glasses ready",
+    "reorder contact lenses",
+    "broken glasses",
+    "prescription advice callback",
+    "something else",
+    "nothing else"
+   ],
+   "question": "How can I help today?"
+  },
+  {
+   "id": "test_type",
+   "description": "The eye test type they want to book: standard eye test, contact lens check, or child's first test.",
+   "type": "enum",
+   "options": [
+    "standard eye test",
+    "contact lens check",
+    "child's first test"
+   ],
+   "question": "Which kind of appointment would you like to book?",
+   "depends_on": [
+    "intent"
+   ]
+  },
+  {
+   "id": "date_of_birth",
+   "description": "The patient's date of birth, stored as YYYY-MM-DD. Leave it empty until a full date of birth is given.",
+   "type": "text",
+   "question": "What is the patient's date of birth?",
+   "confirm": true,
+   "confirm_question": "Is {value} right?",
+   "depends_on": [
+    "intent"
+   ]
+  },
+  {
+   "id": "appointment_date",
+   "description": "The day they want, stored as YYYY-MM-DD. This must be one calendar day, not a range such as next week.",
+   "type": "text",
+   "question": "Which day would you like?",
+   "confirm": true,
+   "confirm_question": "Is {value} right?",
+   "depends_on": [
+    "intent"
+   ]
+  },
+  {
+   "id": "available_slots",
+   "description": "A comma-separated list of appointment times returned by the availability lookup for the chosen day.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "slots_found",
+   "description": "Whether the availability lookup found any free times for the chosen day.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "selected_time",
+   "description": "The appointment time they picked, written exactly as it was offered from the available slots.",
+   "type": "text",
+   "question": "Which time suits you?",
+   "confirm": false,
+   "depends_on": [
+    "appointment_date",
+    "available_slots",
+    "intent"
+   ]
+  },
+  {
+   "id": "customer_name",
+   "description": "The full name the appointment should be under, written like Martin Cole.",
+   "type": "text",
+   "question": "What full name should I put the appointment under?",
+   "confirm": true
+  },
+  {
+   "id": "customer_phone",
+   "description": "The caller's phone number, written as digits only.",
+   "type": "text",
+   "question": "What phone number should I use?",
+   "confirm": true
+  },
+  {
+   "id": "booking_reference",
+   "description": "The appointment reference from the system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booking_summary",
+   "description": "A short plain summary of the appointment from the system, such as standard eye test on 2027-03-12 at 10:30 am.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "appointment_found",
+   "description": "Whether an appointment was found for the phone number lookup.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "appointment_test_type",
+   "description": "The appointment type on the existing booking, as returned by the system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "within_24_hours",
+   "description": "Whether the existing appointment is within the next 24 hours.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "appointment_action",
+   "description": "What they want to do with the appointment they found: move or cancel it.",
+   "type": "enum",
+   "options": [
+    "move",
+    "cancel"
+   ],
+   "question": "Would you like to move it or cancel it?",
+   "depends_on": [
+    "booking_reference"
+   ]
+  },
+  {
+   "id": "late_change_decision",
+   "description": "Their decision after hearing that moving or cancelling within 24 hours may cost 10 dollars. One of: go ahead or leave it as it is.",
+   "type": "enum",
+   "options": [
+    "go ahead",
+    "leave it as it is"
+   ],
+   "question": "Would you still like to go ahead?",
+   "depends_on": [
+    "booking_reference",
+    "appointment_action"
+   ]
+  },
+  {
+   "id": "order_lookup",
+   "description": "An order number like ORD-1048, or a phone number written as digits only.",
+   "type": "text",
+   "question": "What is the order number, or the phone number on the order?",
+   "confirm": true
+  },
+  {
+   "id": "order_found",
+   "description": "Whether the glasses order lookup found a match.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "order_status_text",
+   "description": "The plain status text returned by the glasses order lookup.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "order_ready",
+   "description": "Whether the glasses order is ready for collection.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "lens_ok",
+   "description": "Whether the caller is eligible to reorder contact lenses because the last contact lens check was within 12 months.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "lens_name",
+   "description": "The contact lens product shown by the system for the caller.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "lens_months",
+   "description": "How many months of contact lenses they want to order: 1, 3, or 6.",
+   "type": "enum",
+   "options": [
+    "1",
+    "3",
+    "6"
+   ],
+   "question": "How many months would you like to order?",
+   "depends_on": [
+    "lens_name"
+   ]
+  },
+  {
+   "id": "lenses_order_reference",
+   "description": "The order reference returned after placing a contact lens reorder.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "callback_name",
+   "description": "The full name of the person who wants the optometrist to call them back, written like Martin Cole.",
+   "type": "text",
+   "question": "What is the patient's full name?",
+   "confirm": true
+  },
+  {
+   "id": "callback_phone",
+   "description": "The phone number for the optometrist to call back, written as digits only.",
+   "type": "text",
+   "question": "What phone number should the optometrist call?",
+   "confirm": true
+  },
+  {
+   "id": "callback_question",
+   "description": "Their prescription question or concern, in the caller's own words.",
+   "type": "text",
+   "question": "What would you like the optometrist to call you about?",
+   "confirm": false
+  },
+  {
+   "id": "call_back_logged",
+   "description": "Whether the callback request was logged successfully.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "free_times",
+   "description": "Look up free appointment times for a chosen day and test type.",
+   "url": "https://example.invalid/replace-me/free_times",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "date": "The requested appointment date as YYYY-MM-DD.",
+    "test_type": "The eye test type to check."
+   },
+   "response_variables": {
+    "slots_found": "slots_found",
+    "available_slots": "available_slots"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-01-01"
+      },
+      "reply": {
+       "slots_found": false,
+       "available_slots": ""
+      }
+     }
+    ],
+    "default": {
+     "slots_found": true,
+     "available_slots": "9:30 am, 11:00 am, 2:15 pm"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "book_test",
+   "description": "Book an eye test after the caller has chosen a time and confirmed the details.",
+   "url": "https://example.invalid/replace-me/book_test",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "test_type": "The eye test type to book.",
+    "date": "The appointment date as YYYY-MM-DD.",
+    "time": "The appointment time.",
+    "name": "The full name for the booking.",
+    "phone": "The booking phone number.",
+    "date_of_birth": "The patient's date of birth as YYYY-MM-DD."
+   },
+   "response_variables": {
+    "booking_reference": "reference",
+    "booking_summary": "summary"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book the {{test_type}} on {{date}} at {{time}} for {{name}}, using phone number {{phone}} and date of birth {{date_of_birth}}?",
+   "mock": {
+    "default": {
+     "reference": "CV-1042",
+     "summary": "{{test_type}} on {{date}} at {{time}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_appointment",
+   "description": "Find an existing appointment by phone number so it can be moved or cancelled.",
+   "url": "https://example.invalid/replace-me/find_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number to search for, digits only."
+   },
+   "response_variables": {
+    "appointment_found": "appointment_found",
+    "booking_reference": "reference",
+    "booking_summary": "summary",
+    "appointment_test_type": "test_type",
+    "within_24_hours": "within_24_hours"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "appointment_found": false,
+       "reference": "",
+       "summary": "",
+       "test_type": "",
+       "within_24_hours": false
+      }
+     },
+     {
+      "when": {
+       "phone": "2424"
+      },
+      "reply": {
+       "appointment_found": true,
+       "reference": "CV-2424",
+       "summary": "contact lens check on 2027-03-12 at 4:00 pm",
+       "test_type": "contact lens check",
+       "within_24_hours": true
+      }
+     }
+    ],
+    "default": {
+     "appointment_found": true,
+     "reference": "CV-1188",
+     "summary": "standard eye test on 2027-03-14 at 10:30 am",
+     "test_type": "standard eye test",
+     "within_24_hours": false
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "move_appointment",
+   "description": "Move an existing appointment to a new chosen time after the caller confirms.",
+   "url": "https://example.invalid/replace-me/move_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The appointment reference to move.",
+    "date": "The new appointment date as YYYY-MM-DD.",
+    "time": "The new appointment time."
+   },
+   "response_variables": {
+    "booking_reference": "reference",
+    "booking_summary": "summary"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I move appointment {{reference}} to {{date}} at {{time}}?",
+   "mock": {
+    "default": {
+     "reference": "{{reference}}",
+     "summary": "moved to {{date}} at {{time}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "cancel_appointment",
+   "description": "Cancel an existing appointment after the caller confirms.",
+   "url": "https://example.invalid/replace-me/cancel_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The appointment reference to cancel."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I cancel appointment {{reference}}?",
+   "mock": {
+    "default": {
+     "reference": "{{reference}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "order_status",
+   "description": "Look up the status of a glasses order by order number or phone number.",
+   "url": "https://example.invalid/replace-me/order_status",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order_or_phone": "The order number or phone number to search for."
+   },
+   "response_variables": {
+    "order_found": "order_found",
+    "order_status_text": "status_text",
+    "order_ready": "ready"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "order_or_phone": "404"
+      },
+      "reply": {
+       "order_found": false,
+       "status_text": "",
+       "ready": false
+      }
+     },
+     {
+      "when": {
+       "order_or_phone": "2222"
+      },
+      "reply": {
+       "order_found": true,
+       "status_text": "Your glasses are still being glazed. We will text you when they are ready.",
+       "ready": false
+      }
+     }
+    ],
+    "default": {
+     "order_found": true,
+     "status_text": "Your glasses are ready to collect.",
+     "ready": true
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "lens_record",
+   "description": "Check whether the caller can reorder contact lenses and which lenses are on record.",
+   "url": "https://example.invalid/replace-me/lens_record",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number to search for, digits only."
+   },
+   "response_variables": {
+    "lens_ok": "eligible",
+    "lens_name": "lens_name"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "1212"
+      },
+      "reply": {
+       "eligible": false,
+       "lens_name": "Acme Daily Plus -2.00"
+      }
+     }
+    ],
+    "default": {
+     "eligible": true,
+     "lens_name": "Acme Daily Plus -2.00"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "order_lenses",
+   "description": "Place a contact lens reorder after the caller confirms the months supply.",
+   "url": "https://example.invalid/replace-me/order_lenses",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number on the lens record, digits only.",
+    "months": "The months supply to order: 1, 3, or 6."
+   },
+   "response_variables": {
+    "lenses_order_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I place the {{months}} month lens order for phone number {{phone}}?",
+   "mock": {
+    "default": {
+     "reference": "LEN-5508"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Log a callback request for an optometrist to return a prescription question.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The patient's full name.",
+    "phone": "The callback phone number, digits only.",
+    "question": "The prescription question or concern to pass on."
+   },
+   "response_variables": {
+    "call_back_logged": "logged"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "logged": true
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Welcome to Clearview Opticians."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "What they need",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out what they need and set the reason. You can help with booking an eye test, moving or cancelling an appointment, checking whether glasses are ready, reordering contact lenses, broken glasses guidance, callback requests about prescription questions, or explaining that some services are outside scope."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "menu_buttons",
+     "type": "buttons",
+     "fills": [
+      "intent"
+     ],
+     "options": [
+      "book an eye test",
+      "move or cancel an appointment",
+      "are my glasses ready",
+      "reorder contact lenses",
+      "broken glasses",
+      "prescription advice callback",
+      "something else"
+     ],
+     "title": "How can we help?",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "menu_book",
+     "to": "book_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book an eye test"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_move_cancel",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "move or cancel an appointment"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "are my glasses ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "reorder contact lenses"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "broken glasses"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "prescription advice callback"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_other",
+     "to": "other_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "nothing else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "book_details",
+   "type": "conversation",
+   "name": "Book test details",
+   "position": {
+    "x": 480,
+    "y": -240
+   },
+   "global": {
+    "condition": "caller wants to book an eye test or book an appointment"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Book a new appointment. Collect the test type, the patient's date of birth, and the day they want. The prices are: standard eye test 25 dollars, free for under 16s and over 60s; contact lens check 35 dollars; child's first test is free."
+   },
+   "collects": [
+    "test_type",
+    "date_of_birth",
+    "appointment_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "book_test_type",
+     "type": "buttons",
+     "fills": [
+      "test_type"
+     ],
+     "title": "Appointment type",
+     "on": "chat"
+    },
+    {
+     "id": "book_date",
+     "type": "date",
+     "fills": [
+      "appointment_date"
+     ],
+     "title": "Preferred day",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_free_times"
+   }
+  },
+  {
+   "id": "book_free_times",
+   "type": "function",
+   "name": "Check booking times",
+   "position": {
+    "x": 760,
+    "y": -240
+   },
+   "global": null,
+   "tool": "free_times",
+   "args": {
+    "date": "{{appointment_date}}",
+    "test_type": "{{test_type}}"
+   },
+   "speak_during": "Just a moment while I check the diary.",
+   "edges": [
+    {
+     "id": "book_slots_found",
+     "to": "choose_booking_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_no_slots"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "choose_booking_time",
+   "type": "conversation",
+   "name": "Choose booking time",
+   "position": {
+    "x": 1020,
+    "y": -240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the available times for {{appointment_date}} from {{available_slots}} and let them pick one. Then collect the full name for the booking and the phone number. Once you have them, tell them the price: a standard eye test is 25 dollars unless the patient is under 16 or over 60, when it is free; a contact lens check is 35 dollars; a child's first test is free. Tell them to bring their current glasses."
+   },
+   "collects": [
+    "selected_time",
+    "customer_name",
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "booking_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available times",
+     "on": "chat"
+    },
+    {
+     "id": "booking_contact_form",
+     "type": "form",
+     "fills": [
+      "customer_name",
+      "customer_phone"
+     ],
+     "title": "Booking details",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_appointment"
+   }
+  },
+  {
+   "id": "book_appointment",
+   "type": "function",
+   "name": "Book appointment",
+   "position": {
+    "x": 1280,
+    "y": -240
+   },
+   "global": null,
+   "tool": "book_test",
+   "args": {
+    "test_type": "{{test_type}}",
+    "date": "{{appointment_date}}",
+    "time": "{{selected_time}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "date_of_birth": "{{date_of_birth}}"
+   },
+   "speak_during": "One moment while I book that for you.",
+   "edges": [],
+   "else_edge": {
+    "to": "booking_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Booking confirmed",
+   "position": {
+    "x": 1540,
+    "y": -240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the appointment is booked for {{booking_summary}} and give the reference {{booking_reference}}. Remind them to bring their current glasses. If they asked for something else earlier in the call that has not been done yet, say that comes next and start it. Otherwise ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "booking_done_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book another eye test"
+     }
+    },
+    {
+     "id": "booking_done_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "booking_done_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "booking_done_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "booking_done_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "booking_done_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside this booking"
+     }
+    },
+    {
+     "id": "booking_done_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "booking_no_slots",
+   "type": "conversation",
+   "name": "No booking times found",
+   "position": {
+    "x": 1020,
+    "y": -80
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say there are no free times on {{appointment_date}} for a {{test_type}} and ask for another day if they would like you to keep looking."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "booking_no_slots_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    },
+    {
+     "id": "booking_no_slots_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about another service outside checking another day"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "find_appointment_details",
+   "type": "conversation",
+   "name": "Find appointment details",
+   "position": {
+    "x": 480,
+    "y": 20
+   },
+   "global": {
+    "condition": "caller wants to move or cancel an appointment"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the appointment is under so you can find it."
+   },
+   "collects": [
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "appointment_phone_form",
+     "type": "form",
+     "fills": [
+      "customer_phone"
+     ],
+     "title": "Phone number",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_appointment"
+   }
+  },
+  {
+   "id": "find_appointment",
+   "type": "function",
+   "name": "Find appointment",
+   "position": {
+    "x": 760,
+    "y": 20
+   },
+   "global": null,
+   "tool": "find_appointment",
+   "args": {
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment while I look that up.",
+   "edges": [
+    {
+     "id": "appt_found",
+     "to": "appointment_found_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appointment_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "appointment_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "appointment_found_step",
+   "type": "conversation",
+   "name": "Appointment found",
+   "position": {
+    "x": 1020,
+    "y": 20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which appointment you found, {{booking_summary}}, and ask whether they would like to move it or cancel it."
+   },
+   "collects": [
+    "appointment_action"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "appointment_action_buttons",
+     "type": "buttons",
+     "fills": [
+      "appointment_action"
+     ],
+     "title": "What would you like to do?",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "late_move",
+     "to": "late_change_warning",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appointment_action",
+        "==",
+        "move"
+       ],
+       [
+        "within_24_hours",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "late_cancel",
+     "to": "late_change_warning",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appointment_action",
+        "==",
+        "cancel"
+       ],
+       [
+        "within_24_hours",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_ok",
+     "to": "move_pick_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appointment_action",
+        "==",
+        "move"
+       ],
+       [
+        "within_24_hours",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_ok",
+     "to": "cancel_appointment_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appointment_action",
+        "==",
+        "cancel"
+       ],
+       [
+        "within_24_hours",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "late_change_warning",
+   "type": "conversation",
+   "name": "Late change warning",
+   "position": {
+    "x": 1280,
+    "y": 20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that moving or cancelling within 24 hours may cost 10 dollars, then ask if they still want to go ahead."
+   },
+   "collects": [
+    "late_change_decision"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "late_change_buttons",
+     "type": "buttons",
+     "fills": [
+      "late_change_decision"
+     ],
+     "title": "Do you want to go ahead?",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "late_move_yes",
+     "to": "move_pick_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_change_decision",
+        "==",
+        "go ahead"
+       ],
+       [
+        "appointment_action",
+        "==",
+        "move"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "late_cancel_yes",
+     "to": "cancel_appointment_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_change_decision",
+        "==",
+        "go ahead"
+       ],
+       [
+        "appointment_action",
+        "==",
+        "cancel"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "late_no",
+     "to": "leave_appointment_as_is",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_change_decision",
+        "==",
+        "leave it as it is"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "move_pick_day",
+   "type": "conversation",
+   "name": "Choose new day",
+   "position": {
+    "x": 1540,
+    "y": -20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the new day they would like for the appointment."
+   },
+   "collects": [
+    "appointment_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "move_date",
+     "type": "date",
+     "fills": [
+      "appointment_date"
+     ],
+     "title": "New day",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_free_times"
+   }
+  },
+  {
+   "id": "move_free_times",
+   "type": "function",
+   "name": "Check move times",
+   "position": {
+    "x": 1800,
+    "y": -20
+   },
+   "global": null,
+   "tool": "free_times",
+   "args": {
+    "date": "{{appointment_date}}",
+    "test_type": "{{appointment_test_type}}"
+   },
+   "speak_during": "Just a moment while I check the diary.",
+   "edges": [
+    {
+     "id": "move_slots_found",
+     "to": "choose_move_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_no_slots"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "choose_move_time",
+   "type": "conversation",
+   "name": "Choose new time",
+   "position": {
+    "x": 2060,
+    "y": -20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the available times for {{appointment_date}} from {{available_slots}} and let them choose one."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "move_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available times",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_appointment_step"
+   }
+  },
+  {
+   "id": "move_appointment_step",
+   "type": "function",
+   "name": "Move appointment",
+   "position": {
+    "x": 2320,
+    "y": -20
+   },
+   "global": null,
+   "tool": "move_appointment",
+   "args": {
+    "reference": "{{booking_reference}}",
+    "date": "{{appointment_date}}",
+    "time": "{{selected_time}}"
+   },
+   "speak_during": "One moment while I move that for you.",
+   "edges": [],
+   "else_edge": {
+    "to": "move_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_done",
+   "type": "conversation",
+   "name": "Move confirmed",
+   "position": {
+    "x": 2580,
+    "y": -20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the appointment has been moved to {{booking_summary}} and give the reference {{booking_reference}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "move_done_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "move_done_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel another appointment"
+     }
+    },
+    {
+     "id": "move_done_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "move_done_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "move_done_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "move_done_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside this request"
+     }
+    },
+    {
+     "id": "move_done_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "move_no_slots",
+   "type": "conversation",
+   "name": "No move times found",
+   "position": {
+    "x": 2060,
+    "y": 140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say there are no free times on {{appointment_date}} for that appointment type and ask for another day if they want you to keep looking."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "move_no_slots_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    },
+    {
+     "id": "move_no_slots_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about another service outside checking another day"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "cancel_appointment_step",
+   "type": "function",
+   "name": "Cancel appointment",
+   "position": {
+    "x": 1540,
+    "y": 160
+   },
+   "global": null,
+   "tool": "cancel_appointment",
+   "args": {
+    "reference": "{{booking_reference}}"
+   },
+   "speak_during": "One moment while I cancel that for you.",
+   "edges": [],
+   "else_edge": {
+    "to": "cancel_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Cancellation confirmed",
+   "position": {
+    "x": 1800,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the appointment has been cancelled. If you have the reference, give it. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "cancel_done_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "cancel_done_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel another appointment"
+     }
+    },
+    {
+     "id": "cancel_done_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "cancel_done_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "cancel_done_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "cancel_done_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside this request"
+     }
+    },
+    {
+     "id": "cancel_done_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "leave_appointment_as_is",
+   "type": "conversation",
+   "name": "Leave appointment as it is",
+   "position": {
+    "x": 1540,
+    "y": 300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that is fine and the appointment will stay as it is. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "leave_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "leave_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel another appointment"
+     }
+    },
+    {
+     "id": "leave_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "leave_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "leave_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "leave_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside this request"
+     }
+    },
+    {
+     "id": "leave_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "appointment_not_found",
+   "type": "conversation",
+   "name": "Appointment not found",
+   "position": {
+    "x": 1020,
+    "y": 200
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find an appointment under that phone number. Ask for another phone number if they would like to try again, or ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "appt_not_found_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside finding the appointment"
+     }
+    },
+    {
+     "id": "appt_not_found_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "glasses_lookup",
+   "type": "conversation",
+   "name": "Glasses order lookup",
+   "position": {
+    "x": 480,
+    "y": 320
+   },
+   "global": {
+    "condition": "caller wants to know if glasses are ready or asks about an order being ready"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the order number or phone number so you can check the glasses order status."
+   },
+   "collects": [
+    "order_lookup"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "glasses_lookup_form",
+     "type": "form",
+     "fills": [
+      "order_lookup"
+     ],
+     "title": "Order number or phone",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "order_status_lookup"
+   }
+  },
+  {
+   "id": "order_status_lookup",
+   "type": "function",
+   "name": "Check glasses order",
+   "position": {
+    "x": 760,
+    "y": 320
+   },
+   "global": null,
+   "tool": "order_status",
+   "args": {
+    "order_or_phone": "{{order_lookup}}"
+   },
+   "speak_during": "Just a moment while I check that.",
+   "edges": [
+    {
+     "id": "order_found_yes",
+     "to": "order_status_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "order_status_result",
+   "type": "conversation",
+   "name": "Glasses order result",
+   "position": {
+    "x": 1020,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them exactly what the order status says: {{order_status_text}}. If the order is ready, also tell them the shop is open 9 to 5.30 Monday to Saturday. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "order_result_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "order_result_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "order_result_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to check another glasses order"
+     }
+    },
+    {
+     "id": "order_result_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "order_result_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "order_result_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside this request"
+     }
+    },
+    {
+     "id": "order_result_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "order_not_found",
+   "type": "conversation",
+   "name": "Glasses order not found",
+   "position": {
+    "x": 1020,
+    "y": 460
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find an order with those details. Ask for another order number or phone number if they would like to try again, or ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "order_not_found_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside checking the order"
+     }
+    },
+    {
+     "id": "order_not_found_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "lens_lookup",
+   "type": "conversation",
+   "name": "Lens record lookup",
+   "position": {
+    "x": 480,
+    "y": 560
+   },
+   "global": {
+    "condition": "caller wants to reorder contact lenses"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number on the lens record so you can check whether they can reorder contact lenses."
+   },
+   "collects": [
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "lens_phone_form",
+     "type": "form",
+     "fills": [
+      "customer_phone"
+     ],
+     "title": "Phone number",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lens_record_lookup"
+   }
+  },
+  {
+   "id": "lens_record_lookup",
+   "type": "function",
+   "name": "Check lens record",
+   "position": {
+    "x": 760,
+    "y": 560
+   },
+   "global": null,
+   "tool": "lens_record",
+   "args": {
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment while I check that.",
+   "edges": [
+    {
+     "id": "lens_ok_yes",
+     "to": "lens_order_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lens_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "lens_check_needed"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "lens_order_details",
+   "type": "conversation",
+   "name": "Lens order details",
+   "position": {
+    "x": 1020,
+    "y": 560
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the system shows {{lens_name}}. Confirm that is the lens they want, then collect whether they want 1, 3, or 6 months supply."
+   },
+   "collects": [
+    "lens_months"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "lens_month_buttons",
+     "type": "buttons",
+     "fills": [
+      "lens_months"
+     ],
+     "options": [
+      "1",
+      "3",
+      "6"
+     ],
+     "title": "Months supply",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "place_lens_order"
+   }
+  },
+  {
+   "id": "place_lens_order",
+   "type": "function",
+   "name": "Place lens order",
+   "position": {
+    "x": 1280,
+    "y": 560
+   },
+   "global": null,
+   "tool": "order_lenses",
+   "args": {
+    "phone": "{{customer_phone}}",
+    "months": "{{lens_months}}"
+   },
+   "speak_during": "One moment while I place that order.",
+   "edges": [],
+   "else_edge": {
+    "to": "lens_order_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "lens_order_done",
+   "type": "conversation",
+   "name": "Lens order confirmed",
+   "position": {
+    "x": 1540,
+    "y": 560
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the contact lens order has been placed and give the reference {{lenses_order_reference}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "lens_done_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "lens_done_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "lens_done_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "lens_done_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses again"
+     }
+    },
+    {
+     "id": "lens_done_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "lens_done_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside this request"
+     }
+    },
+    {
+     "id": "lens_done_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "lens_check_needed",
+   "type": "conversation",
+   "name": "Contact lens check needed",
+   "position": {
+    "x": 1020,
+    "y": 700
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say the last contact lens check is over 12 months old, so you cannot place a reorder yet. Offer to book a contact lens check instead, or ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "lens_needed_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book a contact lens check or another eye test"
+     }
+    },
+    {
+     "id": "lens_needed_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    },
+    {
+     "id": "lens_needed_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside this request"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "broken_glasses_info",
+   "type": "conversation",
+   "name": "Broken glasses advice",
+   "position": {
+    "x": 480,
+    "y": 780
+   },
+   "global": {
+    "condition": "caller asks about broken glasses, loose screws, nose pads, snapped frames, or repairs"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that a loose screw or nose pad can be fixed in the shop while they wait, free. If the frame is snapped, say the shop needs to see it. Tell them to drop in and that no booking is needed. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "broken_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "broken_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "broken_glasses_ready",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "broken_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "broken_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants prescription advice or a callback"
+     }
+    },
+    {
+     "id": "broken_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside this request"
+     }
+    },
+    {
+     "id": "broken_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "callback_details",
+   "type": "conversation",
+   "name": "Prescription callback details",
+   "position": {
+    "x": 480,
+    "y": 980
+   },
+   "global": {
+    "condition": "caller asks for prescription advice, asks a prescription question you must not answer here, or asks for an optometrist to call them back"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Do not give prescription advice. Collect the patient's name, the callback phone number, and the prescription question so an optometrist can call them back."
+   },
+   "collects": [
+    "callback_name",
+    "callback_phone",
+    "callback_question"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "callback_form",
+     "type": "form",
+     "fills": [
+      "callback_name",
+      "callback_phone",
+      "callback_question"
+     ],
+     "title": "Callback request",
+     "on": "chat"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "log_callback"
+   }
+  },
+  {
+   "id": "log_callback",
+   "type": "function",
+   "name": "Log callback",
+   "position": {
+    "x": 760,
+    "y": 980
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{callback_name}}",
+    "phone": "{{callback_phone}}",
+    "question": "{{callback_question}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "callback_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "callback_done",
+   "type": "conversation",
+   "name": "Callback confirmed",
+   "position": {
+    "x": 1020,
+    "y": 980
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them an optometrist will call them back about that question. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "callback_done_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "callback_done_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "callback_done_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "callback_done_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "callback_done_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "callback_done_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about hearing tests, laser surgery, or something else outside this request"
+     }
+    },
+    {
+     "id": "callback_done_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "other_help",
+   "type": "conversation",
+   "name": "Other help and outside scope",
+   "position": {
+    "x": 480,
+    "y": 1180
+   },
+   "global": {
+    "condition": "caller asks about hearing tests or laser surgery"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If they ask about hearing tests or laser surgery, say Clearview does not offer those services. If they ask for something else outside this line, say what this line can help with instead: bookings, moving or cancelling appointments, glasses order checks, contact lens reorders, broken glasses advice, and callback requests about prescription questions. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "other_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "other_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "other_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "other_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "other_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "other_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants prescription advice or a callback"
+     }
+    },
+    {
+     "id": "other_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System unavailable",
+   "position": {
+    "x": 480,
+    "y": 1380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you cannot check that right now because the system is unavailable, and ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "system_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "system_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "system_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "system_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "system_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "system_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants prescription advice or a callback"
+     }
+    },
+    {
+     "id": "system_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "emergency_global",
+   "type": "conversation",
+   "name": "Emergency advice",
+   "position": {
+    "x": -40,
+    "y": 240
+   },
+   "global": {
+    "condition": "caller reports sudden loss of vision, flashing lights, or a painful red eye"
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Please go to emergency care now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "urgent_end"
+   }
+  },
+  {
+   "id": "polite_exit_global",
+   "type": "conversation",
+   "name": "Caller wants to stop",
+   "position": {
+    "x": -40,
+    "y": 420
+   },
+   "global": {
+    "condition": "caller says they are done, says no thanks, says that's all, wants to stop, or says goodbye"
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Of course."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "urgent_end",
+   "type": "end",
+   "name": "Urgent ending",
+   "position": {
+    "x": 220,
+    "y": 240
+   },
+   "global": null,
+   "say": "Please go to emergency care now.",
+   "say_type": "line"
+  },
+  {
+   "id": "goodbye_end",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 220,
+    "y": 420
+   },
+   "global": null,
+   "say": "Thanks for contacting Clearview Opticians. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "person_request",
+   "type": "conversation",
+   "name": "Asked for a person",
+   "position": {
+    "x": 480,
+    "y": 1580
+   },
+   "global": {
+    "condition": "caller asks to speak to a person, asks for the front desk, or asks something this line cannot answer"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the front desk is usually with a customer, so this line can help with bookings, moving or cancelling appointments, checking glasses orders, contact lens reorders, broken glasses guidance, and arranging an optometrist callback for prescription questions. Then ask what they would like to do next."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "person_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book an eye test"
+     }
+    },
+    {
+     "id": "person_move",
+     "to": "find_appointment_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "person_glasses",
+     "to": "glasses_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to know if glasses are ready"
+     }
+    },
+    {
+     "id": "person_lenses",
+     "to": "lens_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to reorder contact lenses"
+     }
+    },
+    {
+     "id": "person_broken",
+     "to": "broken_glasses_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about broken glasses or repairs"
+     }
+    },
+    {
+     "id": "person_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants prescription advice or a callback"
+     }
+    },
+    {
+     "id": "person_done",
+     "to": "goodbye_end",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says they are done, says no, says that's all, or says goodbye"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  }
+ ],
+ "tests": [
+  {
+   "id": "book_standard_eye_test",
+   "caller": "You want to book a standard eye test. Give your date of birth, pick a day, choose one of the times offered, give your full name and phone number, confirm the booking, then say that is all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "test_type": "standard eye test"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "cancel_inside_24_hours",
+   "caller": "You want to cancel an appointment that is under your phone number 2424. When told there may be a 10 dollar charge because it is within 24 hours, say you still want to go ahead. Confirm the cancellation, then say goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "appointment_action": "cancel",
+     "late_change_decision": "go ahead"
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "glasses_ready_lookup",
+   "caller": "You want to know whether your glasses are ready. Give the order number 1001, listen to the status, then say that is all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "order_found": true
+    },
+    "max_turns": 12
+   }
+  },
+  {
+   "id": "prescription_callback",
+   "caller": "You want advice about your prescription. Ask for the optometrist to call you back, give your name, phone number, and question, then say goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye_end",
+    "values": {
+     "call_back_logged": true
+    },
+    "max_turns": 16
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/Toronto"
+}
