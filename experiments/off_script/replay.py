@@ -19,7 +19,8 @@ def model(system, messages, m):
     t = now["t"]
     if t is None: reply = "[] Hello."
     else:
-        notes = t["notes"][min(now["n"], len(t["notes"]) - 1)] if t["notes"] else "[]"
+        # The last notes of a turn first: they are the ones written after the second look, which is a model and not here.
+        notes = t["notes"][-1] if t["notes"] else "[]"
         reply = f"{notes} {(t['words'] or ['Okay.'])[-1]}"; now["n"] += 1
     async def gen():
         yield reply
