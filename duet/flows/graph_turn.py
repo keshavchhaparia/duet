@@ -485,7 +485,11 @@ class Turn:
         if not tool or not ending or st.answer_left_out(ops):
             return None
         seen = ["leaving", tool, plain(st.questions.open[tool]["args"])]
-        if seen in st.weighed or any(op[0] in ("asked", "call", "wrong") or op[0] == "set" or op[0] == "answer" and op[2] == "yes" for op in ops):
+        # A detail noted beside it says something else only when the question is about that detail: "nothing else, cheers" was noted
+        # as what they wanted next, "Shall I cancel the appointment?" was dropped, and the call ended on "Of course" (2027-01-02).
+        about = st.sent_with(tool)
+        if seen in st.weighed or any(op[0] in ("asked", "call", "wrong") or op[0] == "set" and op[1] in about
+                                     or op[0] == "answer" and op[2] == "yes" for op in ops):
             return None
         st.weighed.append(seen)
         self.timing["model_calls"] += 1

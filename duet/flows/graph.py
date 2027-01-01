@@ -982,6 +982,10 @@ class CallState:
             n["type"] == "function" and node["id"] in [e["to"] for kind, e in edges_of(n) if kind != "failure"]
             for n in self.nodes.values())
 
+    def sent_with(self, tool: str) -> set[str]:
+        """The details a tool is sent with, in any step that runs it."""
+        return {v for n in self.nodes.values() if n["type"] == "function" and n["tool"] == tool for v in TEMPLATE.findall(json.dumps(n["args"]))}
+
     def not_sent_yet(self) -> list[tuple[str, list[str]]]:
         """The requests the caller has given everything for, with something no request so far was sent with, that were never
         sent: what each is, and the notes that lead to it. "Arriving at 9:45, and I left a blue fleece": the late arrival was

@@ -700,6 +700,20 @@ def test_a_caller_who_takes_it_as_settled_is_asked_once_more():
     assert conv.run.state.ended == "bye" and "book" not in _tools(events)
 
 
+def test_a_detail_noted_beside_the_goodbye_does_not_drop_the_question():
+    """"Shall I cancel the appointment?", "nothing else, cheers": noted as what they wanted next, so nobody asked whether they
+    took it as done. The call ended on "Of course", and nothing was cancelled."""
+    flow, events = _hotel(), []
+    flow["variables"].append({"id": "next", "description": "What they want next", "type": "text"})
+    flow["nodes"].append({"id": "bye", "type": "end", "say": "Goodbye.", "global": {"condition": "They are done"}})
+    conv, said = _run(flow, ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=open; set next=nothing; go bye] Bye.", "UNDONE"],
+                      ["A twin", "nothing else, cheers"], events, tool=mock_tool)
+    assert said[-1] == "Shall I book the twin room?" and conv.run.state.ended is None
+    conv, _ = _run(flow, ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=open; set room=double; go bye] Bye.", "UNDONE"],
+                   ["A twin", "a double, bye"], tool=mock_tool)      # about the room itself: that is something else said
+    assert conv.run.state.ended == "bye"
+
+
 @pytest.mark.parametrize("verdict", ["LEAVE", "", "no idea"])
 def test_a_caller_who_leaves_it_is_let_go(verdict):
     conv, said, events = _leaves(verdict)
