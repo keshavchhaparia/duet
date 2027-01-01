@@ -535,9 +535,18 @@ class Turn:
         # A step that is real and cannot be gone to from here is as good as one that does not exist: "and I'll be 20 minutes
         # late", noted with go to the step that follows the late log, stayed put, and "I'll log that now" was all (2027-01-02).
         near = {e["to"] for _, e in edges_of(node_before)} | set(st.globals()) | set(st.visited)
-        if go and go != "back" and go not in near and (turn := st.turn_towards({op[1] for op in ops if op[0] == "set"})):
+        # So is no move at all from a step that asks for nothing: "and the school car for my test", "have you had ten
+        # hours?", "yes", noted where the first request had just been done, and "your test car request is in" with nothing
+        # sent (2027-01-02).
+        far = go not in near if go else node_before["type"] == "conversation" and not node_before.get("collects")
+        noted = {op[1] for op in ops if op[0] == "set"}
+        # With no move written, only for what is given for the first time: a detail said anew is a correction, and goes back to
+        # its own step. And never over a choice the notes make themselves: "sorry, this is my first time" was booked as a
+        # returning customer.
+        given = noted if go else {v for v in noted if v in st.vars and st.vars[v].value is None}
+        if go != "back" and far and (turn := st.turn_towards(given)) and turn[1] not in noted:
             run.emit("turn_worked_out", written=go, choice=turn[1:])
-            ops, go = [turn if op[0] == "go" else op for op in ops], None
+            ops, go = [op for op in ops if op[0] != "go"] + [turn], None
         if st.no_step and go and go != "back" and go not in st.nodes:   # made up again, having been told
             towards = st.way_towards(node_before, {op[1] for op in ops if op[0] == "set"})
             if towards:

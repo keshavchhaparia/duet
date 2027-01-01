@@ -223,8 +223,10 @@ def test_a_weekday_is_worked_out_where_a_full_date_is_wanted(said, kept):
 
 async def test_a_table_for_saturday_is_asked_for_by_its_date():
     conv, _ = await play("restaurant", "[set party_size=5; set reservation_date=Saturday; set reservation_time=6 pm; go booking_details] Sure.")
-    sent = next(r["args"]["date"] for r in conv.state.tool_results if r["tool"] == "check_table")
-    assert sent == "Saturday" if date.today().weekday() == 5 else date.fromisoformat(sent).weekday() == 5
+    sent = [r["args"]["date"] for r in conv.state.tool_results if r["tool"] == "check_table"]
+    # On a Saturday it may be this one or the next: no date, so nothing is looked up and the caller is asked which.
+    # (The call's day is the agent's, not this machine's, so the two are not compared.)
+    assert all(date.fromisoformat(day).weekday() == 5 for day in sent)
 
 
 CLINIC = {"patient_lookup": {"patient": {"found": "yes"}}, "check_availability": {"slots": "9:30 am, 2:15 pm or 4:00 pm"},

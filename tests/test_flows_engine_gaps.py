@@ -1182,6 +1182,33 @@ def test_a_move_to_a_real_step_that_cannot_be_reached_turns_at_the_earlier_choic
     assert _tools(events) == ["collect", "late"] and conv.state.node == "late_done"
 
 
+def test_a_detail_of_another_way_noted_with_no_move_at_a_step_that_asks_nothing_turns_there():
+    """The same with no move written: "and the school car for my test", "yes, I have had ten hours", noted where the first
+    request had just been done. "Your test car request is in" was said, and nothing was sent."""
+    def say(nid, edges=()):
+        return {"id": nid, "type": "conversation", "instruction": {"type": "prompt", "text": "Say it is done."}, "edges": list(edges)}
+    flow = _school()
+    flow["variables"] += [{"id": "want", "description": "What they want", "type": "enum", "options": ["collect", "late"], "question": "What for?"},
+                          {"id": "minutes", "description": "How late", "type": "text", "question": "How late?"}]
+    flow["tools"] = [{"id": t, "description": t, "url": "https://example.com/x", "changes": True, "parameters": {p: p},
+                      "mock": {"default": {"ok": True}}} for t, p in (("collect", "name"), ("late", "minutes"))]
+    flow["nodes"] = [
+        {"id": "menu", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}, "collects": ["want"],
+         "edges": [{"to": f"{w}_details", "condition": {"type": "equation", "match": "all", "rules": [["want", "==", w]]}} for w in ("collect", "late")]},
+        {"id": "collect_details", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}, "collects": ["name"], "else_edge": {"to": "collect_send"}},
+        {"id": "collect_send", "type": "function", "tool": "collect", "args": {"name": "{{name}}"}, "else_edge": {"to": "collect_done"}},
+        say("collect_done", [{"to": "menu", "condition": {"type": "prompt", "text": "They want something else"}}]),
+        {"id": "late_details", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}, "collects": ["minutes"], "else_edge": {"to": "late_send"}},
+        {"id": "late_send", "type": "function", "tool": "late", "args": {"minutes": "{{minutes}}"}, "else_edge": {"to": "late_done"}},
+        say("late_done")]
+    flow["start_node_id"] = "menu"
+    events = []
+    conv, _ = _run(flow, ["[set want=collect] Who?", "[set name=Jo] One moment.", "[] Logged. How late?",
+                          "[set minutes=20; stay] I'll log that.", "[] Logged."],
+                   ["Jo is collecting and I'll be late", "Jo", "20 minutes"], events, tool=mock_tool)
+    assert _tools(events) == ["collect", "late"] and conv.state.node == "late_done"
+
+
 def test_words_that_are_no_date_are_not_taken_for_a_detail_declared_as_a_full_date():
     """"Next work day" was noted as the day and a job was booked for it. "Tomorrow" is turned into a date and taken."""
     flow = _school()
