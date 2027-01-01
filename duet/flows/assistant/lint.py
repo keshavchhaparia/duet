@@ -215,7 +215,10 @@ def _done_twice_findings(agent: dict, nodes: dict) -> list[str]:
             if asked and results and not looked & set(results):
                 found.append(f"Node {nid} goes to {fid} each time {', '.join(asked)} is given, so a caller who corrects it afterwards gets a second "
                              f"one while the first stands. If that would be wrong, put a way out before it for when {next(iter(results))} exists: to a "
-                             f"step that changes the first, or to a person.")
+                             f"step that sends the change with a tool, to a person, or to a step that says plainly it cannot be changed "
+                             f"here. Never to a step that only says the change was noted: nothing is sent there, and the caller is told "
+                             f"it was. If a second one is fine because it replaces the first (a message, a call back), say so in the "
+                             f"tool's description and keep the way straight to it.")
     return found
 
 
