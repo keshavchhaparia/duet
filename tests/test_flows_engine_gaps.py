@@ -1193,3 +1193,43 @@ def test_words_that_are_no_date_are_not_taken_for_a_detail_declared_as_a_full_da
     assert not st.vars["day"].value and "no date" in st.not_taken["day"][0]
     st.apply_values([("set", "day", "tomorrow")])
     assert st.vars["day"].value[:2] == "20" and "day" not in st.not_taken
+
+
+def test_a_step_further_on_named_with_a_detail_of_this_step_missing_is_asked_for_again_and_told_which():
+    """"Make it a builder skip", "yes, go ahead": the model named the booking step and left out its own check of the new
+    size, which this step collects. It was never told, said "I'll book it, your order will be confirmed shortly", and
+    nothing was booked."""
+    flow = _school()
+    flow["variables"] = [{"id": "size", "description": "size", "type": "text", "question": "Which size?"},
+                         {"id": "fits", "description": "Whether the waste fits the size: you judge it", "type": "enum", "options": ["yes", "no"]},
+                         {"id": "name", "description": "name", "type": "text", "question": "Your name?"}]
+    flow["tools"] = [{"id": "book", "description": "Book the skip", "url": "https://example.com/x", "parameters": {"size": "Size", "name": "Name"},
+                      "mock": {"default": {"ok": True}}}]
+    flow["nodes"] = [
+        {"id": "basics", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}, "collects": ["size", "fits"],
+         "edges": [{"to": "who", "condition": {"type": "equation", "match": "all", "rules": [["fits", "==", "yes"]]}}]},
+        {"id": "who", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}, "collects": ["name"], "else_edge": {"to": "book_step"}},
+        {"id": "book_step", "type": "function", "tool": "book", "args": {"size": "{{size}}", "name": "{{name}}"}, "else_edge": {"to": "done"}},
+        {"id": "done", "type": "conversation", "instruction": {"type": "prompt", "text": "Say it is done."}, "edges": []}]
+    flow["start_node_id"] = "basics"
+    events, told = [], []
+
+    def model(system, messages, m):
+        told.append(system)
+        first = not any("It still needs: fits" in s for s in told)
+        reply = ("[] Hi." if not any(x["role"] == "user" for x in messages) else
+                 "[set size=mini; set name=Leon; go book_step] I'll book it." if first else
+                 "[set size=mini; set name=Leon; set fits=yes; go who] One moment." if conv.state.node == "basics" else "[] It is booked.")
+
+        async def gen():
+            yield reply
+        return gen()
+
+    async def said(pieces):
+        return "".join([p async for p in pieces])
+
+    conv = FlowConversation(load_flow(flow), "voice", stream=model, tool=mock_tool)
+    conv.run.on_event = events.append
+    asyncio.run(said(conv.start()))
+    asyncio.run(said(conv.send("a mini, I'm Leon")))
+    assert _tools(events) == ["book"] and conv.state.node == "done"

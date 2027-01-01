@@ -584,9 +584,11 @@ class Turn:
         # The model now says a transfer, ending or "checking" in its own words, so words written
         # for a system step the call did not reach would announce something that is not happening.
         promised = expected != before and _system_step(st.nodes[expected], st.channel)
-        if not st.not_sent and why != "agreed" and dest == before != expected and expected in {e["to"] for _, e in edges_of(node)}:
+        if not st.not_sent and why != "agreed" and dest == before != expected and expected in st.nodes:
             # Refused because the step it left still needs something the caller may have said long before it, or the model may
             # have said without noting: "two nights", in a caller's first words, was asked for again at the end (2026-12-31).
+            # A step further on than the next one is refused for the same reason: with the booking step named and the check of
+            # the new size not noted, "I'll book it, your order will be confirmed shortly" was said and nothing booked (2027-01-02).
             missing = [v for v in node.get("collects", []) if st.vars[v].value is None and v not in st.found_by_system]
             if missing and not self.tried:
                 st.not_sent = {"tool": st.nodes[expected].get("tool"), "step": expected, "args": {}, "missing": missing, "wrong": "", "earlier": []}
