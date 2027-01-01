@@ -329,7 +329,7 @@ async def test_a_value_the_model_said_and_never_noted_is_asked_of_it_once_more(c
     flow["nodes"][0]["collects"] = collects
     s = Script(flow, {"book_camera": {}})
     await s.start("[] Hi.")
-    said = await s.say("June 13", "[set back_on=June 13; go book] That's 1200 rupees. Shall I book it?", "[set price=1200; go book] That's 1200 rupees.")
+    said = await s.say("June 13", "[set back_on=June 13; sum 3*400=1200; go book] That's 1200 rupees. Shall I book it?", "[set price=1200; go book] That's 1200 rupees.")
     assert said == "Book camera: until June 13, price 1200. Shall I go ahead?"
     assert "price (total price, 400 a day)" in s.prompts[-1] and len(s.prompts) == 3
     await s.say("Yes", YES)

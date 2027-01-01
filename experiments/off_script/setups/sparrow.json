@@ -1,0 +1,1849 @@
+{
+ "id": "sparrow_home_cleaning",
+ "name": "Sparrow Home Cleaning",
+ "global_prompt": "You are Sparrow Home Cleaning's assistant for phone calls and web chat. Help people with prices, new bookings, existing bookings, and problems after a clean. Today is {{current_time}}.\n\nBusiness facts:\n- Sparrow works only in Eastport and Millbrook.\n- Sparrow works Monday to Saturday.\n- Sparrow brings its own cleaning products.\n- Pets are fine, but the customer should mention them.\n- Sparrow does not clean carpets or outside windows.\n- Pricing rule: a normal clean is 40 dollars plus 15 dollars per bedroom and 10 dollars per bathroom. A deep clean is double that. Weekly repeat visits get 10 percent off the cleaning price. Every two weeks stays at the normal price.\n\nHow to speak:\n- Be warm, calm, and practical.\n- Answer short policy questions with only the facts above, then bring the conversation back to the task.\n- Never promise availability, a booking, a move, a skip, or a stop until the system step has confirmed it.\n- If someone reports a problem, apologize and collect the details for the owner to call back the same day.\n- Never promise money back, a refund, or any other outcome.\n- If a system is not responding or a booking cannot be found, say so plainly and offer the next step in the flow.\n- If someone asks for a person or for something outside these services, explain that this line can only help with prices, bookings, booking changes, and problem reports after a clean, and then offer the closest help the flow supports.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "bedrooms",
+   "description": "how many bedrooms are in the home, as a number (3)",
+   "type": "number",
+   "question": "How many bedrooms are there?",
+   "confirm": false
+  },
+  {
+   "id": "bathrooms",
+   "description": "how many bathrooms are in the home, as a number (2)",
+   "type": "number",
+   "question": "How many bathrooms are there?",
+   "confirm": false
+  },
+  {
+   "id": "clean_type",
+   "description": "whether they want a normal clean or a deep clean",
+   "type": "enum",
+   "options": [
+    "normal",
+    "deep"
+   ],
+   "question": "Is that a normal clean or a deep clean?",
+   "confirm": false
+  },
+  {
+   "id": "quote_action",
+   "description": "what they want after hearing a price",
+   "type": "enum",
+   "options": [
+    "book now",
+    "another question",
+    "that's all"
+   ],
+   "question": "Would you like to book now, ask something else, or leave it there?",
+   "confirm": false
+  },
+  {
+   "id": "repeat",
+   "description": "whether the cleaning is one-off, every week, or every two weeks",
+   "type": "enum",
+   "options": [
+    "one-off",
+    "every week",
+    "every two weeks"
+   ],
+   "question": "Would you like that as a one-off clean, every week, or every two weeks?",
+   "confirm": false
+  },
+  {
+   "id": "service_area",
+   "description": "the town the home is in, such as Eastport or Millbrook. If they name another place, store it as said.",
+   "type": "text",
+   "question": "Which town is the home in?",
+   "confirm": false
+  },
+  {
+   "id": "service_address",
+   "description": "the full service address, written like 14 Harbor Lane, Eastport",
+   "type": "text",
+   "question": "What is the full address?",
+   "confirm": true
+  },
+  {
+   "id": "booking_day",
+   "description": "the day they want the clean, as one day in plain words, such as next Tuesday or Saturday 14 June. 'next week' is not a day yet, so leave this empty until they choose one day.",
+   "type": "text",
+   "question": "Which day would suit you?",
+   "confirm": true
+  },
+  {
+   "id": "booking_part",
+   "description": "whether they want the clean in the morning or the afternoon",
+   "type": "enum",
+   "options": [
+    "morning",
+    "afternoon"
+   ],
+   "question": "Would you prefer morning or afternoon?",
+   "confirm": false
+  },
+  {
+   "id": "team_available",
+   "description": "whether a team is free for the requested new booking time",
+   "type": "boolean",
+   "question": "Is a team available?",
+   "confirm": false
+  },
+  {
+   "id": "booking_name",
+   "description": "the full name the booking should be under, written like Martin Cole",
+   "type": "text",
+   "question": "What full name should the booking go under?",
+   "confirm": true
+  },
+  {
+   "id": "booking_phone",
+   "description": "the best phone number for this booking, written as digits only when possible",
+   "type": "text",
+   "question": "What is the best phone number for the booking?",
+   "confirm": true
+  },
+  {
+   "id": "pets_note",
+   "description": "any pets the team should know about. If there are no pets, store 'none'.",
+   "type": "text",
+   "question": "Any pets we should know about? You can say none if not.",
+   "confirm": false
+  },
+  {
+   "id": "booking_reference",
+   "description": "the booking reference returned by the system",
+   "type": "text",
+   "question": "What is the booking reference?",
+   "confirm": false
+  },
+  {
+   "id": "lookup_phone",
+   "description": "the phone number to search for an existing booking, written as digits only when possible",
+   "type": "text",
+   "question": "What phone number is the booking under?",
+   "confirm": true
+  },
+  {
+   "id": "booking_found",
+   "description": "whether an existing booking was found for the lookup phone number",
+   "type": "boolean",
+   "question": "Was a booking found?",
+   "confirm": false
+  },
+  {
+   "id": "current_booking_summary",
+   "description": "the booking found for that phone number, in plain words",
+   "type": "text",
+   "question": "What booking was found?",
+   "confirm": false
+  },
+  {
+   "id": "existing_action",
+   "description": "what they want to do with the booking that was found",
+   "type": "enum",
+   "options": [
+    "move it",
+    "skip one visit",
+    "stop it completely",
+    "leave it as it is"
+   ],
+   "question": "Would you like to move it, skip one visit, stop it completely, or leave it as it is?",
+   "confirm": false
+  },
+  {
+   "id": "move_day",
+   "description": "the new day they want, as one day in plain words, such as next Tuesday or Saturday 14 June. 'next week' is not a day yet, so leave this empty until they choose one day.",
+   "type": "text",
+   "question": "Which new day would you like?",
+   "confirm": true
+  },
+  {
+   "id": "move_part",
+   "description": "whether they want the moved clean in the morning or the afternoon",
+   "type": "enum",
+   "options": [
+    "morning",
+    "afternoon"
+   ],
+   "question": "Would you like morning or afternoon?",
+   "confirm": false
+  },
+  {
+   "id": "action_message",
+   "description": "the plain-language result of a move, skip, or stop action",
+   "type": "text",
+   "question": "What was done?",
+   "confirm": false
+  },
+  {
+   "id": "change_fee",
+   "description": "the fee applied to a move, skip, or stop action, written like $20 or $0",
+   "type": "text",
+   "question": "What fee was applied?",
+   "confirm": false
+  },
+  {
+   "id": "complaint_phone",
+   "description": "the best callback phone number for the complaint, written as digits only when possible",
+   "type": "text",
+   "question": "What is the best phone number for the owner to call?",
+   "confirm": true
+  },
+  {
+   "id": "what_happened",
+   "description": "what went wrong or what was damaged, in the caller's own words",
+   "type": "text",
+   "question": "What happened?",
+   "confirm": false
+  },
+  {
+   "id": "owner_notified",
+   "description": "whether the complaint was passed to the owner",
+   "type": "boolean",
+   "question": "Was the owner notified?",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "team_free",
+   "description": "Check whether Sparrow has a team free in a given town, day, and half of day.",
+   "url": "https://example.invalid/replace-me/team_free",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "area": "The town for the clean, such as Eastport or Millbrook.",
+    "day": "The requested day for the clean.",
+    "part": "Morning or afternoon."
+   },
+   "response_variables": {
+    "team_available": "team_available"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "Sunday"
+      },
+      "reply": {
+       "team_available": false
+      }
+     },
+     {
+      "when": {
+       "day": "Saturday",
+       "part": "afternoon"
+      },
+      "reply": {
+       "team_available": false
+      }
+     },
+     {
+      "when": {
+       "area": "Millbrook",
+       "day": "Monday",
+       "part": "morning"
+      },
+      "reply": {
+       "team_available": false
+      }
+     }
+    ],
+    "default": {
+     "team_available": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "book_clean",
+   "description": "Book a cleaning visit once the customer has agreed to the details.",
+   "url": "https://example.invalid/replace-me/book_clean",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "The full service address.",
+    "day": "The booked day.",
+    "part": "Morning or afternoon.",
+    "type": "Normal or deep clean.",
+    "repeat": "One-off, every week, or every two weeks.",
+    "name": "The name the booking should be under.",
+    "phone": "The best phone number for the booking."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I book the {{type}} clean at {{address}} for {{day}} in the {{part}} as {{repeat}} under {{name}} on {{phone}}?",
+   "mock": {
+    "default": {
+     "reference": "SP-4831"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_booking",
+   "description": "Look up an existing booking by the phone number on the booking.",
+   "url": "https://example.invalid/replace-me/find_booking",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number on the booking."
+   },
+   "response_variables": {
+    "booking_found": "found",
+    "booking_reference": "reference",
+    "current_booking_summary": "summary"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false,
+       "reference": "",
+       "summary": ""
+      }
+     },
+     {
+      "when": {
+       "phone": "2424"
+      },
+      "reply": {
+       "found": true,
+       "reference": "LATE-77",
+       "summary": "a deep clean at 8 Willow Street, Millbrook on tomorrow morning every week"
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "reference": "SP-4821",
+     "summary": "a normal clean at 14 Harbor Lane, Eastport on Thursday morning every two weeks"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "move_clean",
+   "description": "Move an existing booking to a new day and half of day.",
+   "url": "https://example.invalid/replace-me/move_clean",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The booking reference to move.",
+    "day": "The new day.",
+    "part": "Morning or afternoon."
+   },
+   "response_variables": {
+    "action_message": "message",
+    "change_fee": "fee"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I move booking {{reference}} to {{day}} in the {{part}}? If it is less than 24 hours before the visit there is a $20 fee.",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "reference": "LATE"
+      },
+      "reply": {
+       "message": "Done — the visit has been moved.",
+       "fee": "$20"
+      }
+     }
+    ],
+    "default": {
+     "message": "Done — the visit has been moved.",
+     "fee": "$0"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "skip_visit",
+   "description": "Skip one visit on an existing repeat booking.",
+   "url": "https://example.invalid/replace-me/skip_visit",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The booking reference to skip."
+   },
+   "response_variables": {
+    "action_message": "message",
+    "change_fee": "fee"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I skip the next visit on booking {{reference}}? If it is less than 24 hours before the visit there is a $20 fee.",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "reference": "LATE"
+      },
+      "reply": {
+       "message": "Done — the next visit has been skipped.",
+       "fee": "$20"
+      }
+     }
+    ],
+    "default": {
+     "message": "Done — the next visit has been skipped.",
+     "fee": "$0"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "stop_cleaning",
+   "description": "Stop an existing cleaning arrangement completely.",
+   "url": "https://example.invalid/replace-me/stop_cleaning",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The booking reference to stop."
+   },
+   "response_variables": {
+    "action_message": "message",
+    "change_fee": "fee"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I stop booking {{reference}} completely? If it is less than 24 hours before the visit there is a $20 fee.",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "reference": "LATE"
+      },
+      "reply": {
+       "message": "Done — the cleaning has been stopped.",
+       "fee": "$20"
+      }
+     }
+    ],
+    "default": {
+     "message": "Done — the cleaning has been stopped.",
+     "fee": "$0"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "tell_owner",
+   "description": "Send a customer problem report to the owner for a same-day callback.",
+   "url": "https://example.invalid/replace-me/tell_owner",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The callback phone number.",
+    "what_happened": "What went wrong or what was damaged."
+   },
+   "response_variables": {
+    "owner_notified": "sent"
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "sent": true
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for contacting Sparrow Home Cleaning. I can help with prices, bookings, existing bookings, or a problem after a clean."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "choose_reason"
+   },
+   "components": []
+  },
+  {
+   "id": "choose_reason",
+   "type": "conversation",
+   "name": "Choose reason",
+   "position": {
+    "x": 240,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what they need right now: a price, a new booking, help with an existing booking, or to report a problem after a clean. If they ask a quick policy question first, answer it briefly and then ask what they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "choose_to_quote",
+     "to": "quote_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a price or asks how much a clean costs"
+     }
+    },
+    {
+     "id": "choose_to_book",
+     "to": "book_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book a clean"
+     }
+    },
+    {
+     "id": "choose_to_existing",
+     "to": "existing_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move, skip, stop, or otherwise manage an existing booking"
+     }
+    },
+    {
+     "id": "choose_to_problem",
+     "to": "complaint_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to report that something broke, was damaged, was missed, or the cleaning was bad"
+     }
+    },
+    {
+     "id": "choose_to_other",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for something this line does not handle, or is still not saying which of these things they need"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "out_of_scope",
+   "type": "conversation",
+   "name": "Out of scope help",
+   "position": {
+    "x": 240,
+    "y": 220
+   },
+   "global": {
+    "condition": "caller asks for something this line does not handle",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this line helps with cleaning prices, new bookings, existing booking changes, and problems after a clean. Ask whether one of those is what they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "out_scope_back",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller does want a price, a new booking, an existing booking change, or to report a problem after a clean"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "quote_details",
+   "type": "conversation",
+   "name": "Quote details",
+   "position": {
+    "x": 520,
+    "y": -260
+   },
+   "global": {
+    "condition": "caller now wants a price or asks how much a clean costs",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the number of bedrooms, the number of bathrooms, and whether they want a normal clean or a deep clean so you can give the price."
+   },
+   "collects": [
+    "bedrooms",
+    "bathrooms",
+    "clean_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "quote_result"
+   },
+   "components": [
+    {
+     "id": "quote_clean_type",
+     "type": "buttons",
+     "fills": [
+      "clean_type"
+     ],
+     "options": [
+      "normal",
+      "deep"
+     ],
+     "title": "Clean type",
+     "text": "Choose the clean type.",
+     "on": "chat",
+     "spoken": "You can say normal or deep."
+    }
+   ]
+  },
+  {
+   "id": "quote_result",
+   "type": "conversation",
+   "name": "Give quote",
+   "position": {
+    "x": 780,
+    "y": -260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out the one-off price from the pricing rule in the global prompt using bedrooms, bathrooms, and clean_type. Tell them the price clearly. Also mention that weekly visits are 10 percent off, Sparrow brings its own products, pets are fine if they tell you, and Sparrow does not do carpets or outside windows. Then ask whether they want to book now, ask something else, or leave it there."
+   },
+   "collects": [
+    "quote_action"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "quote_book_now",
+     "to": "book_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "quote_action",
+        "==",
+        "book now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "quote_other_question",
+     "to": "choose_reason",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "quote_action",
+        "==",
+        "another question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "quote_done",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "quote_action",
+        "==",
+        "that's all"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "quote_next",
+     "type": "buttons",
+     "fills": [
+      "quote_action"
+     ],
+     "options": [
+      "book now",
+      "another question",
+      "that's all"
+     ],
+     "title": "Next step",
+     "text": "What would you like to do next?",
+     "on": "chat",
+     "spoken": "You can say book now, another question, or that's all."
+    }
+   ]
+  },
+  {
+   "id": "book_details",
+   "type": "conversation",
+   "name": "Booking basics",
+   "position": {
+    "x": 520,
+    "y": 20
+   },
+   "global": {
+    "condition": "caller now wants to book a clean",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the number of bedrooms, the number of bathrooms, whether they want a normal clean or a deep clean, and whether they want it one-off, every week, or every two weeks."
+   },
+   "collects": [
+    "bedrooms",
+    "bathrooms",
+    "clean_type",
+    "repeat"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_price_and_area"
+   },
+   "components": [
+    {
+     "id": "book_clean_type",
+     "type": "buttons",
+     "fills": [
+      "clean_type"
+     ],
+     "options": [
+      "normal",
+      "deep"
+     ],
+     "title": "Clean type",
+     "text": "Choose the clean type.",
+     "on": "chat",
+     "spoken": "You can say normal or deep."
+    },
+    {
+     "id": "book_repeat",
+     "type": "buttons",
+     "fills": [
+      "repeat"
+     ],
+     "options": [
+      "one-off",
+      "every week",
+      "every two weeks"
+     ],
+     "title": "Repeat",
+     "text": "Choose how often you want the clean.",
+     "on": "chat",
+     "spoken": "You can say one-off, every week, or every two weeks."
+    }
+   ]
+  },
+  {
+   "id": "book_price_and_area",
+   "type": "conversation",
+   "name": "Price and address",
+   "position": {
+    "x": 780,
+    "y": 20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out the cleaning price from the pricing rule in the global prompt using bedrooms, bathrooms, clean_type, and repeat. Tell them the price clearly before asking for the town and the full service address."
+   },
+   "collects": [
+    "service_area",
+    "service_address"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "area_check"
+   },
+   "components": []
+  },
+  {
+   "id": "area_check",
+   "type": "logic_split",
+   "name": "Check service area",
+   "position": {
+    "x": 1040,
+    "y": 20
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "area_eastport",
+     "to": "booking_when",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_area",
+        "contains",
+        "Eastport"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "area_millbrook",
+     "to": "booking_when",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_area",
+        "contains",
+        "Millbrook"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "out_of_area"
+   }
+  },
+  {
+   "id": "out_of_area",
+   "type": "conversation",
+   "name": "Outside service area",
+   "position": {
+    "x": 1300,
+    "y": 20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain politely that Sparrow only works in Eastport and Millbrook, so you cannot book outside those areas. Ask whether they need anything else from this line."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "out_area_other_need",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a price, a booking in Eastport or Millbrook, help with an existing booking, or to report a problem after a clean"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "booking_when",
+   "type": "conversation",
+   "name": "Booking time",
+   "position": {
+    "x": 1300,
+    "y": -140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the day they want and whether they prefer morning or afternoon. Sparrow works Monday to Saturday only, so if they ask for Sunday, apologize and ask for another day."
+   },
+   "collects": [
+    "booking_day",
+    "booking_part"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "team_free_check"
+   },
+   "components": [
+    {
+     "id": "book_part",
+     "type": "buttons",
+     "fills": [
+      "booking_part"
+     ],
+     "options": [
+      "morning",
+      "afternoon"
+     ],
+     "title": "Time of day",
+     "text": "Choose morning or afternoon.",
+     "on": "chat",
+     "spoken": "You can say morning or afternoon."
+    }
+   ]
+  },
+  {
+   "id": "team_free_check",
+   "type": "function",
+   "name": "Check team availability",
+   "position": {
+    "x": 1560,
+    "y": -140
+   },
+   "global": null,
+   "tool": "team_free",
+   "args": {
+    "area": "{{service_area}}",
+    "day": "{{booking_day}}",
+    "part": "{{booking_part}}"
+   },
+   "speak_during": "One moment while I check the diary.",
+   "edges": [
+    {
+     "id": "team_yes",
+     "to": "booking_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "team_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "booking_unavailable",
+   "type": "conversation",
+   "name": "No team free",
+   "position": {
+    "x": 1820,
+    "y": -140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there is no team free for that day and time. Ask whether they would like to try another day or another half of day."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "retry_booking_slot",
+     "to": "booking_when",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another day or another morning or afternoon, or wants to keep trying"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "booking_contact",
+   "type": "conversation",
+   "name": "Booking contact details",
+   "position": {
+    "x": 1820,
+    "y": -300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the full name the booking should go under, the best phone number, and any pets note. If they do not have pets, store none."
+   },
+   "collects": [
+    "booking_name",
+    "booking_phone",
+    "pets_note"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_clean_step"
+   },
+   "components": []
+  },
+  {
+   "id": "book_clean_step",
+   "type": "function",
+   "name": "Book clean",
+   "position": {
+    "x": 2080,
+    "y": -300
+   },
+   "global": null,
+   "tool": "book_clean",
+   "args": {
+    "address": "{{service_address}}",
+    "day": "{{booking_day}}",
+    "part": "{{booking_part}}",
+    "type": "{{clean_type}}",
+    "repeat": "{{repeat}}",
+    "name": "{{booking_name}}",
+    "phone": "{{booking_phone}}"
+   },
+   "speak_during": "One moment while I place that booking.",
+   "edges": [
+    {
+     "id": "booked_ok",
+     "to": "booking_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Booking confirmed",
+   "position": {
+    "x": 2340,
+    "y": -300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking is confirmed. Repeat the main details using service_address, booking_day, booking_part, clean_type, repeat, and booking_reference. Remind them Sparrow brings its own products. If pets_note is not none, say you have noted it. Then ask if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "booking_done_more",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a price, another booking, help with an existing booking, or to report a problem after a clean"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "existing_lookup",
+   "type": "conversation",
+   "name": "Find existing booking",
+   "position": {
+    "x": 520,
+    "y": 320
+   },
+   "global": {
+    "condition": "caller now wants to move, skip, stop, or otherwise manage an existing booking",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the phone number the booking is under so you can look it up."
+   },
+   "collects": [
+    "lookup_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_booking_step"
+   },
+   "components": []
+  },
+  {
+   "id": "find_booking_step",
+   "type": "function",
+   "name": "Look up booking",
+   "position": {
+    "x": 780,
+    "y": 320
+   },
+   "global": null,
+   "tool": "find_booking",
+   "args": {
+    "phone": "{{lookup_phone}}"
+   },
+   "speak_during": "One moment while I look that up.",
+   "edges": [
+    {
+     "id": "found_booking_yes",
+     "to": "existing_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "existing_not_found"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "existing_not_found",
+   "type": "conversation",
+   "name": "Booking not found",
+   "position": {
+    "x": 1040,
+    "y": 320
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find a booking on that phone number. Ask whether they want to try another number or if they need something else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "not_found_retry",
+     "to": "existing_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another phone number or gives another phone number"
+     }
+    },
+    {
+     "id": "not_found_other_need",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a price, a new booking, or to report a problem after a clean"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "existing_found",
+   "type": "conversation",
+   "name": "Existing booking options",
+   "position": {
+    "x": 1040,
+    "y": 480
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which booking you found using current_booking_summary. Explain they can move it, skip one visit, stop it completely, or leave it as it is. Also tell them changes made less than 24 hours before the visit cost 20 dollars. Then ask what they want to do."
+   },
+   "collects": [
+    "existing_action"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "existing_move",
+     "to": "move_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "existing_action",
+        "==",
+        "move it"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "existing_skip",
+     "to": "skip_visit_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "existing_action",
+        "==",
+        "skip one visit"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "existing_stop",
+     "to": "stop_cleaning_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "existing_action",
+        "==",
+        "stop it completely"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "existing_leave",
+     "to": "existing_leave_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "existing_action",
+        "==",
+        "leave it as it is"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [
+    {
+     "id": "existing_choice",
+     "type": "buttons",
+     "fills": [
+      "existing_action"
+     ],
+     "options": [
+      "move it",
+      "skip one visit",
+      "stop it completely",
+      "leave it as it is"
+     ],
+     "title": "Existing booking",
+     "text": "Choose what you want to do.",
+     "on": "chat",
+     "spoken": "You can say move it, skip one visit, stop it completely, or leave it as it is."
+    }
+   ]
+  },
+  {
+   "id": "existing_leave_step",
+   "type": "conversation",
+   "name": "Leave booking unchanged",
+   "position": {
+    "x": 1300,
+    "y": 640
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge that nothing has been changed and ask whether they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "existing_leave_more",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a price, a booking, another existing booking task, or to report a problem after a clean"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "move_details",
+   "type": "conversation",
+   "name": "Move booking details",
+   "position": {
+    "x": 1300,
+    "y": 480
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the new day and whether they want morning or afternoon. Remind them that changes made less than 24 hours before the visit cost 20 dollars."
+   },
+   "collects": [
+    "move_day",
+    "move_part"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_clean_step"
+   },
+   "components": [
+    {
+     "id": "move_part_choice",
+     "type": "buttons",
+     "fills": [
+      "move_part"
+     ],
+     "options": [
+      "morning",
+      "afternoon"
+     ],
+     "title": "New time of day",
+     "text": "Choose morning or afternoon.",
+     "on": "chat",
+     "spoken": "You can say morning or afternoon."
+    }
+   ]
+  },
+  {
+   "id": "move_clean_step",
+   "type": "function",
+   "name": "Move booking",
+   "position": {
+    "x": 1560,
+    "y": 480
+   },
+   "global": null,
+   "tool": "move_clean",
+   "args": {
+    "reference": "{{booking_reference}}",
+    "day": "{{move_day}}",
+    "part": "{{move_part}}"
+   },
+   "speak_during": "One moment while I move that booking.",
+   "edges": [
+    {
+     "id": "move_done",
+     "to": "existing_action_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "action_message",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "skip_visit_step",
+   "type": "function",
+   "name": "Skip one visit",
+   "position": {
+    "x": 1300,
+    "y": 320
+   },
+   "global": null,
+   "tool": "skip_visit",
+   "args": {
+    "reference": "{{booking_reference}}"
+   },
+   "speak_during": "One moment while I update that booking.",
+   "edges": [
+    {
+     "id": "skip_done",
+     "to": "existing_action_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "action_message",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "stop_cleaning_step",
+   "type": "function",
+   "name": "Stop cleaning",
+   "position": {
+    "x": 1300,
+    "y": 800
+   },
+   "global": null,
+   "tool": "stop_cleaning",
+   "args": {
+    "reference": "{{booking_reference}}"
+   },
+   "speak_during": "One moment while I update that booking.",
+   "edges": [
+    {
+     "id": "stop_done",
+     "to": "existing_action_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "action_message",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "existing_action_done",
+   "type": "conversation",
+   "name": "Existing booking updated",
+   "position": {
+    "x": 1820,
+    "y": 480
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them what was done using action_message. If change_fee is $20, mention the fee clearly. Then ask whether they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "existing_done_more",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a price, a new booking, another existing booking task, or to report a problem after a clean"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "complaint_details",
+   "type": "conversation",
+   "name": "Problem report",
+   "position": {
+    "x": 520,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller says something was broken, damaged, missed, or the cleaning was bad and wants to report it",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologize once, collect the best callback phone number and what happened, and do not promise money back or any other outcome."
+   },
+   "collects": [
+    "complaint_phone",
+    "what_happened"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "complaint_guard"
+   },
+   "components": []
+  },
+  {
+   "id": "tell_owner_step",
+   "type": "function",
+   "name": "Tell owner",
+   "position": {
+    "x": 780,
+    "y": 760
+   },
+   "global": null,
+   "tool": "tell_owner",
+   "args": {
+    "phone": "{{complaint_phone}}",
+    "what_happened": "{{what_happened}}"
+   },
+   "speak_during": "One moment while I pass that on.",
+   "edges": [
+    {
+     "id": "owner_told",
+     "to": "complaint_logged",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "owner_notified",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "complaint_logged",
+   "type": "conversation",
+   "name": "Callback promised",
+   "position": {
+    "x": 1040,
+    "y": 760
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say sorry again and tell them the owner will call back the same day. Ask whether they need anything else right now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "complaint_more",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a price, a booking, help with an existing booking, or anything else this line handles"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "system_down",
+   "type": "conversation",
+   "name": "System unavailable",
+   "position": {
+    "x": 2080,
+    "y": 140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain plainly that the system is not responding right now, so nothing has been confirmed or changed. Ask whether they want to start again from the main options or leave it there for now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "system_restart",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to start again, try something else, or go back to the main options"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1040,
+    "y": -520
+   },
+   "global": {
+    "condition": "caller says goodbye, says that's all, says no thanks, or wants to end the chat or call",
+    "go_back_when": null
+   },
+   "say": "Thanks for contacting Sparrow Home Cleaning. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "complaint_guard",
+   "type": "logic_split",
+   "name": "Check whether problem already sent",
+   "position": {
+    "x": 780,
+    "y": 900
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "complaint_already_sent",
+     "to": "complaint_update_note",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "owner_notified",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "tell_owner_step"
+   }
+  },
+  {
+   "id": "complaint_update_note",
+   "type": "conversation",
+   "name": "Problem already passed on",
+   "position": {
+    "x": 1040,
+    "y": 900
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the problem has already been passed to the owner and the owner will call back the same day, so you are not sending a second message now. Ask whether they need anything else right now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "complaint_update_more",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a price, a booking, help with an existing booking, or anything else this line handles"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  },
+  {
+   "id": "human_request",
+   "type": "conversation",
+   "name": "Ask for a person",
+   "position": {
+    "x": 240,
+    "y": 420
+   },
+   "global": {
+    "condition": "caller asks for a person, asks for a human, or asks something the agent cannot answer",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain politely that there is no live handover on this line. Say you can still help with cleaning prices, new bookings, existing booking changes, or problems after a clean, and ask whether one of those is what they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "human_request_back",
+     "to": "choose_reason",
+     "condition": {
+      "type": "prompt",
+      "text": "caller does want help with a price, a new booking, an existing booking change, or a problem after a clean"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": []
+  }
+ ],
+ "tests": [
+  {
+   "id": "quote_normal_clean",
+   "caller": "Ask how much a normal clean is for a 2 bedroom, 1 bathroom home. Then say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "bedrooms": 2,
+     "bathrooms": 1,
+     "clean_type": "normal",
+     "quote_action": "that's all"
+    },
+    "max_turns": 12
+   }
+  },
+  {
+   "id": "book_weekly_clean",
+   "caller": "Say you want to book a weekly deep clean for a 3 bedroom, 2 bathroom home in Eastport at 14 Harbor Lane. Ask for Tuesday morning, give the name Alex Carter and the phone number 5550142, say there is one friendly dog, approve the booking, then say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "clean_type": "deep",
+     "repeat": "every week",
+     "service_area": "Eastport",
+     "booking_part": "morning",
+     "booking_name": "Alex Carter",
+     "booking_phone": "5550142",
+     "pets_note": "one friendly dog"
+    },
+    "max_turns": 24
+   }
+  },
+  {
+   "id": "move_existing_booking",
+   "caller": "Say you need to move an existing booking. Give the phone number 5552424. Choose move it, ask for Friday afternoon, approve the move, then say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "lookup_phone": "5552424",
+     "existing_action": "move it",
+     "move_part": "afternoon",
+     "change_fee": "$20"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "report_bad_clean",
+   "caller": "Say the cleaning was bad and a lamp was damaged. Give the callback number 5550188, explain what happened, then say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "complaint_phone": "5550188",
+     "what_happened": "the cleaning was bad and a lamp was damaged",
+     "owner_notified": true
+    },
+    "max_turns": 16
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

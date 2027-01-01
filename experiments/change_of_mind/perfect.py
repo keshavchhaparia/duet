@@ -90,8 +90,8 @@ class PerfectReader:
 
     def stream(self, system: str, messages: list[dict], _model: str):
         async def gen():
-            # The engine applies the notes once the first word after them is in (another pair could follow), and only
+            # The engine applies the notes once the first sentence after them is in (sums.py reads it first), and only
             # then does this reader know which step it is speaking for.
-            yield ("[]" if RECORDED in system else self.notes()) + " Okay."
-            yield " " + self.words()
+            yield ("[]" if RECORDED in system else self.notes()) + " Okay. "
+            yield self.words()
         return gen()

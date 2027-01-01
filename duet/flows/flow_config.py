@@ -170,7 +170,7 @@ DEFAULTS = {
                   "the voice reads it as excitement."),
         "chat_style": ("You are chatting in a web chat window: short written replies, plain words, no headings. "
                        "Ask one thing at a time. When something is on the caller's screen (buttons, a picker, "
-                       "a form, a card), don't repeat it or explain how to use it: they can see it."),
+                       "a form, a card), don't repeat it or explain how to use it: they can see it. If they ask what is on it, tell them."),
         "channels": ["voice"],
         "screen": False,
         "llm": {"model": "gpt-4.1", "reasoning_effort": ""},
@@ -276,7 +276,8 @@ DEFAULTS = {
             "components_chat": (
                 "The person sees this under your reply and can tap it or type the answer. Ask for what it "
                 "collects in a few plain words (a form: everything on it, together). Do not read out its "
-                "choices, and do not explain how to use it (\"tap or type below\"): they can see it. Ask only "
+                "choices, and do not explain how to use it (\"tap or type below\"): they can see it. When they ask "
+                "what the choices are, or ask about them again, say them in words. Ask only "
                 "for what it collects: anything else this step needs comes after, one at a time. A line "
                 "starting with \"Submitted:\" is what they chose there: it is settled, so take it in a few "
                 "words and go on, without reading it back or asking them to confirm it."),

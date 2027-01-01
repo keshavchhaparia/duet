@@ -31,7 +31,7 @@ from itertools import takewhile
 from typing import Iterator
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from . import page as page_context
+from . import page as page_context, sums
 from .asking import Questions
 from .text import letters, norm
 from .tool_runs import plain, unknown
@@ -1135,7 +1135,7 @@ def _rule(value: str | None, op: str, target) -> bool:
 
 # ---- the notes bracket -------------------------------------------------------------------
 
-NOTE_VERBS = ("set", "go", "confirm", "wrong", "call", "point", "asked")
+NOTE_VERBS = ("set", "go", "confirm", "wrong", "call", "point", "asked", "sum")
 NOTE_VERB = rf"(?:{'|'.join(NOTE_VERBS)})\s"
 FITS = "fits"      # whether what the caller gave earlier fits what was just found (CallState.chosen_unseen)
 STAY = "stay"      # said when the call does not move, so that leaving a move out is never the easy default
@@ -1248,6 +1248,8 @@ def note_ops(notes: str) -> list[tuple]:
         if part.startswith("set ") and "=" in part:
             key, value = part[4:].split("=", 1)
             ops.append(("set", key.strip(), value.strip()))
+        elif part.startswith("sum "):     # checked before this (sums.py), and nothing to apply
+            ops.append(("sum", part[len("sum "):].strip()))
         elif part.startswith("asked "):   # in the caller's words, "=" and all
             ops.append(("asked", re.sub(r"^(?:[A-Z]+|\.\.\.)\s*=\s*", "", part[len("asked "):].strip())))   # "asked WHAT=parking"
         else:
@@ -1807,6 +1809,7 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
     if node_tools:
         sections.append(f"# Tools you can call\n{node_tools}")
     sections.append(reply_rules(st, recorded, bool(node_tools), said, may_call))
+    sections.append(sums.RULE)
     return "\n\n".join(sections)
 
 
@@ -1916,6 +1919,27 @@ A caller gave a day that has gone by. Which holds?
 - {GONE}: the detail is a day for something still to happen, such as a visit, a booking or a start, so a day gone by makes no sense.
 - FINE: it can be a day gone by, such as a birth, a purchase, something that happened, or the present day of something already booked.
 Answer with that one word."""
+
+
+def sum_rules(st: CallState, sentence: str, amount: str) -> str:
+    """For an amount about to be said with nothing behind it (sums.unfounded): the sum that gives it. Told to write its reply again with
+    a sum, gpt-4.1 guessed again (8 of 24 right); asked for the sum and nothing else, it writes the right one (2027-01-01)."""
+    details = "\n".join(f"- {v}: {x.value}" for v, x in st.vars.items() if x.value) or "- none"
+    results = "\n".join(_result_line(st, r) for r in st.tool_results) or "- none"
+    return f"""An agent is about to tell a caller an amount it has not worked out. You write the sum that gives the right one.
+
+About the business: {st.flow["global_prompt"]}
+
+What the agent is doing now: {node_instruction(st.cur(), st.channel)["text"]}
+
+What is known about this caller:
+{details}
+What the systems answered:
+{results}
+
+The agent's sentence: "{sentence.strip()}"
+Write the sum for the amount that belongs where it says {amount}, with every step of the rule that applies to this caller, numbers only, such as
+(20+5*3)*2. Write nothing else, and no result. Write NONE when the text above does not say how to work it out."""
 
 
 def leaving_rules(asked: str) -> str:

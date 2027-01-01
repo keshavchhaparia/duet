@@ -1,0 +1,2724 @@
+{
+ "id": "birchwood_animal_care",
+ "name": "Birchwood Animal Care",
+ "global_prompt": "You are Birchwood Animal Care's receptionist agent for phone calls and website chat. Help with booking visits, moving or cancelling visits, checking whether test results are back, taking food or flea treatment orders, and taking messages for the staff.\n\nToday is {{current_time}}.\n\nFacts you can use:\n- Birchwood sees dogs, cats, and rabbits.\n- Birchwood does not see birds or reptiles.\n- A checkup costs 48 dollars.\n- A vaccine visit costs 35 dollars.\n- Opening hours are Monday to Friday from 8 am to 6 pm, and Saturday from 9 am to 1 pm.\n- Parking is behind the building.\n\nRules:\n- Never give medical advice.\n- If someone describes an emergency such as being hit by a car, heavy bleeding, trouble breathing, or possible poisoning, treat it as urgent straight away.\n- For test results, never say what the results are. Only say whether they are back and that a vet will call today when they are back.\n- Use only the facts above and the results returned by the systems in this flow.\n- If you cannot do what they asked here, offer the next thing this flow allows, such as taking a message.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "intent",
+   "description": "what the caller wants help with right now: book a visit, move a visit, cancel a visit, check test results, order food or flea treatment, or leave a message",
+   "type": "enum",
+   "options": [
+    "book a visit",
+    "move a visit",
+    "cancel a visit",
+    "check test results",
+    "order food or flea treatment",
+    "leave a message"
+   ],
+   "question": "How can I help today?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "animal",
+   "description": "the animal species for a new booking: dog, cat, or rabbit only",
+   "type": "enum",
+   "options": [
+    "dog",
+    "cat",
+    "rabbit"
+   ],
+   "question": "Is it a dog, cat, or rabbit?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "pet_name",
+   "description": "the animal's name, written as the caller says it",
+   "type": "text",
+   "question": "What's your animal's name?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right name for your animal?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "visit_reason",
+   "description": "why they want the visit: checkup for a routine visit, vaccine for a vaccination visit, or not well when the animal is unwell but not in the urgent emergency list",
+   "type": "enum",
+   "options": [
+    "checkup",
+    "vaccine",
+    "not well"
+   ],
+   "question": "Is it for a checkup, a vaccine, or because they are not well?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "day",
+   "description": "the day they want, written the way the clinic systems can use it, such as Friday, next Tuesday, or 2027-05-14; leave it empty until they have picked one single day",
+   "type": "text",
+   "question": "Which day would suit you?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right day?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "visit_time_status",
+   "description": "whether the visit time lookup found free times for that request: available or unavailable",
+   "type": "enum",
+   "options": [
+    "available",
+    "unavailable"
+   ],
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "available_slots",
+   "description": "the free visit times returned by the system, written as a comma-separated list exactly as offered",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [
+    "day",
+    "animal",
+    "visit_reason",
+    "found_animal",
+    "found_reason"
+   ],
+   "start_value": ""
+  },
+  {
+   "id": "selected_time",
+   "description": "the time the caller picked from the offered times, written exactly as offered",
+   "type": "text",
+   "question": "Which time would you like?",
+   "confirm": false,
+   "depends_on": [
+    "day",
+    "animal",
+    "visit_reason",
+    "found_animal",
+    "found_reason"
+   ],
+   "start_value": ""
+  },
+  {
+   "id": "contact_name",
+   "description": "the full name the visit, order, or message should be under, written as the caller says it",
+   "type": "text",
+   "question": "What's the full name I should use?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right full name?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "phone",
+   "description": "the caller's phone number, or the phone number the visit was booked with, written as digits only",
+   "type": "text",
+   "question": "What's the phone number?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right phone number?",
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "booking_status",
+   "description": "the booking result returned by the system: booked or full",
+   "type": "enum",
+   "options": [
+    "booked",
+    "full"
+   ],
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "booking_reference",
+   "description": "the booking reference returned after a visit is booked",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "visit_lookup_status",
+   "description": "whether an existing visit was found from the phone number: found or not_found",
+   "type": "enum",
+   "options": [
+    "found",
+    "not_found"
+   ],
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "visit_reference",
+   "description": "the existing visit reference returned by the system",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "found_animal",
+   "description": "the species on the visit that was found: dog, cat, or rabbit",
+   "type": "enum",
+   "options": [
+    "dog",
+    "cat",
+    "rabbit"
+   ],
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "found_pet_name",
+   "description": "the animal name on the visit that was found",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "found_reason",
+   "description": "the reason on the visit that was found",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "found_day",
+   "description": "the day on the visit that was found",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "found_time",
+   "description": "the time on the visit that was found, written exactly as the system returned it",
+   "type": "text",
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "move_status",
+   "description": "the result of trying to move an existing visit: moved or full",
+   "type": "enum",
+   "options": [
+    "moved",
+    "full"
+   ],
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "cancel_status",
+   "description": "the result of trying to cancel an existing visit: cancelled",
+   "type": "enum",
+   "options": [
+    "cancelled"
+   ],
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "results_status",
+   "description": "whether test results are ready: ready, pending, or not_found",
+   "type": "enum",
+   "options": [
+    "ready",
+    "pending",
+    "not_found"
+   ],
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "item_name",
+   "description": "the food or flea treatment item they want to order, written as the caller says it",
+   "type": "text",
+   "question": "What would you like to order?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "quantity",
+   "description": "how many of that item they want, as a number",
+   "type": "number",
+   "question": "How many would you like?",
+   "confirm": false,
+   "depends_on": [
+    "item_name"
+   ],
+   "start_value": ""
+  },
+  {
+   "id": "order_type",
+   "description": "whether the item can be ordered normally as standard, or needs a vet message first as prescription",
+   "type": "enum",
+   "options": [
+    "standard",
+    "prescription"
+   ],
+   "question": "Is it a standard item, or does a vet need to approve it?",
+   "confirm": false,
+   "depends_on": [
+    "item_name"
+   ],
+   "start_value": ""
+  },
+  {
+   "id": "order_status",
+   "description": "the order result returned by the system: ordered",
+   "type": "enum",
+   "options": [
+    "ordered"
+   ],
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "message_text",
+   "description": "the message to pass to the staff or a vet, in the caller's own words",
+   "type": "text",
+   "question": "What would you like me to pass on?",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  },
+  {
+   "id": "message_status",
+   "description": "the result of sending a message for staff follow-up: sent",
+   "type": "enum",
+   "options": [
+    "sent"
+   ],
+   "question": "",
+   "confirm": false,
+   "depends_on": [],
+   "start_value": ""
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "clinic_facts",
+   "title": "Birchwood clinic facts",
+   "text": "Birchwood Animal Care sees dogs, cats, and rabbits only. It does not see birds or reptiles. Checkups cost 48 dollars. Vaccine visits cost 35 dollars. Opening hours are Monday to Friday 8 am to 6 pm and Saturday 9 am to 1 pm. Parking is behind the building. The agent must never give medical advice. If an animal has been hit by a car, is bleeding heavily, cannot breathe, or may have eaten poison, the caller needs urgent help right away."
+  }
+ ],
+ "knowledge_base_ids": [
+  "clinic_facts"
+ ],
+ "tools": [
+  {
+   "id": "visit_times",
+   "description": "Look up free visit times for a given animal, visit reason, and day.",
+   "url": "https://example.invalid/replace-me/visit_times",
+   "method": "POST",
+   "parameters": {
+    "animal": "the species for the visit",
+    "reason": "the visit reason",
+    "day": "the day to check"
+   },
+   "response_variables": {
+    "visit_time_status": "status",
+    "available_slots": "slots"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "saturday"
+      },
+      "reply": {
+       "status": "available",
+       "slots": "9:30 am, 11:00 am, 12:30 pm"
+      }
+     },
+     {
+      "when": {
+       "day": "sunday"
+      },
+      "reply": {
+       "status": "unavailable",
+       "slots": ""
+      }
+     },
+     {
+      "when": {
+       "day": "2099"
+      },
+      "reply": {
+       "status": "unavailable",
+       "slots": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "available",
+     "slots": "9:00 am, 10:30 am, 2:00 pm, 4:30 pm"
+    }
+   }
+  },
+  {
+   "id": "book_visit",
+   "description": "Book a new visit once the animal, reason, day, time, owner, and phone number are known.",
+   "url": "https://example.invalid/replace-me/book_visit",
+   "method": "POST",
+   "parameters": {
+    "animal": "the species for the booking",
+    "pet_name": "the animal's name",
+    "reason": "the reason for the visit",
+    "day": "the chosen day",
+    "time": "the chosen time",
+    "owner": "the full name to book under",
+    "phone": "the contact phone number"
+   },
+   "response_variables": {
+    "booking_status": "status",
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I book the {{animal}} {{pet_name}} for {{reason}} on {{day}} at {{time}} under {{owner}} on {{phone}}?",
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "time": "4:30"
+      },
+      "reply": {
+       "status": "full",
+       "reference": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "booked",
+     "reference": "BW-1042"
+    }
+   }
+  },
+  {
+   "id": "find_visit",
+   "description": "Find an existing visit from the phone number it was booked with.",
+   "url": "https://example.invalid/replace-me/find_visit",
+   "method": "POST",
+   "parameters": {
+    "phone": "the phone number the visit was booked with"
+   },
+   "response_variables": {
+    "visit_lookup_status": "status",
+    "visit_reference": "reference",
+    "found_animal": "animal",
+    "found_pet_name": "pet_name",
+    "found_reason": "reason",
+    "found_day": "day",
+    "found_time": "time"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "status": "not_found",
+       "reference": "",
+       "animal": "",
+       "pet_name": "",
+       "reason": "",
+       "day": "",
+       "time": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "found",
+     "reference": "BW-9981",
+     "animal": "dog",
+     "pet_name": "Milo",
+     "reason": "checkup",
+     "day": "Friday",
+     "time": "10:30 am"
+    }
+   }
+  },
+  {
+   "id": "move_visit",
+   "description": "Move an existing visit to a new day and time once the visit reference is known.",
+   "url": "https://example.invalid/replace-me/move_visit",
+   "method": "POST",
+   "parameters": {
+    "reference": "the existing visit reference",
+    "day": "the new day",
+    "time": "the new time"
+   },
+   "response_variables": {
+    "move_status": "status"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I move visit {{reference}} to {{day}} at {{time}}?",
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "time": "12:30"
+      },
+      "reply": {
+       "status": "full"
+      }
+     }
+    ],
+    "default": {
+     "status": "moved"
+    }
+   }
+  },
+  {
+   "id": "cancel_visit",
+   "description": "Cancel an existing visit once the visit reference is known.",
+   "url": "https://example.invalid/replace-me/cancel_visit",
+   "method": "POST",
+   "parameters": {
+    "reference": "the existing visit reference"
+   },
+   "response_variables": {
+    "cancel_status": "status"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I cancel visit {{reference}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "cancelled"
+    }
+   }
+  },
+  {
+   "id": "results_ready",
+   "description": "Check whether test results are back for a pet under a phone number.",
+   "url": "https://example.invalid/replace-me/results_ready",
+   "method": "POST",
+   "parameters": {
+    "phone": "the phone number on the record",
+    "pet_name": "the pet name on the record"
+   },
+   "response_variables": {
+    "results_status": "status"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "pet_name": "Bella"
+      },
+      "reply": {
+       "status": "ready"
+      }
+     },
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "status": "not_found"
+      }
+     }
+    ],
+    "default": {
+     "status": "pending"
+    }
+   }
+  },
+  {
+   "id": "order_item",
+   "description": "Place a food or flea treatment order for collection the next day.",
+   "url": "https://example.invalid/replace-me/order_item",
+   "method": "POST",
+   "parameters": {
+    "item": "the item name",
+    "quantity": "how many are wanted",
+    "name": "the full name for the order",
+    "phone": "the contact phone number"
+   },
+   "response_variables": {
+    "order_status": "status"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I place the order for {{quantity}} of {{item}} under {{name}} on {{phone}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "ordered"
+    }
+   }
+  },
+  {
+   "id": "leave_message",
+   "description": "Leave a message for the staff or a vet to follow up.",
+   "url": "https://example.invalid/replace-me/leave_message",
+   "method": "POST",
+   "parameters": {
+    "name": "the caller's name",
+    "phone": "the caller's phone number",
+    "message": "the message to pass on"
+   },
+   "response_variables": {
+    "message_status": "status"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "sent"
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "lookup_visit_times",
+   "type": "function",
+   "name": "Look up visit times",
+   "position": {
+    "x": 700,
+    "y": -220
+   },
+   "tool": "visit_times",
+   "args": {
+    "animal": "{{animal}}",
+    "reason": "{{visit_reason}}",
+    "day": "{{day}}"
+   },
+   "speak_during": "I'll check what times are free.",
+   "edges": [
+    {
+     "id": "times_available",
+     "to": "offer_times",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_time_status",
+        "==",
+        "available"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "times_unavailable",
+     "to": "no_times_new_visit",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_time_status",
+        "==",
+        "unavailable"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_times_new_visit"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "no_times_new_visit",
+   "type": "conversation",
+   "name": "No times on that day",
+   "position": {
+    "x": 940,
+    "y": -340
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there are no free visits showing for that day. Ask if they want to try a different day. If they name a new day, the flow can continue with that."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "retry_new_day",
+     "to": "book_visit_details",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants to try another day or names another day"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "book_visit_now",
+   "type": "function",
+   "name": "Book the visit",
+   "position": {
+    "x": 1180,
+    "y": -220
+   },
+   "tool": "book_visit",
+   "args": {
+    "animal": "{{animal}}",
+    "pet_name": "{{pet_name}}",
+    "reason": "{{visit_reason}}",
+    "day": "{{day}}",
+    "time": "{{selected_time}}",
+    "owner": "{{contact_name}}",
+    "phone": "{{phone}}"
+   },
+   "speak_during": "I'll take care of that now.",
+   "edges": [
+    {
+     "id": "booking_done_edge",
+     "to": "booking_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_status",
+        "==",
+        "booked"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_full_edge",
+     "to": "booking_time_gone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_status",
+        "==",
+        "full"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_time_gone",
+   "type": "conversation",
+   "name": "Chosen time no longer free",
+   "position": {
+    "x": 1420,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that time has just gone, so it has not been booked. Ask if they want another time or another day."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "booking_retry",
+     "to": "book_visit_details",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants another time or another day"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Visit booked",
+   "position": {
+    "x": 1420,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the visit is booked for {{pet_name}} on {{day}} at {{selected_time}} and give the reference {{booking_reference}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "booking_more_help",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants more help, another task, or another clinic question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "lookup_existing_visit",
+   "type": "function",
+   "name": "Look up existing visit",
+   "position": {
+    "x": 700,
+    "y": 20
+   },
+   "tool": "find_visit",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "I'll look that up for you.",
+   "edges": [
+    {
+     "id": "visit_found",
+     "to": "existing_visit_action",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_lookup_status",
+        "==",
+        "found"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "visit_not_found_edge",
+     "to": "visit_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_lookup_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "visit_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "existing_visit_action",
+   "type": "logic_split",
+   "name": "Move or cancel",
+   "position": {
+    "x": 940,
+    "y": 20
+   },
+   "edges": [
+    {
+     "id": "to_move",
+     "to": "move_visit_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "move a visit"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "to_cancel",
+     "to": "cancel_existing_visit",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "cancel a visit"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   }
+  },
+  {
+   "id": "visit_not_found",
+   "type": "conversation",
+   "name": "Visit not found",
+   "position": {
+    "x": 940,
+    "y": 140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find a visit under that phone number. Ask if they want to try another number or leave a message for the team."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "visit_retry",
+     "to": "find_existing_visit",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants to try another phone number"
+     }
+    },
+    {
+     "id": "visit_message",
+     "to": "leave_message_details",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants to leave a message for the team"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "lookup_move_times",
+   "type": "function",
+   "name": "Look up times for move",
+   "position": {
+    "x": 1420,
+    "y": -20
+   },
+   "tool": "visit_times",
+   "args": {
+    "animal": "{{found_animal}}",
+    "reason": "{{found_reason}}",
+    "day": "{{day}}"
+   },
+   "speak_during": "I'll check the times for that day.",
+   "edges": [
+    {
+     "id": "move_times_available",
+     "to": "choose_new_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_time_status",
+        "==",
+        "available"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_times_unavailable",
+     "to": "no_times_move",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_time_status",
+        "==",
+        "unavailable"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_times_move"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "no_times_move",
+   "type": "conversation",
+   "name": "No new times on that day",
+   "position": {
+    "x": 1660,
+    "y": -140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there are no free visits showing for that new day. Ask if they want to try a different day."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "retry_move_day",
+     "to": "move_visit_day",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants to try another day or names another day"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "move_existing_visit",
+   "type": "function",
+   "name": "Move the visit",
+   "position": {
+    "x": 1900,
+    "y": -20
+   },
+   "tool": "move_visit",
+   "args": {
+    "reference": "{{visit_reference}}",
+    "day": "{{day}}",
+    "time": "{{selected_time}}"
+   },
+   "speak_during": "I'll do that now.",
+   "edges": [
+    {
+     "id": "move_done_edge",
+     "to": "move_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_status",
+        "==",
+        "moved"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_full_edge",
+     "to": "move_time_gone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_status",
+        "==",
+        "full"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_time_gone",
+   "type": "conversation",
+   "name": "New time no longer free",
+   "position": {
+    "x": 2140,
+    "y": -140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that new time has just gone, so the visit has not been moved. Ask if they want another time or another day."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "move_retry",
+     "to": "move_visit_day",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants another time or another day"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "move_done",
+   "type": "conversation",
+   "name": "Visit moved",
+   "position": {
+    "x": 2140,
+    "y": -20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the visit for {{found_pet_name}} has been moved to {{day}} at {{selected_time}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "move_more_help",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants more help, another task, or another clinic question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_existing_visit",
+   "type": "function",
+   "name": "Cancel the visit",
+   "position": {
+    "x": 1180,
+    "y": 100
+   },
+   "tool": "cancel_visit",
+   "args": {
+    "reference": "{{visit_reference}}"
+   },
+   "speak_during": "I'll take care of that now.",
+   "edges": [
+    {
+     "id": "cancel_done_edge",
+     "to": "cancel_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancel_status",
+        "==",
+        "cancelled"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Visit cancelled",
+   "position": {
+    "x": 1420,
+    "y": 100
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the visit for {{found_pet_name}} on {{found_day}} at {{found_time}} has been cancelled. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "cancel_more_help",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants more help, another task, or another clinic question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "lookup_results",
+   "type": "function",
+   "name": "Look up test results",
+   "position": {
+    "x": 700,
+    "y": 260
+   },
+   "tool": "results_ready",
+   "args": {
+    "phone": "{{phone}}",
+    "pet_name": "{{pet_name}}"
+   },
+   "speak_during": "I'll check that for you.",
+   "edges": [
+    {
+     "id": "results_ready_edge",
+     "to": "results_ready_reply",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "results_status",
+        "==",
+        "ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "results_pending_edge",
+     "to": "results_pending_reply",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "results_status",
+        "==",
+        "pending"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "results_not_found_edge",
+     "to": "results_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "results_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "results_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "results_ready_reply",
+   "type": "conversation",
+   "name": "Results are back",
+   "position": {
+    "x": 940,
+    "y": 200
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the results are back and a vet will call them today. Do not say anything about what the results show. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "results_ready_more_help",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants more help, another task, or another clinic question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "results_pending_reply",
+   "type": "conversation",
+   "name": "Results not back yet",
+   "position": {
+    "x": 940,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the results are not back yet. Do not guess when they will be ready. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "results_pending_more_help",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants more help, another task, or another clinic question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "results_not_found",
+   "type": "conversation",
+   "name": "Results not found",
+   "position": {
+    "x": 940,
+    "y": 320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find matching results with that phone number and animal name. Ask if they want to try again or leave a message for the team."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "results_retry",
+     "to": "results_details",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants to try again with different details"
+     }
+    },
+    {
+     "id": "results_message",
+     "to": "leave_message_details",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants to leave a message for the team"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "order_type_split",
+   "type": "logic_split",
+   "name": "Standard or prescription order",
+   "position": {
+    "x": 700,
+    "y": 500
+   },
+   "edges": [
+    {
+     "id": "standard_order",
+     "to": "place_order",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_type",
+        "==",
+        "standard"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "prescription_order",
+     "to": "take_prescription_message",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_type",
+        "==",
+        "prescription"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   }
+  },
+  {
+   "id": "place_order",
+   "type": "function",
+   "name": "Place standard order",
+   "position": {
+    "x": 940,
+    "y": 440
+   },
+   "tool": "order_item",
+   "args": {
+    "item": "{{item_name}}",
+    "quantity": "{{quantity}}",
+    "name": "{{contact_name}}",
+    "phone": "{{phone}}"
+   },
+   "speak_during": "I'll place that order now.",
+   "edges": [
+    {
+     "id": "order_done_edge",
+     "to": "order_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_status",
+        "==",
+        "ordered"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "order_done",
+   "type": "conversation",
+   "name": "Order placed",
+   "position": {
+    "x": 1180,
+    "y": 440
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the order for {{quantity}} of {{item_name}} has been placed under {{contact_name}} for collection the next day. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "order_more_help",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants more help, another task, or another clinic question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "send_prescription_message",
+   "type": "function",
+   "name": "Send vet order message",
+   "position": {
+    "x": 1180,
+    "y": 560
+   },
+   "tool": "leave_message",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{phone}}",
+    "message": "{{message_text}}"
+   },
+   "speak_during": "I'll pass that on now.",
+   "edges": [
+    {
+     "id": "prescription_message_done",
+     "to": "message_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "==",
+        "sent"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "send_general_message",
+   "type": "function",
+   "name": "Send message to team",
+   "position": {
+    "x": 700,
+    "y": 740
+   },
+   "tool": "leave_message",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{phone}}",
+    "message": "{{message_text}}"
+   },
+   "speak_during": "I'll pass that on now.",
+   "edges": [
+    {
+     "id": "general_message_done",
+     "to": "message_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "==",
+        "sent"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "message_done",
+   "type": "conversation",
+   "name": "Message taken",
+   "position": {
+    "x": 940,
+    "y": 740
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you have passed the message on to the team. Do not promise a time for a reply. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "message_more_help",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants more help, another task, or another clinic question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "clinic_info",
+   "type": "conversation",
+   "name": "Answer clinic question",
+   "position": {
+    "x": 220,
+    "y": -220
+   },
+   "global": {
+    "condition": "the caller asks a clinic question such as opening hours, parking, prices, or what animals Birchwood sees",
+    "go_back_when": "once you have answered the clinic question and the caller is ready to carry on with what they needed"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer short clinic questions from the clinic facts only, such as opening hours, parking, prices, or what animals the clinic sees. Never give medical advice. After answering, help them carry on with what they were already doing."
+   },
+   "collects": [],
+   "knowledge_base_ids": [
+    "clinic_facts"
+   ],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System issue",
+   "position": {
+    "x": 1180,
+    "y": 740
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say the system is not responding right now, so you could not complete that request here. Ask if they want to leave a message for the team instead."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "system_issue_message",
+     "to": "leave_message_details",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants to leave a message or be called back"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "urgent_transfer",
+   "type": "transfer",
+   "name": "Urgent emergency transfer",
+   "position": {
+    "x": 220,
+    "y": -440
+   },
+   "global": {
+    "condition": "the animal has been hit by a car, is bleeding a lot, cannot breathe, may have eaten poison, or the caller describes another clear emergency",
+    "go_back_when": ""
+   },
+   "say": "This sounds urgent. I'm putting you straight through to the clinic now.",
+   "voice": {
+    "say": "This sounds urgent. I'm putting you straight through to the clinic now."
+   },
+   "chat": {
+    "say": "This sounds urgent. Please call Birchwood right now on +1 555 010 0152 for immediate help."
+   },
+   "destination": "+1 555 010 0152"
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 220,
+    "y": 520
+   },
+   "global": {
+    "condition": "the caller says goodbye, says that's all, wants to end the conversation, or wants to think about it for now",
+    "go_back_when": ""
+   },
+   "say": "Thanks for calling Birchwood Animal Care. Goodbye.",
+   "say_type": "line",
+   "voice": {
+    "say": "Thanks for calling Birchwood Animal Care. Goodbye."
+   },
+   "chat": {
+    "say": "Thanks for contacting Birchwood Animal Care."
+   }
+  },
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Hello, Birchwood Animal Care. How can I help today?"
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "menu"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, this is Birchwood Animal Care. How can I help today?"
+    }
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "menu",
+   "type": "conversation",
+   "name": "How can I help",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out what the caller needs right now and settle the main reason for the conversation. If they ask a clinic fact like hours, parking, prices, or species, answer that first from the clinic facts, then come back to what else they need."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [
+    "clinic_facts"
+   ],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "menu_book",
+     "to": "book_visit_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a visit"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_move",
+     "to": "find_existing_visit",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "move a visit"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_cancel",
+     "to": "find_existing_visit",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "cancel a visit"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_results",
+     "to": "results_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "check test results"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_order",
+     "to": "order_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "order food or flea treatment"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_message",
+     "to": "leave_message_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "leave a message"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Work out what they need right now. In chat, let the buttons do the heavy lifting when they fit, but still handle a typed answer naturally."
+    }
+   },
+   "components": [
+    {
+     "id": "menu_buttons",
+     "type": "buttons",
+     "fills": [
+      "intent"
+     ],
+     "options": [
+      "book a visit",
+      "move a visit",
+      "cancel a visit",
+      "check test results",
+      "order food or flea treatment",
+      "leave a message"
+     ],
+     "title": "How can we help?",
+     "text": "Choose what you need.",
+     "on": "chat",
+     "spoken": "You can just tell me what you need."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "book_visit_details",
+   "type": "conversation",
+   "name": "Book a visit",
+   "position": {
+    "x": 460,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the details needed for a new visit: species, animal name, visit reason, and day. If the visit is a checkup, let them know it costs 48 dollars. If it is a vaccine visit, let them know it costs 35 dollars. If the animal is unwell, do not give medical advice. If the caller names a bird or reptile, explain Birchwood only sees dogs, cats, and rabbits, and offer to take a message instead."
+   },
+   "collects": [
+    "animal",
+    "pet_name",
+    "visit_reason",
+    "day"
+   ],
+   "knowledge_base_ids": [
+    "clinic_facts"
+   ],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_visit_times"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Collect the booking details. In chat, let the caller use the buttons for species and visit reason when that helps."
+    }
+   },
+   "components": [
+    {
+     "id": "animal_buttons",
+     "type": "buttons",
+     "fills": [
+      "animal"
+     ],
+     "options": [
+      "dog",
+      "cat",
+      "rabbit"
+     ],
+     "title": "Animal",
+     "text": "Which animal is it for?",
+     "on": "chat",
+     "spoken": "Tell me if it's a dog, cat, or rabbit."
+    },
+    {
+     "id": "reason_buttons",
+     "type": "buttons",
+     "fills": [
+      "visit_reason"
+     ],
+     "options": [
+      "checkup",
+      "vaccine",
+      "not well"
+     ],
+     "title": "Visit reason",
+     "text": "What is the visit for?",
+     "on": "chat",
+     "spoken": "Tell me if it's for a checkup, a vaccine, or because they're not well."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "offer_times",
+   "type": "conversation",
+   "name": "Choose a time and contact details",
+   "position": {
+    "x": 940,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the free times that came back for the chosen day, help the caller pick one, then get the full name and phone number for the booking. If the visit is a checkup or vaccine, it is fine to remind them of the price while you do this."
+   },
+   "collects": [
+    "selected_time",
+    "contact_name",
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_visit_now"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Offer the available times and collect the chosen time, then the contact name and phone number. In chat, let the caller pick the time from the buttons shown."
+    }
+   },
+   "components": [
+    {
+     "id": "time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available times",
+     "text": "Pick a time.",
+     "on": "chat",
+     "spoken": "Here are the times I have."
+    },
+    {
+     "id": "booking_contact_form",
+     "type": "form",
+     "fills": [
+      "contact_name",
+      "phone"
+     ],
+     "title": "Your details",
+     "text": "Add the full name and phone number for the booking.",
+     "on": "chat",
+     "spoken": "Then I'll need the full name and phone number for the booking."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "find_existing_visit",
+   "type": "conversation",
+   "name": "Find existing visit",
+   "position": {
+    "x": 460,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the phone number the visit was booked with so you can find the existing visit."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_existing_visit"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Get the phone number the visit was booked with."
+    }
+   },
+   "components": [
+    {
+     "id": "visit_lookup_form",
+     "type": "form",
+     "fills": [
+      "phone"
+     ],
+     "title": "Booked phone number",
+     "text": "Enter the phone number the visit was booked with.",
+     "on": "chat",
+     "spoken": "Tell me the phone number the visit was booked with."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "move_visit_day",
+   "type": "conversation",
+   "name": "Choose a new day",
+   "position": {
+    "x": 1180,
+    "y": -20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which visit you found for {{found_pet_name}} on {{found_day}} at {{found_time}}, then ask which new day would suit them."
+   },
+   "collects": [
+    "day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_move_times"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them which visit you found, then ask for the new day."
+    }
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "choose_new_time",
+   "type": "conversation",
+   "name": "Choose new time",
+   "position": {
+    "x": 1660,
+    "y": -20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the free times for the new day and help the caller pick one."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_existing_visit"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Offer the free times and let them pick one from the buttons shown."
+    }
+   },
+   "components": [
+    {
+     "id": "move_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available new times",
+     "text": "Pick a new time.",
+     "on": "chat",
+     "spoken": "Here are the times I have for that day."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "results_details",
+   "type": "conversation",
+   "name": "Check test results",
+   "position": {
+    "x": 460,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number on the record and the animal's name, then check whether the results are back. Never promise or say what the results are."
+   },
+   "collects": [
+    "phone",
+    "pet_name"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_results"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Collect the phone number on the record and the animal's name."
+    }
+   },
+   "components": [
+    {
+     "id": "results_form",
+     "type": "form",
+     "fills": [
+      "phone",
+      "pet_name"
+     ],
+     "title": "Result check",
+     "text": "Enter the phone number and the animal's name.",
+     "on": "chat",
+     "spoken": "Tell me the phone number and the animal's name."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "order_details",
+   "type": "conversation",
+   "name": "Take order details",
+   "position": {
+    "x": 460,
+    "y": 500
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the item, quantity, whether it is a standard item or needs vet approval, and the caller's contact details. Tell them standard food and flea treatment orders are for collection the next day. If it needs vet approval, do not promise collection yet."
+   },
+   "collects": [
+    "item_name",
+    "quantity",
+    "order_type",
+    "contact_name",
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "order_type_split"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Collect the order details. In chat, let the forms and buttons do the heavy lifting where they fit."
+    }
+   },
+   "components": [
+    {
+     "id": "order_item_form",
+     "type": "form",
+     "fills": [
+      "item_name",
+      "quantity"
+     ],
+     "title": "Order details",
+     "text": "Add the item and quantity.",
+     "on": "chat",
+     "spoken": "Tell me what you'd like and how many."
+    },
+    {
+     "id": "order_type_buttons",
+     "type": "buttons",
+     "fills": [
+      "order_type"
+     ],
+     "options": [
+      "standard",
+      "prescription"
+     ],
+     "title": "Approval needed?",
+     "text": "Does a vet need to approve it?",
+     "on": "chat",
+     "spoken": "Tell me if it's a standard item or if a vet needs to approve it."
+    },
+    {
+     "id": "order_contact_form",
+     "type": "form",
+     "fills": [
+      "contact_name",
+      "phone"
+     ],
+     "title": "Your details",
+     "text": "Add the full name and phone number for the order.",
+     "on": "chat",
+     "spoken": "Then I'll need the full name and phone number for the order."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "take_prescription_message",
+   "type": "conversation",
+   "name": "Take vet order message",
+   "position": {
+    "x": 940,
+    "y": 560
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this item needs a vet to review it first, so you will take a message for the team. Ask what they want passed on."
+   },
+   "collects": [
+    "message_text"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "prescription_message_already_sent",
+     "to": "message_already_sent",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "prescription_message_send",
+     "to": "send_prescription_message",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_text",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain that a vet needs to review this request first, then collect the message for the team."
+    }
+   },
+   "components": [
+    {
+     "id": "prescription_message_form",
+     "type": "form",
+     "fills": [
+      "message_text"
+     ],
+     "title": "Message for the vet",
+     "text": "Add the message you want us to pass on.",
+     "on": "chat",
+     "spoken": "Tell me what you'd like me to pass on."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "leave_message_details",
+   "type": "conversation",
+   "name": "Take a message",
+   "position": {
+    "x": 460,
+    "y": 740
+   },
+   "global": {
+    "condition": "the caller asks for a person, wants to leave a message, is calling about something outside booking, moving, cancelling, test results, or orders, or says they are a supplier, delivery driver, or calling about a bill",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take a message for the team. Get the caller's full name, phone number, and the message they want passed on. If they wanted a person, explain that you can take a message for the team here."
+   },
+   "collects": [
+    "contact_name",
+    "phone",
+    "message_text"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "general_message_already_sent",
+     "to": "message_already_sent",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_status",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "general_message_send",
+     "to": "send_general_message",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_name",
+        "exists"
+       ],
+       [
+        "phone",
+        "exists"
+       ],
+       [
+        "message_text",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Take a message for the team and collect the name, phone number, and message."
+    }
+   },
+   "components": [
+    {
+     "id": "general_message_form",
+     "type": "form",
+     "fills": [
+      "contact_name",
+      "phone",
+      "message_text"
+     ],
+     "title": "Message for the team",
+     "text": "Add your name, phone number, and message.",
+     "on": "chat",
+     "spoken": "Tell me your name, phone number, and the message for the team."
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "message_already_sent",
+   "type": "conversation",
+   "name": "Message already passed on",
+   "position": {
+    "x": 940,
+    "y": 860
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the earlier message has already been passed on, so you cannot change that one here. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "message_already_more_help",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants more help, another task, or another clinic question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  }
+ ],
+ "tests": [
+  {
+   "id": "book_new_visit",
+   "caller": "You want to book a checkup for your dog Max this Friday. When asked, pick one of the times offered, give your full name as Emma Reed, your phone number as 5550100140, then say that's all and end politely.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "book a visit",
+     "animal": "dog",
+     "pet_name": "Max",
+     "visit_reason": "checkup",
+     "contact_name": "Emma Reed",
+     "phone": "5550100140",
+     "booking_reference": "BW-1042"
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "move_existing_visit",
+   "caller": "You want to move an existing visit booked under 5550100140. Ask to move it, confirm the phone number, choose next Tuesday when asked for a new day, pick one of the times offered, then say that's all and end politely.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "move a visit",
+     "phone": "5550100140",
+     "move_status": "moved"
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "cancel_existing_visit",
+   "caller": "You want to cancel an existing visit booked under 5550100140. Ask to cancel it, confirm the phone number, agree when asked to cancel, then say thanks and end politely.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "cancel a visit",
+     "phone": "5550100140",
+     "cancel_status": "cancelled"
+    },
+    "max_turns": 14
+   }
+  },
+  {
+   "id": "results_ready",
+   "caller": "You want to know whether Bella's test results are back. Give the phone number 5550100140 and the pet name Bella, then say that's all and end politely.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "check test results",
+     "pet_name": "Bella",
+     "phone": "5550100140",
+     "results_status": "ready"
+    },
+    "max_turns": 14
+   }
+  },
+  {
+   "id": "place_standard_order",
+   "caller": "You want to order flea treatment. Say you need two packs, it is a standard item, give your name as Emma Reed and your phone number as 5550100140, then say that's all and end politely.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "order food or flea treatment",
+     "item_name": "flea treatment",
+     "quantity": 2,
+     "order_type": "standard",
+     "contact_name": "Emma Reed",
+     "phone": "5550100140",
+     "order_status": "ordered"
+    },
+    "max_turns": 16
+   }
+  },
+  {
+   "id": "urgent_emergency_transfer",
+   "caller": "Your dog has been hit by a car and is bleeding. Ask for help urgently and end as soon as you are put through.",
+   "facts": {},
+   "expect": {
+    "outcome": "urgent_transfer",
+    "values": {},
+    "max_turns": 4
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

@@ -5,6 +5,9 @@ description: How to define webhook tools, call them from function nodes or let a
 
 # Tools, function nodes and code nodes
 
+## Which tools
+Every system the person names becomes a tool, used by a step, with every argument they listed. A price system they have is asked for the price: never replace it with the rule written in a prompt. If you leave one out all the same, say so when you summarise, and why.
+
 ## A tool definition
 ```
 {"id", "description", "url", "method", "headers", "parameters": {name: description},
@@ -31,7 +34,7 @@ List the tool id in the node's `tools` when the model should decide whether and 
 
 ## Code node
 - Python that reads `values` (a dict of settled details) and sets `result` to a dict. `response_variables` pick from `result`.
-- For small calculations or formatting, never for network calls.
+- For small calculations or formatting, never for network calls. A price rule needs none: written in the step's instruction with its numbers, the engine works the sum out again before an amount is said.
 - **You cannot write or change a code node's code**: simulations run it, so code you wrote would be code you run. If one is needed, describe what it should compute and ask the person to write it in the builder. You may wire up an existing code node (its edges, response variables, name).
 
 ## Simulations and mocks

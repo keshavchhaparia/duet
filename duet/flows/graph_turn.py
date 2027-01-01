@@ -48,12 +48,12 @@ from loguru import logger
 
 from .common import env
 from .code_node import run_code
-from . import page as page_context, second_look
+from . import page as page_context, second_look, sums
 from .asking import APP_EVENT
 from .flow_config import RUNS_ON_ENTRY, edges_of
 from .kb_search import KbSearch
 from .graph import (ADDS, DONE, GONE, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
-                    line_after, ahead_rules, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, system_prompt, to_judge)
+                    line_after, ahead_rules, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, sum_rules, system_prompt, to_judge)
 from .model import Stream, _responses_message, close as _close, openai_stream  # noqa: F401 (imported from here elsewhere)
 from .text import letters, norm
 from .tool_runs import ToolCall, ToolRuns, plain, unknown
@@ -62,6 +62,7 @@ from .tools import (CARD_NUMBER_REFUSAL, call_tool, cannot_take, card_number_in,
 
 # Notes longer than this were never closed: stop waiting for the bracket and make sense of them as they are.
 NOTES_WINDOW_CHARS = int(env("FF_NOTES_WINDOW_CHARS", "400"))
+SUM_TRIES = int(env("DUET_SUM_TRIES", "3"))   # the most extra requests in one turn for amounts that are wrong or made up
 NO_NOTES = f"[{STAY}]"   # a reply that noted nothing, as the model reads it back in the history
 # A value shorter than this (letters and digits) is not looked for in a sentence by drop_unchecked_detail.
 UNCHECKED_MIN_CHARS = int(env("FF_UNCHECKED_MIN_CHARS", "4"))
@@ -285,7 +286,7 @@ class Turn:
         mode, calls, pending = "again", [], ""
         while mode == "again":
             head, mode = "", None
-            async for delta, done in _pieces(stream):
+            async for delta, done in _pieces(self._sums_right(stream, system_prompt(st), messages)):
                 if mode is None:
                     head += delta
                     if split_notes(head, done or len(head) > NOTES_WINDOW_CHARS) is None:
@@ -347,6 +348,77 @@ class Turn:
             self.reading = None
             self.run.state.maybe |= found
             self.run.emit("second_look", found=sorted(found))
+
+    async def _sums_right(self, stream: AsyncIterator[str], prompt: str, messages: list[dict]) -> AsyncIterator[str]:
+        """The stream of a reply, written again when a sum in its notes is wrong, or from the sentence on that says an amount
+        nothing stands behind (sums.py). Words wait for their notes, and a sentence for its end, before they are said anyway."""
+        given = [prompt, *(m["content"] for m in messages), *self.worked_out.values()]
+        noted, said = False, ""        # whether the notes are out, and the words that are
+        while True:
+            head, tail, more = "", None, ""      # the notes still coming in, then the sentence still coming in
+            try:
+                async for piece, done in _pieces(stream):
+                    if tail is None:
+                        head += piece
+                        if (notes := split_notes(head, done or len(head) > NOTES_WINDOW_CHARS)) is None:
+                            continue
+                        right = [fixed for inside in notes[0] for fixed in sums.corrections(inside)]
+                        if right and self._may_ask_for_a_sum():
+                            self.run.emit("sum_corrected", sums=right)
+                            more = sums.again_rules(right)
+                            break
+                        given += notes[0]
+                        words = notes[1] or ""
+                        if not noted:
+                            yield head[:len(head) - len(words)] if words and head.endswith(words) else head
+                            noted = True
+                            words = words if head.endswith(words) else ""
+                        tail, piece = "", words
+                    parts = SENTENCE_GAP.split(tail + piece)
+                    if not self._checks_handoff():      # words are not held to the end of their sentence here, so not for this either
+                        yield tail + piece      # what was held before the notes moved the call on goes too
+                        said, tail = said + tail + piece, ""
+                        continue
+                    ready, tail = ("".join(parts), "") if done else ("".join(parts[:-1]), parts[-1])
+                    ready = await self._founded(ready, given)
+                    if (made_up := sums.unfounded(ready, *given)) and self._may_ask_for_a_sum():
+                        self.run.emit("amount_not_founded", amounts=made_up)
+                        more = sums.missing_rules(made_up) + (f'\nYou have said already: "{said.strip()}" Go on from there, and do not repeat it.' if said.strip() else "")
+                        break
+                    if ready:
+                        said += ready
+                        yield ready
+            finally:
+                await _close(stream)
+            if not more:
+                return
+            self.timing["model_calls"] += 1
+            prompt = f"{prompt}\n\n{more}"
+            stream = self.stream(prompt, messages, self.run.model())
+
+    def _may_ask_for_a_sum(self) -> bool:
+        """Whether this turn has an extra request left for an amount, and takes it."""
+        self.sum_tries += 1
+        return self.sum_tries <= SUM_TRIES
+
+    async def _founded(self, words: str, given: list[str]) -> str:
+        """The words with each amount that stands in nothing given put right, where the business's own rule gives it. What is
+        put in is added to ``given``."""
+        for amount in dict.fromkeys(sums.unfounded(words, *given)):
+            if known := self.worked_out.get(sums.number(amount)):       # the same figure once more
+                words = sums.put_right(words, amount, sums.number(known.rsplit("=", 1)[1]))
+                continue
+            if not self._may_ask_for_a_sum():
+                break
+            self.timing["model_calls"] += 1
+            reply = "".join([delta async for delta in self.stream(
+                sum_rules(self.run.state, words, amount), [{"role": "user", "content": "Which sum?"}], self.run.model())])
+            if (value := sums.read_sum(reply)) is not None:
+                words = sums.put_right(words, amount, value)
+                self.worked_out[sums.number(amount)] = f"{reply.strip().split('=')[0]}={value:.2f}"
+                given.append(f"{value:.2f}")
+                self.run.emit("amount_worked_out", said=amount, sum=reply.strip(), result=value)
+        return words
 
     async def _cannot_change(self, ops: list[tuple], messages: list[dict]) -> bool:
         """Tell a caller who wants something already done to be different that it stays, when nothing here can change it
@@ -731,10 +803,13 @@ class Turn:
         self.timing["model_calls"] = self.timing.get("model_calls", 0) + 1
         self._mark("second_reply_ms")
         await run.look_up(messages)  # the call may now be in a step with other knowledge bases
-        stream = self.stream(system_prompt(run.state, recorded=True, said=self.said(), may_call=bool(tools)),
-                             messages + self._said_so_far(), run.model())
+        prompt = system_prompt(run.state, recorded=True, said=self.said(), may_call=bool(tools))
+        if self.worked_out:      # for the words that were thrown away: these must not guess again
+            prompt = f"{prompt}\n\n{sums.again_rules(list(self.worked_out.values()))}"
+        said = messages + self._said_so_far()
+        stream = self.stream(prompt, said, run.model())
         head, told, speaking, held, moved = "", "", False, False, False
-        async for delta, done in _pieces(stream):
+        async for delta, done in _pieces(self._sums_right(stream, prompt, said)):
             if not speaking:
                 head += delta
                 if split_notes(head, done or len(head) > NOTES_WINDOW_CHARS) is None:
@@ -1070,6 +1145,7 @@ class Turn:
 
     def _begin(self, person_said: str | None = None) -> None:
         self.spoken, self.out, self.asked, self.ended = [], [], False, None
+        self.sum_tries, self.worked_out = 0, {}     # the amounts put right in this turn: what was going to be said, and its sum
         self.check, self.held = None, []  # a read-back this reply owes; its questions held until then
         self.tail = ""                      # model text held back while late notes ("[point ...") may be forming
         self.tag = False                    # the read-back added is the short tag

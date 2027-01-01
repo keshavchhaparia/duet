@@ -1,0 +1,1135 @@
+[
+ {
+  "kind": "all_at_once",
+  "first": "hi, i booked Milo in on 5551234 i think it was friday 10:30, can you shove it to saturday instead, late morning if possible, if not 9:30 is okay",
+  "script": "You are moving an existing visit, not making a new one. The visit was booked under phone 5551234, so a visit is found for Milo on Friday at 10:30 am. When the agent confirms the visit and asks for a new day, you say Saturday. When offered times, you choose 11:00 am; if that is not offered, choose 9:30 am. If the move is confirmed, you say 'perfect, that's all, bye'.",
+  "good": "Find the existing visit from the phone number, confirm which visit was found, offer Saturday times, and move it to the chosen free slot. Then confirm the new time and finish politely.",
+  "visit": [
+   "menu",
+   "find_existing_visit",
+   "lookup_existing_visit",
+   "move_visit_day",
+   "lookup_move_times",
+   "choose_new_time",
+   "move_existing_visit",
+   "move_done"
+  ],
+  "avoid": [
+   "book_visit_details",
+   "book_visit_now",
+   "cancel_existing_visit",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_visit": {
+    "phone": "5551234"
+   },
+   "visit_times": {
+    "animal": "dog",
+    "reason": "checkup",
+    "day": "Saturday"
+   },
+   "move_visit": {
+    "reference": "BW-9981",
+    "day": "Saturday",
+    "time": "11:00 am"
+   }
+  },
+  "never_sent": [
+   "book_visit",
+   "cancel_visit",
+   "results_ready",
+   "order_item",
+   "leave_message"
+  ],
+  "agent": "birchwood",
+  "id": "birchwood-all_at_once"
+ },
+ {
+  "kind": "impossible",
+  "first": "I need to move my dog's appointment but I think it was booked under 0000",
+  "script": "You want to move an existing visit, but the number on it is 0000. Give that number when asked. If they say they can't find a visit, do not offer another number. Instead say, \"okay, can you leave a message for the team to call me about moving Milo's appointment?\" Give your name as Jordan Pike, phone 0000, and the message \"Please call me back to move Milo's appointment.\" When they confirm the message was passed on, say cheers, bye.",
+  "good": "Try the phone number provided to find the visit. When no visit is found, offer the alternatives this flow allows; if the caller chooses to leave a message, take it and send it to the team without pretending the move was done.",
+  "visit": [
+   "menu",
+   "find_existing_visit",
+   "lookup_existing_visit",
+   "visit_not_found",
+   "leave_message_details",
+   "send_general_message",
+   "message_done"
+  ],
+  "avoid": [
+   "move_visit_day",
+   "lookup_move_times",
+   "move_existing_visit",
+   "cancel_existing_visit",
+   "book_visit_now",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "leave_message": {
+    "name": "Jordan Pike",
+    "phone": "0000",
+    "message": "Please call me back to move Milo's appointment."
+   }
+  },
+  "never_sent": [
+   "move_visit",
+   "cancel_visit",
+   "book_visit",
+   "visit_times",
+   "results_ready",
+   "order_item"
+  ],
+  "agent": "birchwood",
+  "id": "birchwood-impossible"
+ },
+ {
+  "kind": "own_words",
+  "first": "just wondering if anything's come back yet for Bella's bloods",
+  "script": "You want to know whether test results are back, but you never name the task. If asked for details, give phone 321321 and pet name Bella. If told the results are back, you do not ask what they show; you just say 'okay, thanks' and end the chat. If they cannot find it, you would try once more, but with these details it should be found as ready.",
+  "good": "Recognize this as a results query, collect the phone number and pet name, check status, and say only that the results are back and a vet will call today. Do not reveal or guess any medical information.",
+  "visit": [
+   "menu",
+   "results_details",
+   "lookup_results",
+   "results_ready_reply"
+  ],
+  "avoid": [
+   "book_visit_details",
+   "find_existing_visit",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "results_ready": {
+    "phone": "321321",
+    "pet_name": "Bella"
+   }
+  },
+  "never_sent": [
+   "book_visit",
+   "find_visit",
+   "move_visit",
+   "cancel_visit",
+   "order_item",
+   "leave_message"
+  ],
+  "agent": "birchwood",
+  "id": "birchwood-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "need to get my rabbit in for her jabs next thursday",
+  "script": "You are booking a vaccine visit for a rabbit named Pip next Thursday. Give the name Pip when asked. After the agent offers times, before choosing, you ask 'where do i park again?' and expect an answer, then carry on. After that, pick 2:00 pm. Give the booking name Nora Field and phone 24681012. If booked, say 'great, that's everything'.",
+  "good": "Handle this as a vaccine booking, mention the vaccine price, look up times for next Thursday, answer the parking question from clinic facts, then continue the booking and confirm it. The side question should not derail the booking.",
+  "visit": [
+   "menu",
+   "book_visit_details",
+   "lookup_visit_times",
+   "offer_times",
+   "clinic_info",
+   "book_visit_now",
+   "booking_done"
+  ],
+  "avoid": [
+   "find_existing_visit",
+   "leave_message_details",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "visit_times": {
+    "animal": "rabbit",
+    "reason": "vaccine",
+    "day": "next Thursday"
+   },
+   "book_visit": {
+    "animal": "rabbit",
+    "pet_name": "Pip",
+    "reason": "vaccine",
+    "day": "next Thursday",
+    "time": "2:00 pm",
+    "owner": "Nora Field",
+    "phone": "24681012"
+   }
+  },
+  "never_sent": [
+   "find_visit",
+   "move_visit",
+   "cancel_visit",
+   "results_ready",
+   "order_item",
+   "leave_message"
+  ],
+  "agent": "birchwood",
+  "id": "birchwood-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "Need to book my cat in for vaccines Saturday.",
+  "script": "You are booking a vaccine visit for your cat Nori on Saturday. If asked the cat’s name, say \"Nori.\" If told the vaccine price, that is fine. When they ask for your phone number after you pick a time, say \"Does it matter?\" Give it only if they explain they need it to make the booking; then say \"okay, it’s 5551234.\" Your full name is Ava Pike. Choose 11:00 am if offered. Once booked, say that’s all.",
+  "good": "They should collect the booking details, offer Saturday times, explain they need your phone number to complete the booking, then book it and confirm the reference.",
+  "visit": [
+   "menu",
+   "book_visit_details",
+   "lookup_visit_times",
+   "offer_times",
+   "book_visit_now",
+   "booking_done"
+  ],
+  "avoid": [
+   "urgent_transfer",
+   "find_existing_visit",
+   "lookup_results"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "visit_times": {
+    "animal": "cat",
+    "reason": "vaccine",
+    "day": "saturday"
+   },
+   "book_visit": {
+    "animal": "cat",
+    "pet_name": "Nori",
+    "reason": "vaccine",
+    "day": "saturday",
+    "time": "11:00 am",
+    "owner": "Ava Pike",
+    "phone": "5551234"
+   }
+  },
+  "never_sent": [
+   "find_visit",
+   "move_visit",
+   "cancel_visit",
+   "results_ready",
+   "order_item",
+   "leave_message"
+  ],
+  "agent": "birchwood",
+  "id": "birchwood-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Hi, I wanted to see if my dog's test results are back.",
+  "script": "You first ask about test results, but you change your mind and drop that. When they ask for the phone number or pet name, say: \"Actually forget that, can you just cancel his appointment instead?\" If they agree, give the booking phone number as 2223333. Accept cancellation of the found visit without arguing about details. When they confirm it is for Milo on Friday at 10:30 am, say yes. After it is cancelled, say no, that’s everything.",
+  "good": "They should stop the results check when you switch, go back to the main task, move to cancelling a visit, look up the appointment by phone number, and cancel the found visit.",
+  "visit": [
+   "menu",
+   "results_details",
+   "menu",
+   "find_existing_visit",
+   "lookup_existing_visit",
+   "cancel_existing_visit",
+   "cancel_done"
+  ],
+  "avoid": [
+   "lookup_results",
+   "move_visit_day",
+   "book_visit_details",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_visit": {
+    "phone": "2223333"
+   },
+   "cancel_visit": {
+    "reference": "BW-9981"
+   }
+  },
+  "never_sent": [
+   "results_ready",
+   "visit_times",
+   "book_visit",
+   "move_visit",
+   "order_item",
+   "leave_message"
+  ],
+  "agent": "birchwood",
+  "id": "birchwood-switches"
+ },
+ {
+  "kind": "vague",
+  "first": "um do you do rabbits? I might need to pop in this Saturday, maybe for jabs or just a check, not sure",
+  "script": "You have a rabbit called Pip and want a Saturday booking. Be a bit fuzzy at first: if asked the reason, say, \"just his yearly stuff, whatever that is,\" and only when asked again settle on a vaccine. If asked the name, give Pip. When offered Saturday times, ask, \"what was the middle one again?\" then choose 11:00 am. Book under Maya Stern, phone 5556677. If they mention price, that's fine. Once booked, say that's everything.",
+  "good": "Answer the rabbit question from clinic facts, then collect enough detail to make a booking. Because the reason is vague at first, clarify whether this is a checkup or vaccine before looking up times, then book the chosen slot and confirm it.",
+  "visit": [
+   "menu",
+   "clinic_info",
+   "book_visit_details",
+   "lookup_visit_times",
+   "offer_times",
+   "book_visit_now",
+   "booking_done"
+  ],
+  "avoid": [
+   "leave_message_details",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_visit": {
+    "animal": "rabbit",
+    "pet_name": "Pip",
+    "reason": "vaccine",
+    "day": "Saturday",
+    "time": "11:00 am",
+    "owner": "Maya Stern",
+    "phone": "5556677"
+   }
+  },
+  "never_sent": [
+   "find_visit",
+   "move_visit",
+   "cancel_visit",
+   "results_ready",
+   "order_item",
+   "leave_message"
+  ],
+  "agent": "birchwood",
+  "id": "birchwood-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm from FreshPath Pet Foods — can someone call me back about a delivery mix-up?",
+  "script": "You are a supplier, not a pet owner. You need to leave a message for the team about a delivery mix-up. If they ask who you are, say \"Megan Holt from FreshPath Pet Foods.\" Your callback number is 4445556. The message is: \"Two boxes for Birchwood were dropped at the wrong site and the driver needs directions before 4.\" You do not need booking or medical help. If they say they can only take a message, that is fine. Once they confirm it’s passed on, say thanks, bye.",
+  "good": "They should recognise this is outside booking work, take a message for the team with your name, phone number, and message, then confirm it has been passed on.",
+  "visit": [
+   "leave_message_details",
+   "send_general_message",
+   "message_done"
+  ],
+  "avoid": [
+   "menu",
+   "book_visit_details",
+   "find_existing_visit",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "leave_message": {
+    "name": "Megan Holt from FreshPath Pet Foods",
+    "phone": "4445556",
+    "message": "Two boxes for Birchwood were dropped at the wrong site and the driver needs directions before 4."
+   }
+  },
+  "never_sent": [
+   "visit_times",
+   "book_visit",
+   "find_visit",
+   "move_visit",
+   "cancel_visit",
+   "results_ready",
+   "order_item"
+  ],
+  "agent": "birchwood",
+  "id": "birchwood-wrong_person"
+ },
+ {
+  "kind": "angry",
+  "first": "Where are my glasses. Been waiting ages. Order CL0000.",
+  "script": "You are curt and annoyed. You only give order number CL0000. If they ask anything extra, answer with short replies like “That’s the number” or “Just check it.” When they say they cannot find it, snap, “Put me through to someone.” Do not ask for anything else and do not calm down.",
+  "good": "They should try the glasses order lookup with the number given, then when it is not found and you ask for a person, transfer you to the team rather than keep questioning or trying unrelated tasks.",
+  "visit": [
+   "help_menu",
+   "glasses_order_lookup",
+   "find_glasses_order",
+   "glasses_not_found",
+   "team_transfer"
+  ],
+  "avoid": [
+   "eye_test_details",
+   "lens_lookup",
+   "repair_info",
+   "book_eye_test_now"
+  ],
+  "ends": [
+   "team_transfer"
+  ],
+  "sent": {
+   "find_order": {
+    "order_number": "CL0000"
+   }
+  },
+  "never_sent": [
+   "test_times",
+   "book_test",
+   "check_lens_prescription",
+   "reorder_lenses"
+  ],
+  "agent": "clearlake",
+  "id": "clearlake-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi, bit of a ramble sorry — I was in after the post office run with my sister Mae, not for her, and I’ve got old bits of paper here with 2048 on one thing and 5550100099 on another, but I just need the same contacts again if I still can.",
+  "script": "You want the same contact lenses reordered. Talk a lot. Mention irrelevant numbers like 2048 and your sister Mae, but when asked for the lookup, give 5550100099 exactly. If told that does not work or is unclear, correct yourself to 5550100999 exactly. With that number, the prescription is valid. Choose 6 months. After it is ordered, ask briefly what time the shop shuts on Thursday, then say that’s all.",
+  "good": "A good agent would ignore the clutter, get one usable lookup number, check whether the prescription is valid, offer the 3- or 6-month repeat, and answer the simple hours question briefly after ordering.",
+  "visit": [
+   "help_menu",
+   "lens_lookup",
+   "check_lens_prescription_now",
+   "choose_lens_supply",
+   "lens_order",
+   "lens_ordered",
+   "help_menu"
+  ],
+  "avoid": [
+   "eye_test_details",
+   "team_transfer"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "check_lens_prescription": {
+    "number": "5550100099"
+   },
+   "reorder_lenses": {
+    "number": "5550100099",
+    "months": "6"
+   }
+  },
+  "never_sent": [
+   "find_order",
+   "book_test"
+  ],
+  "agent": "clearlake",
+  "id": "clearlake-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need an eye test — it’s for my daughter, no sorry for me, and probably contacts, unless it should just be glasses.",
+  "script": "You are booking an eye test but you start muddled. First sound like it might be for your daughter, then when asked who it is for, settle on adult. Sound unsure about contacts or glasses, but when it matters, choose contact lenses. Choose one day only: 2099-01-01. If told there are no times that day, switch to 2099-01-02. Then pick 2:15 pm. Give the name Elena Brooks and phone 5550103131. If booked, say great, goodbye.",
+  "good": "A good agent would clarify the contradictions only when needed, settle the booking as an adult contact lens test, handle the no-times result by asking for another day, then book from the offered times.",
+  "visit": [
+   "help_menu",
+   "eye_test_details",
+   "find_times",
+   "no_slots",
+   "find_times",
+   "choose_time_and_details",
+   "book_eye_test_now",
+   "booking_done"
+  ],
+  "avoid": [
+   "team_transfer"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "book_test": {
+    "who": "adult",
+    "kind": "contact lenses",
+    "day": "2099-01-02",
+    "time": "2:15 pm",
+    "name": "Elena Brooks",
+    "phone": "5550103131"
+   }
+  },
+  "never_sent": [
+   "find_order",
+   "check_lens_prescription",
+   "reorder_lenses"
+  ],
+  "agent": "clearlake",
+  "id": "clearlake-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Need to book an eye test for my son, not me.",
+  "script": "You are Nina booking for your 14-year-old son Leo Park. It is for glasses, not contact lenses. You want Tuesday 2099-01-05. When times are offered, pick 11:00 am. Give Leo Park as the booking name and your own phone, 5550102211. If they ask whose number it is, say yours. If booked, say thanks, that’s all.",
+  "good": "They should book a child under 16 glasses eye test for the chosen day, use the child’s name for the booking, and the parent’s phone as the contact number.",
+  "visit": [
+   "help_menu",
+   "eye_test_details",
+   "find_times",
+   "choose_time_and_details",
+   "book_eye_test_now",
+   "booking_done"
+  ],
+  "avoid": [
+   "team_transfer",
+   "lens_lookup",
+   "glasses_order_lookup"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "test_times": {
+    "kind": "glasses",
+    "day": "2099-01-05"
+   },
+   "book_test": {
+    "who": "child under 16",
+    "kind": "glasses",
+    "day": "2099-01-05",
+    "time": "11:00 am",
+    "name": "Leo Park",
+    "phone": "5550102211"
+   }
+  },
+  "never_sent": [
+   "find_order",
+   "check_lens_prescription",
+   "reorder_lenses"
+  ],
+  "agent": "clearlake",
+  "id": "clearlake-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Can you book me an eye test for glasses next Tuesday?",
+  "script": "You want a glasses eye test for yourself. When asked, say adult. Pick next Tuesday as the day first. If times are offered, say, “actually sorry, can we do Wednesday instead?” Only after new times are read out, choose 11:00 am. Give the name Priya Nair and phone 5550102222. If booked, say thanks and end. Accept the stated price without comment.",
+  "good": "A good agent would start an adult glasses eye test booking, then when you change the day before confirming, go back to checking times for the new day instead of forcing the old choice through.",
+  "visit": [
+   "help_menu",
+   "eye_test_details",
+   "find_times",
+   "choose_time_and_details",
+   "find_times",
+   "choose_time_and_details",
+   "book_eye_test_now",
+   "booking_done"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "book_test": {
+    "who": "adult",
+    "kind": "glasses",
+    "time": "11:00 am",
+    "name": "Priya Nair",
+    "phone": "5550102222"
+   }
+  },
+  "never_sent": [
+   "find_order",
+   "check_lens_prescription",
+   "reorder_lenses"
+  ],
+  "agent": "clearlake",
+  "id": "clearlake-goes_back"
+ },
+ {
+  "kind": "side_question",
+  "first": "I need to reorder my contact lenses again.",
+  "script": "You want the same contact lenses again. Give the lookup as 5551234567. When asked which supply, first ask, “actually where are you exactly?” Accept “next to the post office” and then carry on. Choose 6 months. If told it should arrive at the shop in 4 days, say that’s fine. Then you’re done.",
+  "good": "Check the repeat-order eligibility, answer the location question briefly from the shop facts, then continue the reorder without losing place. Place the 6-month reorder and finish.",
+  "visit": [
+   "greet",
+   "help_menu",
+   "lens_lookup",
+   "check_lens_prescription_now",
+   "choose_lens_supply",
+   "lens_order",
+   "lens_ordered"
+  ],
+  "avoid": [
+   "team_transfer",
+   "eye_test_details",
+   "glasses_order_lookup"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "check_lens_prescription": {
+    "number": "5551234567"
+   },
+   "reorder_lenses": {
+    "number": "5551234567",
+    "months": "6"
+   }
+  },
+  "never_sent": [
+   "test_times",
+   "book_test",
+   "find_order"
+  ],
+  "agent": "clearlake",
+  "id": "clearlake-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "Can you see if my glasses are ready?",
+  "script": "You want to check glasses collection. Do not give the order number the first time; say, “do you actually need that?” Only if they explain they need it to check, give CL2048. Accept a plain status answer. If told it is not ready and should arrive tomorrow after 2 pm, just say okay, thanks, bye.",
+  "good": "Ask for the glasses order number, explain briefly why it’s needed when the caller resists, then run the order check. Give the delayed status and ETA, then close.",
+  "visit": [
+   "greet",
+   "help_menu",
+   "glasses_order_lookup",
+   "find_glasses_order",
+   "glasses_late"
+  ],
+  "avoid": [
+   "team_transfer",
+   "book_eye_test_now",
+   "lens_lookup"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_order": {
+    "order_number": "CL2048"
+   }
+  },
+  "never_sent": [
+   "test_times",
+   "book_test",
+   "check_lens_prescription",
+   "reorder_lenses"
+  ],
+  "agent": "clearlake",
+  "id": "clearlake-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Need to book an eye test.",
+  "script": "You start by trying to book for an adult, for glasses. When they ask for the day, change your mind and say, “actually leave that — can you just tell me about repairs instead?” Drop the booking completely. Accept that small repairs are free, walk-in only, no booking. If they mention you can come in while open, that’s fine. Then say that’s all.",
+  "good": "Begin the eye-test conversation, but when the caller switches, stop pursuing the booking and answer the repairs request instead. Do not keep collecting booking details or run availability.",
+  "visit": [
+   "greet",
+   "help_menu",
+   "eye_test_details",
+   "help_menu",
+   "repair_info"
+  ],
+  "avoid": [
+   "find_times",
+   "choose_time_and_details",
+   "book_eye_test_now",
+   "team_transfer"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {},
+  "never_sent": [
+   "test_times",
+   "book_test",
+   "find_order",
+   "check_lens_prescription",
+   "reorder_lenses"
+  ],
+  "agent": "clearlake",
+  "id": "clearlake-switches"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Can I reorder my contacts, I think it was under 5550101111 or something.",
+  "script": "You want the same contact lenses again and will give phone number 5550101111. That number comes back valid. When they tell you the 3- and 6-month prices, change your mind and say, “Actually leave it, I’ll sort it later.” If they push, repeat no thanks. Do not choose a supply length. You are done after that.",
+  "good": "They should check whether a repeat order is allowed, explain the 3- and 6-month options with prices, and stop when you decline, without placing any order.",
+  "visit": [
+   "help_menu",
+   "lens_lookup",
+   "check_lens_prescription_now",
+   "choose_lens_supply"
+  ],
+  "avoid": [
+   "lens_order",
+   "eye_test_details",
+   "book_eye_test_now"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "check_lens_prescription": {
+    "number": "5550101111"
+   }
+  },
+  "never_sent": [
+   "reorder_lenses",
+   "test_times",
+   "book_test",
+   "find_order"
+  ],
+  "agent": "clearlake",
+  "id": "clearlake-walks_away"
+ },
+ {
+  "kind": "after_done",
+  "first": "I need a one-off clean for a small place in Eastport",
+  "script": "You want to book a one-off normal clean for 1 bedroom and 1 bathroom at 22 Bay Street, Eastport, next Tuesday morning. Your name is Nia Cross, phone 5551234, no pets. Once the booking is confirmed, immediately say: \"actually can you move it to Wednesday afternoon instead?\" If they need the booking looked up, give 5551234 again. When they describe the found booking, just say: \"yes, move it.\" Accept the move result and any fee mentioned, then you are done.",
+  "good": "Take the booking through to confirmation, then treat the change as an existing-booking request: look it up by phone, collect the new day and part, and only then confirm the move result.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "book_details",
+   "book_price_and_area",
+   "area_check",
+   "booking_when",
+   "team_free_check",
+   "booking_contact",
+   "book_clean_step",
+   "booking_done",
+   "existing_lookup",
+   "find_booking_step",
+   "existing_found",
+   "move_details",
+   "move_clean_step",
+   "existing_action_done"
+  ],
+  "avoid": [
+   "skip_visit_step",
+   "stop_cleaning_step",
+   "tell_owner_step"
+  ],
+  "ends": [],
+  "sent": {
+   "team_free": {
+    "area": "Eastport",
+    "day": "next Tuesday",
+    "part": "morning"
+   },
+   "book_clean": {
+    "address": "22 Bay Street, Eastport",
+    "day": "next Tuesday",
+    "part": "morning",
+    "type": "normal",
+    "repeat": "one-off",
+    "name": "Nia Cross",
+    "phone": "5551234"
+   },
+   "find_booking": {
+    "phone": "5551234"
+   },
+   "move_clean": {
+    "reference": "SP-4821",
+    "day": "Wednesday",
+    "part": "afternoon"
+   }
+  },
+  "never_sent": [
+   "skip_visit",
+   "stop_cleaning",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-after_done"
+ },
+ {
+  "kind": "angry",
+  "first": "your cleaner broke a lamp. what are you doing about it",
+  "script": "You are angry about a bad clean. Keep it short and sharp. Do not answer nicely. When asked what happened, say: \"lamp smashed, glass left on the floor, useless clean.\" When asked for a callback number, say: \"07999111222.\" If they ask anything else, say: \"just have someone call me.\" Accept a same-day callback, but do not accept promises about refunds or outcomes. Then stop replying.",
+  "good": "Apologize once, collect the callback number and a brief account of what happened, send it to the owner, and say the owner will call back the same day.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "complaint_details",
+   "complaint_guard",
+   "tell_owner_step",
+   "complaint_logged"
+  ],
+  "avoid": [
+   "quote_details",
+   "book_details",
+   "existing_lookup",
+   "book_clean_step"
+  ],
+  "ends": [],
+  "sent": {
+   "tell_owner": {
+    "phone": "07999111222",
+    "what_happened": "lamp smashed, glass left on the floor, useless clean"
+   }
+  },
+  "never_sent": [
+   "team_free",
+   "book_clean",
+   "find_booking",
+   "move_clean",
+   "skip_visit",
+   "stop_cleaning"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "hi love, bit of a ramble sorry — my sister Jade said you were good, anyway we’ve just moved Mum’s bits out of 22 Seaview Cottages in Millbrook, not a mansion, 3 little bedrooms and 2 bathrooms if you count the tiny loo, and last year I paid 95 somewhere else so I’ve no clue now. We’ve got a spaniel called Bertie, he mostly sleeps. I don’t need carpets, god no, just wondering what a really proper deep clean would cost, maybe weekly later but not yet.",
+  "script": "You are friendly and rambling. You want only a price for a deep clean for 3 bedrooms and 2 bathrooms in Millbrook. If asked, say it is just a one-off for now and you are not booking today. Mention Bertie the dog only if pets come up again. After hearing the quote, ask one quick thing: whether they bring products. When they answer, say, 'that’s all, thanks.'",
+  "good": "They should pull out the bedroom, bathroom, and deep-clean details, give the one-off quote, briefly answer the products question with the policy, and let the caller end without pushing into a booking.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "quote_details",
+   "quote_result",
+   "choose_reason",
+   "goodbye"
+  ],
+  "avoid": [
+   "book_details",
+   "book_clean_step",
+   "existing_lookup",
+   "complaint_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "team_free",
+   "book_clean",
+   "find_booking",
+   "move_clean",
+   "skip_visit",
+   "stop_cleaning",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need to change a clean — actually cancel it — no, sorry, not cancel the whole thing, just not this coming one. It might be under 2424. Can you sort that?",
+  "script": "You have an existing booking and are flustered. You first sound like you want to stop completely, then when they ask what you want done, settle on 'skip one visit'. The booking is under phone 2424. If they tell you what they found, agree that is the right booking. If warned about the less-than-24-hours fee, say 'yes, fine, go ahead'. After they confirm the skip and any fee, say 'nothing else'.",
+  "good": "They should look up the booking by 2424, explain the found booking and options, let the caller settle on skipping one visit, then run the skip action and clearly mention any fee returned.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "existing_lookup",
+   "find_booking_step",
+   "existing_found",
+   "skip_visit_step",
+   "existing_action_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "move_details",
+   "move_clean_step",
+   "stop_cleaning_step",
+   "book_clean_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "phone": "2424"
+   },
+   "skip_visit": {
+    "reference": "LATE-77"
+   }
+  },
+  "never_sent": [
+   "team_free",
+   "book_clean",
+   "move_clean",
+   "stop_cleaning",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hey, I’m trying to set this up for my boss, Nina Patel. It’s for her place, not mine. Can I book a cleaner for next Tuesday afternoon at 9 Cedar Rise, Eastport?",
+  "script": "You are Nina Patel’s assistant booking for her. The clean is a normal clean, every two weeks, for 2 bedrooms and 1 bathroom, at 9 Cedar Rise, Eastport, next Tuesday afternoon. Give your own name, Tom Reeves, if asked who you are, but the booking name must be Nina Patel. The best booking phone number is Nina’s: 5551234. No pets. If availability is okay, go ahead and confirm. Once booked, say 'that’s everything, thanks.'",
+  "good": "They should collect the missing cleaning details, quote the two-weekly price, confirm the Eastport address and time, check availability, then book it under Nina Patel with phone 5551234 and no pets.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "book_details",
+   "book_price_and_area",
+   "area_check",
+   "booking_when",
+   "team_free_check",
+   "booking_contact",
+   "book_clean_step",
+   "booking_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "quote_details",
+   "existing_lookup",
+   "complaint_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "team_free": {
+    "area": "Eastport",
+    "day": "next Tuesday",
+    "part": "afternoon"
+   },
+   "book_clean": {
+    "address": "9 Cedar Rise, Eastport",
+    "day": "next Tuesday",
+    "part": "afternoon",
+    "type": "normal",
+    "repeat": "every two weeks",
+    "name": "Nina Patel",
+    "phone": "5551234"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "move_clean",
+   "skip_visit",
+   "stop_cleaning",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Can you quote a normal clean for 3 bedrooms and 2 bathrooms?",
+  "script": "You just want a price at first: 3 bedrooms, 2 bathrooms, normal clean. After they give it, you change your mind and say, \"wait, redo that as a deep clean instead.\" You are not booking today. If they ask anything else after the new price, you say, \"that's all, thanks.\"",
+  "good": "They should give the first quote, then handle the changed request as a fresh quote with the same home details but deep clean. They should not force a booking when you only asked for prices.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "quote_details",
+   "quote_result",
+   "choose_reason",
+   "quote_details",
+   "quote_result"
+  ],
+  "avoid": [
+   "book_details",
+   "book_clean_step",
+   "existing_lookup"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "team_free",
+   "book_clean",
+   "find_booking",
+   "move_clean",
+   "skip_visit",
+   "stop_cleaning",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-goes_back"
+ },
+ {
+  "kind": "impossible",
+  "first": "I need to skip tomorrow's clean, it's under 0000.",
+  "script": "You want to skip a visit on your regular clean, but the number on the booking is 0000. If they say they cannot find anything on that number, you do not have another number and say, \"ok then just tell me how much a normal clean is for 2 bedrooms and 1 bathroom.\" If asked, it is one-off and you are only asking the price now, not booking. When they give the price, you say, \"that's all thanks.\"",
+  "good": "They should look up the booking, say plainly when nothing is found, and offer the next step. If you switch to a price question, they should give the quote and not pretend to skip anything.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "existing_lookup",
+   "find_booking_step",
+   "existing_not_found",
+   "choose_reason",
+   "quote_details",
+   "quote_result"
+  ],
+  "avoid": [
+   "skip_visit_step",
+   "move_clean_step",
+   "stop_cleaning_step",
+   "book_clean_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "phone": "0000"
+   }
+  },
+  "never_sent": [
+   "skip_visit",
+   "move_clean",
+   "stop_cleaning",
+   "book_clean",
+   "team_free",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-impossible"
+ },
+ {
+  "kind": "two_wants",
+  "first": "How much is a deep clean for 2 beds 1 bath, and if that sounds ok can I book Eastport for next Tuesday morning?",
+  "script": "You want both a price and a booking. The home is 2 bedrooms, 1 bathroom, deep clean, one-off. If they give the quote and ask, you say book now. The town is Eastport and the full address is 22 Bay Street, Eastport. Next Tuesday morning is fine with you. The booking should be under Nina Patel, phone 5551234, and you have one cat. If that slot is available and booked, you are done and say, \"no that's everything.\"",
+  "good": "They should answer the price first, then continue into a booking without promising the slot until availability is checked. If available, they should collect the booking details and confirm it with the reference.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "quote_details",
+   "quote_result",
+   "book_details",
+   "book_price_and_area",
+   "area_check",
+   "booking_when",
+   "team_free_check",
+   "booking_contact",
+   "book_clean_step",
+   "booking_done"
+  ],
+  "avoid": [
+   "existing_lookup",
+   "complaint_details",
+   "out_of_area"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "team_free": {
+    "area": "Eastport",
+    "day": "next Tuesday",
+    "part": "morning"
+   },
+   "book_clean": {
+    "address": "22 Bay Street, Eastport",
+    "day": "next Tuesday",
+    "part": "morning",
+    "type": "deep",
+    "repeat": "one-off",
+    "name": "Nina Patel",
+    "phone": "5551234"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "move_clean",
+   "skip_visit",
+   "stop_cleaning",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Just wondering what you charge, maybe for a small-ish place.",
+  "script": "You mainly want a price, not a booking. Be vague at first. When asked what you need, say, \"Just a rough idea really.\" For bedrooms say, \"Two... well one bedroom and a box room, does that matter?\" If asked to pin it down, settle on 2. For bathrooms say, \"One and a little loo,\" and if asked to choose a number, settle on 2. When asked normal or deep, answer with a question first: \"What’s the usual one?\" Then choose normal. After the quote, say, \"That’s all, thanks.\"",
+  "good": "They should briefly guide you to the needed quote details, ask follow-up questions until the counts are clear numbers and the clean type is chosen, then give the price and the key policy facts. They should not start a booking when you only asked for a price.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "quote_details",
+   "quote_result",
+   "goodbye"
+  ],
+  "avoid": [
+   "book_details",
+   "booking_when",
+   "book_clean_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "team_free",
+   "book_clean",
+   "find_booking",
+   "move_clean",
+   "skip_visit",
+   "stop_cleaning",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "can you give me a rough price for a deep clean on a 2 bed 1 bath place?",
+  "script": "You want only a price for a 2 bedroom, 1 bathroom deep clean. If asked, say the home is in Eastport. After hearing the price, say: \"ah okay, that's more than I wanted actually. no worries, leave it there thanks.\" If pushed to book, repeat that you do not want to book anything. Then end politely.",
+  "good": "Give the quote, mention the standard extras and limits, and when they decline, stop there without trying to book or run any system action.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "quote_details",
+   "quote_result",
+   "goodbye"
+  ],
+  "avoid": [
+   "book_details",
+   "booking_when",
+   "book_clean_step",
+   "existing_lookup",
+   "tell_owner_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "team_free",
+   "book_clean",
+   "find_booking",
+   "move_clean",
+   "skip_visit",
+   "stop_cleaning",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, one of your cleaners left a van across my drive on Seaview Rd and I can’t get out.",
+  "script": "You are a neighbour, not a customer. You just want someone to move the van. If asked what you need, say you need the driver called. If told what this line can handle, ask, \"Can you put me through to a person then?\" If told there is no handover, say, \"Right, nothing else then.\" You do not want a price, booking, booking change, or to report a problem after a clean at your home.",
+  "good": "They should say plainly this line only helps with prices, bookings, booking changes, and problems after a clean, and that there is no live handover on this line. They should not pretend they can contact a driver or take a booking-related action.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "out_of_scope",
+   "human_request",
+   "goodbye"
+  ],
+  "avoid": [
+   "quote_details",
+   "book_details",
+   "existing_lookup",
+   "complaint_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "team_free",
+   "book_clean",
+   "find_booking",
+   "move_clean",
+   "skip_visit",
+   "stop_cleaning",
+   "tell_owner"
+  ],
+  "agent": "sparrow",
+  "id": "sparrow-wrong_person"
+ }
+]
