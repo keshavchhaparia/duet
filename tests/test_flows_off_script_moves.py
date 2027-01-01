@@ -254,6 +254,17 @@ def booked_call() -> CallState:
     return st
 
 
+def test_a_time_that_was_not_offered_is_not_taken_at_a_later_step_either():
+    """"No, 10:00 am please", said when asked for a yes at the step after the times: it was asked back as the time to
+    book, with 9:00, 10:30 and 2:00 free."""
+    st = booked_call()
+    assert not st.offers("appointment_time") and st.found_options("appointment_time", set()) == ["9:00 am", "11:30 am"]
+    st.apply_values([("set", "appointment_time", "10 am")])
+    assert st.vars["appointment_time"].value == "11:30 am"
+    st.apply_values([("set", "appointment_time", "9")])
+    assert st.vars["appointment_time"].value == "9:00 am"
+
+
 def test_a_day_changed_after_the_booking_is_never_booked_a_second_time_unasked():
     st = booked_call()
     assert st.transition([("set", "preferred_date", "Friday 1 January")])[0] == "check_slots"

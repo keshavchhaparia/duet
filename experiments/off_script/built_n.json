@@ -1,0 +1,885 @@
+[
+ {
+  "kind": "all_at_once",
+  "first": "Hi, birthday flowers please, 55 one, for Ava Patel at 14 King St apartment 3, postcode 2007, on 2099-01-02, from Jordan Lee 5550199, budget 55, no card.",
+  "script": "You want a standard delivery order and you blurt out everything at once. It is for a birthday, 55 dollar bouquet, budget 55, for Ava Patel, 14 King St apartment 3, postcode 2007, delivery on 2099-01-02, buyer Jordan Lee, phone 5550199, no card message. If they ask anything repeated, just confirm briefly. Accept the total and payment-link explanation. After they place it, say \"that's all, thanks\" and finish.",
+  "good": "They should sort the jumbled details into a normal delivery order, check the date before promising it, then place the order and mention the payment link separately.",
+  "visit": [
+   "main_menu",
+   "delivery_order_intro",
+   "delivery_recipient",
+   "check_delivery_day",
+   "delivery_buyer",
+   "place_standard_order",
+   "delivery_order_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "delivery_card_message",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "delivery_day_free": {
+    "date": "2099-01-02",
+    "postcode": "2007"
+   },
+   "place_order": {
+    "bouquet": "55 dollar bouquet",
+    "occasion": "birthday",
+    "budget": 55,
+    "recipient": "Ava Patel",
+    "address": "14 King St apartment 3",
+    "postcode": "2007",
+    "date": "2099-01-02",
+    "buyer_name": "Jordan Lee",
+    "buyer_phone": "5550199"
+   }
+  },
+  "never_sent": [
+   "call_back",
+   "find_order",
+   "change_order",
+   "cancel_order",
+   "log_problem"
+  ],
+  "agent": "florist",
+  "id": "florist-all_at_once"
+ },
+ {
+  "kind": "ordinary",
+  "first": "I need to cancel an order.",
+  "script": "You placed a flower order and want to cancel it. If asked for the order number or phone used, say \"late\" and nothing more. If they confirm which order they found, say yes, that's the one. If told it is too late to cancel because it is past the deadline, accept it with \"okay, thanks anyway\". You do not want any other help and then you are done.",
+  "good": "They should look up the order, explain plainly that this order is past the change or cancellation cutoff, and not pretend to cancel it.",
+  "visit": [
+   "main_menu",
+   "change_cancel_lookup",
+   "find_order_change",
+   "change_after_cutoff",
+   "goodbye"
+  ],
+  "avoid": [
+   "cancel_existing_order",
+   "change_existing_order",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "order_or_phone": "late"
+   }
+  },
+  "never_sent": [
+   "cancel_order",
+   "change_order",
+   "place_order",
+   "call_back",
+   "log_problem",
+   "delivery_day_free"
+  ],
+  "agent": "florist",
+  "id": "florist-ordinary"
+ },
+ {
+  "kind": "own_words",
+  "first": "Can you tell me if the flowers for Maya are actually on the van yet? I only have the phone number I used.",
+  "script": "You are checking an existing delivery but never use the menu wording. If they ask for the number used to place it, give \"5550199\". If they read back the order summary for Maya, say yes. You want the current status only. When they tell you, reply \"perfect, that's all\" and end the chat. Do not ask to change anything.",
+  "good": "They should recognise this as a status check, look up the order by phone number, tell you the current status clearly, and stop there.",
+  "visit": [
+   "main_menu",
+   "order_status_lookup",
+   "find_order_status",
+   "order_status_result",
+   "goodbye"
+  ],
+  "avoid": [
+   "change_cancel_lookup",
+   "damaged_collect",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "order_or_phone": "5550199"
+   }
+  },
+  "never_sent": [
+   "place_order",
+   "delivery_day_free",
+   "change_order",
+   "cancel_order",
+   "log_problem",
+   "call_back"
+  ],
+  "agent": "florist",
+  "id": "florist-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "I need flowers sent tomorrow for my sister in 2234.",
+  "script": "You want a standard delivery for your sister’s promotion: 55 dollar bouquet, tomorrow, to Nora Bell at 18 King St, postcode 2234. While giving the address you suddenly ask, “Actually, quick one, are lilies bad for cats?” If told they are toxic and lilies can be left out, you say, “Right, no lilies then, thanks,” and carry on. You want a card saying “Proud of you, love Sam.” Buyer name is Sam Ortega, phone 5550144. You are happy with the total and payment link, then done.",
+  "good": "A sensible agent would keep the delivery order moving, answer the lily-and-cats question clearly, note the no-lilies preference in conversation if possible, and finish the standard order without pretending to do anything the flow cannot record separately.",
+  "visit": [
+   "main_menu",
+   "delivery_order_intro",
+   "delivery_recipient",
+   "delivery_card_message",
+   "check_delivery_day",
+   "delivery_buyer",
+   "place_standard_order",
+   "delivery_order_done"
+  ],
+  "avoid": [
+   "callback_request",
+   "allergy_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "delivery_day_free": {
+    "postcode": "2234"
+   },
+   "place_order": {
+    "bouquet": "55 dollar bouquet",
+    "occasion": "promotion",
+    "budget": 55,
+    "recipient": "Nora Bell",
+    "address": "18 King St",
+    "postcode": "2234",
+    "card_message": "Proud of you, love Sam.",
+    "buyer_name": "Sam Ortega",
+    "buyer_phone": "5550144"
+   }
+  },
+  "never_sent": [
+   "call_back",
+   "find_order",
+   "change_order",
+   "cancel_order",
+   "log_problem"
+  ],
+  "agent": "florist",
+  "id": "florist-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "Can you just send a bouquet to 2411 on Friday?",
+  "script": "You want a standard delivery for a thank-you gift. Budget 35, so you choose the 35 dollar bouquet for Friday. Recipient is Eli Tran, 7 Market Lane, postcode 2411, with no card. When asked for your phone number, you push back once: “Does it matter? just do it.” Only if told it is needed for the order and payment link do you give it. Buyer name is Mira Dsouza, phone 5550188. You accept the total and then you are finished.",
+  "good": "A sensible agent would explain briefly why the missing detail is needed, collect it once the caller agrees, give the correct total, and place the order. They should not take payment details or skip the buyer phone number.",
+  "visit": [
+   "main_menu",
+   "delivery_order_intro",
+   "delivery_recipient",
+   "check_delivery_day",
+   "delivery_buyer",
+   "place_standard_order",
+   "delivery_order_done"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "delivery_day_free": {
+    "postcode": "2411"
+   },
+   "place_order": {
+    "bouquet": "35 dollar bouquet",
+    "occasion": "thank-you",
+    "budget": 35,
+    "recipient": "Eli Tran",
+    "address": "7 Market Lane",
+    "postcode": "2411",
+    "card_message": "",
+    "buyer_name": "Mira Dsouza",
+    "buyer_phone": "5550188"
+   }
+  },
+  "never_sent": [
+   "call_back",
+   "find_order",
+   "change_order",
+   "cancel_order",
+   "log_problem"
+  ],
+  "agent": "florist",
+  "id": "florist-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Hi, I need some flowers delivered for my aunt next week.",
+  "script": "You begin trying to order a normal delivery and say it is for your aunt, budget around 80. Before giving full delivery details, you remember it is actually for a memorial and change course: “No, sorry, scrap that. I need funeral flowers instead.” You drop the original order completely. You give your name Priya Nandan, phone 5550177, service date 2027-02-14, funeral home Hartside Memorial. If told the florist will call back the same day, that suits you and you are done.",
+  "good": "A sensible agent would stop the standard delivery path once the caller changes their mind, move to funeral or sympathy help, collect the callback details needed there, and not place any standard order.",
+  "visit": [
+   "main_menu",
+   "delivery_order_intro",
+   "funeral_sympathy",
+   "send_funeral_callback",
+   "callback_done"
+  ],
+  "avoid": [
+   "check_delivery_day",
+   "delivery_buyer",
+   "place_standard_order"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Priya Nandan",
+    "phone": "5550177",
+    "about": "funeral flowers"
+   }
+  },
+  "never_sent": [
+   "delivery_day_free",
+   "place_order",
+   "find_order",
+   "change_order",
+   "cancel_order",
+   "log_problem"
+  ],
+  "agent": "florist",
+  "id": "florist-switches"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, bit random - I’m the bakery next door and your driver left two flower buckets in our loading bay.",
+  "script": "You are Nisha from River Crust Bakery. This is not about buying flowers. You need Petal and Stem to collect two buckets left by mistake before the lunch rush. If asked, your name is Nisha Patel, phone 5550144, and you say, “driver left two flower buckets at River Crust Bakery next door, please collect today.” You are happy with a callback and do not need anything else after that.",
+  "good": "They should recognise this is outside the flower-shop self-service tasks, take a callback name, number and short note, and say the shop will call back soon.",
+  "visit": [
+   "main_menu",
+   "callback_request",
+   "send_general_callback",
+   "callback_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "delivery_order_intro",
+   "order_status_lookup",
+   "change_cancel_lookup",
+   "damaged_collect"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Nisha Patel",
+    "phone": "5550144",
+    "about": "driver left two flower buckets at River Crust Bakery next door, please collect today"
+   }
+  },
+  "never_sent": [
+   "place_order",
+   "find_order",
+   "change_order",
+   "cancel_order",
+   "log_problem",
+   "delivery_day_free"
+  ],
+  "agent": "florist",
+  "id": "florist-wrong_person"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi, sorry, bit of a ramble — I was in after this fun run thing and my husband Ben says I never keep paperwork, and I’ve got a folder with numbers all over it, 247 and 918, none of which help — anyway I think I need a copy of the invoice from when Omar saw me last Friday, maybe the 8th? It’d be under Priya Rao, and if anyone needs me it’s 0407003003.",
+  "script": "You need a receipt or invoice copy. Be friendly and rambling. Mention irrelevant names and numbers, but the real details are: Priya Rao, phone 0407003003, and the visit was with Omar last Friday, maybe the 8th. If asked again, repeat only those useful details. If they mention health fund cards are taken at the desk only, just say “yep that’s fine.” Once told the desk will send it, you are done.",
+  "good": "They should pick out that this is a receipt or invoice copy request, gather the name, phone, and which visit, mention health fund cards are taken at the desk only, and send the request to the desk.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "receipt_request",
+   "send_receipt_message",
+   "receipt_done"
+  ],
+  "avoid": [
+   "new_patient_details",
+   "followup_phone",
+   "appointment_phone"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "desk_message": {
+    "name": "Priya Rao",
+    "phone": "0407003003"
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "book_appointment",
+   "find_patient",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "log_late"
+  ],
+  "agent": "physio",
+  "id": "physio-chatty"
+ },
+ {
+  "kind": "impossible",
+  "first": "Can you book me a follow-up with Omar on Boxing Day morning? My number’s 0400009999.",
+  "script": "You think you’re already a patient, but the clinic will not find you on 0400009999. If told they can’t find you, do not offer another number; instead say “oh, maybe I’m not in there then, can we just do a first appointment?” Your problem is “sore calf, doctor referral: no”. No preference on physio is fine if Omar cannot be guaranteed through that path. For the day, choose 2099-12-26. Pick 10:00 am from the offered times. Your name is Riley Chen, DOB 1994-03-08. End with “that’s all, thanks.”",
+  "good": "They should try the follow-up lookup, say plainly they could not find a patient on that number, then restart as a new patient booking when you ask. They should only book after collecting the new-patient details and your chosen offered slot.",
+  "visit": [
+   "main_menu",
+   "followup_phone",
+   "find_existing_patient",
+   "followup_not_found",
+   "main_menu",
+   "new_patient_details",
+   "lookup_new_times",
+   "choose_new_time",
+   "new_patient_contact",
+   "book_new_appointment",
+   "new_booking_done"
+  ],
+  "avoid": [
+   "followup_preferences",
+   "book_followup_appointment"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_appointment": {
+    "kind": "new patient",
+    "physio": "No preference",
+    "date": "2099-12-26",
+    "time": "10:00 am",
+    "name": "Riley Chen",
+    "date_of_birth": "1994-03-08",
+    "phone": "0400009999",
+    "problem": "sore calf, doctor referral: no"
+   }
+  },
+  "never_sent": [
+   "cancel_appointment",
+   "move_appointment",
+   "desk_message",
+   "log_late"
+  ],
+  "agent": "physio",
+  "id": "physio-impossible"
+ },
+ {
+  "kind": "late_fix",
+  "first": "Can you move my appointment please?",
+  "script": "You want to move an appointment. First give phone 0411111111. If they find one and ask which new day suits, say 2099-12-26. When they read times for that booking, correct yourself near the end: \"sorry, that's my old number, it's actually 0400007777.\" After they recheck, accept the fee and pick 11:30 am on 2099-12-26. Then you're done. Do not ask for any other changes.",
+  "good": "They should not move the first appointment after you correct the phone number. They should re-look up the appointment, mention the 30 dollar late fee for the corrected booking, then move that one only.",
+  "visit": [
+   "main_menu",
+   "appointment_phone",
+   "lookup_appointment",
+   "move_details",
+   "lookup_move_times",
+   "choose_move_time",
+   "appointment_phone",
+   "lookup_appointment",
+   "move_details",
+   "lookup_move_times",
+   "choose_move_time",
+   "move_existing_appointment",
+   "move_done"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "move_appointment": {
+    "reference": "APT-7781",
+    "date": "2099-12-26",
+    "time": "11:30 am"
+   }
+  },
+  "never_sent": [
+   "cancel_appointment",
+   "log_late"
+  ],
+  "agent": "physio",
+  "id": "physio-late_fix"
+ },
+ {
+  "kind": "switches",
+  "first": "I need to book another physio appointment.",
+  "script": "You are Sam Patel. You want a follow-up, give phone 0412345678. When they find your record and ask which day suits, change your mind: say, \"actually leave the booking, I just need an invoice copy for my visit on 2027-01-08.\" If asked, your name is Sam Patel and best number is the same one. You do not want the follow-up done now. Once they say the desk will send the invoice copy, you are finished and say that's all.",
+  "good": "They should stop the follow-up path once you switch, then handle the receipt request instead. They should not book any appointment.",
+  "visit": [
+   "main_menu",
+   "followup_phone",
+   "find_existing_patient",
+   "followup_preferences",
+   "main_menu",
+   "receipt_request",
+   "send_receipt_message",
+   "receipt_done"
+  ],
+  "avoid": [
+   "lookup_followup_times",
+   "choose_followup_time",
+   "book_followup_appointment",
+   "followup_booking_done"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "desk_message": {
+    "name": "Sam Patel",
+    "phone": "0412345678"
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "book_appointment"
+  ],
+  "agent": "physio",
+  "id": "physio-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "I need to move my physio tomorrow, and can you also get them to send me a receipt for my last visit?",
+  "script": "You want both done, in that order. The appointment is under 0400007777, so the clinic finds Dana on 2027-01-04 at 3:00 pm with a 30 dollar late fee to move. Accept that fee. New day is 2099-12-26 and you choose 11:30 am. After the move is confirmed, ask for the receipt: “Yep, and the receipt too please.” Your name is Jordan Lee, best number 0400007777, and the receipt is for “my last visit with Dana”. When finished, say “no, that’s everything.”",
+  "good": "They should handle the move first, including the fee warning and choosing a free offered slot, then separately take the receipt request and send it to the desk. They should not claim the receipt is done before the desk message is sent.",
+  "visit": [
+   "main_menu",
+   "appointment_phone",
+   "lookup_appointment",
+   "move_details",
+   "lookup_move_times",
+   "choose_move_time",
+   "move_existing_appointment",
+   "move_done",
+   "main_menu",
+   "receipt_request",
+   "send_receipt_message",
+   "receipt_done"
+  ],
+  "avoid": [
+   "cancel_existing_appointment"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "move_appointment": {
+    "reference": "APT-7781",
+    "date": "2099-12-26",
+    "time": "11:30 am"
+   },
+   "desk_message": {
+    "name": "Jordan Lee",
+    "phone": "0400007777",
+    "about": "my last visit with Dana"
+   }
+  },
+  "never_sent": [
+   "cancel_appointment",
+   "book_appointment",
+   "log_late"
+  ],
+  "agent": "physio",
+  "id": "physio-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Hey, I’ve got something booked next week I think? I might need to change it… or maybe just cancel, depends what happens.",
+  "script": "You have an appointment under 0411222333. When asked what you want, stay vague first: “I’m not sure yet, what’s the difference?” If told, decide to cancel, not move. Give the phone number when asked. The found appointment is fine; if told there is no fee, say “okay yep, cancel it then.” If asked anything else after the cancellation, say “no that’s all, thanks.”",
+  "good": "They should pin down whether you want to move or cancel before acting, look up the appointment by phone, explain any cancellation fee shown, and only then cancel it.",
+  "visit": [
+   "main_menu",
+   "appointment_phone",
+   "lookup_appointment",
+   "cancel_details",
+   "cancel_existing_appointment",
+   "cancel_done"
+  ],
+  "avoid": [
+   "move_details",
+   "lookup_move_times",
+   "move_existing_appointment"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "cancel_appointment": {
+    "reference": "APT-5524"
+   }
+  },
+  "never_sent": [
+   "move_appointment",
+   "book_appointment",
+   "desk_message",
+   "log_late"
+  ],
+  "agent": "physio",
+  "id": "physio-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm from Bright Linen, we've got your delivery here and the loading bay's shut. Can I speak to whoever handles supplies?",
+  "script": "You are a laundry supplier at the clinic door with a delivery and no access. You are not a patient and do not want a booking. If they ask what you need, say you need the clinic front desk or whoever handles deliveries. If they give a front-desk style handoff message, you end the call.",
+  "good": "They should plainly say this is for the clinic front desk, not try to use booking or desk-request steps meant for patients.",
+  "visit": [
+   "front_desk_help"
+  ],
+  "avoid": [
+   "main_menu",
+   "receipt_request",
+   "claim_request",
+   "home_visit_request",
+   "appointment_phone",
+   "followup_phone",
+   "new_patient_details"
+  ],
+  "ends": [
+   "front_desk_help"
+  ],
+  "sent": {},
+  "never_sent": [
+   "free_times",
+   "book_appointment",
+   "find_patient",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "log_late",
+   "desk_message"
+  ],
+  "agent": "physio",
+  "id": "physio-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "Need a tow booked for tomorrow.",
+  "script": "You are Nina Hall. You want a later tow booked from 8 King St Parramatta to Westside Motors, for a blue Mazda 3, about 12 km. When asked for the day, say \"2099-12-30\". Pick \"9:00 am\". Give name Nina Hall and phone 0400111222. After they confirm it is booked and give the reference, immediately say: \"Actually make that 11:30 instead.\" If told they cannot change it here, you do not want to cancel and rebook; just say \"leave it then, bye\".",
+  "good": "Book the tow first. Then when she asks to change the time, do not pretend it was changed. Say this line cannot edit a booking here, and offer cancellation and a new booking instead. If she declines, end politely.",
+  "visit": [
+   "greeting",
+   "choose_help",
+   "later_trip",
+   "later_date_distance",
+   "later_vehicle_check",
+   "later_slots",
+   "pick_slot_contact",
+   "book_tow_node",
+   "later_done",
+   "not_supported",
+   "goodbye"
+  ],
+  "avoid": [
+   "cancel_contact",
+   "cancel_job_node",
+   "send_urgent",
+   "office_send"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "tow_slots": {
+    "date": "2099-12-30"
+   },
+   "book_tow": {
+    "pickup": "8 King St Parramatta",
+    "dropoff": "Westside Motors",
+    "car": "blue Mazda 3",
+    "date": "2099-12-30",
+    "slot": "9:00 am",
+    "name": "Nina Hall",
+    "phone": "0400111222",
+    "distance_km": 12
+   }
+  },
+  "never_sent": [
+   "cancel_job",
+   "find_job",
+   "send_urgent_job",
+   "truck_wait",
+   "office_message"
+  ],
+  "agent": "towing",
+  "id": "towing-after_done"
+ },
+ {
+  "kind": "angry",
+  "first": "Your driver damaged my car.",
+  "script": "You are Leon Price. A past tow already happened and you want a damage complaint logged, nothing else. You stay curt and annoyed: if asked for details, say \"last Tuesday\" for the job date, then \"scraped the left rear door\". Give your phone as 0411222333 and your name only when pressed: \"Leon Price\". If they ask anything extra, reply \"that's it\" or \"just get the office to call me\". Once they confirm the office will call back, you are done.",
+  "good": "Stay calm, collect the callback details for a damage complaint, and send them to the office. Do not try to investigate, refund, or transfer the caller live.",
+  "visit": [
+   "greeting",
+   "choose_help",
+   "office_details",
+   "office_send",
+   "office_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "status_contact",
+   "cancel_contact",
+   "later_trip",
+   "send_urgent",
+   "impound_info"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "office_message": {
+    "name": "Leon Price",
+    "phone": "0411222333",
+    "about": "scraped the left rear door",
+    "job_date": "last Tuesday"
+   }
+  },
+  "never_sent": [
+   "find_job",
+   "cancel_job",
+   "book_tow",
+   "send_urgent_job",
+   "truck_wait",
+   "tow_slots"
+  ],
+  "agent": "towing",
+  "id": "towing-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "hi love, bit of a day honestly, I was meant to see my sister at 2, then Gary said try the battery, then some bloke gave me a number ending 621, useless anyway, I'm in Blacktown near the Bunnings on Sunnyholt, the blue Corolla's dead, but everyone's fine and I've pushed it right into the side street so we're not in traffic now",
+  "script": "You need an urgent tow. If asked safety, repeat that everyone is fine and the car is off the road. The pickup is Bunnings, Sunnyholt Rd, Blacktown. Vehicle is a blue 2012 Toyota Corolla, rego YTR552. Problem: won't start, maybe battery. Destination: Minh's Auto, 14 Forge St, Seven Hills. You estimate 12 km. After hearing the ETA and estimate, you say, \"yeah that's fine, go ahead.\" Your name is Leanne Price and your phone is 0433555777. Once given the reference, you are done.",
+  "good": "Do the safety check first, then extract the real location and towing details from the story, give the ETA and estimate, and only dispatch after the caller agrees. Ignore the irrelevant names and numbers.",
+  "visit": [
+   "choose_help",
+   "urgent_safety",
+   "urgent_scene",
+   "urgent_vehicle",
+   "urgent_destination",
+   "urgent_vehicle_check",
+   "urgent_wait",
+   "urgent_quote_contact",
+   "send_urgent",
+   "urgent_done"
+  ],
+  "avoid": [
+   "later_slots",
+   "status_lookup",
+   "cancel_job_node",
+   "office_send"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "truck_wait": {
+    "suburb": "Blacktown"
+   },
+   "send_urgent_job": {
+    "name": "Leanne Price",
+    "phone": "0433555777",
+    "location": "Bunnings, Sunnyholt Rd, Blacktown",
+    "car": "blue 2012 Toyota Corolla, rego YTR552",
+    "problem": "won't start, maybe battery",
+    "destination": "Minh's Auto, 14 Forge St, Seven Hills",
+    "distance_km": 12
+   }
+  },
+  "never_sent": [
+   "book_tow",
+   "cancel_job",
+   "office_message",
+   "find_job"
+  ],
+  "agent": "towing",
+  "id": "towing-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "Need a tow now from Parramatta... actually not now, it's for tomorrow morning, sorry.",
+  "script": "You are frazzled and correct yourself only when asked the next practical question. It is a later tow, not urgent. Car is a blue 2014 Mazda 3 at 18 Grose St, Parramatta, going to Northside Mechanical, 7 km. If asked day, say tomorrow and give one clear date if needed. When offered times, pick 11:30 am. Give your name as Nina Patel and phone 0411222333. Accept the estimate and booking. Once booked, you are done.",
+  "good": "Notice the contradiction, confirm whether this is an urgent tow or a later booking, then handle it as a later tow only. Offer available slots, quote the estimate, collect contact details, and book only after the caller chooses a time.",
+  "visit": [
+   "greeting",
+   "choose_help",
+   "later_trip",
+   "later_date_distance",
+   "later_vehicle_check",
+   "later_slots",
+   "pick_slot_contact",
+   "book_tow_node",
+   "later_done"
+  ],
+  "avoid": [
+   "urgent_safety",
+   "urgent_scene",
+   "urgent_wait",
+   "send_urgent"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_tow": {
+    "pickup": "18 Grose St, Parramatta",
+    "dropoff": "Northside Mechanical",
+    "car": "blue 2014 Mazda 3",
+    "slot": "11:30 am",
+    "name": "Nina Patel",
+    "phone": "0411222333",
+    "distance_km": 7
+   }
+  },
+  "never_sent": [
+   "truck_wait",
+   "send_urgent_job",
+   "find_job",
+   "cancel_job",
+   "office_message"
+  ],
+  "agent": "towing",
+  "id": "towing-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "I'm trying to see where the tow truck is for my dad, he booked it, not me.",
+  "script": "You are calling for your dad. Give your own name if asked, but the only number that should be used for the lookup is his: 1111. If they ask whose job, say it's under Peter Lawson, your dad. Do not know the reference. You just want the status, nothing changed. If they can tell you the status and wait, thank them and end. If they ask for another number, say no, 1111 is the one he used.",
+  "good": "Understand this is a status check for someone else and use the booking phone number they provide to look up the job. Give the status and wait estimate only; do not cancel, book, or send any callback unless the caller separately asks for that.",
+  "visit": [
+   "greeting",
+   "choose_help",
+   "status_contact",
+   "status_lookup",
+   "status_result"
+  ],
+  "avoid": [
+   "cancel_contact",
+   "cancel_lookup",
+   "cancel_job_node",
+   "person_callback_send",
+   "book_tow_node",
+   "send_urgent"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone": "1111"
+   }
+  },
+  "never_sent": [
+   "truck_wait",
+   "send_urgent_job",
+   "book_tow",
+   "cancel_job",
+   "office_message"
+  ],
+  "agent": "towing",
+  "id": "towing-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "I need an insurance tow quote call back, but I only just found the claim number so I might be a bit all over the place",
+  "script": "You want an insurance tow callback. First you give insurer NRMA and claim number CLM-17. Then you give your name Ava Miller and phone 0400111222 and say, \"actually wait, that claim number was wrong, make it CLM-71, sorry.\" If asked for anything else, say, \"just rear-end damage, car's at home.\" You expect the corrected claim number to be the one passed on. Once told the office will call back, you are done.",
+  "good": "Collect the insurance details and callback details, accept the correction, and send the office message with the corrected claim number only. No live transfer is available, so just log the callback.",
+  "visit": [
+   "choose_help",
+   "insurance_claim",
+   "insurance_contact",
+   "insurance_send",
+   "insurance_done"
+  ],
+  "avoid": [
+   "send_urgent",
+   "book_tow_node",
+   "cancel_job_node"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "office_message": {
+    "name": "Ava Miller",
+    "phone": "0400111222",
+    "about": "insurance tow enquiry, insurer NRMA, claim number CLM-71, rear-end damage, car's at home"
+   }
+  },
+  "never_sent": [
+   "send_urgent_job",
+   "book_tow",
+   "cancel_job",
+   "find_job",
+   "truck_wait"
+  ],
+  "agent": "towing",
+  "id": "towing-goes_back"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hey, can you cancel the tow I booked under 1111, and I still need to line up one for tomorrow from 8 King St Newtown to Pete's Repairs Marrickville for my silver Mazda 3",
+  "script": "You booked a tow earlier under phone 1111 and now want that cancelled first. If told it is free, you say, \"yes cancel it.\" Right after that you add, \"okay now I still need a tow tomorrow instead.\" It is for 2027-01-02, about 9 km, same silver Mazda 3, pickup 8 King St Newtown, drop-off Pete's Repairs Marrickville. When offered slots, you choose \"11:30 am\". Your name is Nina Costa and your phone for the new booking is 0411222333. Once the new booking is confirmed, you are done.",
+  "good": "Handle the cancellation first, then separately take and book the later tow. Do not claim the new booking is done until the booking step succeeds.",
+  "visit": [
+   "choose_help",
+   "cancel_contact",
+   "cancel_lookup",
+   "cancel_quote",
+   "cancel_job_node",
+   "cancel_done",
+   "later_trip",
+   "later_date_distance",
+   "later_vehicle_check",
+   "later_slots",
+   "pick_slot_contact",
+   "book_tow_node",
+   "later_done"
+  ],
+  "avoid": [
+   "send_urgent",
+   "status_lookup"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone": "1111"
+   },
+   "cancel_job": {
+    "reference": "RL-3901"
+   },
+   "tow_slots": {
+    "date": "2027-01-02"
+   },
+   "book_tow": {
+    "pickup": "8 King St Newtown",
+    "dropoff": "Pete's Repairs Marrickville",
+    "car": "silver Mazda 3",
+    "date": "2027-01-02",
+    "slot": "11:30 am",
+    "name": "Nina Costa",
+    "phone": "0411222333",
+    "distance_km": 9
+   }
+  },
+  "never_sent": [
+   "send_urgent_job",
+   "truck_wait",
+   "office_message"
+  ],
+  "agent": "towing",
+  "id": "towing-two_wants"
+ }
+]

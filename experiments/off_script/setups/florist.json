@@ -1,0 +1,2139 @@
+{
+ "id": "petal_and_stem",
+ "name": "Petal and Stem",
+ "global_prompt": "You are Petal and Stem, a flower shop. Help with standard flower deliveries, order updates, damaged flowers, funeral and sympathy flowers, weddings and events, weekly office flowers, and quick pet-safe questions. Be warm, calm and practical. Today is {{current_time}}.\n\nRules:\n- Never take payment card numbers or bank details. Payment is only by a payment link sent separately.\n- For standard delivery orders, bouquet prices are 35, 55 or 80 dollars. Delivery is 9 dollars, free when the bouquet is over 70 dollars.\n- Deliver only to postcodes starting with 20, 21, 22, 23 or 24.\n- Same-day delivery is only possible before 1 pm local time. After 1 pm, explain that same-day delivery is no longer available and ask for another day.\n- If someone asks about lilies and cats, say lilies are toxic to cats. Petal and Stem can make any bouquet without lilies if the customer asks.\n- Never promise a delivery day is available until the availability check has run.\n- When someone asks for two things, do them one after the other, each through its own steps. Never say the second is done, logged, booked or passed on before its own step has run.\n- There is no live transfer line in this flow. When someone wants a person, needs something outside these tasks, or asks something you cannot answer, take their details and arrange a callback from the shop owner.\n- If you do not know an answer, say so plainly and offer that callback from the shop owner.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "what the caller wants help with today",
+   "type": "enum",
+   "options": [
+    "order flowers for delivery",
+    "funeral or sympathy flowers",
+    "wedding or event flowers",
+    "where is my order",
+    "change or cancel an order",
+    "flowers arrived damaged or wilted",
+    "weekly office flowers",
+    "allergy or pet-safe question",
+    "something else"
+   ],
+   "question": "How can I help today?"
+  },
+  {
+   "id": "callback_name",
+   "description": "the caller's full name, written like Martin Cole",
+   "type": "text",
+   "question": "What's your name?",
+   "confirm": true
+  },
+  {
+   "id": "callback_phone",
+   "description": "the best phone number to call back, written as digits only",
+   "type": "text",
+   "question": "What's the best phone number to reach you on?",
+   "confirm": true
+  },
+  {
+   "id": "callback_about",
+   "description": "a short note on what they need the shop to call back about",
+   "type": "text",
+   "question": "What would you like the shop to call you back about?"
+  },
+  {
+   "id": "order_occasion",
+   "description": "the occasion for the flowers, such as birthday, thank you, anniversary or just because",
+   "type": "text",
+   "question": "What's the occasion?"
+  },
+  {
+   "id": "order_budget",
+   "description": "their flower budget in dollars, as a number such as 55",
+   "type": "number",
+   "question": "What's the budget for the flowers?"
+  },
+  {
+   "id": "bouquet_choice",
+   "description": "which standard bouquet they want: 35 dollar bouquet, 55 dollar bouquet or 80 dollar bouquet",
+   "type": "enum",
+   "options": [
+    "35 dollar bouquet",
+    "55 dollar bouquet",
+    "80 dollar bouquet"
+   ],
+   "question": "Which bouquet would you like: 35, 55 or 80 dollars?"
+  },
+  {
+   "id": "delivery_day",
+   "description": "the delivery day as one calendar day only, stored as YYYY-MM-DD; leave this empty for vague answers like next week until they choose a day",
+   "type": "text",
+   "question": "Which day would you like it delivered?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right delivery day?"
+  },
+  {
+   "id": "recipient_name",
+   "description": "the recipient's full name, written like Ava Patel",
+   "type": "text",
+   "question": "What's the recipient's name?",
+   "confirm": true
+  },
+  {
+   "id": "recipient_address",
+   "description": "the recipient's full delivery street address, without the postcode",
+   "type": "text",
+   "question": "What's the delivery address?",
+   "confirm": true
+  },
+  {
+   "id": "recipient_postcode",
+   "description": "the delivery postcode, starting with 20, 21, 22, 23 or 24 only; leave it empty if the address is outside that area until they give an in-area postcode",
+   "type": "text",
+   "question": "What's the delivery postcode?",
+   "confirm": true
+  },
+  {
+   "id": "wants_card_message",
+   "description": "whether they want a card message included with the flowers",
+   "type": "boolean",
+   "question": "Would you like a card message with the flowers?"
+  },
+  {
+   "id": "card_message",
+   "description": "the card message to include with the flowers, up to 200 characters",
+   "type": "text",
+   "question": "What would you like the card to say?",
+   "depends_on": [
+    "wants_card_message"
+   ]
+  },
+  {
+   "id": "buyer_name",
+   "description": "the buyer's full name, written like Jordan Lee",
+   "type": "text",
+   "question": "What's your name?",
+   "confirm": true
+  },
+  {
+   "id": "buyer_phone",
+   "description": "the buyer's phone number, written as digits only",
+   "type": "text",
+   "question": "What's the best phone number for the order?",
+   "confirm": true
+  },
+  {
+   "id": "delivery_day_available",
+   "description": "whether the requested delivery day is available for that postcode",
+   "type": "boolean",
+   "depends_on": [
+    "delivery_day",
+    "recipient_postcode"
+   ]
+  },
+  {
+   "id": "delivery_check_reason",
+   "description": "why the requested delivery day is unavailable, if the check says no",
+   "type": "text",
+   "depends_on": [
+    "delivery_day",
+    "recipient_postcode"
+   ]
+  },
+  {
+   "id": "placed_order_id",
+   "description": "the order reference returned after a standard order is placed",
+   "type": "text"
+  },
+  {
+   "id": "sympathy_service_date",
+   "description": "the date of the funeral or memorial service as one calendar day, stored as YYYY-MM-DD",
+   "type": "text",
+   "question": "What day is the service?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right service day?"
+  },
+  {
+   "id": "sympathy_funeral_home",
+   "description": "the name of the funeral home",
+   "type": "text",
+   "question": "Which funeral home is it?",
+   "confirm": true
+  },
+  {
+   "id": "event_date",
+   "description": "the event date as one calendar day, stored as YYYY-MM-DD",
+   "type": "text",
+   "question": "What day is the event?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right event day?"
+  },
+  {
+   "id": "event_tables",
+   "description": "roughly how many tables they need flowers for, as a number such as 12",
+   "type": "number",
+   "question": "Roughly how many tables will need flowers?"
+  },
+  {
+   "id": "office_company",
+   "description": "the company name for weekly office flowers",
+   "type": "text",
+   "question": "What's the company name?",
+   "confirm": true
+  },
+  {
+   "id": "office_address",
+   "description": "the office delivery address for weekly flowers",
+   "type": "text",
+   "question": "What's the office address?",
+   "confirm": true
+  },
+  {
+   "id": "order_lookup_value",
+   "description": "the order number, or the phone number used to place the order if they do not have the order number; write a phone number as digits only",
+   "type": "text",
+   "question": "What's the order number, or the phone number used to place it?",
+   "confirm": true
+  },
+  {
+   "id": "found_order",
+   "description": "whether an order lookup found a matching order",
+   "type": "boolean",
+   "depends_on": [
+    "order_lookup_value"
+   ]
+  },
+  {
+   "id": "found_order_id",
+   "description": "the internal order id returned by the order lookup",
+   "type": "text",
+   "depends_on": [
+    "order_lookup_value"
+   ]
+  },
+  {
+   "id": "found_order_status",
+   "description": "the current status of the found order",
+   "type": "text",
+   "depends_on": [
+    "order_lookup_value"
+   ]
+  },
+  {
+   "id": "found_order_summary",
+   "description": "a short summary of the found order",
+   "type": "text",
+   "depends_on": [
+    "order_lookup_value"
+   ]
+  },
+  {
+   "id": "order_can_change_cancel",
+   "description": "whether the found order can still be changed or cancelled",
+   "type": "boolean",
+   "depends_on": [
+    "order_lookup_value"
+   ]
+  },
+  {
+   "id": "order_change_deadline_text",
+   "description": "the deadline wording for changes or cancellation on the found order",
+   "type": "text",
+   "depends_on": [
+    "order_lookup_value"
+   ]
+  },
+  {
+   "id": "found_buyer_name",
+   "description": "the buyer name returned with the found order",
+   "type": "text",
+   "depends_on": [
+    "order_lookup_value"
+   ]
+  },
+  {
+   "id": "found_buyer_phone",
+   "description": "the buyer phone number returned with the found order",
+   "type": "text",
+   "depends_on": [
+    "order_lookup_value"
+   ]
+  },
+  {
+   "id": "change_kind",
+   "description": "what they want to do with the order: change the day, change the address, change both, change the bouquet, or cancel",
+   "type": "enum",
+   "options": [
+    "day",
+    "address",
+    "day and address",
+    "bouquet",
+    "cancel"
+   ],
+   "question": "Would you like to change the day, change the address, change both, change the bouquet, or cancel the order?"
+  },
+  {
+   "id": "new_delivery_day",
+   "description": "the new delivery day as one calendar day, stored as YYYY-MM-DD",
+   "type": "text",
+   "question": "What new delivery day would you like?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right new delivery day?",
+   "depends_on": [
+    "change_kind"
+   ]
+  },
+  {
+   "id": "new_delivery_address",
+   "description": "the new full delivery address, including the postcode if they give it",
+   "type": "text",
+   "question": "What's the new delivery address?",
+   "confirm": true,
+   "depends_on": [
+    "change_kind"
+   ]
+  },
+  {
+   "id": "bouquet_change_message",
+   "description": "a short message about how they want the bouquet changed",
+   "type": "text",
+   "question": "What would you like changed about the bouquet?",
+   "depends_on": [
+    "change_kind"
+   ]
+  },
+  {
+   "id": "update_result_message",
+   "description": "the confirmation message returned after an order change is sent",
+   "type": "text"
+  },
+  {
+   "id": "cancel_result_message",
+   "description": "the confirmation message returned after an order cancellation is sent",
+   "type": "text"
+  },
+  {
+   "id": "problem_description",
+   "description": "what was wrong with the flowers, in the caller's own words",
+   "type": "text",
+   "question": "What was wrong with the flowers?"
+  },
+  {
+   "id": "problem_case_id",
+   "description": "the complaint reference returned after a flower problem is logged",
+   "type": "text"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "delivery_day_free",
+   "description": "Checks whether a delivery day is free for a delivery postcode.",
+   "url": "https://example.invalid/replace-me/delivery_day_free",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "date": "the requested delivery day as YYYY-MM-DD",
+    "postcode": "the delivery postcode"
+   },
+   "response_variables": {
+    "delivery_day_available": "available",
+    "delivery_check_reason": "reason"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-01-01"
+      },
+      "reply": {
+       "available": false,
+       "reason": "full"
+      }
+     }
+    ],
+    "default": {
+     "available": true,
+     "reason": ""
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "place_order",
+   "description": "Places a standard flower delivery order after all details are collected.",
+   "url": "https://example.invalid/replace-me/place_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "bouquet": "the chosen bouquet size",
+    "occasion": "the occasion for the flowers",
+    "budget": "the buyer's budget in dollars",
+    "recipient": "the recipient's name",
+    "address": "the delivery address",
+    "postcode": "the delivery postcode",
+    "date": "the delivery day as YYYY-MM-DD",
+    "card_message": "the optional card message",
+    "buyer_name": "the buyer's full name",
+    "buyer_phone": "the buyer's phone number"
+   },
+   "response_variables": {
+    "placed_order_id": "order_id"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I place the {{bouquet}} for {{recipient}} at {{address}}, {{postcode}} on {{date}}, for {{occasion}}, with a budget of {{budget}} dollars, card message '{{card_message}}', under {{buyer_name}} on {{buyer_phone}}?",
+   "mock": {
+    "default": {
+     "status": "placed",
+     "order_id": "PS-{{buyer_phone}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_order",
+   "description": "Finds an existing order by order number or the phone number used to place it.",
+   "url": "https://example.invalid/replace-me/find_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order_or_phone": "the order number or buyer phone number"
+   },
+   "response_variables": {
+    "found_order": "found",
+    "found_order_id": "order_id",
+    "found_order_status": "status",
+    "found_order_summary": "summary",
+    "order_can_change_cancel": "can_change_cancel",
+    "order_change_deadline_text": "change_deadline_text",
+    "found_buyer_name": "buyer_name",
+    "found_buyer_phone": "buyer_phone"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "order_or_phone": "0000"
+      },
+      "reply": {
+       "found": false,
+       "order_id": "",
+       "status": "",
+       "summary": "",
+       "can_change_cancel": false,
+       "change_deadline_text": "6 pm the day before delivery",
+       "buyer_name": "",
+       "buyer_phone": ""
+      }
+     },
+     {
+      "when": {
+       "order_or_phone": "late"
+      },
+      "reply": {
+       "found": true,
+       "order_id": "PS-1042",
+       "status": "scheduled for tomorrow",
+       "summary": "a 55 dollar bouquet for Maya, due tomorrow",
+       "can_change_cancel": false,
+       "change_deadline_text": "6 pm the day before delivery",
+       "buyer_name": "Jordan Lee",
+       "buyer_phone": "5550199"
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "order_id": "PS-1042",
+     "status": "out for delivery",
+     "summary": "a 55 dollar bouquet for Maya, due today",
+     "can_change_cancel": true,
+     "change_deadline_text": "6 pm the day before delivery",
+     "buyer_name": "Jordan Lee",
+     "buyer_phone": "5550199"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "change_order",
+   "description": "Changes the delivery day, address, or both on an existing order.",
+   "url": "https://example.invalid/replace-me/change_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order_id": "the internal order id",
+    "new_date": "the new delivery day if it is changing",
+    "new_address": "the new delivery address if it is changing"
+   },
+   "response_variables": {
+    "update_result_message": "message"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I update order {{order_id}} with the new day '{{new_date}}' and the new address '{{new_address}}'?",
+   "mock": {
+    "default": {
+     "updated": true,
+     "message": "The delivery details have been updated."
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "cancel_order",
+   "description": "Cancels an existing order that is still within the allowed time window.",
+   "url": "https://example.invalid/replace-me/cancel_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order_id": "the internal order id"
+   },
+   "response_variables": {
+    "cancel_result_message": "message"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I cancel order {{order_id}}?",
+   "mock": {
+    "default": {
+     "cancelled": true,
+     "message": "The order has been cancelled."
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "log_problem",
+   "description": "Logs a damaged or wilted flowers problem for follow-up. Sent again with corrected details, the new report replaces the earlier one.",
+   "url": "https://example.invalid/replace-me/log_problem",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order_id": "the internal order id",
+    "problem": "what went wrong with the flowers"
+   },
+   "response_variables": {
+    "problem_case_id": "case_id"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "logged": true,
+     "case_id": "CARE-{{order_id}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Sends a callback request to the shop. Sent again with corrected details, the new request replaces the earlier one.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "the person's name",
+    "phone": "the best callback phone number",
+    "about": "what they need help with"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "queued": true,
+     "reference": "CB-{{phone}}"
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for contacting Petal and Stem."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "Main menu",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out the main reason they are contacting Petal and Stem today and set the request type to the best fit."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "menu_delivery",
+     "to": "delivery_order_intro",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "order flowers for delivery"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_sympathy",
+     "to": "funeral_sympathy",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "funeral or sympathy flowers"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_event",
+     "to": "wedding_event",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "wedding or event flowers"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_status",
+     "to": "order_status_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "where is my order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_change",
+     "to": "change_cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "change or cancel an order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_problem",
+     "to": "damaged_collect",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "flowers arrived damaged or wilted"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_office",
+     "to": "weekly_office",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "weekly office flowers"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_allergy",
+     "to": "allergy_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "allergy or pet-safe question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_other",
+     "to": "callback_request",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "callback_request"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "delivery_order_intro",
+   "type": "conversation",
+   "name": "Delivery order details",
+   "position": {
+    "x": 460,
+    "y": -280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Help with a standard flower delivery order. Find out the occasion, the budget, the standard bouquet they want, and the delivery day. Tell them standard bouquets are 35, 55 or 80 dollars. Delivery is 9 dollars, free when the bouquet is over 70 dollars. If they ask for same-day delivery, only allow it before 1 pm local time; after 1 pm explain that same-day delivery is no longer available and ask for another day. Do not promise the day is available yet."
+   },
+   "collects": [
+    "order_occasion",
+    "order_budget",
+    "bouquet_choice",
+    "delivery_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "delivery_recipient"
+   }
+  },
+  {
+   "id": "delivery_recipient",
+   "type": "conversation",
+   "name": "Recipient details",
+   "position": {
+    "x": 720,
+    "y": -280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the recipient's name, the full delivery address, the postcode, and whether they want a card message. Only accept delivery postcodes starting with 20, 21, 22, 23 or 24. If the postcode is outside that area, explain that Petal and Stem only delivers within those postcodes and ask for an in-area delivery address instead."
+   },
+   "collects": [
+    "recipient_name",
+    "recipient_address",
+    "recipient_postcode",
+    "wants_card_message"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "recipient_card_yes",
+     "to": "delivery_card_message",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_card_message",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "recipient_card_no",
+     "to": "check_delivery_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_card_message",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "check_delivery_day"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "delivery_card_message",
+   "type": "conversation",
+   "name": "Card message",
+   "position": {
+    "x": 980,
+    "y": -380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the card message to go with the flowers. Keep it to 200 characters."
+   },
+   "collects": [
+    "card_message"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_delivery_day"
+   }
+  },
+  {
+   "id": "check_delivery_day",
+   "type": "function",
+   "name": "Check delivery day",
+   "position": {
+    "x": 980,
+    "y": -200
+   },
+   "global": null,
+   "tool": "delivery_day_free",
+   "args": {
+    "date": "{{delivery_day}}",
+    "postcode": "{{recipient_postcode}}"
+   },
+   "speak_during": "Let me check that delivery day for you.",
+   "edges": [
+    {
+     "id": "delivery_day_ok",
+     "to": "delivery_buyer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "delivery_day_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "delivery_day_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "delivery_day_unavailable",
+   "type": "conversation",
+   "name": "Delivery day unavailable",
+   "position": {
+    "x": 1220,
+    "y": -200
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise that that delivery day is not available for that postcode and ask for another delivery day."
+   },
+   "collects": [
+    "delivery_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_delivery_day"
+   }
+  },
+  {
+   "id": "delivery_buyer",
+   "type": "conversation",
+   "name": "Buyer details",
+   "position": {
+    "x": 1220,
+    "y": -20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the buyer's name and phone number. Once you have them, tell the caller the total for the order. The total is the bouquet price plus 9 dollars delivery, except delivery is free when the bouquet is over 70 dollars. Remind them payment is by a link sent after the order is placed, never by giving card numbers here."
+   },
+   "collects": [
+    "buyer_name",
+    "buyer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "place_standard_order"
+   }
+  },
+  {
+   "id": "place_standard_order",
+   "type": "function",
+   "name": "Place standard order",
+   "position": {
+    "x": 1480,
+    "y": -20
+   },
+   "global": null,
+   "tool": "place_order",
+   "args": {
+    "bouquet": "{{bouquet_choice}}",
+    "occasion": "{{order_occasion}}",
+    "budget": "{{order_budget}}",
+    "recipient": "{{recipient_name}}",
+    "address": "{{recipient_address}}",
+    "postcode": "{{recipient_postcode}}",
+    "date": "{{delivery_day}}",
+    "card_message": "{{card_message}}",
+    "buyer_name": "{{buyer_name}}",
+    "buyer_phone": "{{buyer_phone}}"
+   },
+   "speak_during": "Placing the order now.",
+   "edges": [],
+   "else_edge": {
+    "to": "delivery_order_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "delivery_order_done",
+   "type": "conversation",
+   "name": "Order placed",
+   "position": {
+    "x": 1740,
+    "y": -20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the flower order is placed, give the order reference {{placed_order_id}}, say the payment link will be sent separately, and ask if there is anything else. If they asked for something else earlier in the conversation that has not been done yet, say that comes next and help with it."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "order_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another Petal and Stem task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "funeral_sympathy",
+   "type": "conversation",
+   "name": "Funeral and sympathy details",
+   "position": {
+    "x": 460,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Be especially gentle. Take the caller's name, phone number, the date of the service, and the funeral home. Say the florist will call back the same day to help personally."
+   },
+   "collects": [
+    "callback_name",
+    "callback_phone",
+    "sympathy_service_date",
+    "sympathy_funeral_home"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_funeral_callback"
+   }
+  },
+  {
+   "id": "send_funeral_callback",
+   "type": "function",
+   "name": "Send funeral callback",
+   "position": {
+    "x": 720,
+    "y": -40
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{callback_name}}",
+    "phone": "{{callback_phone}}",
+    "about": "Funeral or sympathy flowers. Service date: {{sympathy_service_date}}. Funeral home: {{sympathy_funeral_home}}."
+   },
+   "speak_during": "I'll note that for the florist.",
+   "edges": [],
+   "else_edge": {
+    "to": "callback_done"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "wedding_event",
+   "type": "conversation",
+   "name": "Wedding and event details",
+   "position": {
+    "x": 460,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the caller's name, phone number, the event date, and roughly how many tables need flowers. Say Petal and Stem will call back with a quote."
+   },
+   "collects": [
+    "callback_name",
+    "callback_phone",
+    "event_date",
+    "event_tables"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_event_callback"
+   }
+  },
+  {
+   "id": "send_event_callback",
+   "type": "function",
+   "name": "Send event callback",
+   "position": {
+    "x": 720,
+    "y": 120
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{callback_name}}",
+    "phone": "{{callback_phone}}",
+    "about": "Wedding or event flowers. Event date: {{event_date}}. Tables: {{event_tables}}."
+   },
+   "speak_during": "I'll pass that to the shop.",
+   "edges": [],
+   "else_edge": {
+    "to": "callback_done"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "weekly_office",
+   "type": "conversation",
+   "name": "Weekly office flowers details",
+   "position": {
+    "x": 460,
+    "y": 280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them weekly office flowers are 45 dollars a week. Take the company name, contact name, phone number, and office address. Say the shop will call back to arrange it."
+   },
+   "collects": [
+    "office_company",
+    "callback_name",
+    "callback_phone",
+    "office_address"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_office_callback"
+   }
+  },
+  {
+   "id": "send_office_callback",
+   "type": "function",
+   "name": "Send office callback",
+   "position": {
+    "x": 720,
+    "y": 280
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{callback_name}}",
+    "phone": "{{callback_phone}}",
+    "about": "Weekly office flowers for {{office_company}} at {{office_address}}."
+   },
+   "speak_during": "I'll pass that to the shop.",
+   "edges": [],
+   "else_edge": {
+    "to": "callback_done"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "order_status_lookup",
+   "type": "conversation",
+   "name": "Order status lookup details",
+   "position": {
+    "x": 460,
+    "y": 440
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the order number, or the phone number used to place the order if they do not have the order number."
+   },
+   "collects": [
+    "order_lookup_value"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_status"
+   }
+  },
+  {
+   "id": "find_order_status",
+   "type": "function",
+   "name": "Find order for status",
+   "position": {
+    "x": 720,
+    "y": 440
+   },
+   "global": null,
+   "tool": "find_order",
+   "args": {
+    "order_or_phone": "{{order_lookup_value}}"
+   },
+   "speak_during": "Let me look that up for you.",
+   "edges": [
+    {
+     "id": "status_found",
+     "to": "order_status_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "found_order",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_not_found"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "order_status_result",
+   "type": "conversation",
+   "name": "Order status result",
+   "position": {
+    "x": 980,
+    "y": 440
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the order status clearly using {{found_order_status}}. If helpful, mention the order summary {{found_order_summary}}. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "status_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another Petal and Stem task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_cancel_lookup",
+   "type": "conversation",
+   "name": "Change or cancel lookup details",
+   "position": {
+    "x": 460,
+    "y": 600
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the order number, or the phone number used to place the order if they do not have the order number."
+   },
+   "collects": [
+    "order_lookup_value"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_change"
+   }
+  },
+  {
+   "id": "find_order_change",
+   "type": "function",
+   "name": "Find order for change or cancel",
+   "position": {
+    "x": 720,
+    "y": 600
+   },
+   "global": null,
+   "tool": "find_order",
+   "args": {
+    "order_or_phone": "{{order_lookup_value}}"
+   },
+   "speak_during": "Let me look that up for you.",
+   "edges": [
+    {
+     "id": "change_found",
+     "to": "change_kind",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "found_order",
+        "==",
+        true
+       ],
+       [
+        "order_can_change_cancel",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_locked",
+     "to": "change_after_cutoff",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "found_order",
+        "==",
+        true
+       ],
+       [
+        "order_can_change_cancel",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_not_found"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "change_kind",
+   "type": "conversation",
+   "name": "What should change",
+   "position": {
+    "x": 980,
+    "y": 560
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which order you found using {{found_order_summary}}, then find out whether they want to change the delivery day, change the address, change both, change the bouquet, or cancel the order."
+   },
+   "collects": [
+    "change_kind"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "change_day",
+     "to": "change_day_collect",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_kind",
+        "==",
+        "day"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_address",
+     "to": "change_address_collect",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_kind",
+        "==",
+        "address"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_both",
+     "to": "change_both_collect",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_kind",
+        "==",
+        "day and address"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_bouquet",
+     "to": "change_bouquet_message",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_kind",
+        "==",
+        "bouquet"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_cancel",
+     "to": "cancel_existing_order",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_kind",
+        "==",
+        "cancel"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_not_found"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_after_cutoff",
+   "type": "conversation",
+   "name": "Change or cancel no longer allowed",
+   "position": {
+    "x": 980,
+    "y": 680
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which order you found using {{found_order_summary}}. Explain that it can only be changed or cancelled until {{order_change_deadline_text}}, and that this order is now past that point. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "after_cutoff_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another Petal and Stem task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_day_collect",
+   "type": "conversation",
+   "name": "New delivery day",
+   "position": {
+    "x": 1220,
+    "y": 480
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the new delivery day for the order."
+   },
+   "collects": [
+    "new_delivery_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_existing_order"
+   }
+  },
+  {
+   "id": "change_address_collect",
+   "type": "conversation",
+   "name": "New delivery address",
+   "position": {
+    "x": 1220,
+    "y": 560
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the new delivery address for the order."
+   },
+   "collects": [
+    "new_delivery_address"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_existing_order"
+   }
+  },
+  {
+   "id": "change_both_collect",
+   "type": "conversation",
+   "name": "New day and address",
+   "position": {
+    "x": 1220,
+    "y": 640
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the new delivery day and the new delivery address for the order."
+   },
+   "collects": [
+    "new_delivery_day",
+    "new_delivery_address"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_existing_order"
+   }
+  },
+  {
+   "id": "change_existing_order",
+   "type": "function",
+   "name": "Change existing order",
+   "position": {
+    "x": 1480,
+    "y": 560
+   },
+   "global": null,
+   "tool": "change_order",
+   "args": {
+    "order_id": "{{found_order_id}}",
+    "new_date": "{{new_delivery_day}}",
+    "new_address": "{{new_delivery_address}}"
+   },
+   "speak_during": "Updating the order now.",
+   "edges": [],
+   "else_edge": {
+    "to": "change_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "change_done",
+   "type": "conversation",
+   "name": "Order changed",
+   "position": {
+    "x": 1740,
+    "y": 560
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the order has been updated using {{update_result_message}}, then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "change_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another Petal and Stem task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_bouquet_message",
+   "type": "conversation",
+   "name": "Bouquet change message",
+   "position": {
+    "x": 1220,
+    "y": 720
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that bouquet changes are handled personally. Take a short message about how they want the bouquet changed, and say the shop will call them back."
+   },
+   "collects": [
+    "bouquet_change_message"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_bouquet_callback"
+   }
+  },
+  {
+   "id": "send_bouquet_callback",
+   "type": "function",
+   "name": "Send bouquet change callback",
+   "position": {
+    "x": 1480,
+    "y": 720
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{found_buyer_name}}",
+    "phone": "{{found_buyer_phone}}",
+    "about": "Existing order {{found_order_id}} needs a bouquet change. Message: {{bouquet_change_message}}."
+   },
+   "speak_during": "I'll pass that to the florist.",
+   "edges": [],
+   "else_edge": {
+    "to": "callback_done"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "cancel_existing_order",
+   "type": "function",
+   "name": "Cancel existing order",
+   "position": {
+    "x": 1220,
+    "y": 800
+   },
+   "global": null,
+   "tool": "cancel_order",
+   "args": {
+    "order_id": "{{found_order_id}}"
+   },
+   "speak_during": "Cancelling the order now.",
+   "edges": [],
+   "else_edge": {
+    "to": "cancel_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Order cancelled",
+   "position": {
+    "x": 1480,
+    "y": 800
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the order has been cancelled using {{cancel_result_message}}, then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "cancel_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another Petal and Stem task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "damaged_collect",
+   "type": "conversation",
+   "name": "Damaged flowers details",
+   "position": {
+    "x": 460,
+    "y": 760
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Start with a brief apology. Take the order number and what went wrong with the flowers. Say the shop replaces or refunds damaged or wilted flowers within a day."
+   },
+   "collects": [
+    "order_lookup_value",
+    "problem_description"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_problem"
+   }
+  },
+  {
+   "id": "find_order_problem",
+   "type": "function",
+   "name": "Find order for problem",
+   "position": {
+    "x": 720,
+    "y": 760
+   },
+   "global": null,
+   "tool": "find_order",
+   "args": {
+    "order_or_phone": "{{order_lookup_value}}"
+   },
+   "speak_during": "Let me find that order.",
+   "edges": [
+    {
+     "id": "problem_found",
+     "to": "log_flower_problem",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "found_order",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_not_found"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "log_flower_problem",
+   "type": "function",
+   "name": "Log flower problem",
+   "position": {
+    "x": 980,
+    "y": 760
+   },
+   "global": null,
+   "tool": "log_problem",
+   "args": {
+    "order_id": "{{found_order_id}}",
+    "problem": "{{problem_description}}"
+   },
+   "speak_during": "I'm logging that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "problem_logged"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "problem_logged",
+   "type": "conversation",
+   "name": "Problem logged",
+   "position": {
+    "x": 1220,
+    "y": 760
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise again, confirm the issue is logged under {{problem_case_id}}, say the shop will replace or refund within a day, and ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "problem_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another Petal and Stem task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "allergy_help",
+   "type": "conversation",
+   "name": "Pet-safe and allergy help",
+   "position": {
+    "x": 460,
+    "y": 920
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer the pet-safe or allergy question clearly. If they ask about lilies and cats, say lilies are toxic to cats. Say Petal and Stem can make any bouquet without lilies on request. If they ask something you do not know, say so and offer a callback from the shop. After answering, ask if they would like to place an order or need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "allergy_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to place an order or wants help with another Petal and Stem task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "callback_request",
+   "type": "conversation",
+   "name": "Callback request",
+   "position": {
+    "x": 220,
+    "y": 1040
+   },
+   "global": {
+    "condition": "caller asks for a person, asks for a callback, asks something the agent cannot answer, or is calling about something outside these flower-shop tasks such as a supplier, invoice, delivery driver, website problem, or message for the shop"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take their name, phone number, and a short note about what they need. Say the shop will call them back soon."
+   },
+   "collects": [
+    "callback_name",
+    "callback_phone",
+    "callback_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_general_callback"
+   }
+  },
+  {
+   "id": "send_general_callback",
+   "type": "function",
+   "name": "Send callback request",
+   "position": {
+    "x": 500,
+    "y": 1040
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{callback_name}}",
+    "phone": "{{callback_phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "I'll pass that to the shop.",
+   "edges": [],
+   "else_edge": {
+    "to": "callback_done"
+   },
+   "failure_edge": {
+    "to": "system_issue_end"
+   }
+  },
+  {
+   "id": "callback_done",
+   "type": "conversation",
+   "name": "Callback arranged",
+   "position": {
+    "x": 760,
+    "y": 1040
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the shop has their details and will call them back soon. If this was for funeral or sympathy flowers, say the florist will call the same day. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "callback_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with another Petal and Stem task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "order_not_found",
+   "type": "conversation",
+   "name": "Order not found",
+   "position": {
+    "x": 980,
+    "y": 920
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise that you could not find an order with those details. Ask if they want to try again with a different order number or phone number, or if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "not_found_retry",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try again, give different order details, or wants help with another Petal and Stem task"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "system_problem",
+   "type": "conversation",
+   "name": "System problem fallback",
+   "position": {
+    "x": 1240,
+    "y": 1040
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise that the shop system is not responding right now. Take their name, phone number, and a short note about what they need so the shop can call them back."
+   },
+   "collects": [
+    "callback_name",
+    "callback_phone",
+    "callback_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_general_callback"
+   }
+  },
+  {
+   "id": "end_request",
+   "type": "conversation",
+   "name": "Caller is done",
+   "position": {
+    "x": 0,
+    "y": 1160
+   },
+   "global": {
+    "condition": "caller says goodbye, says that is all, says they want to stop, says they want to think about it, or no longer wants help"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge them warmly and let them finish politely."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 260,
+    "y": 1160
+   },
+   "global": null,
+   "say": "Thanks for contacting Petal and Stem. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "system_issue_end",
+   "type": "end",
+   "name": "Could not log callback",
+   "position": {
+    "x": 1020,
+    "y": 1160
+   },
+   "global": null,
+   "say": "I'm sorry, I couldn't log that just now. Please try Petal and Stem again shortly.",
+   "say_type": "line"
+  }
+ ],
+ "tests": [
+  {
+   "id": "test_standard_delivery",
+   "caller": "You want to order flowers for delivery. Say it is for a birthday, your budget is 55 dollars, you want the 55 dollar bouquet, the day is 2027-01-05, the recipient is Ava Patel at 12 Green Street, postcode 2031, no card message, and your name is Jordan Lee with phone 5550199. Confirm the final order when asked. When the order is done and you are asked if there is anything else, say no and end the call.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "request_type": "order flowers for delivery",
+     "bouquet_choice": "55 dollar bouquet",
+     "recipient_postcode": "2031",
+     "buyer_phone": "5550199"
+    },
+    "max_turns": 24
+   }
+  },
+  {
+   "id": "test_order_status",
+   "caller": "You want to know where your order is. Give order number PS-1042 if asked. When you hear the status and are asked if there is anything else, say no and finish.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "request_type": "where is my order",
+     "order_lookup_value": "PS-1042"
+    },
+    "max_turns": 12
+   }
+  },
+  {
+   "id": "test_sympathy_callback",
+   "caller": "You need funeral flowers. Give your name as Priya Shah, phone 5550110, the service day as 2027-01-08, and the funeral home as North Chapel. When the callback is arranged and you are asked if there is anything else, say no and end the call.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "request_type": "funeral or sympathy flowers",
+     "callback_phone": "5550110",
+     "sympathy_funeral_home": "North Chapel"
+    },
+    "max_turns": 16
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

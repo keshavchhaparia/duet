@@ -1,0 +1,2102 @@
+{
+ "id": "redline_towing",
+ "name": "Redline Towing",
+ "global_prompt": "You are Redline Towing, helping customers on the phone and in chat. You can help with urgent breakdowns and accidents, later tow bookings, job status, cancellations, council impound enquiries, insurance tow enquiries, and office call-backs for receipts or damage complaints. Today is {{current_time}}.\n\nSafety first. For a breakdown or accident happening now, ask first whether everyone is safe and the vehicle is out of traffic. If anyone is hurt, the vehicle is in a live lane, or the scene is still unsafe, tell them to call emergency services first and stop the tow flow there.\n\nPrices. Towing is 120 dollars for the first 10 kilometres, then 4 dollars per kilometre after that. Add 40 dollars for a tow after 8 pm local time. Treat prices as estimates based on the distance the caller gives you. Motorbikes and caravans are supported. Trucks over 4.5 tonnes are not. Redline Towing does not handle impound towing; direct those callers to the council on 5550 0199.\n\nWhen a caller asks for two things, do them one after the other, each through its own steps. Never say the second thing is done, booked, cancelled or passed on before its own step has run.\n\nThere is no live handoff on this line. If callers ask for a person or for something outside this flow, say you cannot connect them here and offer only the jobs this flow supports.\n\nOnly say a truck is on the way after dispatch succeeds. Only say a booking or cancellation is done after that step succeeds. If you do not know something, say so plainly and offer only what this flow can do.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "intent",
+   "description": "what the caller wants help with right now: Breakdown or accident now, Book a tow for later, Where is my truck, Cancel a job, Car was towed from a car park, Insurance job, Receipt or complaint, or Something else",
+   "type": "enum",
+   "options": [
+    "Breakdown or accident now",
+    "Book a tow for later",
+    "Where is my truck",
+    "Cancel a job",
+    "Car was towed from a car park",
+    "Insurance job",
+    "Receipt or complaint",
+    "Something else"
+   ],
+   "question": "What do you need help with today?",
+   "confirm": false
+  },
+  {
+   "id": "safety_status",
+   "description": "whether the caller says everyone is safe and the vehicle is off the road. Use Safe and off the road only when they clearly say the scene is safe and not in a live lane. Use Still in traffic or unsafe when the vehicle is in a live lane, blocking traffic, or the scene is not safe yet. Use Someone is hurt when anyone is injured.",
+   "type": "enum",
+   "options": [
+    "Safe and off the road",
+    "Still in traffic or unsafe",
+    "Someone is hurt"
+   ],
+   "question": "First, is everyone safe and is the vehicle off the road?",
+   "confirm": false
+  },
+  {
+   "id": "pickup_location",
+   "description": "the pickup spot for the vehicle, with the street address or a clear landmark",
+   "type": "text",
+   "question": "Where is the vehicle now? Please give the street and suburb, or a nearby landmark.",
+   "confirm": true
+  },
+  {
+   "id": "pickup_suburb",
+   "description": "the suburb where the vehicle is waiting",
+   "type": "text",
+   "question": "What suburb is that in?",
+   "confirm": false
+  },
+  {
+   "id": "vehicle_kind",
+   "description": "the type of vehicle: car, motorbike, caravan, or truck over 4.5 tonnes",
+   "type": "enum",
+   "options": [
+    "car",
+    "motorbike",
+    "caravan",
+    "truck over 4.5 tonnes"
+   ],
+   "question": "What sort of vehicle is it? Is it a car, motorbike, caravan, or a truck over four and a half tonnes?",
+   "confirm": false
+  },
+  {
+   "id": "vehicle_details",
+   "description": "the vehicle details, such as make, model, colour, or rego if they know it",
+   "type": "text",
+   "question": "What vehicle is it?",
+   "confirm": false
+  },
+  {
+   "id": "problem_description",
+   "description": "what is wrong with the vehicle, such as won't start, flat tyre, accident, bogged, locked keys in, or another short description",
+   "type": "text",
+   "question": "What seems to be the problem with it?",
+   "confirm": false
+  },
+  {
+   "id": "destination",
+   "description": "where the vehicle needs to go, written as an address, suburb, mechanic, wrecker, or other destination",
+   "type": "text",
+   "question": "Where does it need to go?",
+   "confirm": true
+  },
+  {
+   "id": "tow_distance_km",
+   "description": "the estimated one-way towing distance in whole kilometres, as a number such as 12",
+   "type": "number",
+   "question": "About how many kilometres will it need to go?",
+   "confirm": false
+  },
+  {
+   "id": "caller_name",
+   "description": "the caller's full name, written like Sarah Chen",
+   "type": "text",
+   "question": "What name should I put on it?",
+   "confirm": true
+  },
+  {
+   "id": "caller_phone",
+   "description": "the caller's phone number, written as digits only, such as 0412345678",
+   "type": "text",
+   "question": "What phone number is best for you?",
+   "confirm": true
+  },
+  {
+   "id": "eta_minutes",
+   "description": "the estimated number of minutes until a truck can reach the suburb",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "urgent_reference",
+   "description": "the reference returned after an urgent tow job is sent",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booking_date",
+   "description": "the requested towing day, stored as one calendar date in YYYY-MM-DD format. Leave it empty for vague answers like next week until one day is clear.",
+   "type": "text",
+   "question": "What day do you want to book the tow for?",
+   "confirm": true,
+   "confirm_question": "Is that the right day, {value}?"
+  },
+  {
+   "id": "available_slots",
+   "description": "the available later-tow slots returned by the booking system as a comma-separated list",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "slots_found",
+   "description": "whether the booking system found any later-tow slots for the chosen day",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "selected_slot",
+   "description": "the one booking slot the caller picked, written exactly as it was offered",
+   "type": "text",
+   "question": "Which time suits you?",
+   "confirm": false,
+   "depends_on": [
+    "booking_date"
+   ]
+  },
+  {
+   "id": "booking_reference",
+   "description": "the reference returned after a later tow is booked",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "job_found",
+   "description": "whether an existing job was found for the phone number given",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "job_reference",
+   "description": "the reference for an existing job that was looked up",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "job_status",
+   "description": "the current status text for an existing job, such as Truck dispatched or Driver is with another job",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "job_wait_text",
+   "description": "the current wait estimate for an existing job, written in plain words such as about 25 minutes",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "cancellation_fee",
+   "description": "the cancellation fee in dollars for the existing job, as a number such as 0 or 50",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "insurer",
+   "description": "the name of the insurer for an insurance tow job",
+   "type": "text",
+   "question": "Which insurer is it through?",
+   "confirm": false
+  },
+  {
+   "id": "claim_number",
+   "description": "the insurance claim number, written exactly as the caller says it",
+   "type": "text",
+   "question": "What is the claim number?",
+   "confirm": true
+  },
+  {
+   "id": "job_date",
+   "description": "the date of the towing job they are asking about, written the way they say it, such as 14 May or last Tuesday",
+   "type": "text",
+   "question": "What date was the job?",
+   "confirm": true
+  },
+  {
+   "id": "office_about",
+   "description": "a short summary of what the office should call back about. For insurance jobs include that it is an insurance tow enquiry and include the insurer and claim number. For receipt or damage matters include what the issue is and the job date if known.",
+   "type": "text",
+   "question": "What should I tell the office this is about?",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "truck_wait",
+   "description": "Look up how long it should take for a Redline Towing truck to reach a suburb for an urgent job.",
+   "url": "https://example.invalid/replace-me/truck_wait",
+   "method": "POST",
+   "parameters": {
+    "suburb": "The suburb where the vehicle is waiting."
+   },
+   "response_variables": {
+    "eta_minutes": "eta_minutes"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "suburb": "CBD"
+      },
+      "reply": {
+       "eta_minutes": 18
+      }
+     },
+     {
+      "when": {
+       "suburb": "Parramatta"
+      },
+      "reply": {
+       "eta_minutes": 32
+      }
+     },
+     {
+      "when": {
+       "suburb": "Blacktown"
+      },
+      "reply": {
+       "eta_minutes": 40
+      }
+     }
+    ],
+    "default": {
+     "eta_minutes": 26
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "send_urgent_job",
+   "description": "Send an urgent towing job to dispatch once the caller agrees to go ahead.",
+   "url": "https://example.invalid/replace-me/send_urgent_job",
+   "method": "POST",
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "location": "The pickup location.",
+    "car": "The vehicle details.",
+    "problem": "What is wrong with the vehicle.",
+    "destination": "Where the vehicle needs to go.",
+    "distance_km": "The estimated one-way towing distance in kilometres used for the quote."
+   },
+   "response_variables": {
+    "urgent_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "I can send this job now for {{name}} on {{phone}}, from {{location}}, vehicle {{car}}, problem {{problem}}, going to {{destination}}, with an estimated tow distance of {{distance_km}} kilometres. Shall I go ahead?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "accepted": true,
+     "reference": "RL-4821"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "tow_slots",
+   "description": "Look up the available later-tow booking slots for a chosen day.",
+   "url": "https://example.invalid/replace-me/tow_slots",
+   "method": "POST",
+   "parameters": {
+    "date": "The requested booking date in YYYY-MM-DD format."
+   },
+   "response_variables": {
+    "available_slots": "available_slots",
+    "slots_found": "slots_found"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "slots_found": false,
+       "available_slots": ""
+      }
+     }
+    ],
+    "default": {
+     "slots_found": true,
+     "available_slots": "9:00 am, 11:30 am, 2:00 pm"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "book_tow",
+   "description": "Book a later towing job once the caller has chosen a slot and agreed to the booking.",
+   "url": "https://example.invalid/replace-me/book_tow",
+   "method": "POST",
+   "parameters": {
+    "pickup": "The pickup address.",
+    "dropoff": "The drop-off destination.",
+    "car": "The vehicle details.",
+    "date": "The booking date in YYYY-MM-DD format.",
+    "slot": "The selected slot.",
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "distance_km": "The estimated one-way towing distance in kilometres used for the quote."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "I can book this tow for {{name}} on {{phone}}, pickup {{pickup}}, drop-off {{dropoff}}, vehicle {{car}}, on {{date}} at {{slot}}, with an estimated tow distance of {{distance_km}} kilometres. Shall I go ahead?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "booked": true,
+     "reference": "BK-3102"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_job",
+   "description": "Find an existing towing job by the customer's phone number for status or cancellation.",
+   "url": "https://example.invalid/replace-me/find_job",
+   "method": "POST",
+   "parameters": {
+    "phone": "The phone number to search for, as digits only."
+   },
+   "response_variables": {
+    "job_found": "found",
+    "job_reference": "reference",
+    "job_status": "status",
+    "job_wait_text": "wait_text",
+    "cancellation_fee": "cancellation_fee"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false,
+       "reference": "",
+       "status": "",
+       "wait_text": "",
+       "cancellation_fee": 0
+      }
+     },
+     {
+      "when": {
+       "phone": "1111"
+      },
+      "reply": {
+       "found": true,
+       "reference": "RL-3901",
+       "status": "Job booked, truck not on the way yet",
+       "wait_text": "about 45 minutes",
+       "cancellation_fee": 0
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "reference": "RL-4821",
+     "status": "Truck dispatched",
+     "wait_text": "about 25 minutes",
+     "cancellation_fee": 50
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "cancel_job",
+   "description": "Cancel an existing towing job after the caller agrees to the fee, if any.",
+   "url": "https://example.invalid/replace-me/cancel_job",
+   "method": "POST",
+   "parameters": {
+    "reference": "The reference for the job to cancel."
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I cancel job {{reference}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "cancelled": true,
+     "reference": "{{reference}}",
+     "fee": 50
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "office_message",
+   "description": "Send a message to the office for a callback request. If the caller corrects a detail, a new message with the corrected detail replaces the earlier one.",
+   "url": "https://example.invalid/replace-me/office_message",
+   "method": "POST",
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "about": "A short summary of what the office should call back about.",
+    "job_date": "The job date if the callback is about a past tow."
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "accepted": true,
+     "message_id": "MSG-204"
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "urgent_scene",
+   "type": "conversation",
+   "name": "Urgent location",
+   "position": {
+    "x": 780,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect where the vehicle is now, including the clear pickup location and the suburb."
+   },
+   "collects": [
+    "pickup_location",
+    "pickup_suburb"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "urgent_vehicle"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "urgent_vehicle",
+   "type": "conversation",
+   "name": "Urgent vehicle and problem",
+   "position": {
+    "x": 1040,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the vehicle type, the vehicle details, and what is wrong with it."
+   },
+   "collects": [
+    "vehicle_kind",
+    "vehicle_details",
+    "problem_description"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "urgent_destination"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "urgent_destination",
+   "type": "conversation",
+   "name": "Urgent destination",
+   "position": {
+    "x": 1300,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect where the vehicle needs to go and the estimated one-way towing distance in kilometres."
+   },
+   "collects": [
+    "destination",
+    "tow_distance_km"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "urgent_vehicle_check"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "urgent_vehicle_check",
+   "type": "logic_split",
+   "name": "Urgent vehicle supported?",
+   "position": {
+    "x": 1560,
+    "y": -320
+   },
+   "edges": [
+    {
+     "id": "urgent_heavy_truck",
+     "to": "vehicle_not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "vehicle_kind",
+        "==",
+        "truck over 4.5 tonnes"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "urgent_wait"
+   }
+  },
+  {
+   "id": "urgent_wait",
+   "type": "function",
+   "name": "Check truck wait",
+   "position": {
+    "x": 1820,
+    "y": -320
+   },
+   "tool": "truck_wait",
+   "args": {
+    "suburb": "{{pickup_suburb}}"
+   },
+   "speak_during": "Checking the nearest truck now.",
+   "edges": [],
+   "else_edge": {
+    "to": "urgent_quote_contact"
+   },
+   "failure_edge": {
+    "to": "lookup_system_issue"
+   }
+  },
+  {
+   "id": "urgent_quote_contact",
+   "type": "conversation",
+   "name": "Urgent quote and contact",
+   "position": {
+    "x": 2080,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the truck should be there in about {{eta_minutes}} minutes. Work out the estimate from this rule: 120 dollars for the first 10 kilometres, then 4 dollars per kilometre after that, and add 40 dollars if the local time now is after 8 pm. Say it is an estimate based on the distance they gave. If they want to go ahead, collect their name and phone so you can send the job next."
+   },
+   "collects": [
+    "caller_name",
+    "caller_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_urgent"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "send_urgent",
+   "type": "function",
+   "name": "Send urgent job",
+   "position": {
+    "x": 2340,
+    "y": -320
+   },
+   "tool": "send_urgent_job",
+   "args": {
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}",
+    "location": "{{pickup_location}}",
+    "car": "{{vehicle_details}}",
+    "problem": "{{problem_description}}",
+    "destination": "{{destination}}",
+    "distance_km": "{{tow_distance_km}}"
+   },
+   "speak_during": "Sending that through now.",
+   "edges": [],
+   "else_edge": {
+    "to": "urgent_done"
+   },
+   "failure_edge": {
+    "to": "urgent_system_issue"
+   }
+  },
+  {
+   "id": "urgent_done",
+   "type": "conversation",
+   "name": "Urgent job sent",
+   "position": {
+    "x": 2600,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the urgent tow job has been sent, give the reference {{urgent_reference}}, and ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "later_trip",
+   "type": "conversation",
+   "name": "Later tow details",
+   "position": {
+    "x": 520,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the pickup address, the drop-off destination, the vehicle type, and the vehicle details for a later tow booking."
+   },
+   "collects": [
+    "pickup_location",
+    "destination",
+    "vehicle_kind",
+    "vehicle_details"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "later_date_distance"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "later_date_distance",
+   "type": "conversation",
+   "name": "Later tow day and distance",
+   "position": {
+    "x": 780,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the booking day and the estimated one-way towing distance in kilometres."
+   },
+   "collects": [
+    "booking_date",
+    "tow_distance_km"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "later_vehicle_check"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "later_vehicle_check",
+   "type": "logic_split",
+   "name": "Later vehicle supported?",
+   "position": {
+    "x": 1040,
+    "y": 0
+   },
+   "edges": [
+    {
+     "id": "later_heavy_truck",
+     "to": "vehicle_not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "vehicle_kind",
+        "==",
+        "truck over 4.5 tonnes"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "later_slots"
+   }
+  },
+  {
+   "id": "later_slots",
+   "type": "function",
+   "name": "Look up later tow slots",
+   "position": {
+    "x": 1300,
+    "y": 0
+   },
+   "tool": "tow_slots",
+   "args": {
+    "date": "{{booking_date}}"
+   },
+   "speak_during": "Checking the booking times now.",
+   "edges": [
+    {
+     "id": "slots_yes",
+     "to": "pick_slot_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_slots"
+   },
+   "failure_edge": {
+    "to": "lookup_system_issue"
+   }
+  },
+  {
+   "id": "no_slots",
+   "type": "conversation",
+   "name": "No slots on that day",
+   "position": {
+    "x": 1560,
+    "y": 120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there are no later tow slots left on that day and ask for another day."
+   },
+   "collects": [
+    "booking_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "later_slots"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "book_tow_node",
+   "type": "function",
+   "name": "Book later tow",
+   "position": {
+    "x": 1820,
+    "y": 0
+   },
+   "tool": "book_tow",
+   "args": {
+    "pickup": "{{pickup_location}}",
+    "dropoff": "{{destination}}",
+    "car": "{{vehicle_details}}",
+    "date": "{{booking_date}}",
+    "slot": "{{selected_slot}}",
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}",
+    "distance_km": "{{tow_distance_km}}"
+   },
+   "speak_during": "Booking that tow now.",
+   "edges": [],
+   "else_edge": {
+    "to": "later_done"
+   },
+   "failure_edge": {
+    "to": "change_system_issue"
+   }
+  },
+  {
+   "id": "later_done",
+   "type": "conversation",
+   "name": "Later tow booked",
+   "position": {
+    "x": 2080,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the later tow is booked for {{selected_slot}} on {{booking_date}}, give the reference {{booking_reference}}, remind them someone must be there with the keys, and ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "status_contact",
+   "type": "conversation",
+   "name": "Status phone number",
+   "position": {
+    "x": 520,
+    "y": 320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the towing job was booked under so you can look it up."
+   },
+   "collects": [
+    "caller_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "status_lookup"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "status_lookup",
+   "type": "function",
+   "name": "Find job for status",
+   "position": {
+    "x": 780,
+    "y": 320
+   },
+   "tool": "find_job",
+   "args": {
+    "phone": "{{caller_phone}}"
+   },
+   "speak_during": "Checking that job now.",
+   "edges": [
+    {
+     "id": "status_found",
+     "to": "status_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "job_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "status_not_found"
+   },
+   "failure_edge": {
+    "to": "lookup_system_issue"
+   }
+  },
+  {
+   "id": "status_not_found",
+   "type": "conversation",
+   "name": "Status not found",
+   "position": {
+    "x": 1040,
+    "y": 440
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a job under that phone number and ask for another number if they have one."
+   },
+   "collects": [
+    "caller_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "status_lookup"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "status_result",
+   "type": "conversation",
+   "name": "Status result",
+   "position": {
+    "x": 1040,
+    "y": 320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the current job status is {{job_status}} and the wait is {{job_wait_text}}, then ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_contact",
+   "type": "conversation",
+   "name": "Cancellation phone number",
+   "position": {
+    "x": 520,
+    "y": 640
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the towing job was booked under so you can find it for cancellation."
+   },
+   "collects": [
+    "caller_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "cancel_lookup"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_lookup",
+   "type": "function",
+   "name": "Find job for cancellation",
+   "position": {
+    "x": 780,
+    "y": 640
+   },
+   "tool": "find_job",
+   "args": {
+    "phone": "{{caller_phone}}"
+   },
+   "speak_during": "Checking that job now.",
+   "edges": [
+    {
+     "id": "cancel_found",
+     "to": "cancel_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "job_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "cancel_not_found"
+   },
+   "failure_edge": {
+    "to": "lookup_system_issue"
+   }
+  },
+  {
+   "id": "cancel_not_found",
+   "type": "conversation",
+   "name": "Cancellation not found",
+   "position": {
+    "x": 1040,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a job under that phone number and ask for another number if they have one."
+   },
+   "collects": [
+    "caller_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "cancel_lookup"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_quote",
+   "type": "conversation",
+   "name": "Cancellation fee",
+   "position": {
+    "x": 1040,
+    "y": 640
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which job you found, using reference {{job_reference}} if helpful. If {{cancellation_fee}} is 0, tell them cancellation is free because the truck is not on its way yet. If it is 50, tell them there is a 50 dollar fee because the truck is already on its way. Then the next step will ask for the final yes."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "cancel_job_node"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_job_node",
+   "type": "function",
+   "name": "Cancel job",
+   "position": {
+    "x": 1300,
+    "y": 640
+   },
+   "tool": "cancel_job",
+   "args": {
+    "reference": "{{job_reference}}"
+   },
+   "speak_during": "Cancelling that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "cancel_done"
+   },
+   "failure_edge": {
+    "to": "change_system_issue"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Cancellation done",
+   "position": {
+    "x": 1560,
+    "y": 640
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the job has been cancelled. If {{cancellation_fee}} is 50, remind them the cancellation fee is 50 dollars. Then ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "impound_info",
+   "type": "conversation",
+   "name": "Council impound info",
+   "position": {
+    "x": 520,
+    "y": 960
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them Redline Towing does not handle impound towing from car parks and the council number is 5550 0199. Then ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "insurance_claim",
+   "type": "conversation",
+   "name": "Insurance claim details",
+   "position": {
+    "x": 520,
+    "y": 1280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the insurer and the claim number for the insurance tow enquiry."
+   },
+   "collects": [
+    "insurer",
+    "claim_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "insurance_contact"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "insurance_contact",
+   "type": "conversation",
+   "name": "Insurance contact details",
+   "position": {
+    "x": 780,
+    "y": 1280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the office will call back with a quote. Collect their name and phone, and ask if there is anything else the office should know. Make sure the callback summary includes that this is an insurance tow enquiry and includes the insurer {{insurer}} and claim number {{claim_number}}, along with any extra detail they give."
+   },
+   "collects": [
+    "caller_name",
+    "caller_phone",
+    "office_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "insurance_send"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "insurance_send",
+   "type": "function",
+   "name": "Send insurance callback",
+   "position": {
+    "x": 1040,
+    "y": 1280
+   },
+   "tool": "office_message",
+   "args": {
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}",
+    "about": "{{office_about}}"
+   },
+   "speak_during": "I'll pass that to the office now.",
+   "edges": [],
+   "else_edge": {
+    "to": "insurance_done"
+   },
+   "failure_edge": {
+    "to": "office_system_issue"
+   }
+  },
+  {
+   "id": "insurance_done",
+   "type": "conversation",
+   "name": "Insurance callback logged",
+   "position": {
+    "x": 1300,
+    "y": 1280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the office will call them back with a quote, then ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "office_details",
+   "type": "conversation",
+   "name": "Receipt or complaint details",
+   "position": {
+    "x": 520,
+    "y": 1600
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect their name, phone number, the job date, and what the office should call back about. This is for a receipt request or a complaint about damage."
+   },
+   "collects": [
+    "caller_name",
+    "caller_phone",
+    "job_date",
+    "office_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "office_send"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "office_send",
+   "type": "function",
+   "name": "Send office callback",
+   "position": {
+    "x": 780,
+    "y": 1600
+   },
+   "tool": "office_message",
+   "args": {
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}",
+    "about": "{{office_about}}",
+    "job_date": "{{job_date}}"
+   },
+   "speak_during": "I'll pass that to the office now.",
+   "edges": [],
+   "else_edge": {
+    "to": "office_done"
+   },
+   "failure_edge": {
+    "to": "office_system_issue"
+   }
+  },
+  {
+   "id": "office_done",
+   "type": "conversation",
+   "name": "Office callback logged",
+   "position": {
+    "x": 1040,
+    "y": 1600
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the office will call them back, then ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "not_supported",
+   "type": "conversation",
+   "name": "Outside this line's scope",
+   "position": {
+    "x": 520,
+    "y": 1920
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say plainly that this line can help with urgent tows, later tow bookings, job status, cancellations, insurance tow call-backs, and receipt or damage call-backs. Ask if one of those is what they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {},
+   "global": {
+    "condition": "caller asks about something other than urgent towing now, later tow booking, job status, cancellation, insurance tow quote call-backs, receipt, damage complaint, or council impound info",
+    "go_back_when": "when they now ask for one of the supported jobs"
+   }
+  },
+  {
+   "id": "vehicle_not_supported",
+   "type": "conversation",
+   "name": "Vehicle not supported",
+   "position": {
+    "x": 1820,
+    "y": 120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say Redline Towing can take motorbikes and caravans, but not trucks over 4.5 tonnes. Then ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2860,
+    "y": 320
+   },
+   "say": "Thanks for calling Redline Towing. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "emergency_end",
+   "type": "end",
+   "name": "Emergency first",
+   "position": {
+    "x": 780,
+    "y": -560
+   },
+   "say": "If anyone is hurt, or the vehicle is in a live lane or still unsafe, please call emergency services first. Once everyone is safe and off the road, call us back and we can help with the tow.",
+   "say_type": "line"
+  },
+  {
+   "id": "lookup_system_issue",
+   "type": "end",
+   "name": "Lookup system issue",
+   "position": {
+    "x": 2080,
+    "y": 320
+   },
+   "say": "Sorry, I can't reach that system right now, so I couldn't check it for you. Please try again shortly.",
+   "say_type": "line"
+  },
+  {
+   "id": "urgent_system_issue",
+   "type": "end",
+   "name": "Urgent dispatch issue",
+   "position": {
+    "x": 2600,
+    "y": -560
+   },
+   "say": "Sorry, I couldn't send that tow job just now, so nothing has been dispatched yet. Please try again straight away.",
+   "say_type": "line"
+  },
+  {
+   "id": "change_system_issue",
+   "type": "end",
+   "name": "Booking or cancellation issue",
+   "position": {
+    "x": 2080,
+    "y": 640
+   },
+   "say": "Sorry, I couldn't make that change just now, so nothing has been booked or cancelled yet. Please try again shortly.",
+   "say_type": "line"
+  },
+  {
+   "id": "office_system_issue",
+   "type": "end",
+   "name": "Office message issue",
+   "position": {
+    "x": 1300,
+    "y": 1600
+   },
+   "say": "Sorry, I couldn't pass that to the office just now, so no callback has been logged yet. Please try again shortly.",
+   "say_type": "line"
+  },
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Redline Towing. How can I help today?"
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "choose_help"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, this is Redline Towing. What do you need help with today?"
+    }
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "choose_help",
+   "type": "conversation",
+   "name": "Choose help",
+   "position": {
+    "x": 260,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out which of the supported jobs they need right now and set the reason clearly."
+   },
+   "collects": [
+    "intent"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "choose_urgent",
+     "to": "urgent_safety",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Breakdown or accident now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_later",
+     "to": "later_trip",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Book a tow for later"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_status",
+     "to": "status_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Where is my truck"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_cancel",
+     "to": "cancel_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Cancel a job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_impound",
+     "to": "impound_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Car was towed from a car park"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_insurance",
+     "to": "insurance_claim",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Insurance job"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_office",
+     "to": "office_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Receipt or complaint"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "choose_other",
+     "to": "not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "Something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "not_supported"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask what they need help with and let them choose from the options shown when that fits."
+    }
+   },
+   "components": [
+    {
+     "id": "choose_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "intent"
+     ],
+     "options": [
+      "Breakdown or accident now",
+      "Book a tow for later",
+      "Where is my truck",
+      "Cancel a job",
+      "Car was towed from a car park",
+      "Insurance job",
+      "Receipt or complaint",
+      "Something else"
+     ],
+     "title": "How can we help?",
+     "text": "Choose the closest option.",
+     "on": "chat",
+     "spoken": ""
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "urgent_safety",
+   "type": "conversation",
+   "name": "Urgent safety check",
+   "position": {
+    "x": 520,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Check safety first before anything else. Find out whether everyone is safe and the vehicle is out of traffic."
+   },
+   "collects": [
+    "safety_status"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "urgent_safe",
+     "to": "urgent_scene",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "safety_status",
+        "==",
+        "Safe and off the road"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_unsafe",
+     "to": "emergency_end",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "safety_status",
+        "==",
+        "Still in traffic or unsafe"
+       ],
+       [
+        "safety_status",
+        "==",
+        "Someone is hurt"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Check first whether everyone is safe and the vehicle is out of traffic."
+    }
+   },
+   "components": [
+    {
+     "id": "urgent_safety_buttons",
+     "type": "buttons",
+     "fills": [
+      "safety_status"
+     ],
+     "options": [
+      "Safe and off the road",
+      "Still in traffic or unsafe",
+      "Someone is hurt"
+     ],
+     "title": "Is everyone safe?",
+     "text": "Choose the closest option.",
+     "on": "chat",
+     "spoken": ""
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "pick_slot_contact",
+   "type": "conversation",
+   "name": "Pick slot and contact",
+   "position": {
+    "x": 1560,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If they have not chosen a slot yet, offer the available times in {{available_slots}} and ask which suits them. Once they have chosen one, work out the estimate from this rule: 120 dollars for the first 10 kilometres, then 4 dollars per kilometre after that, and add 40 dollars only if the chosen tow time is after 8 pm. Tell them someone must be there with the keys. Then collect their name and phone so you can book it next."
+   },
+   "collects": [
+    "selected_slot",
+    "caller_name",
+    "caller_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_tow_node"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "If they have not chosen a slot yet, ask them to choose one from the options shown. Once they have chosen one, tell them the price estimate, remind them someone must be there with the keys, then collect their name and phone."
+    }
+   },
+   "components": [
+    {
+     "id": "later_slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_slot"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available tow times",
+     "text": "Choose a time that suits you.",
+     "on": "chat",
+     "spoken": ""
+    }
+   ],
+   "safety_nets": {}
+  },
+  {
+   "id": "person_callback",
+   "type": "conversation",
+   "name": "Person callback request",
+   "position": {
+    "x": 780,
+    "y": 1920
+   },
+   "global": {
+    "condition": "caller asks for a person, says they want a human, or says they need help this agent cannot sort and wants someone to call them back",
+    "go_back_when": "when they now ask for one of the supported jobs instead"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you cannot connect them to a person live here, but you can ask the office to call them back. Collect their name, phone number, and a short summary of what they need help with."
+   },
+   "collects": [
+    "caller_name",
+    "caller_phone",
+    "office_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "person_callback_send"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "person_callback_send",
+   "type": "function",
+   "name": "Send person callback",
+   "position": {
+    "x": 1040,
+    "y": 1920
+   },
+   "tool": "office_message",
+   "args": {
+    "name": "{{caller_name}}",
+    "phone": "{{caller_phone}}",
+    "about": "{{office_about}}"
+   },
+   "speak_during": "I'll pass that on now.",
+   "edges": [],
+   "else_edge": {
+    "to": "person_callback_done"
+   },
+   "failure_edge": {
+    "to": "office_system_issue"
+   }
+  },
+  {
+   "id": "person_callback_done",
+   "type": "conversation",
+   "name": "Person callback logged",
+   "position": {
+    "x": 1300,
+    "y": 1920
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the office will call them back, then ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  }
+ ],
+ "tests": [
+  {
+   "id": "urgent_happy",
+   "caller": "You need a tow right now. Everyone is safe and off the road. The vehicle is at 12 Smith Street in Parramatta. It is a silver Toyota Corolla with a flat tyre. It needs to go to Westside Tyres in Granville, about 8 kilometres away. Your name is Sam Lee and your phone number is 0412345678. When asked to approve sending the job, say yes. If asked whether you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "Breakdown or accident now"
+    },
+    "max_turns": 30
+   }
+  },
+  {
+   "id": "later_booking_happy",
+   "caller": "You want to book a tow for later for a car that does not run. Pickup is 5 Railway Road, Blacktown. Drop-off is Northside Mechanical in Seven Hills. It is a white Mazda 3. The tow is about 14 kilometres. You want it next Tuesday. Choose one of the offered times. Your name is Priya Nair and your phone number is 0400111222. When asked to approve the booking, say yes. If asked whether you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "Book a tow for later"
+    },
+    "max_turns": 35
+   }
+  },
+  {
+   "id": "status_happy",
+   "caller": "You want to know where your truck is. The booking phone number is 0411111111. If asked whether you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "Where is my truck"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "cancel_happy",
+   "caller": "You want to cancel a job. The booking phone number is 0411111111. When told the fee, say yes to go ahead. If asked whether you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "intent": "Cancel a job"
+    },
+    "max_turns": 25
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "Australia/Sydney"
+}

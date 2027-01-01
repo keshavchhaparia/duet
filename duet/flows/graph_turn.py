@@ -544,13 +544,29 @@ class Turn:
         # So is no move at all from a step that asks for nothing: "and the school car for my test", "have you had ten
         # hours?", "yes", noted where the first request had just been done, and "your test car request is in" with nothing
         # sent (2027-01-02).
-        far = go not in near if go else node_before["type"] == "conversation" and not node_before.get("collects")
+        # The other way they asked for together with a yes, now that what they agreed to is sent. Not when these notes choose
+        # a way themselves, or only say goodbye.
+        kept, st.turn_then = st.turn_then, None
+        plain_end = go in st.nodes and st.nodes[go]["type"] in TERMINAL and not any(op[0] == "set" for op in ops)
+        if kept and not plain_end and not any(op[0] == "set" and op[1] == kept[1] for op in ops):
+            run.emit("turn_worked_out", written=go, choice=kept[1:], kept=True)
+            ops, go = [op for op in ops if op[0] != "go"] + [kept], None
         noted = {op[1] for op in ops if op[0] == "set"}
         # With no move written, only for what is given for the first time: a detail said anew is a correction, and goes back to
         # its own step. And never over a choice the notes make themselves: "sorry, this is my first time" was booked as a
-        # returning customer.
-        given = noted if go else {v for v in noted if v in st.vars and st.vars[v].value is None}
-        if go != "back" and far and (turn := st.turn_towards(given)) and turn[1] not in noted:
+        # returning customer. Nor for a detail noted as it already stands, which says nothing new: "car", noted a second time
+        # beside a step that does not exist, took a tow booked for tomorrow to the breakdown steps, which ask what the vehicle
+        # is too.
+        news = {op[1] for op in ops if op[0] == "set" and op[1] in st.vars and norm(st.vars[op[1]].value or "") != norm(op[2])}
+        first = {v for v in news if st.vars[v].value is None}
+        # A goodbye noted beside a detail given for the first time is no goodbye either: "11:30 am", for the tow still to
+        # book, was noted with go goodbye where the cancellation had just been done, and the call ended on "I'll now set up
+        # a tow for tomorrow" (2027-01-02).
+        ends = bool(first) and go in st.nodes and st.nodes[go]["type"] in TERMINAL
+        far = go not in near or ends if go else node_before["type"] == "conversation" and not node_before.get("collects")
+        given = news if go else first
+        named = None if go in near else st.turn_named(go)     # a step that can be gone to from here names no other way
+        if go != "back" and far and (turn := named or st.turn_towards(given)) and turn[1] not in noted:
             run.emit("turn_worked_out", written=go, choice=turn[1:])
             ops, go = [op for op in ops if op[0] != "go"] + [turn], None
         if st.no_step and go and go != "back" and go not in st.nodes:   # made up again, having been told

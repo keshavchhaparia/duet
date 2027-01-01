@@ -1223,6 +1223,91 @@ def test_a_detail_of_another_way_noted_with_no_move_at_a_step_that_asks_nothing_
     assert _tools(events) == ["collect", "late"] and conv.state.node == "late_done"
 
 
+def _two_requests() -> dict:
+    """Two requests off one choice, each asking the name, each sending its own."""
+    flow = _school()
+    flow["variables"] += [{"id": "want", "description": "What they want", "type": "enum", "options": ["collect", "running late"], "question": "What for?"},
+                          {"id": "word", "description": "Password", "type": "text", "question": "The password?"},
+                          {"id": "minutes", "description": "How late", "type": "text", "question": "How late?"}]
+    flow["tools"] = [{"id": t, "description": t, "url": "https://example.com/x", "changes": True, "parameters": {p: p},
+                      "mock": {"default": {"ok": True}}} for t, p in (("collect", "name"), ("late", "minutes"))]
+    ask = {"type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}}
+    flow["nodes"] = [
+        {"id": "menu", **ask, "collects": ["want"],
+         "edges": [{"to": f"{to}_details", "condition": {"type": "equation", "match": "all", "rules": [["want", "==", w]]}}
+                   for w, to in (("collect", "collect"), ("running late", "late"))]},
+        {"id": "collect_details", **ask, "collects": ["name"], "else_edge": {"to": "collect_word"}},
+        {"id": "collect_word", **ask, "collects": ["word"], "else_edge": {"to": "collect_send"}},
+        {"id": "collect_send", "type": "function", "tool": "collect", "args": {"name": "{{name}}"}, "else_edge": {"to": "done"}},
+        {"id": "late_details", **ask, "collects": ["name", "minutes"], "else_edge": {"to": "late_send"}},
+        {"id": "late_send", "type": "function", "tool": "late", "args": {"minutes": "{{minutes}}"}, "else_edge": {"to": "done"}},
+        {"id": "done", "type": "conversation", "instruction": {"type": "prompt", "text": "Say it is done."}, "edges": []}]
+    flow["start_node_id"] = "menu"
+    return flow
+
+
+def test_a_detail_noted_again_as_it_stands_beside_a_step_that_does_not_exist_turns_the_call_nowhere():
+    """"Car", noted a second time with a made-up step, took a tow being booked for tomorrow to the breakdown steps: they ask
+    what the vehicle is too, and a detail of another way used to be enough."""
+    events = []
+    conv, _ = _run(_two_requests(), ["[] What for?", "[set want=collect] Who?", "[set name=Jo] Thanks.", "[] The password?",
+                                     "[set name=Jo; go check_it] One moment.", "[set word=kite] One moment.", "[] Logged."],
+                   ["Jo is collecting", "Jo", "kite"], events, tool=mock_tool)
+    assert not [e for e in events if e["type"] == "turn_worked_out"] and _tools(events) == ["collect"]
+
+
+@pytest.mark.parametrize("named", ["late_details", "late_send", "Running late"])
+def test_a_move_that_names_another_way_of_an_earlier_choice_turns_there(named):
+    """"Yes, cancel it": the model named the step that "Cancel a job" leads to, from the middle of a booking. The move was
+    refused, "I'll cancel the tow booked under 1111" was said, and nothing was cancelled."""
+    events = []
+    conv, _ = _run(_two_requests(), ["[] What for?", "[set want=collect] Who?", "[set name=Jo] Thanks.", "[] The password?",
+                                     f"[go {named}] One moment.", "[] How late?", "[set minutes=20] One moment.", "[] Logged."],
+                   ["Jo is collecting", "Jo", "no, I'm late", "20 minutes"], events, tool=mock_tool)
+    assert _tools(events) == ["late"] and conv.state.vars["want"].value == "running late"
+
+
+def test_a_goodbye_noted_beside_a_detail_of_another_way_given_for_the_first_time_turns_there():
+    """"11:30 am", for the tow still to book, noted with go goodbye where the cancellation had just been done: the call
+    ended on "I'll now set up a tow for tomorrow". A goodbye with nothing new beside it is one."""
+    flow = _two_requests()
+    flow["nodes"][-1]["else_edge"] = {"to": "bye"}
+    flow["nodes"].append({"id": "bye", "type": "end", "say": "Bye."})
+    start = ["[] What for?", "[set want=collect] Who?", "[set name=Jo] Thanks.", "[] The password?", "[set word=kite] One moment.", "[] Logged."]
+    events = []
+    conv, _ = _run(flow, start + ["[set minutes=20; go bye] I'll log that too. Bye.", "[] Logged."],
+                   ["Jo is collecting", "Jo", "kite", "and I'll be 20 minutes late"], events, tool=mock_tool)
+    assert _tools(events) == ["collect", "late"]
+    events = []
+    conv, _ = _run(flow, start + ["[set name=Jo; go bye] Bye."], ["Jo is collecting", "Jo", "kite", "that's all"], events, tool=mock_tool)
+    assert _tools(events) == ["collect"] and conv.state.node == "bye"
+
+
+@pytest.mark.parametrize("next_notes, sent", [("[set minutes=20] One moment.", ["collect", "late"]), ("[go bye] Bye.", ["collect"])])
+def test_another_way_noted_together_with_a_yes_is_taken_with_their_next_words(next_notes, sent):
+    """"Yes, cancel it, and I still need a tow tomorrow": the choice was changed at once while the cancellation ran, so it said
+    one way and the call stood in the other. The tow was never booked, and once the call went to the breakdown steps. A
+    plain goodbye after it is still one."""
+    flow = _two_requests()
+    flow["tools"][0]["ask_first"] = True
+    flow["nodes"][-1]["else_edge"] = {"to": "bye"}
+    flow["nodes"].append({"id": "bye", "type": "end", "say": "Bye."})
+    events = []
+    conv, _ = _run(flow, ["[] What for?", "[set want=collect] Who?", "[set name=Jo] Thanks.", "[] The password?", "[set word=kite] One moment.",
+                          "[] Shall I log it?", "[set collect=yes; go late_details] One moment.", "[] Logged. How late?", next_notes,
+                          "[] Logged too.", "[] Anything else?"],
+                   ["Jo is collecting", "Jo", "kite", "yes, and I'll be late too", "20 minutes"], events, tool=mock_tool)
+    kept = [e.get("kept") for e in events if e["type"] == "turn_worked_out"]
+    assert _tools(events) == sent and kept == ([None, True] if len(sent) == 2 else [None])
+
+
+def test_a_move_that_names_a_step_both_ways_lead_to_turns_the_call_nowhere():
+    events = []
+    conv, _ = _run(_two_requests(), ["[] What for?", "[set want=collect] Who?", "[set name=Jo; go done] Thanks.", "[] The password?"],
+                   ["Jo is collecting", "Jo"], events, tool=mock_tool)
+    assert conv.state.vars["want"].value == "collect" and not [e for e in events if e["type"] == "turn_worked_out"]
+
+
 def test_words_that_are_no_date_are_not_taken_for_a_detail_declared_as_a_full_date():
     """"Next work day" was noted as the day and a job was booked for it. "Tomorrow" is turned into a date and taken."""
     flow = _school()

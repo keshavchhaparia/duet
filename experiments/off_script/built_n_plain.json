@@ -1,0 +1,93 @@
+[
+ {
+  "kind": "ordinary",
+  "first": "hey, i'm gonna be late for my physio today",
+  "script": "You are Sam Patel. You only want them to note you will be late. When asked, give your phone number as 0411222333. When they confirm the appointment details, say, \"about 20 minutes late i think.\" Accept them logging it. If told the session will be shorter because you are more than 15 minutes late, just say \"okay, thanks, that's all.\" Then you are done.",
+  "good": "They should treat this as a running-late request, find the appointment by phone, ask how late the caller expects to be, log it, and tell them it is logged and that the session will be shorter because it is more than 15 minutes late.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "appointment_phone",
+   "lookup_appointment",
+   "late_minutes_node",
+   "log_late_arrival",
+   "late_logged_short"
+  ],
+  "avoid": [
+   "followup_phone",
+   "new_patient_details",
+   "cancel_existing_appointment",
+   "move_existing_appointment"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "0411222333"
+   },
+   "log_late": {
+    "reference": "APT-5524",
+    "minutes": 20
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "book_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "desk_message",
+   "find_patient"
+  ],
+  "agent": "physio",
+  "id": "physio-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "Hey, I need a quote for an insurance tow.",
+  "script": "You’re Priya Nair. Your car needs towing for an insurance claim. You answer only what’s asked, briefly: insurer is Southern Cross, claim number is SC-44821, your name is Priya Nair, phone is 0411222333. If asked for anything else the office should know, say, “Blue Mazda 3, won’t start at home.” You’re happy with an office call-back for the quote. Once told the office will call you back, you say that’s all and finish.",
+  "good": "Recognise this as an insurance tow enquiry, collect insurer and claim number, then take the caller’s name, phone and callback summary and send it to the office for a quote call-back. Do not try to book or dispatch a tow on this line.",
+  "visit": [
+   "greeting",
+   "choose_help",
+   "insurance_claim",
+   "insurance_contact",
+   "insurance_send",
+   "insurance_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "urgent_safety",
+   "urgent_scene",
+   "urgent_vehicle",
+   "urgent_destination",
+   "send_urgent",
+   "later_trip",
+   "later_slots",
+   "book_tow_node",
+   "status_lookup",
+   "cancel_lookup",
+   "impound_info"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "office_message": {
+    "name": "Priya Nair",
+    "phone": "0411222333",
+    "about": "Insurance tow enquiry. Insurer: Southern Cross. Claim number: SC-44821. Blue Mazda 3, won’t start at home."
+   }
+  },
+  "never_sent": [
+   "truck_wait",
+   "send_urgent_job",
+   "tow_slots",
+   "book_tow",
+   "find_job",
+   "cancel_job"
+  ],
+  "agent": "towing",
+  "id": "towing-ordinary"
+ }
+]

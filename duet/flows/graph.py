@@ -61,6 +61,7 @@ class CallState:
     back: list[str] = field(default_factory=list)     # where a global node returns to
     job: str | None = None     # the step the caller last asked for by name (a global step that is no aside)
     then: str | None = None    # a step that can be gone to at any point, noted together with a yes: taken once that is sent
+    turn_then: tuple | None = None   # another way of an earlier choice, noted together with a yes: taken with their next words
     # {tool, args, result} in the order they came. A tool that changes something outside also has ``sent_for``, the
     # details it was sent with, and is listed from the moment it is sent, with no result until it answers.
     tool_results: list[dict] = field(default_factory=list)
@@ -485,11 +486,18 @@ class CallState:
         node = self.nodes.get(self.node) or {}
         return next((c for c in node.get("components", []) if c["type"] == "buttons" and c["fills"] == [vid]), None)
 
+    def offered_before(self, vid: str) -> dict | None:
+        """The same of the last step gone through that had them: what was looked up still holds further on. "No, 10:00 am
+        please", said at the step after the times, was asked back as "shall I book 10:00 am?" with 9:00, 10:30 and 2:00 free
+        (2027-01-02)."""
+        return next((c for nid in reversed(self.visited) for c in self.nodes[nid].get("components", [])
+                     if c["type"] == "buttons" and c["fills"] == [vid]), None)
+
     def found_options(self, vid: str, changing: set[str]) -> list[str]:
         """The choices this step offers for a detail when they were looked up (``{{available_slots}}``): what there is, so nothing
         else can be chosen. A list written into the step may be suggestions, and is left to the model. None while what they
         were looked up with is ``changing`` ("Monday at 10 then"): they are looked up again."""
-        offers = self.offers(vid)
+        offers = self.offers(vid) or self.offered_before(vid)
         if not offers or not isinstance(offers["options"], str):
             return []
         looked_up_with = {d for v in TEMPLATE.findall(offers["options"]) for d in self.found_with.get(v, [])}
@@ -825,6 +833,7 @@ class CallState:
         for op in ops:
             if op[0] == "answer" and op[2] == "no":
                 self.questions.decline(op[1])
+        ops = self.turn_kept_for_later(ops)
         had = {v for v, x in self.vars.items() if x.value}
         touched = self.apply_values(ops) | self.submitted
         self.submitted = set()
@@ -932,6 +941,18 @@ class CallState:
                    and self.nodes[target]["type"] == "conversation" and not given_anew)
         self.held = target if revisit else None
         return self.settle(target, walk=not revisit), why
+
+    def turn_kept_for_later(self, ops: list[tuple]) -> list[tuple]:
+        """The notes without another way of an earlier choice that they take together with a yes: what was agreed to is sent
+        first, and the call goes on from there. Noted at once, the choice said one way while the call stood in the other:
+        "yes, cancel it, and I still need a tow tomorrow" ended on goodbye with the tow never booked, and was once taken to the
+        breakdown steps, the only other way left (2027-01-02)."""
+        turns = self._turns()
+        later = [op for op in ops if op[0] == "set" and op[2] in turns.get(op[1], {})]
+        if not later or not any(op[0] == "answer" and op[2] == "yes" and op[1] in self.questions.open for op in ops):
+            return ops
+        self.turn_then = later[-1]
+        return [op for op in ops if op not in later]
 
     def other_choices(self) -> dict[str, list[str]]:
         """The choices made at earlier steps that decided which way the call went, with the options that lead elsewhere. Set
@@ -1085,21 +1106,40 @@ class CallState:
         """For the same, the one earlier choice that leads to where what was noted is asked for. "Put in a leaving request instead"
         was noted with its last day under a move, with go leaving_request; the caller was told it was in, and nothing was
         sent (3 of 3, 2027-01-01)."""
-        turns = self._turns()
-        began = {n for n in self.visited if turns.keys() & set(self.nodes[n].get("collects", []))}
+        turns, began = self._turns(), self._began()
         given = given - self.asked_from(self.node, began)
         fits = [("set", v, o) for v, leads in turns.items() for o, to in leads.items() if given & self.asked_from(to, began)]
         return fits[0] if len(fits) == 1 else None
 
-    def asked_from(self, step: str, past: set[str]) -> set[str]:
-        """Every detail asked for in a step or after it, without going through the steps in ``past``."""
+    def _began(self) -> set[str]:
+        """The steps gone through where one of those choices was made: each way is followed no further back than these."""
+        turns = self._turns()
+        return {n for n in self.visited if turns.keys() & set(self.nodes[n].get("collects", []))}
+
+    def turn_named(self, go: str | None) -> tuple | None:
+        """The one earlier choice a move names: a step only that option leads to, or the option's own words. Never a step this
+        way leads to as well. "Yes, cancel it", noted with go to the lookup that follows "Cancel a job", stayed put, and
+        "I'll cancel the tow booked under 1111" was all (2027-01-02)."""
+        named, began = norm(go or ""), self._began()
+        if not named or go in self.steps_from(self.node, began):
+            return None
+        fits = [("set", v, o) for v, leads in self._turns().items() for o, to in leads.items()
+                if named == norm(o) or go in self.steps_from(to, began)]
+        return fits[0] if len(fits) == 1 else None
+
+    def steps_from(self, step: str, past: set[str]) -> set[str]:
+        """A step and every step after it, without going through the steps in ``past``."""
         seen, todo = set(past), [step]
         while todo:
             nid = todo.pop()
             if nid in self.nodes and nid not in seen:
                 seen.add(nid)
                 todo += [e["to"] for _, e in edges_of(self.nodes[nid])]
-        return {v for nid in seen - past for v in self.nodes[nid].get("collects", [])}
+        return seen - past
+
+    def asked_from(self, step: str, past: set[str]) -> set[str]:
+        """Every detail asked for in a step or after it, without going through the steps in ``past``."""
+        return {v for nid in self.steps_from(step, past) for v in self.nodes[nid].get("collects", [])}
 
     def settle(self, nid: str, moved: bool = True, walk: bool = True) -> str:
         """Enter ``nid`` and walk on through nodes that need no speech. Returns where it stops.
