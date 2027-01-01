@@ -960,7 +960,10 @@ class Turn:
         if st.ended and go in st.nodes and st.nodes[go]["type"] in TERMINAL:
             return False   # over already: whatever ending it names, these are the last words, and dropped, the caller heard none
         if go not in st.exits_after_system_step():
-            return go in st.nodes and go != st.node and _system_step(st.nodes[go], st.channel)
+            # Not when it only notes where the call goes by itself once they reply: the words are this step's own. Dropped for
+            # it four times over, a price went unsaid and the caller heard the line for a lost turn (2027-01-01).
+            by_itself = st.cur()["type"] == "conversation" and go == st.way_out(st.cur(), None, after_reply=True)
+            return go in st.nodes and go != st.node and _system_step(st.nodes[go], st.channel) and not by_itself
         before, start = st.node, len(st.visited)
         dest, why = st.transition([("go", go)])
         if dest == before:     # it still waits for something, such as a yes: words for the ending would come too soon

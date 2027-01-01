@@ -956,3 +956,11 @@ def test_what_a_steps_buttons_list_is_what_it_shows():
                             components=[{"type": "buttons", "fills": ["at_time"], "options": "{{price}}"}])
     st = CallState(load_flow(flow))
     assert st.shows(st.nodes["quote"]) == {"price"}
+
+
+def test_a_reply_that_notes_where_the_call_goes_by_itself_is_still_said():
+    """After the lookup the model told the price and noted the step that follows by itself, every time it was asked. Its words
+    were dropped for it each time, and the caller heard "Sorry, I lost that. Could you say it again?" (2027-01-01)."""
+    conv, said = _run(_hotel(), ["[] Which room?", "[set room=twin] Checking.", *["[go book_room] A twin is 220 dollars."] * 4],
+                      ["A twin"], tool=mock_tool)
+    assert said[0].endswith("A twin is 220 dollars. Shall I book the twin room?")
