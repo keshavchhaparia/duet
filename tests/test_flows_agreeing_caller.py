@@ -43,8 +43,8 @@ class Model:
     """Notes a careful model would write: this step's details, a yes to what was read back or asked before sending, and one
     way out, never the same one twice from a step. A further reply in the same turn moves nothing."""
 
-    def __init__(self, r: random.Random):
-        self.r, self.replies, self.first, self.tried = r, 0, True, set()
+    def __init__(self, r: random.Random, go_ahead: str = "yes"):
+        self.r, self.replies, self.first, self.tried, self.go_ahead = r, 0, True, set(), go_ahead
 
     def notes(self, st: CallState) -> str:
         if st.to_check:
@@ -53,7 +53,7 @@ class Model:
         wanted = [*(node.get("collects") or []), *(v for v in (st.not_sent or {}).get("missing", []) if v in st.vars)]
         ops = [f"set {v}={value(st, v)}" for v in dict.fromkeys(wanted) if not st.vars[v].value]
         ops += [f"confirm {v}" for v in st.vars if st.vars[v].status == "heard"]
-        ops += [f"set {tool}=yes" for tool in st.questions.open]
+        ops += [f"set {tool}={self.go_ahead}" for tool in st.questions.open]
         ways = [e["to"] for _, e in edges_of(node) if e["to"] != st.node] or [g for g in st.globals() if g != st.node]
         ways = [w for w in ways if st.nodes[w]["type"] != "end"] or ways
         ways = [w for w in ways if (st.node, w) not in self.tried] or ways
@@ -113,4 +113,43 @@ async def play(name: str, seed: int) -> str | None:
 async def test_a_call_with_nothing_hard_in_it_gets_on(name):
     for seed in range(PER_AGENT):
         wrong = await play(name, seed)
+        assert not wrong, f"{name}, conversation {seed}: {wrong}"
+
+
+async def refuse(name: str, seed: int) -> str | None:
+    """One call in which the caller gives everything and says no each time a yes is asked for before sending."""
+    model, sent, refused = Model(random.Random(seed), go_ahead="no"), [], 0
+
+    def stream(*_):
+        async def words():
+            model.replies += 1
+            yield f"{model.notes(conv.state)} Reply {model.replies}."
+        return words()
+
+    async def tool(spec: dict, _args: dict) -> dict:
+        sent.append(spec["id"])
+        return (spec.get("mock") or {}).get("default") or {"ok": True}
+
+    conv = FlowConversation(load(name), "chat", stream=stream, tool=tool)
+    async for _ in conv.start():
+        pass
+    for _ in range(TURNS):
+        if conv.ended:
+            break
+        asked, model.first = bool(conv.state.questions.now), True
+        async with asyncio.timeout(PATIENCE_S):
+            said = "".join([p async for p in conv.send("no" if asked else "yes")])
+        st = conv.state
+        if unasked := [t for t in sent if st.tool(t)["ask_first"]]:
+            return f"sent {unasked[0]} though the caller said no"
+        refused += asked
+        if asked and st.questions.now and refused >= STANDS_STILL_AFTER:
+            return f"asks for the same yes again at {st.node}, saying: {said[:120]}"
+    return None
+
+
+@pytest.mark.parametrize("name", AGENTS)
+async def test_nothing_is_sent_after_a_no_and_the_yes_is_not_asked_for_ever(name):
+    for seed in range(PER_AGENT):
+        wrong = await refuse(name, seed)
         assert not wrong, f"{name}, conversation {seed}: {wrong}"
