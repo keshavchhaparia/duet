@@ -265,6 +265,22 @@ def test_a_time_that_was_not_offered_is_not_taken_at_a_later_step_either():
     assert st.vars["appointment_time"].value == "9:00 am"
 
 
+def test_a_name_taken_in_the_step_that_offers_the_times_stays_when_the_day_changes():
+    """The time was picked from that day's list and goes with the day. The name and the phone number taken in the same
+    step were dropped with it, and the caller was asked for both again."""
+    from duet.flows.templates import instantiate
+    agent = instantiate("receptionist", "t", "T")
+    offer = next(n for n in agent["nodes"] if n["id"] == "offer_time")
+    offer["collects"] = [*offer["collects"], "caller_name"]
+    st = CallState(load_flow(agent), channel="voice")
+    st.store("preferred_date", "Thursday 31 December")
+    st.store("available_slots", "9:00 am or 11:30 am", ["preferred_date"])
+    st.visited, st.node = ["greet", "offer_time"], "offer_time"
+    st.apply_values([("set", "appointment_time", "11:30"), ("set", "caller_name", "Dana Bell")])
+    assert st.drop_dependents({"preferred_date"}) >= {"appointment_time"}
+    assert st.vars["caller_name"].value == "Dana Bell" and not st.vars["appointment_time"].value
+
+
 def test_a_day_changed_after_the_booking_is_never_booked_a_second_time_unasked():
     st = booked_call()
     assert st.transition([("set", "preferred_date", "Friday 1 January")])[0] == "check_slots"

@@ -547,7 +547,11 @@ class CallState:
         self.sources.pop(vid, None)
         node = self.nodes.get(self.node)
         if node and node["type"] == "conversation" and vid in node.get("collects", []):
-            about = {d for found in self.shows(node) for d in self.found_with.get(found, [])} - {vid}
+            # Only what is one of those found, or what the step's buttons fill: a name and a phone number taken in the step
+            # that offers the times were dropped with the day, and asked for again (2027-01-02).
+            value, offers = self.vars[vid].value, self.offers(vid)
+            chosen = {found for found in self.shows(node) if offers or found in self.vars and as_offered(value, [str(self.vars[found].value or "")])}
+            about = {d for found in chosen for d in self.found_with.get(found, [])} - {vid}
             if about:
                 self.sources[vid] = sorted(about)
 
