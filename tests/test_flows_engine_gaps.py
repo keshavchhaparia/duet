@@ -1001,3 +1001,33 @@ def test_a_request_with_everything_given_and_never_sent_is_named_to_the_model():
     assert "- Tell the instructor Not sent. To do it: go late" in system_prompt(st)
     st.tool_results.append({"tool": "tell", "args": {"name": "Nia", "place": "car park"}, "result": {"ok": True}})
     assert st.not_sent_yet() == []
+
+
+def test_a_step_after_a_job_is_told_what_to_do_with_a_second_request():
+    st = CallState(load_flow(_hotel()))
+    st.enter("need")
+    assert "# After a job" not in system_prompt(st)
+    st.enter("booked")
+    assert "# After a job\nPeople ask for two things at once." in system_prompt(st)
+    own = {**_hotel(), "rules": {"after_a_job": "One thing a call."}}       # the agent's own words for it
+    st = CallState(load_flow(own))
+    st.enter("booked")
+    assert "# After a job\nOne thing a call." in system_prompt(st)
+
+
+def test_the_reply_after_a_job_may_note_a_second_request_that_has_everything():
+    """Told only to start with [], the model said "I'll log your lost property next", wrote no note, and nothing was logged."""
+    flow = _school()
+    flow["nodes"][0]["else_edge"] = {"to": "book_step"}
+    flow["nodes"].insert(1, {"id": "book_step", "type": "function", "tool": "book", "args": {"name": "{{name}}", "phone": "{{phone}}"},
+                             "else_edge": {"to": "done"}})
+    flow["tools"].append({"id": "book", "description": "Book a lesson", "url": "https://example.com/x",
+                          "parameters": {"name": "Name", "phone": "Phone"}, "mock": {"default": {"ok": True}}})
+    events = []
+    conv, said = _run(flow, ["[set name=Nia; set phone=5551234; set place=car park] One moment.", "[go late] And I will tell them."],
+                      ["Book me in, Nia, 5551234, and tell my instructor I am in the car park"], events, tool=mock_tool)
+    assert _tools(events) == ["book"] and conv.state.node == "late"
+    st = CallState(load_flow(flow))
+    st.enter("done")
+    st.vars["name"], st.vars["place"] = Var("Nia", DONE), Var("car park", DONE)
+    assert 'write [go late] instead of saying you will do it' in system_prompt(st, recorded=True)

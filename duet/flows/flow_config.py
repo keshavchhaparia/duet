@@ -245,6 +245,12 @@ DEFAULTS = {
                 "plain words. Never say or suggest that it is done, and never say that it failed or that nothing "
                 "happened, even where the step you are in does. Then offer what the step allows, such as trying again "
                 "or passing them to a person who can check."),
+            # Shown in a step that follows a system step's work: a second thing asked for earlier was called done there, and
+            # nothing had been sent for it (2027-01-01).
+            "after_a_job": (
+                "People ask for two things at once. If the caller asked for something else earlier in the call that has not "
+                "been done yet, say that it comes next and write the note that leads to it. It is done only when its own "
+                "step has run: until then never say or suggest that it is done, logged, booked or passed on."),
             # Said as written when no model answered (model.py): an agent in another language needs its own.
             "lost_turn": LOST_LINE,
             # Said as written on a call when the caller says nothing ("silence" below), and before it is ended for that.

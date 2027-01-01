@@ -937,6 +937,12 @@ class CallState:
         return ([f"set {v}={o}" for v, leads in turns.items() for o, to in leads.items() if reaches(to)]
                 + [f"go {g}" for g in self.globals() if g != self.node and reaches(g)])
 
+    def follows_a_job(self, node: dict) -> bool:
+        """Whether a system step leads here when its work is done."""
+        return node["type"] == "conversation" and any(
+            n["type"] == "function" and node["id"] in [e["to"] for kind, e in edges_of(n) if kind != "failure"]
+            for n in self.nodes.values())
+
     def not_sent_yet(self) -> list[tuple[str, list[str]]]:
         """The requests the caller has given everything for, with something no request so far was sent with, that were never
         sent: what each is, and the notes that lead to it. "Arriving at 9:45, and I left a blue fleece": the late arrival was
@@ -1948,6 +1954,8 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
         sections.append(f"# What they want now\nThe caller wants what {was} has already done to be changed. {by} does that, and {was} would only "
                         f"make a second one. Write your whole reply again with one of these in its notes, and nothing set for a new {was}: "
                         + " or ".join(ways))
+    if st.follows_a_job(node):
+        sections.append(f"# After a job\n{flow['rules']['after_a_job']}")
     if waiting_requests := st.not_sent_yet():
         sections.append(NOT_SENT_YET + "\n".join(f"- {what} Not sent. To do it: {' or '.join(ways)}" for what, ways in waiting_requests))
     if node_tools:
@@ -2019,8 +2027,12 @@ def _exits_note(st: CallState) -> str:
     if st.announced:
         return (" You were about to tell the caller they are being put through. That happens only with its go. If it is "
                 f"right to do now, write [go STEP] instead and say so: {names}. If not, do not say it: carry on with this step.")
+    # A second request, with everything given for it, is one of these too. Told only to start with [], the model said "I'll log
+    # your lost property next" and wrote no note, so nothing was logged (5 of 8, 2027-01-01).
+    waiting = sorted({way for _, ways in st.not_sent_yet() for way in ways if way.removeprefix("go ") in exits})
+    also = f" The same for what is under \"Asked for and not done\": write [{' or '.join(waiting)}] instead of saying you will do it." if waiting else ""
     return (" Only if the caller has already said what this needs (they are done, or want a person) and one of "
-            f"these steps fits, write [go STEP] instead and speak as that step: {names}.")
+            f"these steps fits, write [go STEP] instead and speak as that step: {names}.{also}")
 
 
 def _same_again(st: CallState) -> str:
