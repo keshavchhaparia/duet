@@ -1180,3 +1180,16 @@ def test_a_move_to_a_real_step_that_cannot_be_reached_turns_at_the_earlier_choic
                           "[set minutes=20; go late_done] I'll log that.", "[] Logged."],
                    ["Jo is collecting and I'll be late", "Jo", "20 minutes"], events, tool=mock_tool)
     assert _tools(events) == ["collect", "late"] and conv.state.node == "late_done"
+
+
+def test_words_that_are_no_date_are_not_taken_for_a_detail_declared_as_a_full_date():
+    """"Next work day" was noted as the day and a job was booked for it. "Tomorrow" is turned into a date and taken."""
+    flow = _school()
+    flow["variables"].append({"id": "day", "description": "the day they want, stored as YYYY-MM-DD", "type": "text", "question": "Which day?"})
+    flow["nodes"][0]["collects"] = ["day"]
+    st = CallState(load_flow(flow))
+    st.enter("book")
+    st.apply_values([("set", "day", "next work day")])
+    assert not st.vars["day"].value and "no date" in st.not_taken["day"][0]
+    st.apply_values([("set", "day", "tomorrow")])
+    assert st.vars["day"].value[:2] == "20" and "day" not in st.not_taken

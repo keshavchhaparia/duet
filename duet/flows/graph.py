@@ -433,6 +433,10 @@ class CallState:
                     continue
                 if FULL_DATE in d["description"]:
                     value = full_date(value, _call_day(self))
+                    # Words that are still no date after that are not one: "next work day" was booked as the date (2027-01-02).
+                    if not any(c.isdigit() for c in value):
+                        self.not_taken[vid] = [f'"{value}" is no date, which this has to be: ask which day they mean', ""]
+                        continue
                 if d["type"] == "enum":
                     value = next(o for o in d["options"] if norm(o) == norm(value))
                 if (found := self.found_options(vid, changing)) and not (value := as_offered(value, found)):
