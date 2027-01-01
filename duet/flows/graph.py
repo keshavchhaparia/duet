@@ -363,6 +363,10 @@ class CallState:
             return self.node
         if self.ended or node["type"] != "conversation" or not edge or self.nodes[edge["to"]]["type"] != "conversation":
             return None
+        # A step that collects details keeps the call until it has them (way_out). Handed over at once, three such steps in
+        # a row ran ahead of their own questions, and slots were looked up for a postcode nobody had given (2027-01-01).
+        if not self.collected(node):
+            return None
         self.enter(edge["to"])
         return edge["to"]
 

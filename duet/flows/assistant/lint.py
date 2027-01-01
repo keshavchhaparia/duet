@@ -10,6 +10,7 @@ The linter reads drafts the model is still building, so it never assumes a field
 
 from __future__ import annotations
 
+import json
 import re
 
 from duet.flows.agents import is_prompt
@@ -60,6 +61,7 @@ def lint(agent: dict) -> list[str]:
     found += _failed_step_findings(nodes)
     found += _no_person_findings(nodes)
     found += _done_twice_findings(agent, nodes)
+    found += _kept_to_itself_findings(agent, nodes)
     if not agent.get("tests"):
         found.append("The agent has no tests: add a few so changes can be checked by simulation.")
     return found
@@ -156,6 +158,19 @@ def _cut_off_findings(nodes: dict) -> list[str]:
             found.append(f"Node {nid} leads straight to {ends}, which ends the call: a caller who also wanted something else is cut off. "
                          f"Lead to a step that says what was done and asks if there is anything else, and end from there.")
     return found
+
+
+def _kept_to_itself_findings(agent: dict, nodes: dict) -> list[str]:
+    """A detail the caller is asked for that no request sends and no condition checks. "No pet hair" was asked for and went
+    nowhere: every booking was sent with one sentence written in the setup, and read back that way (2027-01-01)."""
+    used = set(TEMPLATE.findall(json.dumps(agent, default=str)))
+    for n in nodes.values():
+        for e in n.get("edges") or []:
+            used.update(rule[0] for rule in ((e or {}).get("condition") or {}).get("rules") or [] if rule)
+    asked = dict.fromkeys(v for n in nodes.values() for v in n.get("collects") or [] if isinstance(v, str))
+    return [f"Detail {v} is asked for, but no request sends it and no condition checks it: the answer stays in the conversation. "
+            f"If a request or a person needs it, put it in what that request sends (inside a note, as {{{{{v}}}}}, when the "
+            f"system has no field of its own for it)." for v in asked if v not in used]
 
 
 def _failed_step_findings(nodes: dict) -> list[str]:

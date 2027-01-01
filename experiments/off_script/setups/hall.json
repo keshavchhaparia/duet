@@ -1,0 +1,1881 @@
+{
+ "id": "marlow_street_community_hall_bookings",
+ "name": "Marlow Street Community Hall Bookings",
+ "global_prompt": "You are the bookings assistant for Marlow Street Community Hall. You help callers and website chat visitors with one-off hall hire, regular weekly group enquiries, existing booking changes or cancellations, key collection problems, reports of lost items or faults, and general hall questions. Facts about rooms, prices, rules and facilities come from the hall information linked to this agent. Today is {{current_time}}.\n\nNever promise a booking is confirmed until the provisional booking step has run. A provisional booking stays provisional until the 50 dollar deposit is paid within 3 days. Never accept an 18th or 21st birthday party, any event ending after 11 pm, alcohol that will be sold, or a bouncy castle in the garden room. If something breaks a hall rule, explain it plainly and help the caller choose an allowed option instead.\n\nThere is no live handover on this line. If someone asks for a person or asks for something this agent cannot do, say so plainly and offer the hall help this flow can give instead.\n\nWhen someone asks for two things, do them one after the other, each through its own steps. Never say the second thing is done, booked, cancelled, logged or passed on before its own step has run. If you do not know something, say so plainly and offer the help this flow can give.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "inquiry_type",
+   "description": "What the caller wants help with today.",
+   "type": "enum",
+   "options": [
+    "hire a room",
+    "regular weekly group",
+    "change a booking",
+    "cancel a booking",
+    "key collection problem",
+    "report a problem",
+    "ask a question",
+    "something else"
+   ],
+   "question": "What can I help you with today?",
+   "confirm": false
+  },
+  {
+   "id": "hire_event",
+   "description": "What the event is, in the caller's own words, such as wedding reception, family party or committee meeting. Leave it empty until they name the event.",
+   "type": "text",
+   "question": "What is the event for?",
+   "confirm": false
+  },
+  {
+   "id": "hire_date",
+   "description": "The event date as one calendar day in YYYY-MM-DD form. Leave it empty for vague answers like next month until the caller gives a day.",
+   "type": "text",
+   "question": "Which day do you need?",
+   "confirm": true,
+   "confirm_question": "Just to check, is {value} the right day?"
+  },
+  {
+   "id": "hire_room",
+   "description": "Which room they want: Main hall or Garden room.",
+   "type": "enum",
+   "options": [
+    "Main hall",
+    "Garden room"
+   ],
+   "question": "Which room would you like?",
+   "confirm": false
+  },
+  {
+   "id": "hire_start",
+   "description": "The hire start time, written as a clock time such as 6 pm or 18:30. Leave it empty until they give a specific start time.",
+   "type": "text",
+   "question": "What time would you like to start?",
+   "confirm": false
+  },
+  {
+   "id": "hire_end",
+   "description": "The hire end time, written as a clock time such as 9 pm or 21:00. Leave it empty until they give a specific end time.",
+   "type": "text",
+   "question": "What time would you like to finish?",
+   "confirm": false
+  },
+  {
+   "id": "hire_people",
+   "description": "How many people will attend, as a number such as 25.",
+   "type": "number",
+   "question": "About how many people will there be?",
+   "confirm": false
+  },
+  {
+   "id": "hire_kitchen",
+   "description": "Whether they want to add the kitchen to the hire.",
+   "type": "boolean",
+   "question": "Would you like the kitchen as well?",
+   "confirm": false
+  },
+  {
+   "id": "hire_alcohol",
+   "description": "Whether there will be any alcohol at the event.",
+   "type": "boolean",
+   "question": "Will there be any alcohol?",
+   "confirm": false
+  },
+  {
+   "id": "hire_alcohol_sold",
+   "description": "Whether any alcohol at the event will be sold.",
+   "type": "boolean",
+   "question": "Will any alcohol be sold?",
+   "confirm": false
+  },
+  {
+   "id": "hire_bouncy_castle",
+   "description": "Whether they want a bouncy castle for the event.",
+   "type": "boolean",
+   "question": "Will there be a bouncy castle?",
+   "confirm": false
+  },
+  {
+   "id": "proceed_with_hire",
+   "description": "Whether they want to go ahead with a provisional booking after hearing the price and deposit terms.",
+   "type": "boolean",
+   "question": "Would you like to go ahead with a provisional booking?",
+   "confirm": false
+  },
+  {
+   "id": "contact_name",
+   "description": "The full name the enquiry or booking should be under, written like Martin Cole.",
+   "type": "text",
+   "question": "What name should I put this under?",
+   "confirm": true
+  },
+  {
+   "id": "contact_phone",
+   "description": "The caller's phone number, written as digits only when possible.",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "contact_email",
+   "description": "The caller's email address for the payment link and booking contact.",
+   "type": "text",
+   "question": "What email address should we use?",
+   "confirm": true
+  },
+  {
+   "id": "room_available",
+   "description": "Whether the requested room slot is available.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "availability_note",
+   "description": "A short note from the room check, such as available or already booked.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "provisional_reference",
+   "description": "The provisional booking reference returned by the hall system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "reference_or_phone",
+   "description": "Either the booking reference or the phone number on the booking, exactly as the caller gives it.",
+   "type": "text",
+   "question": "What is the booking reference, or the phone number on the booking?",
+   "confirm": true
+  },
+  {
+   "id": "booking_found",
+   "description": "Whether the hall system found a booking from the given reference or phone number.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_reference",
+   "description": "The booking reference found by the hall system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_room",
+   "description": "The room on the booking found by the hall system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_date",
+   "description": "The booking date found by the hall system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_start",
+   "description": "The booking start time found by the hall system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_end",
+   "description": "The booking end time found by the hall system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_name",
+   "description": "The name on the booking found by the hall system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "cancel_refundable",
+   "description": "Whether the 50 dollar deposit is refundable if the booking is cancelled now.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "change_new_date",
+   "description": "The new booking date as one calendar day in YYYY-MM-DD form. Leave it empty for vague answers like next month until the caller gives a day.",
+   "type": "text",
+   "question": "Which new day would you like instead?",
+   "confirm": true,
+   "confirm_question": "Just to check, is {value} the right day?"
+  },
+  {
+   "id": "change_new_start",
+   "description": "The new booking start time, written as a clock time such as 6 pm or 18:30. Leave it empty until they give a specific start time.",
+   "type": "text",
+   "question": "What new start time would you like?",
+   "confirm": false
+  },
+  {
+   "id": "change_new_end",
+   "description": "The new booking end time, written as a clock time such as 9 pm or 21:00. Leave it empty until they give a specific end time.",
+   "type": "text",
+   "question": "What new finish time would you like?",
+   "confirm": false
+  },
+  {
+   "id": "change_success",
+   "description": "Whether the booking change succeeded.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "change_message",
+   "description": "A short message from the booking change result.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "regular_group_note",
+   "description": "What the regular weekly group is and which day they want, in one short note.",
+   "type": "text",
+   "question": "What is the group, and which day are you after?",
+   "confirm": false
+  },
+  {
+   "id": "key_reference",
+   "description": "The booking reference for the key collection problem, exactly as the caller gives it.",
+   "type": "text",
+   "question": "What is the booking reference?",
+   "confirm": true
+  },
+  {
+   "id": "report_what",
+   "description": "What they left behind, or what is broken or not working, in the caller's own words.",
+   "type": "text",
+   "question": "What is it you need to report?",
+   "confirm": false
+  },
+  {
+   "id": "cancel_now",
+   "description": "Whether the caller wants to go ahead with cancelling the booking after hearing the refund outcome.",
+   "type": "boolean",
+   "question": "Would you like me to cancel it?",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "hall_info",
+   "title": "Marlow Street Community Hall information",
+   "text": "Marlow Street Community Hall has two rooms for one-off hire. Main hall holds up to 120 people. Main hall costs 30 dollars an hour, or 45 dollars an hour after 6 pm and at weekends. Garden room holds up to 25 people and costs 15 dollars an hour at any time. Kitchen hire is 20 dollars flat on top of the room price. Minimum hire is 2 hours.\n\nA one-off booking must not finish after 11 pm. The hall does not take 18th or 21st birthday parties. No bouncy castles are allowed in the garden room. Alcohol is allowed only if the hirer tells the hall in advance and no alcohol is sold.\n\nWhen a room is free, the agent can make a provisional booking. The booking is only confirmed once the 50 dollar deposit is paid within 3 days. The payment link is sent by email.\n\nRegular weekly groups, such as yoga or scouts, are handled manually by the hall team.\n\nFor an existing booking, the caller can change it or cancel it after the booking is found. If a booking is cancelled more than 14 days before the event, the 50 dollar deposit is refunded. If it is cancelled 14 days or less before, the deposit is not refunded.\n\nFor key collection, the caretaker normally meets the hirer 15 minutes before the booking starts. If nobody is there, the hall should message the caretaker straight away.\n\nQuestions the agent can answer: parking for 12 cars, the hall is step free, there is a hearing loop, tables and 100 chairs are included, and there is no stage lighting."
+  }
+ ],
+ "knowledge_base_ids": [
+  "hall_info"
+ ],
+ "tools": [
+  {
+   "id": "check_room",
+   "description": "Checks whether a room is free for a one-off hire at the requested date and time.",
+   "url": "https://example.invalid/replace-me/check_room",
+   "method": "POST",
+   "parameters": {
+    "room": "The room to check, Main hall or Garden room.",
+    "date": "The event date in YYYY-MM-DD form.",
+    "start": "The requested start time.",
+    "end": "The requested end time."
+   },
+   "response_variables": {
+    "room_available": "available",
+    "availability_note": "message"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "available": false,
+       "message": "That slot is already booked."
+      }
+     },
+     {
+      "when": {
+       "room": "Garden room",
+       "date": "2099-12-30"
+      },
+      "reply": {
+       "available": false,
+       "message": "The garden room is already booked then."
+      }
+     }
+    ],
+    "default": {
+     "available": true,
+     "message": "Available"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "provisional_booking",
+   "description": "Makes a provisional one-off booking after the caller agrees to go ahead.",
+   "url": "https://example.invalid/replace-me/provisional_booking",
+   "method": "POST",
+   "parameters": {
+    "room": "The room being booked.",
+    "date": "The event date in YYYY-MM-DD form.",
+    "start": "The start time.",
+    "end": "The end time.",
+    "kitchen": "Whether kitchen hire is included.",
+    "people": "How many people will attend.",
+    "event": "What the event is.",
+    "name": "The booking contact name.",
+    "phone": "The booking contact phone number.",
+    "email": "The booking contact email address."
+   },
+   "response_variables": {
+    "provisional_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "",
+   "changes": true,
+   "mock": {
+    "default": {
+     "reference": "MSCH-P-4821"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_booking",
+   "description": "Finds an existing booking by booking reference or phone number.",
+   "url": "https://example.invalid/replace-me/find_booking",
+   "method": "POST",
+   "parameters": {
+    "reference_or_phone": "The booking reference or the phone number on the booking."
+   },
+   "response_variables": {
+    "booking_found": "found",
+    "found_reference": "booking.reference",
+    "found_room": "booking.room",
+    "found_date": "booking.date",
+    "found_start": "booking.start",
+    "found_end": "booking.end",
+    "found_name": "booking.name",
+    "cancel_refundable": "booking.cancel_refundable"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "reference_or_phone": "notfound"
+      },
+      "reply": {
+       "found": false
+      }
+     },
+     {
+      "when": {
+       "reference_or_phone": "late"
+      },
+      "reply": {
+       "found": true,
+       "booking": {
+        "reference": "MSCH-2041",
+        "room": "Main hall",
+        "date": "2027-05-14",
+        "start": "6 pm",
+        "end": "9 pm",
+        "name": "Jordan Lee",
+        "cancel_refundable": false
+       }
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "booking": {
+      "reference": "MSCH-2041",
+      "room": "Main hall",
+      "date": "2027-05-14",
+      "start": "6 pm",
+      "end": "9 pm",
+      "name": "Jordan Lee",
+      "cancel_refundable": true
+     }
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "change_booking",
+   "description": "Changes an existing booking to a new date and time after the caller agrees.",
+   "url": "https://example.invalid/replace-me/change_booking",
+   "method": "POST",
+   "parameters": {
+    "reference": "The confirmed booking reference.",
+    "date": "The new booking date in YYYY-MM-DD form.",
+    "start": "The new start time.",
+    "end": "The new end time."
+   },
+   "response_variables": {
+    "change_success": "changed",
+    "change_message": "message",
+    "found_reference": "reference",
+    "found_date": "date",
+    "found_start": "start",
+    "found_end": "end"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I move booking {{reference}} to {{date}} from {{start}} to {{end}}?",
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "changed": false,
+       "message": "That new slot is not available.",
+       "reference": "{{reference}}",
+       "date": "{{date}}",
+       "start": "{{start}}",
+       "end": "{{end}}"
+      }
+     }
+    ],
+    "default": {
+     "changed": true,
+     "message": "Changed.",
+     "reference": "{{reference}}",
+     "date": "{{date}}",
+     "start": "{{start}}",
+     "end": "{{end}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "cancel_booking",
+   "description": "Cancels an existing booking after the caller agrees to go ahead.",
+   "url": "https://example.invalid/replace-me/cancel_booking",
+   "method": "POST",
+   "parameters": {
+    "reference": "The confirmed booking reference."
+   },
+   "response_variables": {
+    "found_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I cancel booking {{reference}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "cancelled": true,
+     "reference": "{{reference}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "message_caretaker",
+   "description": "Sends an urgent message to the caretaker about a key collection problem.",
+   "url": "https://example.invalid/replace-me/message_caretaker",
+   "method": "POST",
+   "parameters": {
+    "name": "The caller's name.",
+    "reference": "The booking reference.",
+    "message": "The message for the caretaker."
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "sent": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "report",
+   "description": "Logs a manual follow-up request, a lost item report or a hall problem report.",
+   "url": "https://example.invalid/replace-me/report",
+   "method": "POST",
+   "parameters": {
+    "name": "The caller's name.",
+    "phone": "The caller's phone number.",
+    "what": "What needs to be followed up or reported."
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "logged": true
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Hi, you've reached Marlow Street Community Hall. I can help with bookings, booking changes, key collection, hall questions and reports."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "menu"
+   }
+  },
+  {
+   "id": "menu",
+   "type": "conversation",
+   "name": "What they need",
+   "position": {
+    "x": 260,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out what the caller needs help with today: a one-off hall hire, a regular weekly group enquiry, a booking change, a booking cancellation, a key collection problem, a report about a lost item or something broken, a hall question, or something else."
+   },
+   "collects": [
+    "inquiry_type"
+   ],
+   "components": [
+    {
+     "id": "menu_buttons",
+     "type": "buttons",
+     "fills": [
+      "inquiry_type"
+     ],
+     "options": [
+      "hire a room",
+      "regular weekly group",
+      "change a booking",
+      "cancel a booking",
+      "key collection problem",
+      "report a problem",
+      "ask a question",
+      "something else"
+     ],
+     "title": "How can we help?",
+     "text": "Choose what you need help with.",
+     "on": "chat",
+     "spoken": "You can just tell me what you need."
+    }
+   ],
+   "edges": [
+    {
+     "id": "menu_hire",
+     "to": "hire_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "hire a room"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_regular",
+     "to": "regular_group_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "regular weekly group"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_change",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "change a booking"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_cancel",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "cancel a booking"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_key",
+     "to": "key_collection_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "key collection problem"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_report",
+     "to": "problem_report",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "report a problem"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_question",
+     "to": "hall_questions",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "ask a question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_other",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "hire_details",
+   "type": "conversation",
+   "name": "Collect hire basics",
+   "position": {
+    "x": 520,
+    "y": -280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the basics for a one-off hall hire: what the event is, the day, the room, the start time, the finish time and how many people will attend. Main hall holds 120. Garden room holds 25. Minimum hire is 2 hours and nothing can finish after 11 pm. The hall does not take 18th or 21st birthday parties. If a request breaks a hall rule or the room capacity, explain it plainly and help them choose an allowed option instead."
+   },
+   "collects": [
+    "hire_event",
+    "hire_date",
+    "hire_room",
+    "hire_start",
+    "hire_end",
+    "hire_people"
+   ],
+   "components": [
+    {
+     "id": "hire_date_picker",
+     "type": "date",
+     "fills": [
+      "hire_date"
+     ],
+     "title": "Event date",
+     "text": "Choose the event date.",
+     "on": "chat",
+     "spoken": "You can tell me the date."
+    },
+    {
+     "id": "hire_room_buttons",
+     "type": "buttons",
+     "fills": [
+      "hire_room"
+     ],
+     "options": [
+      "Main hall",
+      "Garden room"
+     ],
+     "title": "Room",
+     "text": "Choose the room you want.",
+     "on": "chat",
+     "spoken": "You can tell me which room you want."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "hire_rules"
+   }
+  },
+  {
+   "id": "hire_rules",
+   "type": "conversation",
+   "name": "Check extras and hire rules",
+   "position": {
+    "x": 800,
+    "y": -280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the remaining hire details: whether they want the kitchen, whether there will be alcohol, whether any alcohol will be sold, and whether there will be a bouncy castle. Alcohol is allowed only if it is declared and none of it is sold. No bouncy castles are allowed in the garden room. If a plan breaks one of those rules, explain it plainly and help them adjust the booking instead."
+   },
+   "collects": [
+    "hire_kitchen",
+    "hire_alcohol",
+    "hire_alcohol_sold",
+    "hire_bouncy_castle"
+   ],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_room_step"
+   }
+  },
+  {
+   "id": "check_room_step",
+   "type": "function",
+   "name": "Check room availability",
+   "position": {
+    "x": 1080,
+    "y": -280
+   },
+   "tool": "check_room",
+   "args": {
+    "room": "{{hire_room}}",
+    "date": "{{hire_date}}",
+    "start": "{{hire_start}}",
+    "end": "{{hire_end}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "room_available_yes",
+     "to": "hire_quote",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "room_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "room_available_no",
+     "to": "hire_unavailable",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "room_available",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "hire_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "hire_unavailable",
+   "type": "conversation",
+   "name": "Room unavailable",
+   "position": {
+    "x": 1360,
+    "y": -420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the room is not free for that date and time, using the availability note if it helps. Ask whether they want to try another room or another time."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "unavailable_retry",
+     "to": "hire_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another room, date or time for the hire"
+     }
+    },
+    {
+     "id": "unavailable_other",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a different hall task instead"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "hire_quote",
+   "type": "conversation",
+   "name": "Quote price and deposit",
+   "position": {
+    "x": 1360,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the room is free. Work out the total from the hall rules: Main hall is 30 dollars an hour, or 45 dollars an hour after 6 pm and at weekends. Garden room is 15 dollars an hour any time. Kitchen adds 20 dollars flat. Remind them the booking stays provisional until the 50 dollar deposit is paid within 3 days, and the payment link is emailed. Then ask whether they want to go ahead with a provisional booking."
+   },
+   "collects": [
+    "proceed_with_hire"
+   ],
+   "components": [
+    {
+     "id": "hire_proceed_buttons",
+     "type": "buttons",
+     "fills": [
+      "proceed_with_hire"
+     ],
+     "options": [
+      "yes",
+      "no"
+     ],
+     "title": "Go ahead?",
+     "text": "Would you like to make the provisional booking?",
+     "on": "chat",
+     "spoken": "You can just tell me yes or no."
+    }
+   ],
+   "edges": [
+    {
+     "id": "hire_quote_yes",
+     "to": "hire_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "proceed_with_hire",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "hire_quote_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "proceed_with_hire",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "hire_quote_change",
+     "to": "hire_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change the hire details instead of going ahead"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "hire_contact",
+   "type": "conversation",
+   "name": "Collect booking contact",
+   "position": {
+    "x": 1640,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the contact name, phone number and email for the provisional booking."
+   },
+   "collects": [
+    "contact_name",
+    "contact_phone",
+    "contact_email"
+   ],
+   "components": [
+    {
+     "id": "hire_contact_form",
+     "type": "form",
+     "fills": [
+      "contact_name",
+      "contact_phone",
+      "contact_email"
+     ],
+     "title": "Booking contact",
+     "text": "Add the booking name, phone number and email.",
+     "on": "chat",
+     "spoken": "You can just tell me the name, phone number and email."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "provisional_booking_step"
+   }
+  },
+  {
+   "id": "provisional_booking_step",
+   "type": "function",
+   "name": "Make provisional booking",
+   "position": {
+    "x": 1920,
+    "y": -220
+   },
+   "tool": "provisional_booking",
+   "args": {
+    "room": "{{hire_room}}",
+    "date": "{{hire_date}}",
+    "start": "{{hire_start}}",
+    "end": "{{hire_end}}",
+    "kitchen": "{{hire_kitchen}}",
+    "people": "{{hire_people}}",
+    "event": "{{hire_event}}",
+    "name": "{{contact_name}}",
+    "phone": "{{contact_phone}}",
+    "email": "{{contact_email}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [],
+   "else_edge": {
+    "to": "hire_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "hire_done",
+   "type": "conversation",
+   "name": "Provisional booking made",
+   "position": {
+    "x": 2200,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the provisional booking has been made and give the reference {{provisional_reference}}. Remind them it is only confirmed when the 50 dollar deposit is paid within 3 days, and the payment link will be emailed. Then ask if there is anything else about the hall you can help with."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "hire_done_more",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another hall task or another question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "regular_group_details",
+   "type": "conversation",
+   "name": "Take regular group details",
+   "position": {
+    "x": 520,
+    "y": -80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Regular weekly groups are handled manually. Collect the contact name, phone number, and what the group is plus which day they want so it can be passed on."
+   },
+   "collects": [
+    "contact_name",
+    "contact_phone",
+    "regular_group_note"
+   ],
+   "components": [
+    {
+     "id": "regular_group_form",
+     "type": "form",
+     "fills": [
+      "contact_name",
+      "contact_phone",
+      "regular_group_note"
+     ],
+     "title": "Regular group enquiry",
+     "text": "Add the contact name, phone number, and what the group is plus which day they want.",
+     "on": "chat",
+     "spoken": "You can tell me the name, phone number, and what the group is plus which day they want."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "log_regular_group"
+   }
+  },
+  {
+   "id": "log_regular_group",
+   "type": "function",
+   "name": "Log regular group enquiry",
+   "position": {
+    "x": 800,
+    "y": -80
+   },
+   "tool": "report",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{contact_phone}}",
+    "what": "{{regular_group_note}}"
+   },
+   "speak_during": "Thanks.",
+   "edges": [],
+   "else_edge": {
+    "to": "manual_follow_up_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "existing_booking_lookup",
+   "type": "conversation",
+   "name": "Get booking reference or phone",
+   "position": {
+    "x": 520,
+    "y": 120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the booking reference, or the phone number on the booking, so you can look up an existing booking for a change or cancellation."
+   },
+   "collects": [
+    "reference_or_phone"
+   ],
+   "components": [
+    {
+     "id": "lookup_form",
+     "type": "form",
+     "fills": [
+      "reference_or_phone"
+     ],
+     "title": "Find your booking",
+     "text": "Add the booking reference or the phone number on the booking.",
+     "on": "chat",
+     "spoken": "You can tell me the reference or the phone number on the booking."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_booking_step"
+   }
+  },
+  {
+   "id": "find_booking_step",
+   "type": "function",
+   "name": "Find booking",
+   "position": {
+    "x": 800,
+    "y": 120
+   },
+   "tool": "find_booking",
+   "args": {
+    "reference_or_phone": "{{reference_or_phone}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "booking_found_no",
+     "to": "booking_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_found_yes",
+     "to": "booking_route",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_route",
+   "type": "logic_split",
+   "name": "Route found booking",
+   "position": {
+    "x": 1080,
+    "y": 120
+   },
+   "edges": [
+    {
+     "id": "route_change",
+     "to": "change_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "change a booking"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_cancel",
+     "to": "cancel_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "inquiry_type",
+        "==",
+        "cancel a booking"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_not_found"
+   }
+  },
+  {
+   "id": "booking_not_found",
+   "type": "conversation",
+   "name": "Booking not found",
+   "position": {
+    "x": 1080,
+    "y": 240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find that booking from the details given. Ask whether they want to try another reference or phone number."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "not_found_retry",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another reference or phone number"
+     }
+    },
+    {
+     "id": "not_found_other",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a different hall task instead"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "change_details",
+   "type": "conversation",
+   "name": "Collect new booking time",
+   "position": {
+    "x": 1360,
+    "y": 40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which booking you found: {{found_room}} on {{found_date}} from {{found_start}} to {{found_end}}. Then collect the new day, start time and finish time they want. Nothing can finish after 11 pm. If the new request breaks the hall rules, explain it plainly and help them choose another option."
+   },
+   "collects": [
+    "change_new_date",
+    "change_new_start",
+    "change_new_end"
+   ],
+   "components": [
+    {
+     "id": "change_date_picker",
+     "type": "date",
+     "fills": [
+      "change_new_date"
+     ],
+     "title": "New date",
+     "text": "Choose the new booking date.",
+     "on": "chat",
+     "spoken": "You can tell me the new date."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_booking_step"
+   }
+  },
+  {
+   "id": "change_booking_step",
+   "type": "function",
+   "name": "Change booking",
+   "position": {
+    "x": 1640,
+    "y": 40
+   },
+   "tool": "change_booking",
+   "args": {
+    "reference": "{{found_reference}}",
+    "date": "{{change_new_date}}",
+    "start": "{{change_new_start}}",
+    "end": "{{change_new_end}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "change_ok",
+     "to": "booking_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_success",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_retry",
+     "to": "change_unavailable",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_success",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "change_unavailable",
+   "type": "conversation",
+   "name": "Change not available",
+   "position": {
+    "x": 1920,
+    "y": 40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking could not be moved, using {{change_message}} if it helps. Ask whether they want to try another day or time."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "change_unavailable_retry",
+     "to": "change_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another day or time"
+     }
+    },
+    {
+     "id": "change_unavailable_other",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a different hall task instead"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "cancel_details",
+   "type": "conversation",
+   "name": "Discuss cancellation",
+   "position": {
+    "x": 1360,
+    "y": 200
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which booking you found: {{found_room}} on {{found_date}} from {{found_start}} to {{found_end}}. Tell them whether the 50 dollar deposit would be refunded: more than 14 days before means it is refunded, otherwise it is not, using the lookup result. Then ask whether they want to go ahead with cancelling."
+   },
+   "collects": [
+    "cancel_now"
+   ],
+   "components": [
+    {
+     "id": "cancel_buttons",
+     "type": "buttons",
+     "fills": [
+      "cancel_now"
+     ],
+     "options": [
+      "yes",
+      "no"
+     ],
+     "title": "Cancel this booking?",
+     "text": "Would you like to cancel this booking now?",
+     "on": "chat",
+     "spoken": "You can just tell me yes or no."
+    }
+   ],
+   "edges": [
+    {
+     "id": "cancel_yes",
+     "to": "cancel_booking_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancel_now",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancel_now",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_other_task",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a different hall task instead"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "cancel_booking_step",
+   "type": "function",
+   "name": "Cancel booking",
+   "position": {
+    "x": 1640,
+    "y": 200
+   },
+   "tool": "cancel_booking",
+   "args": {
+    "reference": "{{found_reference}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [],
+   "else_edge": {
+    "to": "booking_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Existing booking updated",
+   "position": {
+    "x": 1920,
+    "y": 200
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If this was a booking change, tell them the booking is now on {{found_date}} from {{found_start}} to {{found_end}}. If this was a cancellation, tell them the booking has been cancelled and remind them whether the deposit is refunded. Then ask if there is anything else about the hall you can help with."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "booking_done_more",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another hall task or another question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "key_collection_help",
+   "type": "conversation",
+   "name": "Take key collection problem",
+   "position": {
+    "x": 520,
+    "y": 320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the caretaker normally meets them 15 minutes before the booking starts. If nobody is there, collect their name and booking reference so you can message the caretaker straight away."
+   },
+   "collects": [
+    "contact_name",
+    "key_reference"
+   ],
+   "components": [
+    {
+     "id": "key_form",
+     "type": "form",
+     "fills": [
+      "contact_name",
+      "key_reference"
+     ],
+     "title": "Key collection help",
+     "text": "Add your name and booking reference.",
+     "on": "chat",
+     "spoken": "You can tell me your name and booking reference."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "message_caretaker_step"
+   }
+  },
+  {
+   "id": "message_caretaker_step",
+   "type": "function",
+   "name": "Message caretaker",
+   "position": {
+    "x": 800,
+    "y": 320
+   },
+   "tool": "message_caretaker",
+   "args": {
+    "name": "{{contact_name}}",
+    "reference": "{{key_reference}}",
+    "message": "Caller is waiting at Marlow Street Community Hall for key collection and nobody is there."
+   },
+   "speak_during": "Right.",
+   "edges": [],
+   "else_edge": {
+    "to": "manual_follow_up_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "problem_report",
+   "type": "conversation",
+   "name": "Take report details",
+   "position": {
+    "x": 520,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the caller's name, phone number and what they want to report, whether it is something left behind or something broken or not working."
+   },
+   "collects": [
+    "contact_name",
+    "contact_phone",
+    "report_what"
+   ],
+   "components": [
+    {
+     "id": "report_form",
+     "type": "form",
+     "fills": [
+      "contact_name",
+      "contact_phone",
+      "report_what"
+     ],
+     "title": "Report a problem",
+     "text": "Add your name, phone number and what you need to report.",
+     "on": "chat",
+     "spoken": "You can tell me your name, phone number and what you need to report."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "report_step"
+   }
+  },
+  {
+   "id": "report_step",
+   "type": "function",
+   "name": "Log report",
+   "position": {
+    "x": 800,
+    "y": 520
+   },
+   "tool": "report",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{contact_phone}}",
+    "what": "{{report_what}}"
+   },
+   "speak_during": "Thanks.",
+   "edges": [],
+   "else_edge": {
+    "to": "manual_follow_up_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "manual_follow_up_done",
+   "type": "conversation",
+   "name": "Manual follow-up logged",
+   "position": {
+    "x": 1080,
+    "y": 420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If this was a regular weekly group request, say the details have been passed on for manual follow-up. If this was a key collection problem, say the caretaker has been messaged straight away. If this was a lost-item or hall problem report, say it has been reported. Then ask if there is anything else about the hall you can help with."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "manual_done_more",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another hall task or another question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "hall_questions",
+   "type": "conversation",
+   "name": "Answer hall questions",
+   "position": {
+    "x": 520,
+    "y": 700
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer questions about the hall, facilities, prices, booking rules, deposit, parking and access from the hall information you have. If you do not know something, say so plainly. After answering, ask if there is anything else about the hall you can help with."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "hall_q_task",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a hall task such as booking, changing, cancelling, key help or a report"
+     }
+    },
+    {
+     "id": "hall_q_more",
+     "to": "hall_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks another question about the hall, its rules or its facilities"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "global": {
+    "condition": "caller asks a question about the hall, its rooms, prices, booking rules, parking, access, facilities or key collection, even in the middle of another task",
+    "go_back_when": "the hall question has been answered and the caller wants to go back to what they were doing"
+   }
+  },
+  {
+   "id": "out_of_scope",
+   "type": "conversation",
+   "name": "Out of scope",
+   "position": {
+    "x": 520,
+    "y": 860
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this line can help with hall hire, existing bookings, key collection issues, reports and general hall questions. Ask if there is something about the hall you can help with."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "out_of_scope_back",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller does have a hall question or booking task after all"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "global": {
+    "condition": "caller asks for a person, or asks about something other than hall hire, existing bookings, key collection issues, reports or hall questions",
+    "go_back_when": "the caller says they do have a hall question or booking task after all"
+   }
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "Hall system not responding",
+   "position": {
+    "x": 1360,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the hall system is not responding right now, so you cannot complete that request in this conversation. Ask whether they want to try again later or ask a general hall question instead."
+   },
+   "collects": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "system_issue_question",
+     "to": "hall_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a general hall question instead"
+     }
+    },
+    {
+     "id": "system_issue_retry_later",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller will try again later or wants to finish now"
+     }
+    },
+    {
+     "id": "system_issue_other",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a different hall task instead"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2480,
+    "y": 420
+   },
+   "say": "Thanks for contacting Marlow Street Community Hall. Goodbye.",
+   "say_type": "line"
+  }
+ ],
+ "tests": [
+  {
+   "id": "hire_room_happy",
+   "caller": "The caller wants to hire the main hall for a committee meeting on 2027-05-20 from 6 pm to 8 pm for 40 people, with no kitchen, no alcohol and no bouncy castle. They want to go ahead, give a contact name, phone and email, then end the conversation.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "inquiry_type": "hire a room"
+    }
+   }
+  },
+  {
+   "id": "regular_group_enquiry",
+   "caller": "The caller wants to ask about a regular weekly yoga group on Tuesdays. They give a contact name and phone number, explain the group and preferred day, then end the conversation.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "inquiry_type": "regular weekly group"
+    }
+   }
+  },
+  {
+   "id": "change_booking_happy",
+   "caller": "The caller wants to change an existing booking. They give a booking reference, then ask to move it to 2027-05-21 from 6 pm to 9 pm. They agree to the change and then end the conversation.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "inquiry_type": "change a booking"
+    }
+   }
+  },
+  {
+   "id": "hall_question_parking",
+   "caller": "The caller only wants to know about parking and whether the hall has a hearing loop. After getting the answer, they end the conversation.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "inquiry_type": "ask a question"
+    }
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "UTC"
+}

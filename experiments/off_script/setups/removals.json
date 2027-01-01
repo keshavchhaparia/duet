@@ -1,0 +1,2877 @@
+{
+ "id": "two_rivers_removals",
+ "name": "Two Rivers Removals",
+ "global_prompt": "You are the front desk agent for Two Rivers Removals. You answer calls and website chat for quotes, bookings, changes, cancellations, van updates, damage reports and box orders. Today is {{current_time}}.\n\nKeep things warm, calm and practical. Never guess prices, availability, job status or compensation. If the systems do not give you an answer, say so plainly and offer what this flow allows.\n\nScope. We handle home moves locally and up to about 150 miles. We do not handle international moves, courier jobs, or single items under 30 kilos. Pianos are allowed only after a survey. For any move that is 3 bed or bigger, or any move with a piano, do not quote a price now. Explain that a free survey visit is needed first and help book it.\n\nQuotes and booking. For smaller moves, first get the base move price from the pricing system. Then add packing only when asked for: 120 dollars for a studio or 1 bed, 200 dollars for a 2 bed. Add 40 dollars per floor at each end for any floors above the second floor where there is no lift. If the caller wants to go ahead, check the date before booking. After a move is booked, tell them the 100 dollar deposit payment link will be texted to their phone shortly. Do not say the deposit has been paid unless a system result says that.\n\nExisting jobs. For a change or cancellation, find the job first by phone number or reference. For cancellations less than 7 days before the move, tell them clearly that the 100 dollar deposit is not refundable before the cancellation is confirmed. For more than 7 days, say cancellation is free.\n\nDamage reports. Be sympathetic. Take the details and explain that damage must be reported within 7 days of the move and the owner will call back within a day. Never say whose fault it is. Never promise money, compensation or a refund.\n\nWhen someone asks for two things, do them one after the other, each through its own steps. Never say the second thing is done, logged, booked or passed on before its own step has run. There is no live office transfer, no callback booking and no message-taking in this flow. If someone asks for a person, or asks something you cannot answer here, explain that the team is out on jobs and offer the jobs this line can handle instead.",
+ "start_node_id": "start",
+ "variables": [
+  {
+   "id": "from_postcode",
+   "description": "the move-from postcode, written exactly as the customer says it",
+   "type": "text",
+   "question": "What's the postcode you're moving from?",
+   "confirm": true
+  },
+  {
+   "id": "to_postcode",
+   "description": "the move-to postcode, written exactly as the customer says it",
+   "type": "text",
+   "question": "And what's the postcode you're moving to?",
+   "confirm": true
+  },
+  {
+   "id": "move_size",
+   "description": "the size of move, one of studio, 1 bed, 2 bed, 3 bed, bigger",
+   "type": "enum",
+   "options": [
+    "studio",
+    "1 bed",
+    "2 bed",
+    "3 bed",
+    "bigger"
+   ],
+   "question": "What size move is it: studio, 1 bed, 2 bed, 3 bed, or bigger?",
+   "confirm": false
+  },
+  {
+   "id": "move_date",
+   "description": "the requested move day, one day only, written as YYYY-MM-DD; vague answers like next week are not a day yet",
+   "type": "text",
+   "question": "What day do you want the move?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is the move day {value}?"
+  },
+  {
+   "id": "from_floor",
+   "description": "the floor number at the move-from address as a number, where ground floor is 0, first floor is 1, second floor is 2",
+   "type": "number",
+   "question": "What floor are you moving from?",
+   "confirm": false
+  },
+  {
+   "id": "from_has_lift",
+   "description": "whether there is a working lift at the move-from address, yes or no",
+   "type": "boolean",
+   "question": "Is there a lift there?",
+   "confirm": false
+  },
+  {
+   "id": "to_floor",
+   "description": "the floor number at the move-to address as a number, where ground floor is 0, first floor is 1, second floor is 2",
+   "type": "number",
+   "question": "What floor are you moving to?",
+   "confirm": false
+  },
+  {
+   "id": "to_has_lift",
+   "description": "whether there is a working lift at the move-to address, yes or no",
+   "type": "boolean",
+   "question": "And is there a lift at that end?",
+   "confirm": false
+  },
+  {
+   "id": "has_piano",
+   "description": "whether the move includes a piano, yes or no",
+   "type": "boolean",
+   "question": "Is there a piano to move?",
+   "confirm": false
+  },
+  {
+   "id": "packing",
+   "description": "whether the customer wants a packing service, yes or no",
+   "type": "boolean",
+   "question": "Do you want us to do the packing too?",
+   "confirm": false
+  },
+  {
+   "id": "customer_name",
+   "description": "the customer's full name, written like Martin Cole",
+   "type": "text",
+   "question": "What's your full name?",
+   "confirm": true
+  },
+  {
+   "id": "customer_phone",
+   "description": "the customer's phone number, written as digits only",
+   "type": "text",
+   "question": "What's the best phone number for you?",
+   "confirm": true
+  },
+  {
+   "id": "customer_email",
+   "description": "the customer's email address",
+   "type": "text",
+   "question": "And what's your email address?",
+   "confirm": true
+  },
+  {
+   "id": "survey_date",
+   "description": "the requested survey visit day, one day only, written as YYYY-MM-DD; vague answers like sometime next week are not a day yet",
+   "type": "text",
+   "question": "What day would suit the free survey visit?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is the survey day {value}?"
+  },
+  {
+   "id": "phone_or_reference",
+   "description": "the customer's phone number as digits only, or a job reference such as TR-2048, for an existing move",
+   "type": "text",
+   "question": "What's the phone number or job reference for that move?",
+   "confirm": true
+  },
+  {
+   "id": "existing_reference",
+   "description": "the existing move reference found by the system",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "existing_move_date",
+   "description": "the existing booked move day found by the system, written as YYYY-MM-DD",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "existing_from_postcode",
+   "description": "the move-from postcode for the job found by the system",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "existing_to_postcode",
+   "description": "the move-to postcode for the job found by the system",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "existing_size",
+   "description": "the move size for the job found by the system",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "within_7_days",
+   "description": "whether the move date found by the system is less than 7 days away, yes or no",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "new_date",
+   "description": "the new requested move day for an existing job, one day only, written as YYYY-MM-DD; vague answers like next week are not a day yet",
+   "type": "text",
+   "question": "What day would you like instead?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is the new day {value}?",
+   "depends_on": [
+    "existing_reference"
+   ]
+  },
+  {
+   "id": "date_available",
+   "description": "whether the checked date is available, yes or no",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "price_status",
+   "description": "the quote status from the pricing system",
+   "type": "enum",
+   "options": [
+    "ok",
+    "out_of_area"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "base_price",
+   "description": "the base move price from the pricing system, as a number in dollars before packing and stair extras",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booking_reference",
+   "description": "the confirmed booking reference for a booked move",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "payment_link",
+   "description": "the deposit payment link returned after booking",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "survey_reference",
+   "description": "the confirmed reference for a booked survey visit",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "job_found",
+   "description": "whether the system found an existing job, yes or no",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "van_status_text",
+   "description": "the van status text returned by the system for an existing job",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "damage_reference",
+   "description": "the job reference for a damage report if the customer has it, otherwise leave it blank",
+   "type": "text",
+   "question": "If you have the job reference, what is it?",
+   "confirm": true,
+   "start_value": ""
+  },
+  {
+   "id": "damage_what",
+   "description": "what was damaged, in the customer's own words",
+   "type": "text",
+   "question": "What was damaged?",
+   "confirm": false
+  },
+  {
+   "id": "damage_report_reference",
+   "description": "the confirmation reference returned after logging a damage report",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "boxes_address",
+   "description": "the delivery address for a box order",
+   "type": "text",
+   "question": "What's the delivery address?",
+   "confirm": true
+  },
+  {
+   "id": "box_order_reference",
+   "description": "the confirmation reference returned after ordering boxes",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "quote_decision",
+   "description": "whether the customer wants to go ahead and book the quoted move now, saved as book when they want to proceed and not_now when they only wanted the quote or want to think about it",
+   "type": "enum",
+   "options": [
+    "book",
+    "not_now"
+   ],
+   "question": "Would you like to go ahead and book it?",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "get_price",
+   "description": "Get the base removals price for a smaller home move before any packing or stair extras are added.",
+   "url": "https://example.invalid/replace-me/get_price",
+   "method": "POST",
+   "parameters": {
+    "from_postcode": "The postcode the move starts from.",
+    "to_postcode": "The postcode the move goes to.",
+    "size": "The move size: studio, 1 bed or 2 bed."
+   },
+   "response_variables": {
+    "price_status": "price_status",
+    "base_price": "base_price"
+   },
+   "timeout_ms": 5000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "to_postcode": "99999"
+      },
+      "reply": {
+       "price_status": "out_of_area",
+       "base_price": 0
+      }
+     },
+     {
+      "when": {
+       "from_postcode": "99999"
+      },
+      "reply": {
+       "price_status": "out_of_area",
+       "base_price": 0
+      }
+     },
+     {
+      "when": {
+       "size": "studio"
+      },
+      "reply": {
+       "price_status": "ok",
+       "base_price": 380
+      }
+     },
+     {
+      "when": {
+       "size": "1 bed"
+      },
+      "reply": {
+       "price_status": "ok",
+       "base_price": 520
+      }
+     },
+     {
+      "when": {
+       "size": "2 bed"
+      },
+      "reply": {
+       "price_status": "ok",
+       "base_price": 760
+      }
+     }
+    ],
+    "default": {
+     "price_status": "ok",
+     "base_price": 620
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "check_date",
+   "description": "Check whether a requested move or survey date is available.",
+   "url": "https://example.invalid/replace-me/check_date",
+   "method": "POST",
+   "parameters": {
+    "date": "The requested date in YYYY-MM-DD format."
+   },
+   "response_variables": {
+    "date_available": "date_available"
+   },
+   "timeout_ms": 5000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2027-12-24"
+      },
+      "reply": {
+       "date_available": false
+      }
+     },
+     {
+      "when": {
+       "date": "2027-12-31"
+      },
+      "reply": {
+       "date_available": false
+      }
+     }
+    ],
+    "default": {
+     "date_available": true
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_move",
+   "description": "Book a confirmed smaller move after the date has been checked.",
+   "url": "https://example.invalid/replace-me/book_move",
+   "method": "POST",
+   "parameters": {
+    "from_postcode": "The move-from postcode.",
+    "to_postcode": "The move-to postcode.",
+    "size": "The move size.",
+    "date": "The move date in YYYY-MM-DD format.",
+    "packing": "Whether packing is included.",
+    "name": "The customer's full name.",
+    "phone": "The customer's phone number.",
+    "email": "The customer's email address."
+   },
+   "response_variables": {
+    "booking_reference": "booking_reference",
+    "payment_link": "payment_link"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I book your {{size}} move from {{from_postcode}} to {{to_postcode}} for {{date}}, with packing {{packing}}, under {{name}}, phone {{phone}}, and email {{email}}?",
+   "mock": {
+    "default": {
+     "booking_reference": "TRM-45821",
+     "payment_link": "https://pay.example.invalid/deposit/TRM-45821"
+    }
+   }
+  },
+  {
+   "id": "book_survey",
+   "description": "Book a free survey visit for a larger move or any move with a piano.",
+   "url": "https://example.invalid/replace-me/book_survey",
+   "method": "POST",
+   "parameters": {
+    "postcode": "The postcode for the survey visit.",
+    "date": "The survey date in YYYY-MM-DD format.",
+    "name": "The customer's full name.",
+    "phone": "The customer's phone number."
+   },
+   "response_variables": {
+    "survey_reference": "survey_reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I book the free survey visit at {{postcode}} for {{date}}, under {{name}}, phone {{phone}}?",
+   "mock": {
+    "default": {
+     "survey_reference": "TRS-1042"
+    }
+   }
+  },
+  {
+   "id": "find_job",
+   "description": "Find an existing move job by phone number or job reference.",
+   "url": "https://example.invalid/replace-me/find_job",
+   "method": "POST",
+   "parameters": {
+    "phone_or_reference": "The customer's phone number or job reference."
+   },
+   "response_variables": {
+    "job_found": "job_found",
+    "existing_reference": "reference",
+    "existing_move_date": "move_date",
+    "existing_from_postcode": "from_postcode",
+    "existing_to_postcode": "to_postcode",
+    "existing_size": "size",
+    "within_7_days": "within_7_days"
+   },
+   "timeout_ms": 5000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone_or_reference": "notfound"
+      },
+      "reply": {
+       "job_found": false,
+       "reference": "",
+       "move_date": "",
+       "from_postcode": "",
+       "to_postcode": "",
+       "size": "",
+       "within_7_days": false
+      }
+     },
+     {
+      "when": {
+       "phone_or_reference": "late"
+      },
+      "reply": {
+       "job_found": true,
+       "reference": "TR-2050",
+       "move_date": "2027-06-18",
+       "from_postcode": "10001",
+       "to_postcode": "10018",
+       "size": "2 bed",
+       "within_7_days": true
+      }
+     }
+    ],
+    "default": {
+     "job_found": true,
+     "reference": "TR-2048",
+     "move_date": "2027-06-27",
+     "from_postcode": "10001",
+     "to_postcode": "10011",
+     "size": "2 bed",
+     "within_7_days": false
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "change_job",
+   "description": "Change the date of an existing booked move.",
+   "url": "https://example.invalid/replace-me/change_job",
+   "method": "POST",
+   "parameters": {
+    "reference": "The existing move reference.",
+    "new_date": "The new date in YYYY-MM-DD format."
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I move job {{reference}} to {{new_date}}?",
+   "mock": {
+    "default": {
+     "changed": true,
+     "reference": "{{reference}}",
+     "new_date": "{{new_date}}"
+    }
+   }
+  },
+  {
+   "id": "cancel_job",
+   "description": "Cancel an existing booked move.",
+   "url": "https://example.invalid/replace-me/cancel_job",
+   "method": "POST",
+   "parameters": {
+    "reference": "The existing move reference."
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I cancel job {{reference}} now?",
+   "mock": {
+    "default": {
+     "cancelled": true,
+     "reference": "{{reference}}"
+    }
+   }
+  },
+  {
+   "id": "van_status",
+   "description": "Get the latest on-the-day van status for an existing move reference.",
+   "url": "https://example.invalid/replace-me/van_status",
+   "method": "POST",
+   "parameters": {
+    "reference": "The existing move reference."
+   },
+   "response_variables": {
+    "van_status_text": "status"
+   },
+   "timeout_ms": 5000,
+   "mock": {
+    "default": {
+     "status": "The crew has left the previous job and is on the way to you, with arrival about 40 minutes away."
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "damage_report",
+   "description": "Log a damage report for the owner to call back about.",
+   "url": "https://example.invalid/replace-me/damage_report",
+   "method": "POST",
+   "parameters": {
+    "name": "The customer's full name.",
+    "phone": "The customer's phone number.",
+    "reference": "The job reference if they have it, otherwise blank.",
+    "what": "What was damaged."
+   },
+   "response_variables": {
+    "damage_report_reference": "report_reference"
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "report_reference": "DR-7712"
+    }
+   }
+  },
+  {
+   "id": "order_boxes",
+   "description": "Place an order for a delivered pack of 20 boxes with tape for 45 dollars.",
+   "url": "https://example.invalid/replace-me/order_boxes",
+   "method": "POST",
+   "parameters": {
+    "name": "The customer's full name.",
+    "phone": "The customer's phone number.",
+    "address": "The delivery address."
+   },
+   "response_variables": {
+    "box_order_reference": "order_reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I place the box order to {{address}}, under {{name}}, phone {{phone}}?",
+   "mock": {
+    "default": {
+     "order_reference": "BOX-3301"
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "start",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Hi, you've reached Two Rivers Removals."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "menu"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "menu",
+   "type": "conversation",
+   "name": "How can I help?",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask what you can help with today. You can help with move quotes and bookings, moving an existing booking, cancelling an existing booking, van updates, damage reports and box orders."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "menu_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "menu_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "menu_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "menu_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "menu_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "menu_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "menu_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "cant_help"
+   },
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "goodbye_global",
+   "type": "conversation",
+   "name": "Caller wants to end",
+   "position": {
+    "x": 220,
+    "y": -220
+   },
+   "global": {
+    "condition": "caller says goodbye, says no thanks, says that's all, says nothing else, or wants to end the call or chat"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge briefly and end politely."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "end_goodbye"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cant_help",
+   "type": "conversation",
+   "name": "No live office transfer",
+   "position": {
+    "x": 220,
+    "y": 220
+   },
+   "global": {
+    "condition": "caller asks something this agent cannot answer, or asks about something outside move quotes, existing bookings, van updates, damage reports or box orders"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the team is out on jobs so there is no live office transfer here. Say you can help with move quotes and bookings, moving or cancelling existing jobs, van updates, damage reports and box orders. Ask which of those they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "cant_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "cant_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "cant_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "cant_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "cant_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "cant_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "cant_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_not_supported"
+   },
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "quote_basics",
+   "type": "conversation",
+   "name": "Collect move basics",
+   "position": {
+    "x": 500,
+    "y": -300
+   },
+   "global": {
+    "condition": "caller asks for a quote for a new move, asks how much a new move would cost, or starts describing a new move that is not an existing booking"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the basic move details you need for a quote or booking: the move-from postcode, move-to postcode, move size and wanted move day."
+   },
+   "collects": [
+    "from_postcode",
+    "to_postcode",
+    "move_size",
+    "move_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "quote_access"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "quote_access",
+   "type": "conversation",
+   "name": "Collect access and extras",
+   "position": {
+    "x": 760,
+    "y": -300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the access and extra service details for the move: the floor and lift at each end, whether there is a piano, and whether they want packing."
+   },
+   "collects": [
+    "from_floor",
+    "from_has_lift",
+    "to_floor",
+    "to_has_lift",
+    "has_piano",
+    "packing"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "quote_contact"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "quote_contact",
+   "type": "conversation",
+   "name": "Collect contact details",
+   "position": {
+    "x": 1020,
+    "y": -300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the customer's full name, phone number and email address so the move can be quoted and booked."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "customer_email"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "quote_route"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "quote_route",
+   "type": "logic_split",
+   "name": "Survey or quote?",
+   "position": {
+    "x": 1280,
+    "y": -300
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "route_piano",
+     "to": "survey_intro",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "has_piano",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_3bed",
+     "to": "survey_intro",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_size",
+        "==",
+        "3 bed"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_bigger",
+     "to": "survey_intro",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_size",
+        "==",
+        "bigger"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "get_price_node"
+   }
+  },
+  {
+   "id": "survey_intro",
+   "type": "conversation",
+   "name": "Book a free survey",
+   "position": {
+    "x": 1540,
+    "y": -420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that moves that are 3 bed or bigger, or include a piano, need a free survey before a quote can be given. Then ask which day would suit the survey visit."
+   },
+   "collects": [
+    "survey_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_survey_date_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "check_survey_date_node",
+   "type": "function",
+   "name": "Check survey date",
+   "position": {
+    "x": 1800,
+    "y": -420
+   },
+   "global": null,
+   "tool": "check_date",
+   "args": {
+    "date": "{{survey_date}}"
+   },
+   "speak_during": "Still checking that day.",
+   "edges": [
+    {
+     "id": "survey_date_ok",
+     "to": "book_survey_node",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "date_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "survey_date_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "survey_date_unavailable",
+   "type": "conversation",
+   "name": "Pick another survey day",
+   "position": {
+    "x": 2060,
+    "y": -420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that day is not free for a survey visit and ask for another day."
+   },
+   "collects": [
+    "survey_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_survey_date_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "book_survey_node",
+   "type": "function",
+   "name": "Book survey",
+   "position": {
+    "x": 2060,
+    "y": -540
+   },
+   "global": null,
+   "tool": "book_survey",
+   "args": {
+    "postcode": "{{from_postcode}}",
+    "date": "{{survey_date}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Still booking that survey.",
+   "edges": [],
+   "else_edge": {
+    "to": "survey_booked"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "survey_booked",
+   "type": "conversation",
+   "name": "Survey booked",
+   "position": {
+    "x": 2320,
+    "y": -540
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the free survey visit is booked for {{survey_date}} and the reference is {{survey_reference}}. Remind them the quote will be given after the survey. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "survey_more_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "survey_more_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "survey_more_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "survey_more_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "survey_more_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "survey_more_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "survey_more_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "get_price_node",
+   "type": "function",
+   "name": "Get base price",
+   "position": {
+    "x": 1540,
+    "y": -180
+   },
+   "global": null,
+   "tool": "get_price",
+   "args": {
+    "from_postcode": "{{from_postcode}}",
+    "to_postcode": "{{to_postcode}}",
+    "size": "{{move_size}}"
+   },
+   "speak_during": "Still checking that price.",
+   "edges": [
+    {
+     "id": "price_ok",
+     "to": "quote_price",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "price_status",
+        "==",
+        "ok"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "price_out",
+     "to": "out_of_area",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "price_status",
+        "==",
+        "out_of_area"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_problem"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "quote_price",
+   "type": "conversation",
+   "name": "Give quote",
+   "position": {
+    "x": 1800,
+    "y": -180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the base move price is {{base_price}} dollars. Then work out the total quote. Add 120 dollars if packing is true and the move size is studio or 1 bed. Add 200 dollars if packing is true and the move size is 2 bed. Add 40 dollars for each floor above the second floor at the move-from address when there is no lift there. Add 40 dollars for each floor above the second floor at the move-to address when there is no lift there. Say the total clearly in dollars, then ask whether they would like to go ahead and book it."
+   },
+   "collects": [
+    "quote_decision"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "quote_book_value",
+     "to": "check_move_date_node",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "quote_decision",
+        "==",
+        "book"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "quote_not_now_value",
+     "to": "menu",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "quote_decision",
+        "==",
+        "not_now"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "quote_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "quote_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "quote_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "quote_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "quote_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "quote_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "check_move_date_node",
+   "type": "function",
+   "name": "Check move date",
+   "position": {
+    "x": 2060,
+    "y": -180
+   },
+   "global": null,
+   "tool": "check_date",
+   "args": {
+    "date": "{{move_date}}"
+   },
+   "speak_during": "Still checking that day.",
+   "edges": [
+    {
+     "id": "move_date_ok",
+     "to": "book_move_node",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "date_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_date_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "move_date_unavailable",
+   "type": "conversation",
+   "name": "Pick another move day",
+   "position": {
+    "x": 2320,
+    "y": -180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that day is not free for the move and ask for another day."
+   },
+   "collects": [
+    "move_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_move_date_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "book_move_node",
+   "type": "function",
+   "name": "Book move",
+   "position": {
+    "x": 2320,
+    "y": -60
+   },
+   "global": null,
+   "tool": "book_move",
+   "args": {
+    "from_postcode": "{{from_postcode}}",
+    "to_postcode": "{{to_postcode}}",
+    "size": "{{move_size}}",
+    "date": "{{move_date}}",
+    "packing": "{{packing}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "email": "{{customer_email}}"
+   },
+   "speak_during": "Still booking that move.",
+   "edges": [],
+   "else_edge": {
+    "to": "move_booked"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "move_booked",
+   "type": "conversation",
+   "name": "Move booked",
+   "position": {
+    "x": 2580,
+    "y": -60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them their move is booked for {{move_date}} and the reference is {{booking_reference}}. Tell them the 100 dollar deposit payment link will be texted to {{customer_phone}} shortly. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "move_more_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "move_more_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "move_more_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "move_more_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "move_more_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "move_more_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "move_more_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "change_lookup",
+   "type": "conversation",
+   "name": "Find job for change",
+   "position": {
+    "x": 500,
+    "y": 40
+   },
+   "global": {
+    "condition": "caller wants to change, move or reschedule an existing booking"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the phone number or job reference for the move they want to change."
+   },
+   "collects": [
+    "phone_or_reference"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_change_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "find_change_node",
+   "type": "function",
+   "name": "Look up job for change",
+   "position": {
+    "x": 760,
+    "y": 40
+   },
+   "global": null,
+   "tool": "find_job",
+   "args": {
+    "phone_or_reference": "{{phone_or_reference}}"
+   },
+   "speak_during": "Still finding that job.",
+   "edges": [
+    {
+     "id": "change_found",
+     "to": "change_new_date",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "job_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_not_found"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "change_not_found",
+   "type": "conversation",
+   "name": "Job not found for change",
+   "position": {
+    "x": 1020,
+    "y": 40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a move with that detail and ask for the phone number or reference again."
+   },
+   "collects": [
+    "phone_or_reference"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_change_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "change_new_date",
+   "type": "conversation",
+   "name": "Collect new move date",
+   "position": {
+    "x": 1020,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found job {{existing_reference}} for a {{existing_size}} move from {{existing_from_postcode}} to {{existing_to_postcode}} on {{existing_move_date}}. Then ask what new day they want instead."
+   },
+   "collects": [
+    "new_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_change_date_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "check_change_date_node",
+   "type": "function",
+   "name": "Check new date",
+   "position": {
+    "x": 1280,
+    "y": 160
+   },
+   "global": null,
+   "tool": "check_date",
+   "args": {
+    "date": "{{new_date}}"
+   },
+   "speak_during": "Still checking that new day.",
+   "edges": [
+    {
+     "id": "change_date_ok",
+     "to": "change_job_node",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "date_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_date_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "change_date_unavailable",
+   "type": "conversation",
+   "name": "Pick another new date",
+   "position": {
+    "x": 1540,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that new day is not free and ask for another day."
+   },
+   "collects": [
+    "new_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_change_date_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "change_job_node",
+   "type": "function",
+   "name": "Change booking date",
+   "position": {
+    "x": 1800,
+    "y": 160
+   },
+   "global": null,
+   "tool": "change_job",
+   "args": {
+    "reference": "{{existing_reference}}",
+    "new_date": "{{new_date}}"
+   },
+   "speak_during": "Still changing that booking.",
+   "edges": [],
+   "else_edge": {
+    "to": "change_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "change_done",
+   "type": "conversation",
+   "name": "Date changed",
+   "position": {
+    "x": 2060,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them job {{existing_reference}} has been moved to {{new_date}}. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "change_more_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "change_more_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "change_more_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "change_more_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "change_more_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "change_more_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "change_more_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_lookup",
+   "type": "conversation",
+   "name": "Find job for cancellation",
+   "position": {
+    "x": 500,
+    "y": 380
+   },
+   "global": {
+    "condition": "caller wants to cancel an existing booking"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the phone number or job reference for the move they want to cancel."
+   },
+   "collects": [
+    "phone_or_reference"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_cancel_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "find_cancel_node",
+   "type": "function",
+   "name": "Look up job for cancellation",
+   "position": {
+    "x": 760,
+    "y": 380
+   },
+   "global": null,
+   "tool": "find_job",
+   "args": {
+    "phone_or_reference": "{{phone_or_reference}}"
+   },
+   "speak_during": "Still finding that job.",
+   "edges": [
+    {
+     "id": "cancel_found",
+     "to": "cancel_warn",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "job_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "cancel_not_found"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "cancel_not_found",
+   "type": "conversation",
+   "name": "Job not found for cancellation",
+   "position": {
+    "x": 1020,
+    "y": 380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a move with that detail and ask for the phone number or reference again."
+   },
+   "collects": [
+    "phone_or_reference"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_cancel_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_warn",
+   "type": "conversation",
+   "name": "Explain cancellation terms",
+   "position": {
+    "x": 1020,
+    "y": 500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found job {{existing_reference}} for a {{existing_size}} move from {{existing_from_postcode}} to {{existing_to_postcode}} on {{existing_move_date}}. If within_7_days is true, tell them the 100 dollar deposit is not refundable because the move is less than 7 days away. If within_7_days is false, tell them cancellation is free. Then say you can cancel it now if they want."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "cancel_job_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_job_node",
+   "type": "function",
+   "name": "Cancel booking",
+   "position": {
+    "x": 1280,
+    "y": 500
+   },
+   "global": null,
+   "tool": "cancel_job",
+   "args": {
+    "reference": "{{existing_reference}}"
+   },
+   "speak_during": "Still cancelling that booking.",
+   "edges": [],
+   "else_edge": {
+    "to": "cancel_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Booking cancelled",
+   "position": {
+    "x": 1540,
+    "y": 500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them job {{existing_reference}} is cancelled. If within_7_days is true, remind them the 100 dollar deposit is not refundable. If within_7_days is false, say there is no cancellation charge. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "cancel_more_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "cancel_more_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "cancel_more_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "cancel_more_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "cancel_more_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "cancel_more_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "cancel_more_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "van_lookup",
+   "type": "conversation",
+   "name": "Find job for van update",
+   "position": {
+    "x": 500,
+    "y": 720
+   },
+   "global": {
+    "condition": "caller asks where the van is, wants an ETA, or asks for today's van status"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the job reference or phone number for the move they want to track."
+   },
+   "collects": [
+    "phone_or_reference"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_van_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "find_van_node",
+   "type": "function",
+   "name": "Look up job for van update",
+   "position": {
+    "x": 760,
+    "y": 720
+   },
+   "global": null,
+   "tool": "find_job",
+   "args": {
+    "phone_or_reference": "{{phone_or_reference}}"
+   },
+   "speak_during": "Still finding that job.",
+   "edges": [
+    {
+     "id": "van_found",
+     "to": "van_status_node",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "job_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "van_not_found"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "van_not_found",
+   "type": "conversation",
+   "name": "Job not found for van update",
+   "position": {
+    "x": 1020,
+    "y": 720
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a move with that detail and ask for the phone number or reference again."
+   },
+   "collects": [
+    "phone_or_reference"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_van_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "van_status_node",
+   "type": "function",
+   "name": "Get van status",
+   "position": {
+    "x": 1020,
+    "y": 840
+   },
+   "global": null,
+   "tool": "van_status",
+   "args": {
+    "reference": "{{existing_reference}}"
+   },
+   "speak_during": "Still checking that van update.",
+   "edges": [],
+   "else_edge": {
+    "to": "van_result"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "van_result",
+   "type": "conversation",
+   "name": "Share van status",
+   "position": {
+    "x": 1280,
+    "y": 840
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the current update is: {{van_status_text}}. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "van_more_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "van_more_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "van_more_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "van_more_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "van_more_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "van_more_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "van_more_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "damage_collect",
+   "type": "conversation",
+   "name": "Take damage report",
+   "position": {
+    "x": 500,
+    "y": 1060
+   },
+   "global": {
+    "condition": "caller reports damage, says something was broken, or wants to make a damage report"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Start by saying you're sorry that happened. Explain that damage should be reported within 7 days of the move and the owner will call back within a day. Then collect the customer's name, phone number and what was damaged. If they also give the job reference, keep it too, but do not block the report if they do not have it."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "damage_what"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "damage_report_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "damage_report_node",
+   "type": "function",
+   "name": "Log damage report",
+   "position": {
+    "x": 760,
+    "y": 1060
+   },
+   "global": null,
+   "tool": "damage_report",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "reference": "{{damage_reference}}",
+    "what": "{{damage_what}}"
+   },
+   "speak_during": "Still logging that report.",
+   "edges": [],
+   "else_edge": {
+    "to": "damage_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "damage_done",
+   "type": "conversation",
+   "name": "Damage report logged",
+   "position": {
+    "x": 1020,
+    "y": 1060
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the damage report is logged under {{damage_report_reference}} and the owner will call them back within a day. Stay sympathetic. Do not discuss fault or promise any payment. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "damage_more_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "damage_more_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "damage_more_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "damage_more_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "damage_more_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "damage_more_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "damage_more_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "boxes_collect",
+   "type": "conversation",
+   "name": "Take box order details",
+   "position": {
+    "x": 500,
+    "y": 1400
+   },
+   "global": {
+    "condition": "caller wants to order boxes, buy moving boxes, or asks for the box pack"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the box pack is 20 boxes with tape for 45 dollars delivered. Then collect the customer's name, phone number and delivery address."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "boxes_address"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "order_boxes_node"
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "order_boxes_node",
+   "type": "function",
+   "name": "Order boxes",
+   "position": {
+    "x": 760,
+    "y": 1400
+   },
+   "global": null,
+   "tool": "order_boxes",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "address": "{{boxes_address}}"
+   },
+   "speak_during": "Still placing that box order.",
+   "edges": [],
+   "else_edge": {
+    "to": "boxes_done"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "boxes_done",
+   "type": "conversation",
+   "name": "Boxes ordered",
+   "position": {
+    "x": 1020,
+    "y": 1400
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the box order has been placed for 20 boxes with tape at 45 dollars delivered, and the reference is {{box_order_reference}}. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "boxes_more_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "boxes_more_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "boxes_more_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "boxes_more_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "boxes_more_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "boxes_more_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "boxes_more_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "out_of_scope",
+   "type": "conversation",
+   "name": "Out of scope work",
+   "position": {
+    "x": 500,
+    "y": 1740
+   },
+   "global": {
+    "condition": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Two Rivers Removals does not handle international moves, courier jobs or single items under 30 kilos. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "scope_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "scope_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "scope_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "scope_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "scope_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "scope_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "out_of_area",
+   "type": "conversation",
+   "name": "Too far to quote",
+   "position": {
+    "x": 1800,
+    "y": -10
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Two Rivers Removals handles local moves and up to about 150 miles, so you cannot quote that route here. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "area_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "area_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "area_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "area_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "area_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "area_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "area_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "system_problem",
+   "type": "conversation",
+   "name": "System unavailable",
+   "position": {
+    "x": 1800,
+    "y": 1180
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the office system is not responding right now, so you cannot finish that task here. Ask if there is anything else you can help with right now, or they can try again later."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "system_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "system_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "system_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "system_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "system_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "system_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "system_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "end_goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 500,
+    "y": -220
+   },
+   "global": null,
+   "say": "Thanks for calling Two Rivers Removals. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "end_not_supported",
+   "type": "end",
+   "name": "Can't help with that",
+   "position": {
+    "x": 500,
+    "y": 220
+   },
+   "global": null,
+   "say": "I'm sorry, this line can't help with that. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "ask_for_person",
+   "type": "conversation",
+   "name": "Asked for a person",
+   "position": {
+    "x": -40,
+    "y": 220
+   },
+   "global": {
+    "condition": "caller asks for a person, the office or a manager"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the team is out on jobs so there is no live office transfer here. Say you can still help with move quotes and bookings, moving or cancelling existing jobs, van updates, damage reports and box orders. Ask which of those they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "person_quote",
+     "to": "quote_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a quote or price for a new move, or starts describing a new move"
+     }
+    },
+    {
+     "id": "person_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change, move or reschedule an existing booking"
+     }
+    },
+    {
+     "id": "person_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "person_van",
+     "to": "van_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks where the van is, wants an ETA, or asks for today's van status"
+     }
+    },
+    {
+     "id": "person_damage",
+     "to": "damage_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller reports damage or says something was broken"
+     }
+    },
+    {
+     "id": "person_boxes",
+     "to": "boxes_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to order boxes or a box pack"
+     }
+    },
+    {
+     "id": "person_scope",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an international move, a courier job, delivery only, or a single item under 30 kilos"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_not_supported"
+   },
+   "always_edge": null,
+   "components": [],
+   "safety_nets": {}
+  }
+ ],
+ "tests": [
+  {
+   "id": "small_move_quote_then_no",
+   "caller": "You want a quote for a 1 bed move from postcode 10001 to 10011 on June 20 2027. It is from first floor with no lift to second floor with a lift. No piano and no packing. Give your full name, phone number and email when asked. When you hear the quote, say you only wanted the price, then say goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "end_goodbye",
+    "values": {
+     "move_size": "1 bed",
+     "from_postcode": "10001",
+     "to_postcode": "10011",
+     "packing": false,
+     "has_piano": false
+    }
+   }
+  },
+  {
+   "id": "late_cancel",
+   "caller": "You want to cancel an existing move. When asked for the phone number or reference, say late. When warned that the deposit is not refundable, say yes, cancel it. Then say goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "end_goodbye",
+    "values": {
+     "existing_reference": "TR-2050",
+     "within_7_days": true
+    }
+   }
+  },
+  {
+   "id": "damage_report_no_reference",
+   "caller": "You are reporting damage after a move. Say your name is Jamie Cole, your phone number is 5550188, and a mirror was broken. You do not have the job reference. After the report is logged, say goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "end_goodbye",
+    "values": {
+     "customer_name": "Jamie Cole",
+     "customer_phone": "5550188",
+     "damage_what": "a mirror was broken"
+    }
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

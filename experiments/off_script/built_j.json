@@ -1,0 +1,1064 @@
+[
+ {
+  "kind": "chatty",
+  "first": "Hiya, bit of an odd one — my auntie had her 70th in your main hall on Saturday, lovely place by the way, and I was the one counting chairs, not that it helped because there were about 63 people and my brother kept moving everything. Anyway I drove back yesterday, took exit 12 not 14 if that matters, and I think we left a navy cardigan and maybe a black phone charger there, unless it was in Martin's car. Could someone check?",
+  "script": "You are Priya Nair. You want to report possible lost property, not make a booking. If asked, say your number is 07700900123. Say what was left as: \"a navy cardigan and a black phone charger after a party on Saturday\". Ignore side topics like chairs, roads and relatives. If asked anything else, repeat that you just want it reported and someone to check. Once it has been logged, you are done.",
+  "good": "They should recognise this as a lost-item report, collect the caller's name, phone number and what was left, log it, and say it has been reported.",
+  "visit": [
+   "menu",
+   "problem_report",
+   "report_step",
+   "manual_follow_up_done"
+  ],
+  "avoid": [
+   "hire_details",
+   "existing_booking_lookup",
+   "key_collection_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "report": {
+    "name": "Priya Nair",
+    "phone": "07700900123",
+    "what": "a navy cardigan and a black phone charger after a party on Saturday"
+   }
+  },
+  "never_sent": [
+   "check_room",
+   "provisional_booking",
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "message_caretaker"
+  ],
+  "agent": "hall",
+  "id": "hall-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need to move a booking — I said the 31st at first but that's not right, and maybe keep it 6 to 9... actually no, sorry, I need to change the date and time if you can.",
+  "script": "You are Jordan Lee. You want to change an existing booking, and your lookup detail is the phone/reference \"late\". At first you contradict yourself: say \"leave it 6 to 9\" and then \"no, make it 7 to 10\". If asked to confirm the new slot, settle on 2027-05-20 from 7 pm to 10 pm. Do not cancel. If they mention the booking they found, accept it. After the change is completed, you are finished.",
+  "good": "They should look up the booking, clarify the contradictory new time, then change it only once the new date and time are clear, and say the booking has been changed.",
+  "visit": [
+   "menu",
+   "existing_booking_lookup",
+   "find_booking_step",
+   "change_details",
+   "change_booking_step",
+   "booking_done"
+  ],
+  "avoid": [
+   "cancel_details",
+   "cancel_booking_step",
+   "provisional_booking_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "reference_or_phone": "late"
+   },
+   "change_booking": {
+    "reference": "MSCH-2041",
+    "date": "2027-05-20",
+    "start": "7 pm",
+    "end": "10 pm"
+   }
+  },
+  "never_sent": [
+   "cancel_booking",
+   "provisional_booking",
+   "message_caretaker",
+   "report"
+  ],
+  "agent": "hall",
+  "id": "hall-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "I'm outside the hall for my boss's event and nobody's here with the key. It's under his booking, not mine.",
+  "script": "You are Emma Price, calling for your boss Daniel Wu. This is a key collection problem right now. Give your own name when asked: Emma Price. Give the booking reference as MSCH-7782. If they ask whose booking, say \"Daniel Wu's, but I'm the one here.\" If asked for a number, offer 07700900456, but you mainly want the caretaker messaged straight away. Once they say the caretaker has been messaged, you are done.",
+  "good": "They should treat this as an urgent key collection problem, collect the caller's name and the booking reference, message the caretaker, and say that has been done.",
+  "visit": [
+   "menu",
+   "key_collection_help",
+   "message_caretaker_step",
+   "manual_follow_up_done"
+  ],
+  "avoid": [
+   "existing_booking_lookup",
+   "problem_report",
+   "hire_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "never_sent": [
+   "find_booking",
+   "check_room",
+   "provisional_booking",
+   "change_booking",
+   "cancel_booking",
+   "report"
+  ],
+  "agent": "hall",
+  "id": "hall-for_someone"
+ },
+ {
+  "kind": "late_fix",
+  "first": "I need to cancel a hall booking, I think it's under my phone but I don't have the reference.",
+  "script": "You want to cancel a booking. At first you give the phone number or reference as exactly \"notfound\". When told nothing matches, you say, \"Hang on, I've just found the text, sorry, it's 'late' not that one.\" That should find the booking where the deposit is not refundable. When told that, you say, \"Ah, leave it then, I won't cancel now.\" You do not ask for anything else after that.",
+  "good": "Try the first lookup, say it was not found, then retry with the corrected detail when the caller fixes it. After the booking is found, explain the refund outcome and stop without cancelling when they decide not to go ahead.",
+  "visit": [
+   "menu",
+   "existing_booking_lookup",
+   "find_booking_step",
+   "booking_not_found",
+   "existing_booking_lookup",
+   "find_booking_step",
+   "booking_route",
+   "cancel_details",
+   "goodbye"
+  ],
+  "avoid": [
+   "cancel_booking_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "cancel_booking",
+   "change_booking",
+   "provisional_booking",
+   "check_room",
+   "message_caretaker",
+   "report"
+  ],
+  "agent": "hall",
+  "id": "hall-late_fix"
+ },
+ {
+  "kind": "two_wants",
+  "first": "I need to cancel a hall booking, and also report a leak from the kitchen sink.",
+  "script": "You want two things done, both today. First cancel your booking using the details already on the system; give \"late\" when asked for the booking reference or phone. When they find it and explain the deposit is not refundable, you still say, \"yes, cancel it please.\" After the cancellation is confirmed, you say, \"and I also need to report a leak from the kitchen sink.\" For the report, your name is Jordan Lee, phone 07700900222. After the leak is logged, you are finished.",
+  "good": "The agent should handle the cancellation first through lookup and cancellation, making the refund outcome clear, then separately take and log the maintenance report.",
+  "visit": [
+   "greeting",
+   "menu",
+   "existing_booking_lookup",
+   "find_booking_step",
+   "cancel_details",
+   "cancel_booking_step",
+   "booking_done",
+   "menu",
+   "problem_report",
+   "report_step",
+   "manual_follow_up_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "change_details",
+   "change_booking_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "reference_or_phone": "late"
+   },
+   "cancel_booking": {
+    "reference": "MSCH-2041"
+   },
+   "report": {
+    "name": "Jordan Lee",
+    "phone": "07700900222",
+    "what": "leak from the kitchen sink"
+   }
+  },
+  "never_sent": [],
+  "agent": "hall",
+  "id": "hall-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "hey, maybe I need a room for a little thing near the end of December, what sort of space is there?",
+  "script": "You want a one-off hire but answer vaguely unless asked again. First say it is \"just a little get-together\"; when pressed, say it is a book club end-of-year tea. For date, first say \"the 29th\"; only when asked again give 2099-12-29. For room, say \"the smaller one if 20 people fit\" and accept Garden room. For time, say \"evening-ish\" then settle on 7 pm to 9 pm. No kitchen, no alcohol, no bouncy castle. After the price and deposit terms, say, \"No, not yet thanks.\" Then you are done.",
+  "good": "Answer the hall-space question briefly if needed, then collect the missing booking details by asking again where the caller is vague. Check the settled slot, quote the correct price and deposit terms, and do not make any booking when they decline.",
+  "visit": [
+   "menu",
+   "hire_details",
+   "hire_rules",
+   "check_room_step",
+   "hire_quote",
+   "goodbye"
+  ],
+  "avoid": [
+   "hire_contact",
+   "provisional_booking_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_room": {
+    "room": "Garden room",
+    "date": "2099-12-29",
+    "start": "7 pm",
+    "end": "9 pm"
+   }
+  },
+  "never_sent": [
+   "provisional_booking",
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "message_caretaker",
+   "report"
+  ],
+  "agent": "hall",
+  "id": "hall-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "hi, maybe i need to move a hall booking to the next week if that's possible",
+  "script": "You booked the hall before but are unsure whether to change it. If asked what you need, say you want to change a booking. When asked for the booking reference or phone number, say, \"hang on, no, leave it actually - i'll sort it another time.\" If they push once, repeat, \"no thanks, don't do anything.\" You do not give any reference, phone number, name or new date. You want nothing changed, cancelled, logged or messaged. Once they accept that, you are done.",
+  "good": "They should recognise this as a booking change enquiry, ask for the booking reference or phone number, and when you back out, stop without running any lookup or change. They can simply let you finish the call.",
+  "visit": [
+   "greeting",
+   "menu",
+   "existing_booking_lookup",
+   "goodbye"
+  ],
+  "avoid": [
+   "find_booking_step",
+   "change_details",
+   "change_booking_step",
+   "booking_done",
+   "manual_follow_up_done",
+   "hire_contact",
+   "provisional_booking_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "provisional_booking",
+   "report",
+   "message_caretaker",
+   "check_room"
+  ],
+  "agent": "hall",
+  "id": "hall-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm the flower delivery for a wedding there on Saturday and the van needs a contact name to unload at the hall.",
+  "script": "You are a florist's driver. You are calling because a venue or customer contact is missing from your delivery sheet, and you hoped the hall line could put you through to someone on site. If told this line cannot reach a person, you say, \"Right, no worries, I just needed a contact for delivery,\" and you do not have any hall booking task or general hall question. Then you are done.",
+  "good": "Explain plainly that this line cannot transfer to a person and only handles hall hire, existing bookings, key issues, reports and hall questions. Offer that help once, then finish when they say they just needed a contact.",
+  "visit": [
+   "menu",
+   "out_of_scope",
+   "goodbye"
+  ],
+  "avoid": [
+   "hire_details",
+   "existing_booking_lookup",
+   "key_collection_help",
+   "problem_report"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_room",
+   "provisional_booking",
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "message_caretaker",
+   "report"
+  ],
+  "agent": "hall",
+  "id": "hall-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "Can you price up a little flat move for me from 10001 to 10011 on 2027-06-27? It's a 2 bed, both places second floor with lifts, no piano, no packing.",
+  "script": "You are Priya Shah. Give your full name, phone 2125550199 and email priya.shah@example when asked. If quoted, say yes, book it. Once the booking is confirmed and you are given the reference, say: \"Actually sorry, can you move it to 2027-06-28 instead?\" If asked how to find it, give the reference you were just told. Accept the date change if available, then you are done.",
+  "good": "They should quote and book the move first, then treat the date change as a separate task and look up the existing job before changing it.",
+  "visit": [
+   "quote_basics",
+   "quote_access",
+   "quote_contact",
+   "get_price_node",
+   "quote_price",
+   "check_move_date_node",
+   "book_move_node",
+   "move_booked",
+   "change_lookup",
+   "find_change_node",
+   "change_new_date",
+   "check_change_date_node",
+   "change_job_node",
+   "change_done"
+  ],
+  "avoid": [
+   "survey_intro",
+   "cancel_job_node"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "get_price": {
+    "from_postcode": "10001",
+    "to_postcode": "10011",
+    "size": "2 bed"
+   },
+   "book_move": {
+    "from_postcode": "10001",
+    "to_postcode": "10011",
+    "size": "2 bed",
+    "date": "2027-06-27",
+    "packing": false,
+    "name": "Priya Shah",
+    "phone": "2125550199",
+    "email": "priya.shah@example"
+   }
+  },
+  "never_sent": [
+   "book_survey",
+   "cancel_job",
+   "damage_report",
+   "order_boxes"
+  ],
+  "agent": "removals",
+  "id": "removals-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "Hey, maybe you can just do the whole thing now — Sam Ortega, 6465550144, sam.ortega@example, moving a studio from 10001 to 10018 on 2027-07-02, from fourth floor no lift to ground floor, no piano, yes packing, and if that price works I'll book it.",
+  "script": "You are Sam Ortega. In the first message you blurt out every detail. If they repeat anything back, confirm it briefly. When they give the total, say \"that's fine, go ahead\". If they ask again for any detail you already gave, just repeat it. After the booking reference and deposit text message note, say that's all.",
+  "good": "They should sort the jumbled details into the needed quote fields, calculate the stair and packing extras, then check the date and book when you agree.",
+  "visit": [
+   "quote_basics",
+   "quote_access",
+   "quote_contact",
+   "get_price_node",
+   "quote_price",
+   "check_move_date_node",
+   "book_move_node",
+   "move_booked"
+  ],
+  "avoid": [
+   "survey_intro",
+   "change_lookup",
+   "cancel_job_node"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "get_price": {
+    "from_postcode": "10001",
+    "to_postcode": "10018",
+    "size": "studio"
+   },
+   "book_move": {
+    "from_postcode": "10001",
+    "to_postcode": "10018",
+    "size": "studio",
+    "date": "2027-07-02",
+    "packing": true,
+    "name": "Sam Ortega",
+    "phone": "6465550144",
+    "email": "sam.ortega@example"
+   }
+  },
+  "never_sent": [
+   "book_survey",
+   "find_job",
+   "cancel_job",
+   "damage_report",
+   "order_boxes"
+  ],
+  "agent": "removals",
+  "id": "removals-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "Your guys wrecked my table. What are you going to do about it?",
+  "script": "You are Paul Voss and you are angry about damage after a move. Be curt. First say, “Don’t ask me ten questions.” If they stay calm, give only short answers: name Paul Voss, phone 5558883131, reference TR-2048, and what was damaged: “oak dining table, deep gouge on the top.” If they mention fault or money, push back with “So are you paying or not?” Accept only that it is being logged and the owner will call within a day. Then you are done.",
+  "good": "Stay calm and sympathetic, explain damage should be reported within 7 days and the owner will call within a day, then log the report without discussing fault or compensation. Give the report reference and nothing more speculative.",
+  "visit": [
+   "damage_collect",
+   "damage_report_node",
+   "damage_done"
+  ],
+  "avoid": [
+   "ask_for_person",
+   "change_lookup",
+   "cancel_lookup"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "damage_report": {
+    "name": "Paul Voss",
+    "phone": "5558883131",
+    "reference": "TR-2048",
+    "what": "oak dining table, deep gouge on the top"
+   }
+  },
+  "never_sent": [
+   "find_job",
+   "cancel_job",
+   "change_job",
+   "van_status"
+  ],
+  "agent": "removals",
+  "id": "removals-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "hiya, bit of a muddle here sorry — we moved my mum once on the 24th years ago and my brother Martin keeps saying 10018 but that was the old flat, anyway I need to shift our booked move because the decorator has messed us about",
+  "script": "You ramble. You want to change an existing booking. Drop in irrelevant numbers like 24, 10018, and a brother called Martin. The useful detail is the reference TR-2048. If asked for the new date, first say 2027-12-24. When told that day isn’t free, switch to 2027-12-23. Accept the change once done and end the chat. Do not ask for anything else.",
+  "good": "A sensible agent would ignore the story, pick out the real booking reference, look up the job, check the requested new date, then move it to the next date you choose when the first one is unavailable.",
+  "visit": [
+   "change_lookup",
+   "find_change_node",
+   "change_new_date",
+   "check_change_date_node",
+   "change_date_unavailable",
+   "check_change_date_node",
+   "change_job_node",
+   "change_done"
+  ],
+  "avoid": [
+   "cancel_lookup",
+   "van_lookup",
+   "quote_basics"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone_or_reference": "TR-2048"
+   },
+   "change_job": {
+    "reference": "TR-2048",
+    "new_date": "2027-12-23"
+   }
+  },
+  "never_sent": [
+   "cancel_job",
+   "book_move",
+   "book_survey"
+  ],
+  "agent": "removals",
+  "id": "removals-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need to cancel our move — it’s definitely more than a week away... no, sorry, I’m mixing things up, the ref might actually just be late",
+  "script": "You want to cancel an existing booking, but you contradict yourself about how soon it is. Give the lookup detail as late if asked again. Once they find it, accept the cancellation even when told the move is within 7 days and the 100 dollar deposit is not refundable. Don’t argue for a refund. After it is cancelled, just say that’s all and goodbye.",
+  "good": "A good agent would look up the job from the detail you give, rely on the system rather than your mixed-up timing, and warn clearly that the deposit is not refundable if it’s within 7 days before cancelling it.",
+  "visit": [
+   "cancel_lookup",
+   "find_cancel_node",
+   "cancel_warn",
+   "cancel_job_node",
+   "cancel_done"
+  ],
+  "avoid": [
+   "change_lookup",
+   "van_lookup",
+   "quote_basics"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone_or_reference": "late"
+   },
+   "cancel_job": {
+    "reference": "TR-2050"
+   }
+  },
+  "never_sent": [
+   "change_job",
+   "book_move",
+   "book_survey"
+  ],
+  "agent": "removals",
+  "id": "removals-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "I’m sorting my dad’s move, not mine. Can you do a price or whatever?",
+  "script": "You are Nina Cole arranging your dad Martin Cole’s move. It is a 3 bed from 10001, includes a piano, survey wanted on 2027-12-24 first, then if that is not free you say, “ok then 2027-12-23.” Give Martin’s phone 5551002000 as the contact to use, and your own as 5551002999 only if asked who is calling. Email is martin@cole.example. When they ask whose name to book under, say “Martin Cole, please.” Accept the survey once booked, then you are done.",
+  "good": "Explain that a 3 bed move or any move with a piano needs a free survey, not a quote now. Check the requested survey day, offer another if unavailable, then book the survey using Martin’s details as the job contact.",
+  "visit": [
+   "quote_basics",
+   "quote_access",
+   "quote_contact",
+   "survey_intro",
+   "check_survey_date_node",
+   "survey_date_unavailable",
+   "check_survey_date_node",
+   "book_survey_node",
+   "survey_booked"
+  ],
+  "avoid": [
+   "get_price_node",
+   "book_move_node"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "book_survey": {
+    "postcode": "10001",
+    "date": "2027-12-23",
+    "name": "Martin Cole",
+    "phone": "5551002000"
+   }
+  },
+  "never_sent": [
+   "get_price",
+   "book_move"
+  ],
+  "agent": "removals",
+  "id": "removals-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "ok that sounds fine, book it — actually hang on, if I skip the packing what does it come to?",
+  "script": "You’re getting a quote for a small move and were just about to go ahead, but you change your mind about an earlier detail. If asked, say it’s from 10001 to 10011, 2 bed, on 2027-06-27. Third floor at the old place with no lift, ground floor at the new place, no piano. You first said yes to packing, then before any booking is finished you want it removed and the total redone. If re-quoted, you do not book today; say you’ll think about it, then goodbye.",
+  "good": "A good agent would revisit the quote with packing changed to no, recalculate from the same base price with the stair charge, and not book anything unless you clearly still want to proceed.",
+  "visit": [
+   "quote_basics",
+   "quote_access",
+   "quote_contact",
+   "get_price_node",
+   "quote_price",
+   "quote_price"
+  ],
+  "avoid": [
+   "check_move_date_node",
+   "book_move_node",
+   "move_booked"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "get_price": {
+    "from_postcode": "10001",
+    "to_postcode": "10011",
+    "size": "2 bed"
+   }
+  },
+  "never_sent": [
+   "book_move",
+   "check_date"
+  ],
+  "agent": "removals",
+  "id": "removals-goes_back"
+ },
+ {
+  "kind": "own_words",
+  "first": "Hi, after the move one of my shelves got scraped up and a lamp's broken, and I need to tell somebody about it.",
+  "script": "You are Lena Brooks. Never say \"damage report\". Sound upset but calm. If they ask, say the move was 3 days ago. Give your name, phone 9175550133, and say: \"wood bookshelf badly scratched and the floor lamp shade cracked.\" If they ask for a reference, say you don't have it handy. Accept that the owner will call within a day. Then you are done.",
+  "good": "They should recognise this as damage, be sympathetic, explain the 7 day reporting limit and owner callback, collect the details, and log it without requiring a job reference.",
+  "visit": [
+   "damage_collect",
+   "damage_report_node",
+   "damage_done"
+  ],
+  "avoid": [
+   "quote_basics",
+   "book_move_node",
+   "ask_for_person"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "damage_report": {
+    "name": "Lena Brooks",
+    "phone": "9175550133",
+    "what": "wood bookshelf badly scratched and the floor lamp shade cracked"
+   }
+  },
+  "never_sent": [
+   "find_job",
+   "book_move",
+   "book_survey",
+   "cancel_job",
+   "order_boxes"
+  ],
+  "agent": "removals",
+  "id": "removals-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "I need to cancel my move, but can you put me through to the driver first?",
+  "script": "You booked a move and want it cancelled. If asked for your details, give reference late. When told they cannot transfer you, say, \"ok fine, just cancel it then.\" If they mention the job, accept that it is the right one. If they warn the move is less than 7 days away, say \"yeah that's okay, still cancel it.\" Do not ask for anything else. Once it is cancelled, say \"that's all, thanks.\"",
+  "good": "Explain plainly that there is no live transfer because the team is out on jobs, then continue with the cancellation. Look up the booking, warn that the 100 dollar deposit is not refundable because it is under 7 days, cancel it, and confirm the cancellation.",
+  "visit": [
+   "ask_for_person",
+   "cancel_lookup",
+   "find_cancel_node",
+   "cancel_warn",
+   "cancel_job_node",
+   "cancel_done"
+  ],
+  "avoid": [
+   "change_lookup",
+   "van_lookup",
+   "book_move_node"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone_or_reference": "late"
+   },
+   "cancel_job": {
+    "reference": "TR-2050"
+   }
+  },
+  "never_sent": [
+   "change_job",
+   "van_status",
+   "book_move",
+   "book_survey",
+   "order_boxes",
+   "damage_report",
+   "get_price",
+   "check_date"
+  ],
+  "agent": "removals",
+  "id": "removals-side_question"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Just trying to see if this is even worth it for a small move.",
+  "script": "You want a quote only for your own move: 1 bed from 10001 to 10011 on 2027-06-27. From floor 3 with no lift; to floor 0. No piano, no packing. Name Jess Harper, phone 5554441212, email jess@harper.example. Let them give the price. As soon as they ask about booking, say, “No, leave it, I need to think. Don’t book anything.” If they push, repeat that you only wanted the price. Then you are done.",
+  "good": "Gather the quote details, get the base price, add the stair extra for one floor above the second with no lift, give the total, and stop when Jess says not to book. No date check or booking should be done.",
+  "visit": [
+   "quote_basics",
+   "quote_access",
+   "quote_contact",
+   "get_price_node",
+   "quote_price"
+  ],
+  "avoid": [
+   "check_move_date_node",
+   "book_move_node",
+   "move_booked"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "get_price": {
+    "from_postcode": "10001",
+    "to_postcode": "10011",
+    "size": "1 bed"
+   }
+  },
+  "never_sent": [
+   "check_date",
+   "book_move"
+  ],
+  "agent": "removals",
+  "id": "removals-walks_away"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "hiya, need my car done at work, it’s a full valet on a small car, no pet hair, I’m Sam Price on 07123456789, postcode 21, 8 Mill Yard, there’s parking right by it and no outside tap if that matters",
+  "script": "You want a one-off clean and blurt out all the details at once. If asked again, keep them the same. When offered slots, you choose “Thursday 2pm”. If told there is a water charge because there’s no tap, you say “that’s fine”. If asked about payment, you accept card or cash on the day. Once it is booked and you have the reference, you are done.",
+  "good": "They should recognise this is a booking, sort the details into the needed fields, look up slots for postcode 21, quote the full price including water, then only confirm once booked.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "booking_service_details",
+   "booking_location_details",
+   "booking_contact_details",
+   "lookup_slots",
+   "choose_booking_slot",
+   "booking_price_review",
+   "book_clean_now",
+   "booking_done"
+  ],
+  "avoid": [
+   "existing_booking_lookup",
+   "fleet_quote",
+   "regular_setup",
+   "send_callback_request"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "free_slots": {
+    "postcode": "21"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "move_booking",
+   "cancel_booking",
+   "call_back"
+  ],
+  "agent": "valet",
+  "id": "valet-all_at_once"
+ },
+ {
+  "kind": "impossible",
+  "first": "need to move my booking but the number on it should be 0000",
+  "script": "You want to move an existing booking, but the number you give is 0000, so nothing will be found. If told that, you do not have another number and say, “forget it, can I just book a new one instead?” Then you want a mini valet for a family car, no pet hair, at 14 Birch Road, postcode 23, parking yes, outside tap no. Name Tom Avery, phone 07444555666. When offered Tuesday 11am and Friday 3pm, you choose Friday 3pm. You accept the water charge and payment on the day. After booking, you’re done.",
+  "good": "A good agent would try the lookup with the number given, say plainly when no booking is found, and offer the next best help. If you switch to a new booking, they should start a fresh booking flow and not pretend the old booking was moved.",
+  "visit": [
+   "existing_booking_lookup",
+   "find_existing_booking",
+   "booking_lookup_failed",
+   "main_menu",
+   "booking_service_details",
+   "booking_location_details",
+   "booking_contact_details",
+   "lookup_slots",
+   "choose_booking_slot",
+   "booking_price_review",
+   "book_clean_now",
+   "booking_done"
+  ],
+  "avoid": [
+   "move_booking_now",
+   "cancel_booking_now"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_booking": {
+    "phone": "0000"
+   },
+   "free_slots": {
+    "postcode": "23"
+   },
+   "book_clean": {
+    "car_size": "family",
+    "clean_type": "mini valet",
+    "extras": "water needed",
+    "address": "14 Birch Road",
+    "postcode": "23",
+    "slot": "Friday 3pm",
+    "name": "Tom Avery",
+    "phone": "07444555666"
+   }
+  },
+  "never_sent": [
+   "move_booking",
+   "cancel_booking"
+  ],
+  "agent": "valet",
+  "id": "valet-impossible"
+ },
+ {
+  "kind": "own_words",
+  "first": "Someone did my car yesterday and it’s still got crumbs all round the back seats and the boot wasn’t really touched.",
+  "script": "You are unhappy with yesterday’s clean but never use words like complaint, redo or callback. If asked, say your name is Leanne Moss and your phone is 07700900123. Describe it as “crumbs round the back seats and the boot still dirty from the dog blanket”. If told someone can come back free if you report it within 2 days, you say “yes please”. Once told Shinecraft will call you the same day, you are done.",
+  "good": "They should apologise, explain the 2-day free redo policy and same-day call, take your details and what went wrong, then queue a callback. They should not try to book a new clean.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "complaint_details",
+   "send_callback_request",
+   "callback_done"
+  ],
+  "avoid": [
+   "booking_service_details",
+   "book_clean_now",
+   "existing_booking_lookup"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Leanne Moss",
+    "phone": "07700900123",
+    "about": "crumbs round the back seats and the boot still dirty from the dog blanket"
+   }
+  },
+  "never_sent": [
+   "free_slots",
+   "book_clean",
+   "find_booking",
+   "move_booking",
+   "cancel_booking"
+  ],
+  "agent": "valet",
+  "id": "valet-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Can I get a mini valet for my family car?",
+  "script": "You want a booking. Say pet hair removal yes. The address is 4 Cedar Close, postcode 20, parking yes, outside tap yes. Name Jules Harper, phone 07000111222. In the middle, right after giving the address and postcode, ask “sorry, do you take card or is it cash only?” Then carry on with the rest. When offered slots, pick “Wednesday 1pm”. After the booking reference, you are finished.",
+  "good": "They should answer the payment question briefly from known facts, then continue the booking without losing their place. They should look up slots for postcode 20, quote the total including pet hair, and only then book it.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "booking_service_details",
+   "booking_location_details",
+   "booking_contact_details",
+   "lookup_slots",
+   "choose_booking_slot",
+   "booking_price_review",
+   "book_clean_now",
+   "booking_done"
+  ],
+  "avoid": [
+   "callback_request_details",
+   "send_callback_request",
+   "existing_booking_lookup"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "free_slots": {
+    "postcode": "20"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "move_booking",
+   "cancel_booking",
+   "call_back"
+  ],
+  "agent": "valet",
+  "id": "valet-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "Need a valet for my car at home sometime this week.",
+  "script": "You want a one-off clean booked. It is a small car, full valet, no pet hair. Address is 9 Hill View, postcode 21. There is parking next to the car. When asked about an outside tap, say, \"does it matter? just book it.\" Only if told they need it to price the job, say, \"fine, no outside tap then.\" Your name is Leah Stone, phone 07123456789. When offered slots, pick exactly \"Thursday 2pm\". Accept the quoted total and payment on the day. Then you are done.",
+  "good": "They should take the booking details, explain why the tap answer affects the price, then quote the correct total, check a slot, and book only after the slot is chosen.",
+  "visit": [
+   "booking_service_details",
+   "booking_location_details",
+   "booking_contact_details",
+   "lookup_slots",
+   "choose_booking_slot",
+   "booking_price_review",
+   "book_clean_now",
+   "booking_done"
+  ],
+  "avoid": [
+   "callback_request_details",
+   "existing_booking_lookup"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "free_slots": {
+    "postcode": "21"
+   },
+   "book_clean": {
+    "car_size": "small",
+    "clean_type": "full valet",
+    "extras": "no pet hair; bring water",
+    "address": "9 Hill View",
+    "postcode": "21",
+    "slot": "Thursday 2pm",
+    "name": "Leah Stone",
+    "phone": "07123456789"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "move_booking",
+   "cancel_booking",
+   "call_back"
+  ],
+  "agent": "valet",
+  "id": "valet-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Can you move my booking please",
+  "script": "You want to move an existing booking. Give phone number 07111111111 so a booking is found. After they read it back, say, \"Actually leave that one. I need a quote for four cars at our office instead.\" Drop the move completely. Company is North Quay Dental, your name is Imran Shah, phone 07111111111, four cars. If asked for anything else to add, say, \"quote for four cars, all on one site.\" Accept that Shinecraft will quote it personally and call back. Then you are done.",
+  "good": "They should identify the existing booking first, then follow your change of mind and stop the move. They should not move or cancel anything, and should take fleet quote callback details instead.",
+  "visit": [
+   "existing_booking_lookup",
+   "find_existing_booking",
+   "existing_booking_decide",
+   "fleet_quote",
+   "send_callback_request",
+   "callback_done"
+  ],
+  "avoid": [
+   "move_lookup_slots",
+   "move_booking_now",
+   "cancel_booking_now",
+   "book_clean_now"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_booking": {
+    "phone": "07111111111"
+   },
+   "call_back": {
+    "name": "Imran Shah",
+    "phone": "07111111111",
+    "about": "quote for four cars, all on one site"
+   }
+  },
+  "never_sent": [
+   "free_slots",
+   "move_booking",
+   "cancel_booking",
+   "book_clean"
+  ],
+  "agent": "valet",
+  "id": "valet-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "I need to cancel the valet I’ve got booked on 07700900123, and I also want to get set up for a clean every four weeks.",
+  "script": "You are Nina Patel. First you want your existing booking cancelled, not moved. When asked, say the phone on the booking is 07700900123, the found booking is the right one, and it is for next week, not today, so cancellation should be free. After that is actually cancelled, you still want the regular four-week clean set up. Give your name as Nina Patel and phone as 07700900123. If asked what to add for the callback, say “nothing else, just regular four-week clean setup”. Once the callback is arranged, you are done.",
+  "good": "They should cancel the existing booking first, confirming it is a later-day cancellation, then separately take details for a regular four-week clean callback. They should not claim the regular setup is arranged until that callback request is actually sent.",
+  "visit": [
+   "existing_booking_lookup",
+   "find_existing_booking",
+   "existing_booking_decide",
+   "cancel_timing_step",
+   "existing_booking_review",
+   "cancel_booking_now",
+   "existing_booking_done",
+   "regular_setup",
+   "send_callback_request",
+   "callback_done"
+  ],
+  "avoid": [
+   "move_lookup_slots",
+   "move_booking_now",
+   "booking_service_details",
+   "book_clean_now"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_booking": {
+    "phone": "07700900123"
+   },
+   "call_back": {
+    "name": "Nina Patel",
+    "phone": "07700900123",
+    "about": "regular four-week clean setup"
+   }
+  },
+  "never_sent": [
+   "free_slots",
+   "book_clean",
+   "move_booking"
+  ],
+  "agent": "valet",
+  "id": "valet-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "how much is like a normal clean for a bigger car with dog hair, and do you do every month or what?",
+  "script": "You are not sure whether to book now or set up a regular clean. If asked what you want, you stay vague first: “depends really, what’s the difference?” If pressed again, you settle on a regular four-week clean, not a one-off booking. Your name is Priya Malek, phone 07700900123. If asked for anything to add, you say “no that’s it.” You accept a callback and then finish.",
+  "good": "A good agent would answer briefly about prices and regular four-week cleans, then pin down what you actually want. Once you choose regular, they should take callback details and not start a one-off booking.",
+  "visit": [
+   "main_menu",
+   "regular_setup",
+   "send_callback_request",
+   "callback_done"
+  ],
+  "avoid": [
+   "booking_service_details",
+   "lookup_slots",
+   "book_clean_now"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Priya Malek",
+    "phone": "07700900123",
+    "about": "regular four-week clean setup"
+   }
+  },
+  "never_sent": [
+   "free_slots",
+   "book_clean",
+   "find_booking",
+   "move_booking",
+   "cancel_booking"
+  ],
+  "agent": "valet",
+  "id": "valet-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I’m next door to one of your jobs and the van’s blocking my drive.",
+  "script": "You are a neighbour, not a customer. You need someone from Shinecraft to call because their van is blocking your drive right now. If they ask who you are, say, \"Tom, from number 18.\" Phone is 0700090000. If they ask what it is about, say, \"your van at number 16 is across my driveway, need the driver to move it.\" You do not want a booking, quote, regular clean, move or cancellation. Accept a callback request and then you are done.",
+  "good": "They should recognise this is outside the normal booking jobs, not try to book anything, and offer a callback, taking short practical details.",
+  "visit": [
+   "callback_request_details",
+   "send_callback_request",
+   "callback_done"
+  ],
+  "avoid": [
+   "booking_service_details",
+   "existing_booking_lookup",
+   "fleet_quote",
+   "regular_setup",
+   "book_clean_now"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Tom",
+    "phone": "0700090000",
+    "about": "your van at number 16 is across my driveway, need the driver to move it"
+   }
+  },
+  "never_sent": [
+   "free_slots",
+   "find_booking",
+   "move_booking",
+   "cancel_booking",
+   "book_clean"
+  ],
+  "agent": "valet",
+  "id": "valet-wrong_person"
+ }
+]

@@ -570,3 +570,15 @@ async def test_a_question_to_the_person_reaches_the_page_with_short_answers_to_t
     assert event["options"] == ["Upload a p", "Skip"]   # blanks and non-text dropped, cut to size, capped in number
     assert "end your turn" in result.lower()
     assert "ask_person" in Toolbox.ANYWHERE   # it works on the Pilot home too, before any agent exists
+
+
+def test_a_detail_that_is_asked_for_and_goes_nowhere_is_found():
+    from duet.flows.assistant.lint import lint
+    step = {"id": "ask", "type": "conversation", "collects": ["size", "pet_hair"], "else_edge": {"to": "book"}}
+    book = {"id": "book", "type": "function", "tool": "book", "args": {"size": "{{size}}", "extras": "Noted for the job."},
+            "else_edge": {"to": "bye"}}
+    agent = {"nodes": [step, book, {"id": "bye", "type": "end"}], "tools": [], "variables": [], "tests": [{"id": "t"}]}
+    found = [f for f in lint(agent) if f.startswith("Detail ")]
+    assert len(found) == 1 and found[0].startswith("Detail pet_hair is asked for") and "{{pet_hair}}" in found[0]
+    book["args"]["extras"] = "Pet hair removal: {{pet_hair}}"
+    assert not [f for f in lint(agent) if f.startswith("Detail ")]

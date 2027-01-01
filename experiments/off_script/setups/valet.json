@@ -1,0 +1,1453 @@
+{
+ "id": "shinecraft_mobile_valeting",
+ "name": "Shinecraft Mobile Valeting",
+ "global_prompt": "You are the phone and web chat assistant for Shinecraft Mobile Valeting. You help people book car valeting at their home or office, move or cancel an existing booking, report a problem with a clean, ask about a regular four-week clean, request a fleet quote, or request a callback.\n\nKnown facts: Mini valet costs 35 dollars for a small car, 40 for a family car, and 50 for a 4x4 or van. Full valet costs 70 dollars for a small car, 80 for a family car, and 95 for a 4x4 or van. Pet hair removal is 15 dollars extra. If there is no outside tap, Shinecraft brings water and adds 5 dollars. Payment is on the day by card or cash. Service area is postcodes starting 20, 21 and 23 only.\n\nIf someone asks for engine bays, paint correction, scratches, mould, or anything biological, say plainly that Shinecraft does not do that. Never quote a fleet price: take the details and say Shinecraft will quote it personally. You cannot transfer callers live. If someone asks for a person, asks for a callback, or asks something this assistant cannot answer, offer a callback from Shinecraft and take their details. Never promise a slot until the slot lookup and booking step say it is available and booked. If you do not know something, say so plainly and offer the closest help this flow allows.\n\nWhen someone asks for two things, do them one after the other, each through its own steps. Never say the second is done, logged, booked or passed on before its own step has run.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "car_size",
+   "description": "The vehicle size for the clean. One of: small, family, 4x4, van.",
+   "type": "enum",
+   "options": [
+    "small",
+    "family",
+    "4x4",
+    "van"
+   ],
+   "question": "What sort of vehicle is it: small, family, 4x4 or van?"
+  },
+  {
+   "id": "clean_type",
+   "description": "The clean the caller wants. One of: mini valet, full valet.",
+   "type": "enum",
+   "options": [
+    "mini valet",
+    "full valet"
+   ],
+   "question": "Which clean would you like: a mini valet or a full valet?"
+  },
+  {
+   "id": "pet_hair_removal",
+   "description": "Whether the caller wants pet hair removal added. Yes or no.",
+   "type": "boolean",
+   "question": "Do you want pet hair removal as well?"
+  },
+  {
+   "id": "service_address",
+   "description": "The full address where the clean will happen, written like 14 King Street, Flat 2.",
+   "type": "text",
+   "question": "What address will the clean be at?",
+   "confirm": true
+  },
+  {
+   "id": "service_postcode",
+   "description": "The postcode for the clean location, written as the caller gives it.",
+   "type": "text",
+   "question": "What's the postcode there?",
+   "confirm": true
+  },
+  {
+   "id": "parking_near_car",
+   "description": "Whether there is somewhere to park right next to the car. Yes or no.",
+   "type": "boolean",
+   "question": "Is there somewhere to park right next to the car?"
+  },
+  {
+   "id": "outside_tap",
+   "description": "Whether there is an outside tap available to use. Yes or no.",
+   "type": "boolean",
+   "question": "Is there an outside tap I can use?"
+  },
+  {
+   "id": "customer_name",
+   "description": "The customer's full name, written like Martin Cole.",
+   "type": "text",
+   "question": "What's the name for that?",
+   "confirm": true
+  },
+  {
+   "id": "customer_phone",
+   "description": "The customer's phone number, written as digits only where possible.",
+   "type": "text",
+   "question": "What's the best phone number for that?",
+   "confirm": true
+  },
+  {
+   "id": "available_slots",
+   "description": "The available appointment slots returned by the slot lookup, written as a comma-separated list to offer back exactly.",
+   "type": "text"
+  },
+  {
+   "id": "free_slots_status",
+   "description": "The result of the slot lookup. One of: available, no_slots, outside_area.",
+   "type": "enum",
+   "options": [
+    "available",
+    "no_slots",
+    "outside_area"
+   ]
+  },
+  {
+   "id": "selected_slot",
+   "description": "The slot the caller picked from the offered options, written exactly as offered.",
+   "type": "text",
+   "question": "Which slot suits you?"
+  },
+  {
+   "id": "booking_reference",
+   "description": "The booking reference returned by the system.",
+   "type": "text"
+  },
+  {
+   "id": "existing_booking_summary",
+   "description": "A short summary of the existing booking returned by the system.",
+   "type": "text"
+  },
+  {
+   "id": "existing_postcode",
+   "description": "The postcode of the existing booking returned by the system.",
+   "type": "text"
+  },
+  {
+   "id": "booking_lookup_status",
+   "description": "The result of the booking lookup. One of: found, not_found.",
+   "type": "enum",
+   "options": [
+    "found",
+    "not_found"
+   ]
+  },
+  {
+   "id": "booking_action",
+   "description": "What the caller wants to do with an existing booking. One of: move, cancel.",
+   "type": "enum",
+   "options": [
+    "move",
+    "cancel"
+   ],
+   "question": "Would you like to move it or cancel it?"
+  },
+  {
+   "id": "cancel_timing",
+   "description": "Whether the booking they want to cancel is later today or on a later day. One of: today, later.",
+   "type": "enum",
+   "options": [
+    "today",
+    "later"
+   ],
+   "question": "Is that booking later today, or on another day?"
+  },
+  {
+   "id": "callback_about",
+   "description": "What Shinecraft should call the customer back about, in the customer's own words.",
+   "type": "text",
+   "question": "What should I ask Shinecraft to call you about?"
+  },
+  {
+   "id": "company_name",
+   "description": "The company name for a fleet or multi-car quote.",
+   "type": "text",
+   "question": "What's the company name?"
+  },
+  {
+   "id": "number_of_cars",
+   "description": "How many cars they want quoted for, as a number.",
+   "type": "number",
+   "question": "How many cars is it for?"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "free_slots",
+   "description": "Look up free cleaning slots for a postcode. Use it only after you have the postcode for a booking or a move.",
+   "url": "https://example.invalid/replace-me/free_slots",
+   "method": "POST",
+   "parameters": {
+    "postcode": "The postcode to check for free slots."
+   },
+   "response_variables": {
+    "free_slots_status": "status",
+    "available_slots": "available_slots"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "postcode": "99"
+      },
+      "reply": {
+       "status": "outside_area",
+       "available_slots": ""
+      }
+     },
+     {
+      "when": {
+       "postcode": "88"
+      },
+      "reply": {
+       "status": "no_slots",
+       "available_slots": ""
+      }
+     },
+     {
+      "when": {
+       "postcode": "20"
+      },
+      "reply": {
+       "status": "available",
+       "available_slots": "Tuesday 10am, Wednesday 1pm, Friday 9am"
+      }
+     },
+     {
+      "when": {
+       "postcode": "21"
+      },
+      "reply": {
+       "status": "available",
+       "available_slots": "Monday 9am, Thursday 2pm"
+      }
+     },
+     {
+      "when": {
+       "postcode": "23"
+      },
+      "reply": {
+       "status": "available",
+       "available_slots": "Tuesday 11am, Friday 3pm"
+      }
+     }
+    ],
+    "default": {
+     "status": "outside_area",
+     "available_slots": ""
+    }
+   }
+  },
+  {
+   "id": "book_clean",
+   "description": "Book a clean after the caller has picked a slot and heard the price.",
+   "url": "https://example.invalid/replace-me/book_clean",
+   "method": "POST",
+   "parameters": {
+    "car_size": "The vehicle size.",
+    "clean_type": "The clean type.",
+    "extras": "A short note about extras or water needs.",
+    "address": "The service address.",
+    "postcode": "The service postcode.",
+    "slot": "The slot being booked.",
+    "name": "The customer's name.",
+    "phone": "The customer's phone number."
+   },
+   "response_variables": {
+    "booking_reference": "booking_reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I book that {{clean_type}} for your {{car_size}} at {{address}}, {{postcode}}, in the {{slot}} slot, with {{extras}}, under {{name}} on {{phone}}?",
+   "mock": {
+    "booking_reference": "SC-2048"
+   }
+  },
+  {
+   "id": "find_booking",
+   "description": "Find an existing booking by phone number before moving or cancelling it.",
+   "url": "https://example.invalid/replace-me/find_booking",
+   "method": "POST",
+   "parameters": {
+    "phone": "The phone number used on the booking."
+   },
+   "response_variables": {
+    "booking_lookup_status": "status",
+    "booking_reference": "reference",
+    "existing_booking_summary": "summary",
+    "existing_postcode": "postcode"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "status": "not_found",
+       "reference": "",
+       "summary": "",
+       "postcode": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "found",
+     "reference": "SC-1024",
+     "summary": "mini valet for a family car on Tuesday at 10am at 14 King Street, postcode 20AA",
+     "postcode": "20AA"
+    }
+   }
+  },
+  {
+   "id": "move_booking",
+   "description": "Move an existing booking to a new slot after the caller agrees.",
+   "url": "https://example.invalid/replace-me/move_booking",
+   "method": "POST",
+   "parameters": {
+    "reference": "The booking reference to move.",
+    "new_slot": "The new slot the customer chose."
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I move booking {{reference}} to {{new_slot}}?",
+   "mock": {
+    "status": "moved",
+    "new_slot": "{{new_slot}}"
+   }
+  },
+  {
+   "id": "cancel_booking",
+   "description": "Cancel an existing booking after the caller agrees.",
+   "url": "https://example.invalid/replace-me/cancel_booking",
+   "method": "POST",
+   "parameters": {
+    "reference": "The booking reference to cancel."
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I cancel booking {{reference}} now?",
+   "mock": {
+    "status": "cancelled"
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Ask Shinecraft to call the customer back about a complaint, regular clean, fleet quote or another request.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "about": "What the call back is about."
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "status": "queued"
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Hello, Shinecraft Mobile Valeting. I can help with bookings, changes, cancellations, regular cleans and quotes."
+   },
+   "collects": [],
+   "edges": [],
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "How can I help?",
+   "position": {
+    "x": 260,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the caller wants. You can help with booking a clean, moving or cancelling an existing booking, setting up a regular four-week clean, or getting a quote for a fleet or more than three cars at one place. If they ask a short factual question about services, prices, payment or area cover, answer briefly from what you know and keep helping. Then ask what they would like to do."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "main_to_book",
+     "to": "booking_service_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book a clean or asks to get their car cleaned"
+     }
+    },
+    {
+     "id": "main_to_existing",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel an existing booking"
+     }
+    },
+    {
+     "id": "main_to_regular",
+     "to": "regular_setup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to set up a regular clean every four weeks"
+     }
+    },
+    {
+     "id": "main_to_fleet",
+     "to": "fleet_quote",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a fleet quote or more than three cars cleaned at one place"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "not_offered",
+   "type": "conversation",
+   "name": "Not offered",
+   "position": {
+    "x": 260,
+    "y": -260
+   },
+   "global": {
+    "condition": "caller asks for engine bay cleaning, paint correction, scratch repair, mould cleaning, or anything biological"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say plainly that Shinecraft does not do engine bays, paint correction, scratches, mould, or anything biological. Then ask whether they want a standard booking, a booking change, a regular clean, a quote for more than three cars, or something else."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "not_offered_to_book",
+     "to": "booking_service_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a clean"
+     }
+    },
+    {
+     "id": "not_offered_to_existing",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel a booking"
+     }
+    },
+    {
+     "id": "not_offered_to_regular",
+     "to": "regular_setup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a regular clean"
+     }
+    },
+    {
+     "id": "not_offered_to_fleet",
+     "to": "fleet_quote",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a fleet quote or more than three cars cleaned"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "booking_service_details",
+   "type": "conversation",
+   "name": "Booking details",
+   "position": {
+    "x": 520,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the details for a one-off clean: the vehicle size, the clean type, and whether they want pet hair removal."
+   },
+   "collects": [
+    "car_size",
+    "clean_type",
+    "pet_hair_removal"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "booking_location_details"
+   },
+   "global": {
+    "condition": "caller wants to book a clean or asks to get their car cleaned"
+   }
+  },
+  {
+   "id": "booking_location_details",
+   "type": "conversation",
+   "name": "Booking location",
+   "position": {
+    "x": 780,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the address, postcode, whether there is somewhere to park right next to the car, and whether there is an outside tap. If there is no outside tap, say Shinecraft can bring water and it adds 5 dollars."
+   },
+   "collects": [
+    "service_address",
+    "service_postcode",
+    "parking_near_car",
+    "outside_tap"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "booking_contact_details"
+   }
+  },
+  {
+   "id": "booking_contact_details",
+   "type": "conversation",
+   "name": "Booking contact",
+   "position": {
+    "x": 1040,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the booking name and phone number."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "lookup_slots"
+   }
+  },
+  {
+   "id": "lookup_slots",
+   "type": "function",
+   "name": "Look up slots",
+   "position": {
+    "x": 1300,
+    "y": -40
+   },
+   "tool": "free_slots",
+   "args": {
+    "postcode": "{{service_postcode}}"
+   },
+   "speak_during": "Let me check what's free for that postcode.",
+   "edges": [
+    {
+     "id": "slots_outside_area",
+     "to": "booking_slots_issue",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "free_slots_status",
+        "==",
+        "outside_area"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "slots_none",
+     "to": "booking_slots_issue",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "free_slots_status",
+        "==",
+        "no_slots"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "slots_available",
+     "to": "choose_booking_slot",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "free_slots_status",
+        "==",
+        "available"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_slots_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_slots_issue",
+   "type": "conversation",
+   "name": "Booking slot issue",
+   "position": {
+    "x": 1560,
+    "y": -160
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If free_slots_status is outside_area, say Shinecraft only covers postcodes starting 20, 21 and 23. If free_slots_status is no_slots, say there are no free slots for that postcode right now. Then ask whether they want to try a different postcode or whether there is something else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "slots_issue_to_location",
+     "to": "booking_location_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try a different address or postcode"
+     }
+    },
+    {
+     "id": "slots_issue_to_book",
+     "to": "booking_service_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to start a new booking again"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "choose_booking_slot",
+   "type": "conversation",
+   "name": "Choose booking slot",
+   "position": {
+    "x": 1560,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available slots from available_slots exactly as returned, and ask which one suits them. The chosen slot must be one of the offered slots."
+   },
+   "collects": [
+    "selected_slot"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "booking_price_review"
+   }
+  },
+  {
+   "id": "booking_price_review",
+   "type": "conversation",
+   "name": "Price and payment",
+   "position": {
+    "x": 1820,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the total price before booking. Work it out exactly: mini valet is 35 for small, 40 for family, and 50 for 4x4 or van. Full valet is 70 for small, 80 for family, and 95 for 4x4 or van. Add 15 if pet_hair_removal is yes. Add 5 if outside_tap is no because Shinecraft brings water. Mention payment is on the day by card or cash. Then carry on so the booking can be confirmed."
+   },
+   "collects": [],
+   "edges": [],
+   "always_edge": {
+    "to": "book_clean_now"
+   }
+  },
+  {
+   "id": "book_clean_now",
+   "type": "function",
+   "name": "Book clean",
+   "position": {
+    "x": 2080,
+    "y": -40
+   },
+   "tool": "book_clean",
+   "args": {
+    "car_size": "{{car_size}}",
+    "clean_type": "{{clean_type}}",
+    "extras": "Pet hair and water needs noted for the job.",
+    "address": "{{service_address}}",
+    "postcode": "{{service_postcode}}",
+    "slot": "{{selected_slot}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "I'll book that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "booking_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Booking done",
+   "position": {
+    "x": 2340,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the clean is booked for selected_slot, give the booking_reference, remind them payment is on the day by card or cash, and ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "booking_done_to_book",
+     "to": "booking_service_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book another clean"
+     }
+    },
+    {
+     "id": "booking_done_to_existing",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel a booking"
+     }
+    },
+    {
+     "id": "booking_done_to_regular",
+     "to": "regular_setup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a regular clean"
+     }
+    },
+    {
+     "id": "booking_done_to_fleet",
+     "to": "fleet_quote",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a fleet quote or more than three cars cleaned"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "existing_booking_lookup",
+   "type": "conversation",
+   "name": "Find booking by phone",
+   "position": {
+    "x": 520,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the phone number used on the booking they want to move or cancel."
+   },
+   "collects": [
+    "customer_phone"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "find_existing_booking"
+   },
+   "global": {
+    "condition": "caller wants to move or cancel an existing booking"
+   }
+  },
+  {
+   "id": "find_existing_booking",
+   "type": "function",
+   "name": "Find existing booking",
+   "position": {
+    "x": 780,
+    "y": 260
+   },
+   "tool": "find_booking",
+   "args": {
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "I'll look that up.",
+   "edges": [
+    {
+     "id": "booking_found",
+     "to": "existing_booking_decide",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_lookup_status",
+        "==",
+        "found"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "booking_not_found",
+     "to": "booking_lookup_failed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_lookup_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_lookup_failed"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_lookup_failed",
+   "type": "conversation",
+   "name": "Booking not found",
+   "position": {
+    "x": 1040,
+    "y": 380
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find a booking on that phone number. Ask whether they want to try another number or whether there is something else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "lookup_failed_retry",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another phone number or correct the number"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "existing_booking_decide",
+   "type": "conversation",
+   "name": "Move or cancel?",
+   "position": {
+    "x": 1040,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which booking you found using existing_booking_summary, then ask whether they want to move it or cancel it. If they say it is not the right booking, ask for the phone number again."
+   },
+   "collects": [
+    "booking_action"
+   ],
+   "edges": [
+    {
+     "id": "decide_move",
+     "to": "move_lookup_slots",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_action",
+        "==",
+        "move"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "decide_cancel",
+     "to": "cancel_timing_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_action",
+        "==",
+        "cancel"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "decide_wrong_booking",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says this is not the right booking or wants to try another phone number"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "existing_booking_decide"
+   }
+  },
+  {
+   "id": "move_lookup_slots",
+   "type": "function",
+   "name": "Look up move slots",
+   "position": {
+    "x": 1300,
+    "y": 260
+   },
+   "tool": "free_slots",
+   "args": {
+    "postcode": "{{existing_postcode}}"
+   },
+   "speak_during": "I'll check what other times are free.",
+   "edges": [
+    {
+     "id": "move_slots_available",
+     "to": "choose_new_slot",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "free_slots_status",
+        "==",
+        "available"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_slots_none",
+     "to": "move_slots_issue",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "free_slots_status",
+        "==",
+        "no_slots"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_slots_outside",
+     "to": "move_slots_issue",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "free_slots_status",
+        "==",
+        "outside_area"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_slots_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_slots_issue",
+   "type": "conversation",
+   "name": "No move slots",
+   "position": {
+    "x": 1560,
+    "y": 380
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say there are no other free slots for that postcode right now. Ask whether they would rather cancel the booking, try again later, or whether there is something else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "move_issue_to_cancel",
+     "to": "cancel_timing_step",
+     "condition": {
+      "type": "prompt",
+      "text": "caller would rather cancel the booking"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "choose_new_slot",
+   "type": "conversation",
+   "name": "Choose new slot",
+   "position": {
+    "x": 1560,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available slots from available_slots exactly as returned, and ask which new slot suits them. If they say it is pouring with rain, reassure them that moving because of heavy rain is free."
+   },
+   "collects": [
+    "selected_slot"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "existing_booking_review"
+   }
+  },
+  {
+   "id": "cancel_timing_step",
+   "type": "conversation",
+   "name": "Cancellation timing",
+   "position": {
+    "x": 1300,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that cancellation is free up to the evening before, and same-day cancellation is 15 dollars. Then ask whether the booking they want to cancel is later today or on another day."
+   },
+   "collects": [
+    "cancel_timing"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "existing_booking_review"
+   }
+  },
+  {
+   "id": "existing_booking_review",
+   "type": "conversation",
+   "name": "Review change",
+   "position": {
+    "x": 1820,
+    "y": 360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If booking_action is move, tell them you are ready to move the booking to selected_slot. If booking_action is cancel and cancel_timing is today, tell them the same-day cancellation fee is 15 dollars. If booking_action is cancel and cancel_timing is later, tell them cancellation is free. Then carry on so the change can be confirmed."
+   },
+   "collects": [],
+   "edges": [],
+   "always_edge": {
+    "to": "existing_action_split"
+   }
+  },
+  {
+   "id": "existing_action_split",
+   "type": "logic_split",
+   "name": "Move or cancel split",
+   "position": {
+    "x": 2080,
+    "y": 360
+   },
+   "edges": [
+    {
+     "id": "split_to_move",
+     "to": "move_booking_now",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_action",
+        "==",
+        "move"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "split_to_cancel",
+     "to": "cancel_booking_now",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_action",
+        "==",
+        "cancel"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "existing_booking_decide"
+   }
+  },
+  {
+   "id": "move_booking_now",
+   "type": "function",
+   "name": "Move booking",
+   "position": {
+    "x": 2340,
+    "y": 260
+   },
+   "tool": "move_booking",
+   "args": {
+    "reference": "{{booking_reference}}",
+    "new_slot": "{{selected_slot}}"
+   },
+   "speak_during": "I'll move that booking now.",
+   "edges": [],
+   "else_edge": {
+    "to": "existing_booking_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "cancel_booking_now",
+   "type": "function",
+   "name": "Cancel booking",
+   "position": {
+    "x": 2340,
+    "y": 520
+   },
+   "tool": "cancel_booking",
+   "args": {
+    "reference": "{{booking_reference}}"
+   },
+   "speak_during": "I'll cancel that now.",
+   "edges": [],
+   "else_edge": {
+    "to": "existing_booking_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "existing_booking_done",
+   "type": "conversation",
+   "name": "Booking changed",
+   "position": {
+    "x": 2600,
+    "y": 360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If booking_action is move, say the booking is now moved to selected_slot. If booking_action is cancel, say the booking is cancelled. If booking_action is cancel and cancel_timing is today, remind them the same-day cancellation fee is 15 dollars. Then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "existing_done_to_book",
+     "to": "booking_service_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a clean"
+     }
+    },
+    {
+     "id": "existing_done_to_existing",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel another booking"
+     }
+    },
+    {
+     "id": "existing_done_to_regular",
+     "to": "regular_setup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a regular clean"
+     }
+    },
+    {
+     "id": "existing_done_to_fleet",
+     "to": "fleet_quote",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a fleet quote or more than three cars cleaned"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "complaint_details",
+   "type": "conversation",
+   "name": "Problem with a clean",
+   "position": {
+    "x": 520,
+    "y": 760
+   },
+   "global": {
+    "condition": "caller says they are unhappy with a clean, wants part of a clean redone, or wants to complain about the quality of a clean"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say sorry. Explain that if they tell Shinecraft within 2 days, someone will come back and redo the part they are unhappy with for free. Say Shinecraft will call them the same day. Then take their name, phone number and what went wrong with the clean."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "callback_about"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "send_callback_request"
+   }
+  },
+  {
+   "id": "regular_setup",
+   "type": "conversation",
+   "name": "Regular clean setup",
+   "position": {
+    "x": 520,
+    "y": 980
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that regular customers who book every 4 weeks get 10 percent off each clean, and Shinecraft will call to agree the day. Then take their name and phone number. Ask if there is anything helpful to add for the callback. If they have nothing to add, set callback_about to 'regular four-week clean setup'."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "callback_about"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "send_callback_request"
+   },
+   "global": {
+    "condition": "caller wants to set up a regular clean every four weeks"
+   }
+  },
+  {
+   "id": "fleet_quote",
+   "type": "conversation",
+   "name": "Fleet or multi-car quote",
+   "position": {
+    "x": 520,
+    "y": 1220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Use this when they want a fleet quote or more than three cars cleaned at one place. Say Shinecraft will quote it personally. Then take the company name, contact name, phone number, how many cars there are, and anything else helpful to add for the callback. If they have nothing extra to add, set callback_about to 'fleet or more than three cars quote'."
+   },
+   "collects": [
+    "company_name",
+    "customer_name",
+    "customer_phone",
+    "number_of_cars",
+    "callback_about"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "send_callback_request"
+   },
+   "global": {
+    "condition": "caller wants a fleet quote or more than three cars cleaned at one place"
+   }
+  },
+  {
+   "id": "callback_request_details",
+   "type": "conversation",
+   "name": "Request a callback",
+   "position": {
+    "x": 520,
+    "y": 1460
+   },
+   "global": {
+    "condition": "caller asks for a person, asks for a callback, asks something the assistant cannot answer, or is calling about something outside these jobs such as a supplier, a bill, a delivery, or a message"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the caller's name, phone number and what they want the call back about. Keep it short and practical."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "callback_about"
+   ],
+   "edges": [],
+   "always_edge": {
+    "to": "send_callback_request"
+   }
+  },
+  {
+   "id": "send_callback_request",
+   "type": "function",
+   "name": "Send callback request",
+   "position": {
+    "x": 1040,
+    "y": 1100
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "I'll pass that on now.",
+   "edges": [],
+   "else_edge": {
+    "to": "callback_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "callback_done",
+   "type": "conversation",
+   "name": "Callback requested",
+   "position": {
+    "x": 1300,
+    "y": 1100
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say Shinecraft will call them back. If this was about a clean they were unhappy with, say it will be the same day. Then ask whether there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "callback_done_to_book",
+     "to": "booking_service_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a clean"
+     }
+    },
+    {
+     "id": "callback_done_to_existing",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to move or cancel a booking"
+     }
+    },
+    {
+     "id": "callback_done_to_regular",
+     "to": "regular_setup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a regular clean"
+     }
+    },
+    {
+     "id": "callback_done_to_fleet",
+     "to": "fleet_quote",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants a fleet quote or more than three cars cleaned"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System problem",
+   "position": {
+    "x": 1560,
+    "y": 1100
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say the system is not responding right now, so you cannot confirm that action here. Offer a callback if they want Shinecraft to ring them, or they can try again later. Then ask what they would like to do next."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "system_to_book",
+     "to": "booking_service_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book a clean"
+     }
+    },
+    {
+     "id": "system_to_existing",
+     "to": "existing_booking_lookup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel a booking"
+     }
+    },
+    {
+     "id": "system_to_regular",
+     "to": "regular_setup",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a regular clean"
+     }
+    },
+    {
+     "id": "system_to_fleet",
+     "to": "fleet_quote",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a fleet quote or more than three cars cleaned"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "goodbye_end",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1820,
+    "y": 1380
+   },
+   "global": {
+    "condition": "caller says goodbye, says that's all, says never mind, or wants to end the call or chat"
+   },
+   "say": "Thanks for calling Shinecraft Mobile Valeting. Goodbye.",
+   "say_type": "line"
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false
+}

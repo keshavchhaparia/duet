@@ -1031,3 +1031,16 @@ def test_the_reply_after_a_job_may_note_a_second_request_that_has_everything():
     st.enter("done")
     st.vars["name"], st.vars["place"] = Var("Nia", DONE), Var("car park", DONE)
     assert 'write [go late] instead of saying you will do it' in system_prompt(st, recorded=True)
+
+
+def test_a_step_that_collects_details_is_not_handed_over_before_it_has_them():
+    """Three steps that each collect details and always move on ran ahead of their own questions."""
+    flow = _school()
+    flow["nodes"][0]["always_edge"] = {"to": "late"}
+    flow["nodes"][0].pop("else_edge", None)
+    st = CallState(load_flow(flow))
+    st.enter("book")
+    assert st.hand_over() is None and st.node == "book"
+    for v in st.cur()["collects"]:
+        st.vars[v] = Var("x", DONE)
+    assert st.hand_over() == "late"
