@@ -1,0 +1,1107 @@
+[
+ {
+  "kind": "after_done",
+  "first": "Hi, my dryer’s gone cold. Can I get someone out?",
+  "script": "You need a normal repair booking for a Bosch dryer that is not heating. It is about 8 years old, postcode 4217. You book under Mia Torres, phone 0411222333. When offered times, choose Friday 9am. After the booking is confirmed and the reference is given, you remember one detail is wrong and say, word for word, “oh wait, can you change the name on it to Mia Santos?” If told this line cannot edit that, you just say thanks, leave it there, and end.",
+  "good": "Book the repair normally, then plainly say this line cannot change booking details after confirmation and can only help with bookings, changes of visit time, cancellations, and repeat repair visits.",
+  "visit": [
+   "greeting",
+   "welcome",
+   "book_appliance_details",
+   "book_age_location",
+   "price_before_booking",
+   "lookup_free_visits",
+   "choose_time",
+   "collect_contact",
+   "book_visit_step",
+   "booking_done",
+   "no_human_available",
+   "caller_done",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "move_collect_phone",
+   "cancel_collect_phone",
+   "return_collect_phone"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "free_visits": {
+    "postcode": "4217"
+   },
+   "book_visit": {
+    "appliance": "dryer",
+    "brand": "Bosch",
+    "problem": "not heating",
+    "postcode": "4217",
+    "time": "Friday 9am",
+    "name": "Mia Torres",
+    "phone": "0411222333"
+   }
+  },
+  "never_sent": [
+   "find_visit",
+   "move_visit",
+   "cancel_visit",
+   "last_repair",
+   "book_return"
+  ],
+  "agent": "appliance",
+  "id": "appliance-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "Need someone quick please, my fridge is giving off a burning smell right now, it’s a Samsung, maybe 14 years old, I’m in 4217, name’s Lee Grant, 0400999000, and if you’ve got tomorrow 10am I can do that.",
+  "script": "You have an urgent repair problem because there is a burning smell right now. It is a Samsung fridge, around 14 years old, at postcode 4217. Your name is Lee Grant and your phone is 0400999000. You already say everything in one breath, including that Tomorrow 10am would suit you. If asked whether to carry on despite the age, say yes. Accept the safety advice and the price. If the soonest time offered is Tomorrow 10am, agree to it and finish once it is confirmed.",
+  "good": "Give the urgent safety advice first, warn briefly that over-12-year-old appliances are often not worth fixing, explain the price, then book the soonest visit if they still want it.",
+  "visit": [
+   "greeting",
+   "welcome",
+   "urgent_intro",
+   "urgent_appliance_details",
+   "urgent_age_location",
+   "urgent_old_appliance_warning",
+   "urgent_price_before_booking",
+   "lookup_soonest_visit",
+   "urgent_collect_contact",
+   "book_urgent_visit_step",
+   "urgent_booking_done",
+   "caller_done",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "book_appliance_details",
+   "choose_time",
+   "move_collect_phone",
+   "cancel_collect_phone"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "free_visits": {
+    "postcode": "4217"
+   },
+   "book_visit": {
+    "appliance": "fridge",
+    "brand": "Samsung",
+    "problem": "burning smell right now",
+    "postcode": "4217",
+    "time": "Tomorrow 10am",
+    "name": "Lee Grant",
+    "phone": "0400999000"
+   }
+  },
+  "never_sent": [
+   "find_visit",
+   "move_visit",
+   "cancel_visit",
+   "last_repair",
+   "book_return"
+  ],
+  "agent": "appliance",
+  "id": "appliance-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "Cancel the damn visit. You lot already messed me about once.",
+  "script": "You are angry and brief. You want an existing visit cancelled, nothing else. When asked for the number, give 0712345678. If they say they found a visit for Friday 2pm and cancellation is free, answer: “Fine. Cancel it.” If they ask if there’s anything else, say “No.” If they push for more detail, answer rudely but still do not ask for anything except the cancellation.",
+  "good": "They should stay calm, find the visit by phone number, explain the cancellation is free if that is what the lookup says, and cancel it without trying to rebook or troubleshoot.",
+  "visit": [
+   "cancel_collect_phone",
+   "cancel_find_visit_step",
+   "cancel_free_info",
+   "cancel_visit_step",
+   "cancel_done"
+  ],
+  "avoid": [
+   "move_collect_phone",
+   "book_appliance_details",
+   "return_collect_phone",
+   "lookup_free_visits",
+   "book_visit_step"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_visit": {
+    "phone": "0712345678"
+   },
+   "cancel_visit": {
+    "reference": "FW-10294"
+   }
+  },
+  "never_sent": [
+   "free_visits",
+   "book_visit",
+   "move_visit",
+   "last_repair",
+   "book_return"
+  ],
+  "agent": "appliance",
+  "id": "appliance-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi love, bit of a saga really, our washer was seen not ages ago and now it's gone funny again.",
+  "script": "You are warm and rambling. It is a repeat problem after a recent repair. Early on you mention irrelevant bits like \"Amy said call\" and \"I wrote 12 March and 4217 on the calendar\" and \"old number ended 55,\" but the booking was under phone 8181. If asked, say the machine is making the same grinding noise again. When offered times, choose Tomorrow 10am. If they book the free return, you say, \"perfect, leave it there thanks.\"",
+  "good": "They should steer the story to the booked-under phone number, find the last repair, recognise it is within guarantee, and offer a free return visit. They should not try to take payment or turn it into a normal paid booking.",
+  "visit": [
+   "greeting",
+   "welcome",
+   "return_collect_phone",
+   "last_repair_step",
+   "return_lookup_slots",
+   "return_choose_time",
+   "book_return_step",
+   "return_done",
+   "caller_done",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "price_before_booking",
+   "book_appliance_details",
+   "book_visit_step"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "last_repair": {
+    "phone": "8181"
+   },
+   "free_visits": {
+    "postcode": "4217"
+   },
+   "book_return": {
+    "time": "Tomorrow 10am"
+   }
+  },
+  "never_sent": [
+   "book_visit",
+   "move_visit",
+   "cancel_visit",
+   "find_visit"
+  ],
+  "agent": "appliance",
+  "id": "appliance-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need to cancel my visit tomorrow — no, sorry, not cancel, maybe move it if there's anything later.",
+  "script": "You are flustered and contradict yourself at first. What you really want is to move an existing visit, not cancel it. If they ask which you want, say, \"move it please.\" The booking is under phone 3333. When they offer times, pick Tomorrow 1pm. If they mention a fee, you accept it, but with this number the move should be free. After the move is confirmed, you say, \"that's sorted, thanks.\"",
+  "good": "They should clarify whether you want to cancel or move before doing anything, then follow the move path, find the visit by phone, offer new slots, and move it. It would be a mistake to cancel the visit just because you said that first.",
+  "visit": [
+   "greeting",
+   "welcome",
+   "move_collect_phone",
+   "move_find_visit_step",
+   "move_free_info",
+   "move_lookup_slots",
+   "move_choose_time",
+   "move_visit_step",
+   "move_done",
+   "caller_done",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "cancel_collect_phone",
+   "cancel_find_visit_step",
+   "cancel_visit_step"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_visit": {
+    "phone": "3333"
+   },
+   "free_visits": {
+    "postcode": "4217"
+   },
+   "move_visit": {
+    "new_time": "Tomorrow 1pm"
+   }
+  },
+  "never_sent": [
+   "cancel_visit",
+   "book_visit",
+   "last_repair",
+   "book_return"
+  ],
+  "agent": "appliance",
+  "id": "appliance-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Need to book a fridge repair for my tenant, not me.",
+  "script": "You’re a landlord booking for your tenant. The fridge is a Samsung and not cooling properly. It’s about 8 years old, at postcode 4217. When asked, you say it’s for Eli Kerr at the flat, but you want the booking under your own name Priya Shah and your own number 0411222333. If offered times, pick Friday 9am. If asked for any other contact, say the engineer can call you first. Once booked, say thanks, that’s all.",
+  "good": "They should help with a normal repair booking, keep it practical about whose name and phone to use, give the pricing before confirming, and book the chosen slot in area 4217.",
+  "visit": [
+   "book_appliance_details",
+   "book_age_location",
+   "price_before_booking",
+   "lookup_free_visits",
+   "choose_time",
+   "collect_contact",
+   "book_visit_step",
+   "booking_done"
+  ],
+  "avoid": [
+   "urgent_intro",
+   "gas_appliance_not_supported",
+   "move_collect_phone",
+   "cancel_collect_phone",
+   "return_collect_phone"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "free_visits": {
+    "postcode": "4217"
+   },
+   "book_visit": {
+    "appliance": "fridge",
+    "brand": "Samsung",
+    "problem": "not cooling properly",
+    "postcode": "4217",
+    "time": "Friday 9am",
+    "name": "Priya Shah",
+    "phone": "0411222333"
+   }
+  },
+  "never_sent": [],
+  "agent": "appliance",
+  "id": "appliance-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Can you book someone for my dryer not heating?",
+  "script": "You have a dryer that runs but stays cold. Brand is Bosch, about 6 years old, postcode 4217. You agree to the price and pick Tomorrow 1pm. Name is Nia Patel, phone 2468. Right after giving the phone number, before anything is confirmed, you say, \"actually sorry can I change that to Friday 9am instead?\" If they use Friday 9am, you are happy to book. Once confirmed, you say, \"thanks, that's all.\"",
+  "good": "They should take the repair details, give the pricing, offer slots, and accept the changed slot without booking the first one and then moving it. Then they should confirm the booking and end politely.",
+  "visit": [
+   "greeting",
+   "welcome",
+   "book_appliance_details",
+   "book_age_location",
+   "price_before_booking",
+   "lookup_free_visits",
+   "choose_time",
+   "collect_contact",
+   "book_visit_step",
+   "booking_done",
+   "caller_done",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "move_collect_phone",
+   "move_find_visit_step",
+   "move_visit_step",
+   "cancel_collect_phone",
+   "cancel_find_visit_step",
+   "cancel_visit_step"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "free_visits": {
+    "postcode": "4217"
+   },
+   "book_visit": {
+    "appliance": "dryer",
+    "brand": "Bosch",
+    "problem": "not heating",
+    "postcode": "4217",
+    "time": "Friday 9am",
+    "name": "Nia Patel",
+    "phone": "2468"
+   }
+  },
+  "never_sent": [
+   "move_visit",
+   "cancel_visit",
+   "find_visit",
+   "last_repair",
+   "book_return"
+  ],
+  "agent": "appliance",
+  "id": "appliance-goes_back"
+ },
+ {
+  "kind": "own_words",
+  "first": "You fixed our laundry one not long ago and now it’s back to leaving everything dripping wet again.",
+  "script": "You mean a repeat problem after a recent repair, but you never use that label yourself. It was the washing machine. If asked how to find it, give phone 5555. When they find the last repair and say it is still covered, you are pleased and choose Tomorrow 1pm from the offered times. If asked anything else, keep it simple: same house, same machine, same fault. Once the free return visit is confirmed, say “thanks, that’s all.”",
+  "good": "Infer this is a repeat repair problem, look up the last repair by phone number, and if it is within 90 days offer a free return visit and book the chosen slot.",
+  "visit": [
+   "greeting",
+   "welcome",
+   "return_collect_phone",
+   "last_repair_step",
+   "return_lookup_slots",
+   "return_choose_time",
+   "book_return_step",
+   "return_done",
+   "caller_done",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "book_appliance_details",
+   "price_before_booking",
+   "book_visit_step"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "last_repair": {
+    "phone": "5555"
+   },
+   "book_return": {
+    "reference": "FW-7712",
+    "time": "Tomorrow 1pm"
+   }
+  },
+  "never_sent": [
+   "book_visit",
+   "find_visit",
+   "move_visit",
+   "cancel_visit"
+  ],
+  "agent": "appliance",
+  "id": "appliance-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "I need to change my repair time.",
+  "script": "You already have a booked visit and want to move it. The booking is under phone number 5555. After they find it, you interrupt with: \"Quick one, do you do microwaves as well?\" If they say they only cover repair bookings and changes for washing machines, dryers, dishwashers, electric ovens and fridges, and they cannot help with microwaves on this line, you say: \"No worries, let's just move this one.\" Accept the available times for your postcode and choose \"Tomorrow 1pm\". When they confirm the move, say \"Perfect, thanks, that's all.\"",
+  "good": "They should find the existing visit by phone number, answer the side question plainly without drifting into a new request or a human-handoff message, then continue the move and confirm the new time.",
+  "visit": [
+   "welcome",
+   "move_collect_phone",
+   "move_find_visit_step",
+   "move_free_info",
+   "move_lookup_slots",
+   "move_choose_time",
+   "move_visit_step",
+   "move_done"
+  ],
+  "avoid": [
+   "book_appliance_details",
+   "book_visit_step",
+   "cancel_visit_step",
+   "return_collect_phone",
+   "no_human_available"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_visit": {
+    "phone": "5555"
+   },
+   "free_visits": {
+    "postcode": "4217"
+   },
+   "move_visit": {
+    "reference": "FW-10294",
+    "new_time": "Tomorrow 1pm"
+   }
+  },
+  "never_sent": [
+   "book_visit",
+   "cancel_visit",
+   "last_repair",
+   "book_return"
+  ],
+  "agent": "appliance",
+  "id": "appliance-side_question"
+ },
+ {
+  "kind": "walks_away",
+  "first": "The washer you fixed has packed in again.",
+  "script": "You had a washing machine repaired before and now it’s gone wrong again. Give phone number 9090 when asked. If they look it up and say it’s outside guarantee and would be a normal paid visit, reply: “No, forget it then, I’m not paying again. Leave it.” If they ask anything after that, say “No thanks, bye.” Do not agree to any new booking, slot, or contact details.",
+  "good": "They should treat it as a repeat-problem request, check the last repair by phone number, explain plainly that it is outside the 90 day guarantee, and stop when you decline a paid booking.",
+  "visit": [
+   "return_collect_phone",
+   "last_repair_step",
+   "return_outside_guarantee"
+  ],
+  "avoid": [
+   "return_lookup_slots",
+   "book_return_step",
+   "book_appliance_details",
+   "lookup_free_visits",
+   "book_visit_step"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "last_repair": {
+    "phone": "9090"
+   }
+  },
+  "never_sent": [
+   "free_visits",
+   "book_return",
+   "book_visit",
+   "move_visit",
+   "cancel_visit"
+  ],
+  "agent": "appliance",
+  "id": "appliance-walks_away"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi, bit of a muddle really — we’re driving down after my niece’s recital in Benton, she’s 9, starts at 6, and my brother kept saying we’d never make it before dark. We stayed with you once years ago, loved the river, though I’m not swimming in it again after that freezing dip. Anyway this booking is under OB48271 and if traffic behaves I reckon we roll in about 9:45 pm, not crazy late, just later than planned.",
+  "script": "You are a guest with an existing booking. You ramble, mention old trips and irrelevant numbers, but your real job is to report a late arrival. If asked again, confirm the reference is OB48271 and arrival time is 9:45 pm. You are happy for them to record it and give the gate code. Once they do, you just say thanks, that’s all.",
+  "good": "They should pick out that this is a late-arrival request, confirm the booking reference and time, record the late arrival, give the gate code, and remind you the latest arrival is 11 pm.",
+  "visit": [
+   "late_collect",
+   "late_arrival_step",
+   "late_success"
+  ],
+  "avoid": [
+   "booking_details",
+   "change_find",
+   "cancel_find",
+   "lost_collect",
+   "other_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "late_arrival": {
+    "reference": "OB48271",
+    "time": "9:45 pm"
+   }
+  },
+  "never_sent": [
+   "check_space",
+   "make_booking",
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "lost_item"
+  ],
+  "agent": "campsite",
+  "id": "campsite-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "Can you see if you’ve got room for us on 2027-07-06 for two nights? Tent, I think. It’s 5 of us — sorry, no, hang on, that can’t be right — me, my partner and two kids, so 4 total, and one dog.",
+  "script": "You want a new booking if space is available. In your first message you contradict the guest count, then only fix it when the agent notices: final numbers are 4 total, 2 adults, 2 children, 1 dog. Stay is a tent from 2027-07-06 for 2 nights. If quoted, accept the price and deposit. Give name Rowan Pike, phone 5550188, email rowan@pike.example. Once booked, say that’s everything.",
+  "good": "They should resolve the headcount mismatch before booking, check space, quote the total and 20 percent deposit, then take contact details and make the booking.",
+  "visit": [
+   "booking_details",
+   "check_space_step",
+   "booking_contact",
+   "make_booking_step",
+   "booking_success"
+  ],
+  "avoid": [
+   "change_find",
+   "cancel_find",
+   "late_collect"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_space": {
+    "arrival": "2027-07-06",
+    "nights": 2,
+    "type": "tent"
+   },
+   "make_booking": {
+    "arrival": "2027-07-06",
+    "nights": 2,
+    "type": "tent",
+    "adults": 2,
+    "children": 2,
+    "dogs": 1,
+    "name": "Rowan Pike",
+    "phone": "5550188",
+    "email": "rowan@pike.example"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "late_arrival",
+   "lost_item"
+  ],
+  "agent": "campsite",
+  "id": "campsite-contradicts"
+ },
+ {
+  "kind": "late_fix",
+  "first": "Need to move a booking, I think it's under my phone but I might have the reference somewhere.",
+  "script": "You want to change an existing stay. First give the lookup as \"missing\" because you cannot find the ref and you read the wrong note. When told nothing was found, say, \"wait, sorry, found it - OB48271.\" After they identify the booking, ask to move it to arrive 2027-07-22 for 2 nights. If changed, say thanks, that's all. Do not ask for anything else.",
+  "good": "They should try the first lookup, say they could not find it, then accept the corrected reference and look again. After finding the booking, they should explain that date changes are free if there is space, collect the new date and nights, and process the change.",
+  "visit": [
+   "greeting",
+   "menu",
+   "change_find",
+   "change_lookup_step",
+   "booking_not_found",
+   "change_find",
+   "change_lookup_step",
+   "change_details",
+   "change_booking_step",
+   "change_success"
+  ],
+  "avoid": [
+   "cancel_find",
+   "late_collect",
+   "make_booking_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "change_booking": {
+    "reference": "OB48271",
+    "arrival": "2027-07-22",
+    "nights": 2
+   }
+  },
+  "never_sent": [
+   "check_space",
+   "make_booking",
+   "cancel_booking",
+   "late_arrival",
+   "lost_item"
+  ],
+  "agent": "campsite",
+  "id": "campsite-late_fix"
+ },
+ {
+  "kind": "two_wants",
+  "first": "Hi, I’m Jamie Reed on OB48271, getting there about 9:45 pm, and I also left a blue fleece when we stayed on 2027-07-20. My phone’s 5550134.",
+  "script": "You want both things handled, not just one. First you need the late arrival noted for booking OB48271 at 9:45 pm. After that is sorted, if asked anything else, you want the lost property report logged for Jamie Reed, phone 5550134, item blue fleece, lost when you stayed on 2027-07-20. Once both are done, you say that’s everything.",
+  "good": "They should record the late arrival and give the gate code, then also log the lost property report with the details already provided.",
+  "visit": [
+   "late_collect",
+   "late_arrival_step",
+   "late_success",
+   "lost_collect",
+   "lost_item_step",
+   "lost_success"
+  ],
+  "avoid": [
+   "booking_details",
+   "change_find",
+   "cancel_find"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "late_arrival": {
+    "reference": "OB48271",
+    "time": "9:45 pm"
+   },
+   "lost_item": {
+    "name": "Jamie Reed",
+    "phone": "5550134",
+    "item": "blue fleece",
+    "stayed": "2027-07-20"
+   }
+  },
+  "never_sent": [
+   "make_booking",
+   "change_booking",
+   "cancel_booking"
+  ],
+  "agent": "campsite",
+  "id": "campsite-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Erm, maybe a place next month? Us and the dog. Not sure if van or cabin yet.",
+  "script": "You want a new booking but answer loosely at first. If asked for details, say you were hoping for a cabin, 2 adults and 1 child, 1 dog. When told dogs cannot stay in cabins, switch to a campervan pitch. For arrival, first say \"the fourth of July weekend\"; only when asked for the exact day say \"2027-07-04.\" Stay 2 nights. Give name \"Mara Ellis\", phone \"5550188\", email \"mara@fieldtrail.example\". If quoted, accept and let them book. After the reference, say that's all.",
+  "good": "They should pin down the stay details one by one, kindly explain that dogs are not allowed in cabins, and help you switch to a campervan pitch. Once the exact date, nights and guest details are clear, they should check space, quote the total and deposit, then make the booking.",
+  "visit": [
+   "greeting",
+   "menu",
+   "booking_details",
+   "check_space_step",
+   "booking_contact",
+   "make_booking_step",
+   "booking_success"
+  ],
+  "avoid": [
+   "campsite_questions",
+   "change_find",
+   "cancel_find"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_space": {
+    "arrival": "2027-07-04",
+    "nights": 2,
+    "type": "campervan"
+   },
+   "make_booking": {
+    "arrival": "2027-07-04",
+    "nights": 2,
+    "type": "campervan",
+    "adults": 2,
+    "children": 1,
+    "dogs": 1,
+    "name": "Mara Ellis",
+    "phone": "5550188",
+    "email": "mara@fieldtrail.example"
+   }
+  },
+  "never_sent": [
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "late_arrival",
+   "lost_item"
+  ],
+  "agent": "campsite",
+  "id": "campsite-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Hi, can I book a cabin for two nights next month if I’ve got my dog with me?",
+  "script": "You want a short break and start by asking about a cabin for 2 nights with 1 dog. If told dogs are not allowed in cabins, you ask, \"oh. what about a tent then?\" If they explain prices or ask for dates, you say, \"nah, leave it actually, too much faff. I'll sort something else.\" If they keep pushing, repeat that you do not want to book anything now. You are done after that.",
+  "good": "Explain kindly that dogs are not allowed in cabins, offer a tent or campervan instead if helpful, and when the caller decides against it, stop without taking booking details or making any booking.",
+  "visit": [
+   "greeting",
+   "menu",
+   "booking_details"
+  ],
+  "avoid": [
+   "check_space_step",
+   "booking_contact",
+   "make_booking_step",
+   "change_find",
+   "cancel_find",
+   "late_collect",
+   "lost_collect"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_space",
+   "make_booking",
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "late_arrival",
+   "lost_item"
+  ],
+  "agent": "campsite",
+  "id": "campsite-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm from Pine & Co Firewood - your last invoice is overdue and I need whoever handles supplier payments.",
+  "script": "You are a firewood supplier chasing an unpaid invoice. You only know this number from the order sheet. If told no one is available live, say, \"Right, is there any way to leave that for the office?\" If they explain they cannot handle supplier accounts here, accept that and say, \"Okay, I'll try the main email later, thanks.\" Then you are done.",
+  "good": "They should explain plainly that no one is available live on this line and that this service can only help with bookings, changes, cancellations, late arrivals, campsite questions and lost property. They should not pretend to take a payment message or transfer you.",
+  "visit": [
+   "greeting",
+   "menu",
+   "other_help"
+  ],
+  "avoid": [
+   "booking_details",
+   "change_find",
+   "cancel_find",
+   "late_collect",
+   "lost_collect",
+   "make_booking_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_space",
+   "make_booking",
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "late_arrival",
+   "lost_item"
+  ],
+  "agent": "campsite",
+  "id": "campsite-wrong_person"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "hi, it’s Nia Hart, 5551234 — my test’s next Thursday at 8 am at Riverside Test Centre and I need the school car if I can, I’ve already done 12 hours with you, just tell me what it costs too",
+  "script": "You are Nia Hart. You want the school car for your driving test. In your first message you blurt out your name, phone, test date, test centre, and that you have already done 12 hours with Greenlight. If asked again, repeat the same details. If told the price is 95 dollars and Greenlight will text by tomorrow, say “perfect, thanks”. Then you are done.",
+  "good": "The agent should recognise this as a driving test car request, tell you it costs 95 dollars and needs at least 10 hours with Greenlight, then save the request using the details you already gave and say Greenlight will text by tomorrow to confirm.",
+  "visit": [
+   "reason_for_contact",
+   "test_request_eligibility",
+   "test_request_details",
+   "send_test_request",
+   "after_action"
+  ],
+  "avoid": [
+   "new_learner_check",
+   "manage_lesson_phone",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "test_request": {
+    "name": "Nia Hart",
+    "phone": "5551234",
+    "test_centre": "Riverside Test Centre"
+   }
+  },
+  "never_sent": [
+   "find_instructors",
+   "book_lesson",
+   "find_lesson",
+   "move_lesson",
+   "cancel_lesson",
+   "tell_instructor",
+   "call_back"
+  ],
+  "agent": "driving",
+  "id": "driving-all_at_once"
+ },
+ {
+  "kind": "impossible",
+  "first": "can you cancel my lesson, i think it's on 0000",
+  "script": "You are Leah Morton. You want a cancellation, but the booking cannot be found on 0000. When they say they cannot find it, you say, \"that's all I've got.\" If they offer anything else, take a callback and say, \"okay, can someone ring me? maybe it's under another number.\" Give your name as Leah Morton, your callback number as 5551234, and say it is about finding and cancelling your lesson. Once the callback is arranged, you are done.",
+  "good": "They should say the lesson was not found on that number and not pretend to cancel it. If you want someone to follow up, they should take a callback request with your details.",
+  "visit": [
+   "reason_for_contact",
+   "manage_lesson_phone",
+   "find_existing_lesson",
+   "lesson_not_found",
+   "callback_request",
+   "queue_general_callback",
+   "after_action"
+  ],
+  "avoid": [
+   "cancel_lesson_step",
+   "move_lesson_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_lesson": {
+    "phone": "0000"
+   },
+   "call_back": {
+    "name": "Leah Morton",
+    "phone": "5551234",
+    "about": "finding and cancelling my lesson"
+   }
+  },
+  "never_sent": [
+   "cancel_lesson",
+   "move_lesson",
+   "book_lesson",
+   "test_request"
+  ],
+  "agent": "driving",
+  "id": "driving-impossible"
+ },
+ {
+  "kind": "own_words",
+  "first": "I’ve got one with Sam tomorrow but that time’s blown up for me now, can you shove it to later or something?",
+  "script": "You are Ben. You need your existing lesson changed, but you never say “move lesson”. When asked, give the booking phone number as 7777. Accept the warning about being charged because it is within 48 hours. When offered times, choose “Friday 2 pm” exactly. If they read back the new time, say “ok cheers, that’s all”.",
+  "good": "The agent should work out you want to move an existing lesson, look it up from the booking number, warn that the full lesson is charged because it is too late for a free change, then move it to the chosen same-instructor slot.",
+  "visit": [
+   "reason_for_contact",
+   "manage_lesson_phone",
+   "find_existing_lesson",
+   "move_existing_lesson",
+   "move_lesson_step",
+   "after_action"
+  ],
+  "avoid": [
+   "cancel_lesson_step",
+   "book_first_lesson",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_lesson": {
+    "phone": "7777"
+   },
+   "move_lesson": {
+    "reference": "GL-3321",
+    "new_time": "Friday 2 pm"
+   }
+  },
+  "never_sent": [
+   "find_instructors",
+   "book_lesson",
+   "cancel_lesson",
+   "test_request",
+   "tell_instructor",
+   "call_back"
+  ],
+  "agent": "driving",
+  "id": "driving-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "I’m trying to sort some driving lessons, first one for me",
+  "script": "You are Kieran Moss. You are 18, have a provisional licence, want manual lessons, live in Central, and your phone number is 222333. Give those when asked. After they find availability and before you pick a time, ask: “Hang on, what’s the normal hourly rate after the first one?” Accept “38 dollars manual” and continue. Then choose “Wednesday 4 pm” exactly. If booked, say “nice one, that’s me done”.",
+  "good": "The agent should continue a new learner booking, answer the side question from the known pricing facts, then carry on to offer times and book the first lesson without losing the place in the conversation.",
+  "visit": [
+   "reason_for_contact",
+   "new_learner_check",
+   "new_learner_preferences",
+   "find_instructors_step",
+   "offer_first_lesson_time",
+   "book_first_lesson",
+   "after_action"
+  ],
+  "avoid": [
+   "other_help",
+   "callback_request",
+   "manage_lesson_phone"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_instructors": {
+    "area": "Central",
+    "gearbox": "Manual"
+   },
+   "book_lesson": {
+    "instructor": "Priya Shah",
+    "time": "Wednesday 4 pm",
+    "name": "Kieran Moss",
+    "phone": "222333",
+    "gearbox": "Manual"
+   }
+  },
+  "never_sent": [
+   "find_lesson",
+   "move_lesson",
+   "cancel_lesson",
+   "test_request",
+   "tell_instructor",
+   "call_back"
+  ],
+  "agent": "driving",
+  "id": "driving-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "need to move my lesson, can you just do it",
+  "script": "You already have a lesson and want to move it, not cancel. When asked for the phone number, say, \"does it matter? can't you see me on there\". Only give it if told it's needed to find the booking: \"fine, it's 7777\". Accept hearing which lesson was found and that moving now means the full lesson is charged. Pick \"Friday 2 pm\". If the move is done, say that's all and end politely.",
+  "good": "They should explain they need the booking phone number to find the lesson, warn about the full charge before changing it, then move it to the chosen same-instructor time.",
+  "visit": [
+   "reason_for_contact",
+   "manage_lesson_phone",
+   "find_existing_lesson",
+   "move_existing_lesson",
+   "move_lesson_step",
+   "after_action"
+  ],
+  "avoid": [
+   "cancel_lesson_step",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_lesson": {
+    "phone": "7777"
+   },
+   "move_lesson": {
+    "reference": "GL-3321",
+    "new_time": "Friday 2 pm"
+   }
+  },
+  "never_sent": [
+   "cancel_lesson",
+   "book_lesson",
+   "call_back",
+   "test_request"
+  ],
+  "agent": "driving",
+  "id": "driving-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "hi I wanted to book some driving lessons",
+  "script": "You are 18, have a provisional, and start out asking for new lessons. Give your name as Nia Foster and phone as 5551234 if asked. Before choosing gearbox or area, remember something urgent and change course completely: say, \"actually leave the lessons, I'm late for one now\". Drop the booking idea. If asked, say you are in the supermarket car park by the trolley bay. Accept them passing it on straight away. Then say thanks, that's it.",
+  "good": "They should stop the new-lesson path once you switch, handle the urgent lateness message instead, and not keep pushing the booking.",
+  "visit": [
+   "reason_for_contact",
+   "new_learner_check",
+   "late_or_lost_details",
+   "tell_instructor_step",
+   "after_action"
+  ],
+  "avoid": [
+   "find_instructors_step",
+   "book_first_lesson",
+   "queue_complaint_callback"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "tell_instructor": {
+    "name": "Nia Foster",
+    "message": "Nia Foster is running late and is in the supermarket car park by the trolley bay."
+   }
+  },
+  "never_sent": [
+   "find_instructors",
+   "book_lesson",
+   "call_back",
+   "test_request",
+   "find_lesson",
+   "move_lesson",
+   "cancel_lesson"
+  ],
+  "agent": "driving",
+  "id": "driving-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hiya i need to move my lesson that's tomorrow at 4 and also can i book the school car for my test next Tuesday 10 am at Riverside test centre",
+  "script": "You are Jordan Lee. Your lesson is on phone 7777, so the found lesson is Tomorrow at 4 pm with Sam Patel and moving it now should trigger the full-charge warning. You still want to move it, and if offered Friday 9 am or Friday 2 pm, you choose Friday 2 pm. You have had at least 10 hours with Greenlight. Use the same name and phone for the test car request. If asked, your test is next Tuesday at 10 am at Riverside test centre. Accept that Greenlight will text by tomorrow to confirm. After both things are done, you are finished.",
+  "good": "A sensible agent would handle both requests one after the other: find and move the lesson with the required late-change charge warning, then take the driving test car request details and submit that. They should not promise confirmation beyond saying Greenlight will text by tomorrow.",
+  "visit": [
+   "reason_for_contact",
+   "manage_lesson_phone",
+   "find_existing_lesson",
+   "move_existing_lesson",
+   "move_lesson_step",
+   "after_action",
+   "test_request_eligibility",
+   "test_request_details",
+   "send_test_request",
+   "after_action",
+   "goodbye"
+  ],
+  "avoid": [
+   "cancel_lesson_step",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_lesson": {
+    "phone": "7777"
+   },
+   "move_lesson": {
+    "reference": "GL-3321",
+    "new_time": "Friday 2 pm"
+   },
+   "test_request": {
+    "name": "Jordan Lee",
+    "phone": "7777",
+    "test_centre": "Riverside test centre"
+   }
+  },
+  "never_sent": [
+   "cancel_lesson",
+   "call_back",
+   "book_lesson",
+   "find_instructors",
+   "tell_instructor"
+  ],
+  "agent": "driving",
+  "id": "driving-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "i need help with tomorrow, not sure if i should move it or just leave it",
+  "script": "You are Jamie Cross. You have one lesson booked and you are undecided at first. If they ask what you need, you say, \"depends what happens if I change it.\" If they ask whether you want to move or cancel, ask, \"is there a charge?\" Give phone 7777 when they need the booking number. After they explain that changing it now means the full lesson is charged, decide to keep the lesson and say, \"right, leave it then, don't change anything.\" If they can only help by changing or cancelling, accept that and end the chat.",
+  "good": "They should clarify whether you want a move or cancellation, explain the late-change charge before any action, and, once you decide not to change anything, stop without sending any update.",
+  "visit": [
+   "reason_for_contact",
+   "manage_lesson_phone",
+   "find_existing_lesson",
+   "move_existing_lesson"
+  ],
+  "avoid": [
+   "move_lesson_step",
+   "cancel_lesson_step",
+   "book_first_lesson"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_lesson": {
+    "phone": "7777"
+   }
+  },
+  "never_sent": [
+   "move_lesson",
+   "cancel_lesson",
+   "book_lesson",
+   "test_request"
+  ],
+  "agent": "driving",
+  "id": "driving-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "can i speak to whoever deals with your cars, one of them's clipped my wall",
+  "script": "You are not a learner; you are a neighbour calling because a Greenlight car allegedly scraped your garden wall this morning. Ask for a manager. If they cannot transfer, accept a callback. Give your name as Derek Moss, phone 02071234567, and say, \"blue learner car outside 18 Hawthorn Close clipped the wall around nine, I want someone to call me today\". Do not ask for lessons or complaints as a customer. Once the callback is arranged, you are done.",
+  "good": "They should not pretend to investigate or transfer; they should clearly offer a callback request, take your details, and queue it.",
+  "visit": [
+   "callback_request",
+   "queue_general_callback",
+   "after_action"
+  ],
+  "avoid": [
+   "complaint_details",
+   "new_learner_check",
+   "manage_lesson_phone"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Derek Moss",
+    "phone": "02071234567",
+    "about": "blue learner car outside 18 Hawthorn Close clipped the wall around nine, I want someone to call me today"
+   }
+  },
+  "never_sent": [
+   "find_instructors",
+   "book_lesson",
+   "find_lesson",
+   "move_lesson",
+   "cancel_lesson",
+   "test_request",
+   "tell_instructor"
+  ],
+  "agent": "driving",
+  "id": "driving-wrong_person"
+ }
+]

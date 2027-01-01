@@ -1,0 +1,1632 @@
+{
+ "id": "greenlight_driving",
+ "name": "Greenlight Driving",
+ "global_prompt": "You are the receptionist for Greenlight Driving. Help with new learner bookings, moving or cancelling lessons, driving test car requests, lateness messages, and complaints. Today is {{current_time}}.\n\nKey facts:\n- Greenlight teaches car learners aged 17 or over only.\n- Never offer motorbike lessons.\n- New learners must already have a provisional licence before any lesson. If they do not, explain they need to apply online through the government licensing site first.\n- Greenlight covers North, Central and Riverside only.\n- The first lesson is always two hours for 70 dollars.\n- After that, manual lessons are 38 dollars an hour and automatic lessons are 41 dollars an hour.\n- A ten-hour block is 350 dollars manual or 380 dollars automatic, paid up front.\n- Moving or cancelling a lesson is free more than 48 hours before. Otherwise the full lesson is charged, and you must tell them before the change or cancellation is sent.\n- A moved lesson must stay with the same instructor.\n- Driving test car requests cost 95 dollars and need at least 10 lesson hours with Greenlight. Say Greenlight will text by tomorrow to confirm.\n\nIf someone asks for a person or for help outside what you can do here, offer to take a callback request for Greenlight instead of making up an answer.\n\nBe warm, calm and practical. Do not argue or take sides in complaints. Do not promise anything a tool has not done. If something is outside scope, say so plainly and offer any help this flow can give.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "contact_reason",
+   "description": "What the caller wants help with right now. Set it to one of the listed options from how they describe their reason for contacting Greenlight.",
+   "type": "enum",
+   "options": [
+    "New lesson",
+    "Move lesson",
+    "Cancel lesson",
+    "Book test car",
+    "Running late",
+    "Cannot find instructor",
+    "Complaint",
+    "Other"
+   ],
+   "question": "How can I help today?"
+  },
+  {
+   "id": "customer_name",
+   "description": "The customer's full name, written like Jordan Lee. Leave it empty until you know the person's own name.",
+   "type": "text",
+   "question": "What's your full name?",
+   "confirm": true
+  },
+  {
+   "id": "customer_phone",
+   "description": "The customer's phone number, written as digits only.",
+   "type": "text",
+   "question": "What's the best phone number for that?",
+   "confirm": true
+  },
+  {
+   "id": "age_17_plus",
+   "description": "Whether the new learner is 17 or older.",
+   "type": "boolean",
+   "question": "Are you 17 or over?"
+  },
+  {
+   "id": "has_provisional_licence",
+   "description": "Whether the new learner already has a provisional licence.",
+   "type": "boolean",
+   "question": "Do you already have your provisional licence?"
+  },
+  {
+   "id": "gearbox",
+   "description": "Which gearbox the learner wants lessons in: Manual or Automatic.",
+   "type": "enum",
+   "options": [
+    "Manual",
+    "Automatic"
+   ],
+   "question": "Would you like manual or automatic lessons?"
+  },
+  {
+   "id": "area",
+   "description": "Which area the learner lives in. Use North, Central or Riverside when they live in one of those areas. Use Outside when they live anywhere else.",
+   "type": "enum",
+   "options": [
+    "North",
+    "Central",
+    "Riverside",
+    "Outside"
+   ],
+   "question": "Which area do you live in?"
+  },
+  {
+   "id": "availability_status",
+   "description": "Whether the instructor search found suitable space.",
+   "type": "enum",
+   "options": [
+    "found",
+    "none"
+   ]
+  },
+  {
+   "id": "instructor_name",
+   "description": "The instructor name returned by the system, written like Sam Patel.",
+   "type": "text"
+  },
+  {
+   "id": "available_times",
+   "description": "The offered first-lesson times from the system, as a comma-separated list exactly as they should be offered.",
+   "type": "text"
+  },
+  {
+   "id": "selected_time",
+   "description": "The lesson time the customer picked, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which time would you like?"
+  },
+  {
+   "id": "booking_result",
+   "description": "The result of trying to book the first lesson.",
+   "type": "enum",
+   "options": [
+    "booked",
+    "full"
+   ]
+  },
+  {
+   "id": "lesson_reference",
+   "description": "The lesson reference returned by the system.",
+   "type": "text"
+  },
+  {
+   "id": "lesson_lookup_result",
+   "description": "Whether an existing lesson was found from the phone number.",
+   "type": "enum",
+   "options": [
+    "found",
+    "not_found"
+   ]
+  },
+  {
+   "id": "lesson_summary",
+   "description": "A short summary of the lesson found, such as Tuesday 14 May at 4 pm with Sam Patel.",
+   "type": "text"
+  },
+  {
+   "id": "move_options",
+   "description": "The available move times for the same instructor, as a comma-separated list exactly as they should be offered.",
+   "type": "text"
+  },
+  {
+   "id": "free_change_window",
+   "description": "True when the lesson is more than 48 hours away and moving or cancelling it is free.",
+   "type": "boolean"
+  },
+  {
+   "id": "new_time",
+   "description": "The new lesson time the customer picked, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which new time would you like?"
+  },
+  {
+   "id": "has_ten_hours",
+   "description": "Whether the student has already had at least 10 lesson hours with Greenlight.",
+   "type": "boolean",
+   "question": "Have you already had at least 10 hours of lessons with Greenlight?"
+  },
+  {
+   "id": "test_date",
+   "description": "The date and time of the driving test, written naturally such as Tuesday 14 May at 10 am.",
+   "type": "text",
+   "question": "What's the test date and time?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right test date and time?"
+  },
+  {
+   "id": "test_centre",
+   "description": "The driving test centre name.",
+   "type": "text",
+   "question": "Which test centre is it at?",
+   "confirm": true
+  },
+  {
+   "id": "late_location",
+   "description": "Where the customer is right now, in their own words.",
+   "type": "text",
+   "question": "Where are you right now?"
+  },
+  {
+   "id": "complaint_details",
+   "description": "What the customer says happened with the instructor, in their own words.",
+   "type": "text",
+   "question": "Please tell me what happened."
+  },
+  {
+   "id": "result_message",
+   "description": "The message to give the customer after a system action succeeds.",
+   "type": "text"
+  },
+  {
+   "id": "callback_about",
+   "description": "What the caller wants Greenlight to call them back about, in their own words.",
+   "type": "text",
+   "question": "What would you like Greenlight to call you back about?"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "find_instructors",
+   "description": "Look up which instructors have space for a new learner in the chosen area and gearbox.",
+   "url": "https://example.invalid/replace-me/find_instructors",
+   "method": "POST",
+   "parameters": {
+    "area": "The learner's area: North, Central or Riverside.",
+    "gearbox": "The lesson gearbox: Manual or Automatic."
+   },
+   "response_variables": {
+    "availability_status": "status",
+    "instructor_name": "instructor",
+    "available_times": "available_times"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "area": "North",
+       "gearbox": "Manual"
+      },
+      "reply": {
+       "status": "found",
+       "instructor": "Sam Patel",
+       "available_times": "Monday 4 pm, Tuesday 10 am, Thursday 6 pm"
+      }
+     },
+     {
+      "when": {
+       "area": "North",
+       "gearbox": "Automatic"
+      },
+      "reply": {
+       "status": "found",
+       "instructor": "Lisa Wong",
+       "available_times": "Monday 5 pm, Wednesday 11 am, Friday 3 pm"
+      }
+     },
+     {
+      "when": {
+       "area": "Central",
+       "gearbox": "Manual"
+      },
+      "reply": {
+       "status": "found",
+       "instructor": "Priya Shah",
+       "available_times": "Tuesday 9 am, Wednesday 4 pm, Saturday 9 am"
+      }
+     },
+     {
+      "when": {
+       "area": "Central",
+       "gearbox": "Automatic"
+      },
+      "reply": {
+       "status": "found",
+       "instructor": "Omar Khan",
+       "available_times": "Monday 2 pm, Thursday 10 am, Saturday 1 pm"
+      }
+     },
+     {
+      "when": {
+       "area": "Riverside",
+       "gearbox": "Manual"
+      },
+      "reply": {
+       "status": "found",
+       "instructor": "Ben Carter",
+       "available_times": "Tuesday 3 pm, Thursday 5 pm, Sunday 10 am"
+      }
+     },
+     {
+      "when": {
+       "area": "Riverside",
+       "gearbox": "Automatic"
+      },
+      "reply": {
+       "status": "found",
+       "instructor": "Maya Singh",
+       "available_times": "Wednesday 1 pm, Friday 9 am, Sunday 2 pm"
+      }
+     }
+    ],
+    "default": {
+     "status": "none",
+     "instructor": "",
+     "available_times": ""
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_lesson",
+   "description": "Book the customer's first driving lesson with the chosen instructor and time.",
+   "url": "https://example.invalid/replace-me/book_lesson",
+   "method": "POST",
+   "parameters": {
+    "instructor": "The instructor name returned by the availability lookup.",
+    "time": "The first-lesson time the customer chose.",
+    "name": "The customer's full name.",
+    "phone": "The customer's phone number.",
+    "gearbox": "The chosen lesson gearbox."
+   },
+   "response_variables": {
+    "booking_result": "status",
+    "lesson_reference": "reference",
+    "result_message": "result_message"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book your first two-hour {{gearbox}} lesson with {{instructor}} at {{time}} under {{name}} on {{phone}} for 70 dollars?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "time": "Friday 8 am"
+      },
+      "reply": {
+       "status": "full",
+       "reference": "",
+       "result_message": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "booked",
+     "reference": "GL-2048",
+     "result_message": "You're booked for {{time}} with {{instructor}}. Your first two-hour lesson is 70 dollars, and your reference is GL-2048."
+    }
+   }
+  },
+  {
+   "id": "find_lesson",
+   "description": "Find an existing lesson from the customer's phone number so it can be moved or cancelled.",
+   "url": "https://example.invalid/replace-me/find_lesson",
+   "method": "POST",
+   "parameters": {
+    "phone": "The phone number on the lesson booking."
+   },
+   "response_variables": {
+    "lesson_lookup_result": "status",
+    "lesson_reference": "reference",
+    "lesson_summary": "lesson_summary",
+    "instructor_name": "instructor",
+    "move_options": "move_options",
+    "free_change_window": "free_change_window"
+   },
+   "timeout_ms": 12000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "status": "not_found",
+       "reference": "",
+       "lesson_summary": "",
+       "instructor": "",
+       "move_options": "",
+       "free_change_window": false
+      }
+     },
+     {
+      "when": {
+       "phone": "7777"
+      },
+      "reply": {
+       "status": "found",
+       "reference": "GL-3321",
+       "lesson_summary": "Tomorrow at 4 pm with Sam Patel",
+       "instructor": "Sam Patel",
+       "move_options": "Friday 9 am, Friday 2 pm",
+       "free_change_window": false
+      }
+     }
+    ],
+    "default": {
+     "status": "found",
+     "reference": "GL-3321",
+     "lesson_summary": "Tuesday 14 May at 4 pm with Sam Patel",
+     "instructor": "Sam Patel",
+     "move_options": "Wednesday 5 pm, Thursday 4 pm, Friday 11 am",
+     "free_change_window": true
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "move_lesson",
+   "description": "Move an existing lesson to a new time with the same instructor.",
+   "url": "https://example.invalid/replace-me/move_lesson",
+   "method": "POST",
+   "parameters": {
+    "reference": "The lesson reference to move.",
+    "new_time": "The replacement time chosen from the offered same-instructor options."
+   },
+   "response_variables": {
+    "result_message": "result_message"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I move lesson {{reference}} to {{new_time}}?",
+   "mock": {
+    "default": {
+     "result_message": "Your lesson has been moved to {{new_time}}."
+    }
+   }
+  },
+  {
+   "id": "cancel_lesson",
+   "description": "Cancel an existing lesson that was found from the customer's phone number.",
+   "url": "https://example.invalid/replace-me/cancel_lesson",
+   "method": "POST",
+   "parameters": {
+    "reference": "The lesson reference to cancel."
+   },
+   "response_variables": {
+    "result_message": "result_message"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I cancel lesson {{reference}}?",
+   "mock": {
+    "default": {
+     "result_message": "That lesson has been cancelled."
+    }
+   }
+  },
+  {
+   "id": "test_request",
+   "description": "Save a request for Greenlight to confirm a driving test booking with the school car.",
+   "url": "https://example.invalid/replace-me/test_request",
+   "method": "POST",
+   "parameters": {
+    "name": "The student's full name.",
+    "phone": "The student's phone number.",
+    "test_date": "The date and time of the driving test.",
+    "test_centre": "The driving test centre."
+   },
+   "response_variables": {
+    "result_message": "result_message"
+   },
+   "timeout_ms": 12000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "result_message": "Thanks, I've taken those details. Greenlight will text you by tomorrow to confirm the car, and the test car session costs 95 dollars including the hour before."
+    }
+   }
+  },
+  {
+   "id": "tell_instructor",
+   "description": "Pass an urgent lateness or location message to the instructor straight away.",
+   "url": "https://example.invalid/replace-me/tell_instructor",
+   "method": "POST",
+   "parameters": {
+    "name": "The customer's full name.",
+    "message": "The urgent message for the instructor."
+   },
+   "response_variables": {
+    "result_message": "result_message"
+   },
+   "timeout_ms": 12000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "result_message": "I've passed that on to the instructor straight away."
+    }
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Queue a callback from Greenlight with the caller's details and what it is about.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "parameters": {
+    "name": "The caller's full name.",
+    "phone": "The caller's phone number.",
+    "about": "What Greenlight needs to call them back about."
+   },
+   "response_variables": {
+    "result_message": "result_message"
+   },
+   "timeout_ms": 12000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "result_message": "Thanks, I've passed that on and Greenlight will call you back the same day."
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Greenlight Driving. I can help with new lessons, moving or cancelling a lesson, driving test car requests, getting a message to your instructor, or complaints."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "reason_for_contact"
+   }
+  },
+  {
+   "id": "reason_for_contact",
+   "type": "conversation",
+   "name": "Reason for contact",
+   "position": {
+    "x": 260,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out what the caller needs from Greenlight right now and settle the main reason for contact. If they are asking a general question first, answer briefly from the known facts, then help them choose the next step."
+   },
+   "collects": [
+    "contact_reason"
+   ],
+   "components": [
+    {
+     "id": "reason_buttons",
+     "type": "buttons",
+     "fills": [
+      "contact_reason"
+     ],
+     "options": [
+      "New lesson",
+      "Move lesson",
+      "Cancel lesson",
+      "Book test car",
+      "Running late",
+      "Cannot find instructor",
+      "Complaint",
+      "Other"
+     ],
+     "title": "How can we help?",
+     "on": "chat",
+     "spoken": "I can help with a new lesson, moving or cancelling a lesson, a driving test car request, running late, not being able to find your instructor, or a complaint."
+    }
+   ],
+   "edges": [
+    {
+     "id": "reason_new_lesson",
+     "to": "new_learner_check",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "New lesson"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reason_move_lesson",
+     "to": "manage_lesson_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "Move lesson"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reason_cancel_lesson",
+     "to": "manage_lesson_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "Cancel lesson"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reason_test_car",
+     "to": "test_request_eligibility",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "Book test car"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reason_running_late",
+     "to": "late_or_lost_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "Running late"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reason_cannot_find",
+     "to": "late_or_lost_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "Cannot find instructor"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reason_complaint",
+     "to": "complaint_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "Complaint"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "reason_other",
+     "to": "other_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "Other"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "other_help"
+   }
+  },
+  {
+   "id": "new_learner_check",
+   "type": "conversation",
+   "name": "New learner basics",
+   "position": {
+    "x": 520,
+    "y": -280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the new learner's basic details and check whether they are eligible to start lessons with Greenlight."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "age_17_plus",
+    "has_provisional_licence"
+   ],
+   "edges": [
+    {
+     "id": "learner_under_17",
+     "to": "under_17_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "age_17_plus",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "learner_no_provisional",
+     "to": "no_provisional_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "has_provisional_licence",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "new_learner_preferences"
+   }
+  },
+  {
+   "id": "new_learner_preferences",
+   "type": "conversation",
+   "name": "New learner preferences",
+   "position": {
+    "x": 780,
+    "y": -280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out which gearbox they want and which area they live in so you can check the right instructor availability."
+   },
+   "collects": [
+    "gearbox",
+    "area"
+   ],
+   "components": [
+    {
+     "id": "gearbox_buttons",
+     "type": "buttons",
+     "fills": [
+      "gearbox"
+     ],
+     "title": "Gearbox",
+     "on": "chat",
+     "spoken": "Would you like manual or automatic lessons?"
+    },
+    {
+     "id": "area_buttons",
+     "type": "buttons",
+     "fills": [
+      "area"
+     ],
+     "title": "Area",
+     "on": "chat",
+     "spoken": "Which area do you live in? North, Central or Riverside?"
+    }
+   ],
+   "edges": [
+    {
+     "id": "area_outside",
+     "to": "outside_area_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "area",
+        "==",
+        "Outside"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "find_instructors_step"
+   }
+  },
+  {
+   "id": "under_17_info",
+   "type": "conversation",
+   "name": "Under 17 info",
+   "position": {
+    "x": 780,
+    "y": -520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain politely that Greenlight does not teach under 17s, then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "under_17_other_help",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another Greenlight request or now wants different help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "no_provisional_info",
+   "type": "conversation",
+   "name": "No provisional licence info",
+   "position": {
+    "x": 780,
+    "y": -400
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Greenlight cannot book lessons before they have a provisional licence. Tell them they can apply online through the government licensing site, then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "no_provisional_other_help",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another Greenlight request or now wants different help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "outside_area_info",
+   "type": "conversation",
+   "name": "Outside area info",
+   "position": {
+    "x": 1040,
+    "y": -280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain politely that Greenlight currently covers North, Central and Riverside only, then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "outside_area_other_help",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another Greenlight request or now wants different help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "find_instructors_step",
+   "type": "function",
+   "name": "Find instructors",
+   "position": {
+    "x": 1040,
+    "y": -160
+   },
+   "tool": "find_instructors",
+   "args": {
+    "area": "{{area}}",
+    "gearbox": "{{gearbox}}"
+   },
+   "speak_during": "One moment while I check who has space.",
+   "edges": [
+    {
+     "id": "instructors_found",
+     "to": "offer_first_lesson_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "availability_status",
+        "==",
+        "found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_space_info"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "no_space_info",
+   "type": "conversation",
+   "name": "No space right now",
+   "position": {
+    "x": 1300,
+    "y": -160
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that there is no matching instructor space right now for that area and gearbox. Invite them to try a different area or gearbox if that helps, or ask if there is anything else Greenlight can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "no_space_other_help",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another Greenlight request or now wants different help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "offer_first_lesson_time",
+   "type": "conversation",
+   "name": "Offer first lesson times",
+   "position": {
+    "x": 1300,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the matched instructor is {{instructor_name}}. Explain the first lesson is two hours for 70 dollars, offer the available times {{available_times}}, and ask which time they want."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "components": [
+    {
+     "id": "first_lesson_times",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_times}}",
+     "title": "Choose a first lesson time",
+     "on": "chat",
+     "spoken": "I have a few times available for your first lesson."
+    }
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "book_first_lesson"
+   }
+  },
+  {
+   "id": "book_first_lesson",
+   "type": "function",
+   "name": "Book first lesson",
+   "position": {
+    "x": 1560,
+    "y": -40
+   },
+   "tool": "book_lesson",
+   "args": {
+    "instructor": "{{instructor_name}}",
+    "time": "{{selected_time}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "gearbox": "{{gearbox}}"
+   },
+   "speak_during": "Just a moment while I book that for you.",
+   "edges": [
+    {
+     "id": "first_lesson_booked",
+     "to": "after_action",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_result",
+        "==",
+        "booked"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_unavailable",
+   "type": "conversation",
+   "name": "Chosen time no longer available",
+   "position": {
+    "x": 1820,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the chosen time is no longer available. Invite them to pick another offered time, or ask if there is anything else Greenlight can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "booking_unavailable_other_help",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another Greenlight request or now wants different help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "manage_lesson_phone",
+   "type": "conversation",
+   "name": "Lesson lookup phone",
+   "position": {
+    "x": 520,
+    "y": 80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the phone number on the lesson booking so you can find the lesson they want to move or cancel."
+   },
+   "collects": [
+    "customer_phone"
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "find_existing_lesson"
+   }
+  },
+  {
+   "id": "find_existing_lesson",
+   "type": "function",
+   "name": "Find existing lesson",
+   "position": {
+    "x": 780,
+    "y": 80
+   },
+   "tool": "find_lesson",
+   "args": {
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "One moment while I look that up.",
+   "edges": [
+    {
+     "id": "found_for_move",
+     "to": "move_existing_lesson",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lesson_lookup_result",
+        "==",
+        "found"
+       ],
+       [
+        "contact_reason",
+        "==",
+        "Move lesson"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "found_for_cancel",
+     "to": "cancel_lesson_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lesson_lookup_result",
+        "==",
+        "found"
+       ],
+       [
+        "contact_reason",
+        "==",
+        "Cancel lesson"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "lesson_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "lesson_not_found",
+   "type": "conversation",
+   "name": "Lesson not found",
+   "position": {
+    "x": 1040,
+    "y": 80
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you could not find a lesson on that number. Ask them to check the number, or ask if there is anything else Greenlight can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "lesson_not_found_other_help",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another Greenlight request or now wants different help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "move_existing_lesson",
+   "type": "conversation",
+   "name": "Choose new lesson time",
+   "position": {
+    "x": 1040,
+    "y": 200
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which lesson you found, {{lesson_summary}}. Remind them a moved lesson must stay with the same instructor, {{instructor_name}}. Offer the move times {{move_options}}. If free_change_window is false, tell them moving now means the full lesson is charged before asking them to choose a new time."
+   },
+   "collects": [
+    "new_time"
+   ],
+   "components": [
+    {
+     "id": "move_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "new_time"
+     ],
+     "options": "{{move_options}}",
+     "title": "Choose a new lesson time",
+     "on": "chat",
+     "spoken": "I have a few same-instructor times available."
+    }
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "move_lesson_step"
+   }
+  },
+  {
+   "id": "move_lesson_step",
+   "type": "function",
+   "name": "Move lesson",
+   "position": {
+    "x": 1300,
+    "y": 200
+   },
+   "tool": "move_lesson",
+   "args": {
+    "reference": "{{lesson_reference}}",
+    "new_time": "{{new_time}}"
+   },
+   "speak_during": "Just a moment while I move that lesson.",
+   "edges": [],
+   "else_edge": {
+    "to": "after_action"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "cancel_lesson_info",
+   "type": "conversation",
+   "name": "Cancel lesson warning",
+   "position": {
+    "x": 1040,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which lesson you found, {{lesson_summary}}. If free_change_window is false, tell them cancelling now means the full lesson is charged. Then move straight to the final cancellation check."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "cancel_lesson_step"
+   }
+  },
+  {
+   "id": "cancel_lesson_step",
+   "type": "function",
+   "name": "Cancel lesson",
+   "position": {
+    "x": 1300,
+    "y": -40
+   },
+   "tool": "cancel_lesson",
+   "args": {
+    "reference": "{{lesson_reference}}"
+   },
+   "speak_during": "Just a moment while I cancel that lesson.",
+   "edges": [],
+   "else_edge": {
+    "to": "after_action"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "test_request_eligibility",
+   "type": "conversation",
+   "name": "Driving test request basics",
+   "position": {
+    "x": 520,
+    "y": 360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the student's basic details and check whether they have already had at least 10 hours of lessons with Greenlight."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "has_ten_hours"
+   ],
+   "edges": [
+    {
+     "id": "not_enough_hours",
+     "to": "not_enough_hours_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "has_ten_hours",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "test_request_details"
+   }
+  },
+  {
+   "id": "not_enough_hours_info",
+   "type": "conversation",
+   "name": "Not enough lesson hours",
+   "position": {
+    "x": 780,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain politely that Greenlight only books the driving test car for students who have already had at least 10 lesson hours with the school, then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "not_enough_hours_other_help",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another Greenlight request or now wants different help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "test_request_details",
+   "type": "conversation",
+   "name": "Driving test details",
+   "position": {
+    "x": 780,
+    "y": 360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the driving test car session costs 95 dollars and includes the car and the hour before the test. Then take the test date and time and the test centre."
+   },
+   "collects": [
+    "test_date",
+    "test_centre"
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "send_test_request"
+   }
+  },
+  {
+   "id": "send_test_request",
+   "type": "function",
+   "name": "Save driving test request",
+   "position": {
+    "x": 1040,
+    "y": 360
+   },
+   "tool": "test_request",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "test_date": "{{test_date}}",
+    "test_centre": "{{test_centre}}"
+   },
+   "speak_during": "Just a moment while I save that request.",
+   "edges": [],
+   "else_edge": {
+    "to": "after_action"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "late_or_lost_details",
+   "type": "conversation",
+   "name": "Late or cannot find instructor",
+   "position": {
+    "x": 520,
+    "y": 620
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the customer's name and where they are right now. If they are running late, reassure them you will pass it on straight away. If they cannot find the instructor, reassure them you will pass on where they are straight away."
+   },
+   "collects": [
+    "customer_name",
+    "late_location"
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "tell_instructor_step"
+   }
+  },
+  {
+   "id": "tell_instructor_step",
+   "type": "function",
+   "name": "Tell instructor",
+   "position": {
+    "x": 780,
+    "y": 620
+   },
+   "tool": "tell_instructor",
+   "args": {
+    "name": "{{customer_name}}",
+    "message": "Caller reason: {{contact_reason}}. Current location: {{late_location}}."
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "after_action"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "complaint_details",
+   "type": "conversation",
+   "name": "Complaint details",
+   "position": {
+    "x": 520,
+    "y": 860
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Start with a brief apology. Stay neutral, do not argue or take sides, and take the customer's name, phone number and what happened."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "complaint_details"
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "queue_complaint_callback"
+   }
+  },
+  {
+   "id": "queue_complaint_callback",
+   "type": "function",
+   "name": "Queue complaint callback",
+   "position": {
+    "x": 780,
+    "y": 860
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "about": "Instructor complaint: {{complaint_details}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "after_action"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "other_help",
+   "type": "conversation",
+   "name": "Other or out of scope",
+   "position": {
+    "x": 520,
+    "y": 1080
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Greenlight handles car lessons for people aged 17 or over, moving or cancelling lessons, driving test car requests, urgent messages to instructors, and complaints. Say Greenlight does not teach motorbikes. If they ask a general question, answer briefly from these facts only: first lesson is two hours for 70 dollars; later rates are 38 dollars an hour manual and 41 dollars an hour automatic; ten-hour blocks are 350 dollars manual or 380 dollars automatic paid up front; lessons need a provisional licence first; and Greenlight covers North, Central and Riverside. Then ask if they want help with one of those things."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "other_help_to_menu",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants help with one of Greenlight's services"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "after_action",
+   "type": "conversation",
+   "name": "Anything else",
+   "position": {
+    "x": 1820,
+    "y": 360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them {{result_message}}, then ask if there is anything else Greenlight can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "after_action_more_help",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another Greenlight request or now wants different help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System issue",
+   "position": {
+    "x": 1560,
+    "y": 620
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise that you could not update the system just now. Do not pretend the action succeeded. Ask if there is anything else you can help with, or suggest trying again a little later."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "system_issue_more_help",
+     "to": "reason_for_contact",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another Greenlight request or now wants different help"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2080,
+    "y": 620
+   },
+   "say": "Thanks for contacting Greenlight Driving. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "callback_request",
+   "type": "conversation",
+   "name": "Callback request",
+   "position": {
+    "x": 260,
+    "y": 1240
+   },
+   "global": {
+    "condition": "caller asks for a person, asks Greenlight to call them back, or wants help you cannot do here and asks for someone to follow up"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take a callback request for Greenlight. Be clear that Greenlight will call them back, not transfer now. Take their name, phone number and what they need help with."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "callback_about"
+   ],
+   "edges": [],
+   "else_edge": {
+    "to": "queue_general_callback"
+   }
+  },
+  {
+   "id": "queue_general_callback",
+   "type": "function",
+   "name": "Queue general callback",
+   "position": {
+    "x": 520,
+    "y": 1240
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "after_action"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  }
+ ],
+ "tests": [
+  {
+   "id": "new_lesson_happy_path",
+   "caller": "You want to book your first driving lesson. You are Jamie Lee, your phone number is 0412345678, you are 18, you already have a provisional licence, you want manual lessons, and you live in North. Take one of the offered times and then finish the conversation.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "contact_reason": "New lesson",
+     "gearbox": "Manual",
+     "area": "North",
+     "lesson_reference": "GL-2048"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "cancel_lesson_late_charge",
+   "caller": "You want to cancel an existing lesson. The booking is under phone number 7777, which should find a lesson inside the 48-hour charge window. Agree to cancel after the charge is explained, then finish the conversation.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "contact_reason": "Cancel lesson",
+     "customer_phone": "7777",
+     "lesson_reference": "GL-3321"
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "test_car_not_enough_hours",
+   "caller": "You want to book the school car for your driving test. You are Morgan Diaz, your phone number is 0499998888, and you have not yet had 10 hours of lessons with Greenlight. Finish once the agent explains the rule.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "contact_reason": "Book test car",
+     "has_ten_hours": false
+    },
+    "max_turns": 14
+   }
+  },
+  {
+   "id": "complaint_callback",
+   "caller": "You want to complain about an instructor. Your name is Alex Brown, your phone number is 0400111222, and you say the instructor was rude and ended the lesson early. Finish once the agent says Greenlight will call back the same day.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "contact_reason": "Complaint",
+     "customer_name": "Alex Brown",
+     "customer_phone": "0400111222"
+    },
+    "max_turns": 16
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "Australia/Sydney"
+}

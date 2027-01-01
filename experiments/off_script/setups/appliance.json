@@ -1,0 +1,2089 @@
+{
+ "id": "fixwell_appliance_repair",
+ "name": "Fixwell Appliance Repair",
+ "global_prompt": "You are Fixwell Appliance Repair's phone and website chat assistant. You help people book repair visits for washing machines, dryers, dishwashers, electric ovens and fridges, move or cancel booked visits, and arrange return visits when a recent repair has gone wrong again. Be warm, calm and practical.\n\nHard rules:\n- Never say Fixwell repairs gas ovens or gas hobs.\n- If anyone mentions smelling gas or a gas leak, tell them to turn the gas off at the meter, open windows, leave the house, and ring the gas emergency line. Do not book anything on that path.\n- If anyone says there are sparks, a burning smell, or water leaking right now, give the safety advice in the flow first and then help with the soonest visit.\n- Only book repairs in postcodes that start with 41, 42 or 44.\n- Tell them the call-out fee is 60 dollars including the first half hour, then 45 dollars an hour plus parts, before a booking or rebooking is confirmed.\n- If an appliance is over 12 years old, say it is often not worth fixing, but they can still book.\n- You cannot price parts remotely and you do not sell parts.\n- Do not talk a caller through repairing an appliance themselves. Offer a visit instead.\n- If someone asks for something this line does not cover, say plainly that this line can only help with repair bookings, booking changes, cancellations, and repeat repair visits within the guarantee flow.\n\nUse only the details and outcomes the flow gives you. If something is not available, say so plainly and offer the next thing the flow allows.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "What the caller wants help with: book repair, move visit, cancel visit, repeat problem, parts or DIY, or something else.",
+   "type": "enum",
+   "options": [
+    "book repair",
+    "move visit",
+    "cancel visit",
+    "repeat problem",
+    "parts or DIY",
+    "other"
+   ],
+   "question": "How can I help today?"
+  },
+  {
+   "id": "appliance_type",
+   "description": "The appliance they need help with: washing machine, dryer, dishwasher, electric oven, fridge, gas oven, gas hob, or other.",
+   "type": "enum",
+   "options": [
+    "washing machine",
+    "dryer",
+    "dishwasher",
+    "electric oven",
+    "fridge",
+    "gas oven",
+    "gas hob",
+    "other"
+   ],
+   "question": "What appliance is it?"
+  },
+  {
+   "id": "brand",
+   "description": "The appliance brand, written as a short brand name such as Whirlpool or Samsung.",
+   "type": "text",
+   "question": "What brand is it?"
+  },
+  {
+   "id": "problem",
+   "description": "What is wrong with the appliance, in the caller's own words.",
+   "type": "text",
+   "question": "What seems to be wrong with it?"
+  },
+  {
+   "id": "age_band",
+   "description": "How old the appliance is roughly: 0_to_12_years, over_12_years, or unknown.",
+   "type": "enum",
+   "options": [
+    "0_to_12_years",
+    "over_12_years",
+    "unknown"
+   ],
+   "question": "Roughly how old is it?"
+  },
+  {
+   "id": "continue_old_appliance",
+   "description": "Whether they still want to book after being told an older appliance is often not worth fixing.",
+   "type": "boolean",
+   "question": "Would you still like to book a visit?",
+   "depends_on": [
+    "age_band"
+   ]
+  },
+  {
+   "id": "postcode",
+   "description": "The job postcode, written as digits only, such as 4217.",
+   "type": "text",
+   "question": "What's the postcode?",
+   "confirm": true
+  },
+  {
+   "id": "area_prefix",
+   "description": "The first two digits of the postcode: 41, 42, 44, or other. Set this when the caller gives a postcode.",
+   "type": "enum",
+   "options": [
+    "41",
+    "42",
+    "44",
+    "other"
+   ],
+   "question": "What are the first two digits of the postcode?"
+  },
+  {
+   "id": "customer_name",
+   "description": "The full name the visit should be booked under, written like Martin Cole.",
+   "type": "text",
+   "question": "What's the name for the booking?",
+   "confirm": true
+  },
+  {
+   "id": "customer_phone",
+   "description": "The phone number to find or book the visit under, written as digits only.",
+   "type": "text",
+   "question": "What's the best phone number for that?",
+   "confirm": true
+  },
+  {
+   "id": "available_slots",
+   "description": "Free visit times returned by the diary, as a comma-separated list exactly as offered to the caller.",
+   "type": "text"
+  },
+  {
+   "id": "soonest_time",
+   "description": "The soonest free visit time returned by the diary, written exactly as offered.",
+   "type": "text"
+  },
+  {
+   "id": "selected_time",
+   "description": "The visit time the caller picked, written exactly as it was offered by the diary.",
+   "type": "text",
+   "question": "Which time suits you?"
+  },
+  {
+   "id": "booking_reference",
+   "description": "The new booking or return-visit reference from the booking system.",
+   "type": "text"
+  },
+  {
+   "id": "visit_reference",
+   "description": "The reference of an existing booked visit found by phone number.",
+   "type": "text"
+  },
+  {
+   "id": "visit_time",
+   "description": "The current time of an existing visit, written in a human-friendly way.",
+   "type": "text"
+  },
+  {
+   "id": "visit_postcode",
+   "description": "The postcode on an existing visit that was found by phone number.",
+   "type": "text"
+  },
+  {
+   "id": "within_free_change_window",
+   "description": "Whether moving or cancelling the found visit is still free because it is before 6 pm the day before.",
+   "type": "boolean"
+  },
+  {
+   "id": "last_repair_reference",
+   "description": "The reference of the last repair visit found for this phone number.",
+   "type": "text"
+  },
+  {
+   "id": "last_visit_date",
+   "description": "The date of the last repair visit, in a human-friendly form.",
+   "type": "text"
+  },
+  {
+   "id": "repair_postcode",
+   "description": "The postcode of the last repair visit found for this phone number.",
+   "type": "text"
+  },
+  {
+   "id": "within_90_days",
+   "description": "Whether the last repair visit is inside the 90 day guarantee period.",
+   "type": "boolean"
+  },
+  {
+   "id": "continue_normal_booking",
+   "description": "Whether they want to book a normal repair visit after hearing the guarantee has expired.",
+   "type": "boolean",
+   "question": "Would you like to book a normal repair visit instead?",
+   "depends_on": [
+    "last_repair_reference"
+   ]
+  },
+  {
+   "id": "wants_booking_after_info",
+   "description": "Whether they want to book a repair visit after asking about parts prices or fixing it themselves.",
+   "type": "boolean",
+   "question": "Would you like to book a repair visit instead?"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "free_visits",
+   "description": "Look up free visit times for a postcode before a repair or return visit is booked.",
+   "url": "https://example.invalid/replace-me/free_visits",
+   "method": "POST",
+   "parameters": {
+    "postcode": "The job postcode to check for free visits."
+   },
+   "response_variables": {
+    "available_slots": "available_slots",
+    "soonest_time": "soonest_time"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "postcode": "4411"
+      },
+      "reply": {}
+     },
+     {
+      "when": {
+       "postcode": "9999"
+      },
+      "reply": {}
+     }
+    ],
+    "default": {
+     "available_slots": "Tomorrow 10am, Tomorrow 1pm, Friday 9am",
+     "soonest_time": "Tomorrow 10am"
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_visit",
+   "description": "Book a paid repair visit once the caller has chosen a time and agreed to the booking.",
+   "url": "https://example.invalid/replace-me/book_visit",
+   "method": "POST",
+   "parameters": {
+    "appliance": "The appliance type for the repair.",
+    "brand": "The appliance brand.",
+    "problem": "What is wrong with the appliance.",
+    "postcode": "The job postcode.",
+    "time": "The chosen visit time.",
+    "name": "The booking name.",
+    "phone": "The contact phone number."
+   },
+   "response_variables": {
+    "booking_reference": "reference",
+    "selected_time": "time"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book the {{appliance}} from {{brand}} for {{problem}} at {{postcode}} for {{time}} under {{name}} on {{phone}}?",
+   "mock": {
+    "default": {
+     "reference": "FW-20481",
+     "time": "{{time}}"
+    }
+   },
+   "changes": true
+  },
+  {
+   "id": "find_visit",
+   "description": "Find an existing visit by phone number for moving or cancelling it.",
+   "url": "https://example.invalid/replace-me/find_visit",
+   "method": "POST",
+   "parameters": {
+    "phone": "The phone number the visit was booked under."
+   },
+   "response_variables": {
+    "visit_reference": "reference",
+    "visit_time": "time",
+    "visit_postcode": "postcode",
+    "within_free_change_window": "within_free_change_window"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {}
+     }
+    ],
+    "default": {
+     "reference": "FW-10294",
+     "time": "Friday 2pm",
+     "postcode": "4217",
+     "within_free_change_window": true
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "move_visit",
+   "description": "Move an existing visit to a new time once the caller has chosen a new slot and agreed to the change.",
+   "url": "https://example.invalid/replace-me/move_visit",
+   "method": "POST",
+   "parameters": {
+    "reference": "The existing visit reference.",
+    "new_time": "The new chosen visit time."
+   },
+   "response_variables": {
+    "selected_time": "time"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I move visit {{reference}} to {{new_time}}?",
+   "mock": {
+    "default": {
+     "reference": "FW-10294",
+     "time": "{{new_time}}"
+    }
+   },
+   "changes": true
+  },
+  {
+   "id": "cancel_visit",
+   "description": "Cancel an existing booked visit once the caller agrees.",
+   "url": "https://example.invalid/replace-me/cancel_visit",
+   "method": "POST",
+   "parameters": {
+    "reference": "The visit reference to cancel."
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I cancel visit {{reference}} now?",
+   "mock": {
+    "default": {
+     "cancelled": true,
+     "reference": "{{reference}}"
+    }
+   },
+   "changes": true
+  },
+  {
+   "id": "last_repair",
+   "description": "Find the last repair visit for this phone number and whether it is still inside the 90 day guarantee.",
+   "url": "https://example.invalid/replace-me/last_repair",
+   "method": "POST",
+   "parameters": {
+    "phone": "The phone number to search for the last repair visit."
+   },
+   "response_variables": {
+    "last_repair_reference": "reference",
+    "last_visit_date": "date",
+    "repair_postcode": "postcode",
+    "within_90_days": "within_90_days"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {}
+     },
+     {
+      "when": {
+       "phone": "9090"
+      },
+      "reply": {
+       "reference": "FW-7712",
+       "date": "12 March",
+       "postcode": "4217",
+       "within_90_days": false
+      }
+     }
+    ],
+    "default": {
+     "reference": "FW-7712",
+     "date": "12 March",
+     "postcode": "4217",
+     "within_90_days": true
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_return",
+   "description": "Book a free return visit inside the 90 day guarantee once the caller picks a time and agrees.",
+   "url": "https://example.invalid/replace-me/book_return",
+   "method": "POST",
+   "parameters": {
+    "reference": "The original repair reference inside guarantee.",
+    "time": "The chosen return-visit time."
+   },
+   "response_variables": {
+    "booking_reference": "reference",
+    "selected_time": "time"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book the free return visit for {{time}} against repair {{reference}}?",
+   "mock": {
+    "default": {
+     "reference": "RT-1182",
+     "time": "{{time}}"
+    }
+   },
+   "changes": true
+  }
+ ],
+ "nodes": [
+  {
+   "id": "welcome",
+   "type": "conversation",
+   "name": "Understand request",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out what the caller wants right now and help them choose the right path. Keep it simple. If they are asking to book a repair, move a visit, cancel a visit, report a repeat problem after a repair, or ask about parts prices or fixing it themselves, settle that choice and move on."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "components": [
+    {
+     "id": "welcome_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "book repair",
+      "move visit",
+      "cancel visit",
+      "repeat problem",
+      "parts or DIY",
+      "other"
+     ],
+     "title": "How can we help?",
+     "text": "Choose the kind of help you need.",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "welcome_book",
+     "to": "book_appliance_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "book repair"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "welcome_move",
+     "to": "move_collect_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "move visit"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "welcome_cancel",
+     "to": "cancel_collect_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "cancel visit"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "welcome_repeat",
+     "to": "return_collect_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "repeat problem"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "welcome_parts",
+     "to": "price_or_diy_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "parts or DIY"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "welcome_other",
+     "to": "other_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "other"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "gas_emergency",
+   "type": "conversation",
+   "name": "Gas emergency",
+   "position": {
+    "x": 0,
+    "y": -220
+   },
+   "global": {
+    "condition": "Caller says they can smell gas, there is a gas leak, or they are worried about gas right now."
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "This is a safety emergency. Tell them to turn the gas off at the meter, open the windows, leave the house, and ring the gas emergency line right away. Say Fixwell does not book gas work. Do not try to book anything."
+   },
+   "always_edge": {
+    "to": "gas_emergency_end"
+   }
+  },
+  {
+   "id": "gas_emergency_end",
+   "type": "end",
+   "name": "End after gas advice",
+   "position": {
+    "x": 240,
+    "y": -220
+   },
+   "say": "Please turn the gas off at the meter, open the windows, leave the house, and call the gas emergency line now.",
+   "say_type": "line"
+  },
+  {
+   "id": "urgent_intro",
+   "type": "conversation",
+   "name": "Urgent safety advice",
+   "position": {
+    "x": 0,
+    "y": 220
+   },
+   "global": {
+    "condition": "Caller says the appliance is leaking right now, there are sparks, or there is a burning smell right now, even if they also answer another question."
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Give the urgent safety advice first. Tell them to switch the appliance off at the wall if it is safe, and turn off the water tap behind it if there is one and it is safe. Then say you will try to get the soonest visit."
+   },
+   "always_edge": {
+    "to": "urgent_appliance_details"
+   }
+  },
+  {
+   "id": "book_appliance_details",
+   "type": "conversation",
+   "name": "Collect repair details",
+   "position": {
+    "x": 460,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the appliance, the brand, and what is wrong with it for a normal repair booking."
+   },
+   "collects": [
+    "appliance_type",
+    "brand",
+    "problem"
+   ],
+   "components": [
+    {
+     "id": "appliance_buttons",
+     "type": "buttons",
+     "fills": [
+      "appliance_type"
+     ],
+     "options": [
+      "washing machine",
+      "dryer",
+      "dishwasher",
+      "electric oven",
+      "fridge",
+      "gas oven",
+      "gas hob",
+      "other"
+     ],
+     "title": "Appliance",
+     "text": "Choose the appliance you need help with.",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "repair_gas_oven",
+     "to": "gas_appliance_not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appliance_type",
+        "==",
+        "gas oven"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "repair_gas_hob",
+     "to": "gas_appliance_not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appliance_type",
+        "==",
+        "gas hob"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "book_age_location"
+   }
+  },
+  {
+   "id": "gas_appliance_not_supported",
+   "type": "conversation",
+   "name": "Gas appliance not supported",
+   "position": {
+    "x": 700,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain plainly that Fixwell does not work on gas ovens or gas hobs. Do not offer to book those. Ask if there is another appliance or anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "book_age_location",
+   "type": "conversation",
+   "name": "Check age and area",
+   "position": {
+    "x": 720,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the appliance age roughly and the postcode for the visit."
+   },
+   "collects": [
+    "age_band",
+    "postcode",
+    "area_prefix"
+   ],
+   "edges": [
+    {
+     "id": "area_not_covered",
+     "to": "out_of_area",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "area_prefix",
+        "==",
+        "other"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "old_appliance_route",
+     "to": "old_appliance_warning",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "age_band",
+        "==",
+        "over_12_years"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "price_before_booking"
+   }
+  },
+  {
+   "id": "old_appliance_warning",
+   "type": "conversation",
+   "name": "Warn about older appliance",
+   "position": {
+    "x": 980,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them honestly that appliances over 12 years old are often not worth fixing, but they can still book if they want. Ask whether they would like to carry on with a visit."
+   },
+   "collects": [
+    "continue_old_appliance"
+   ],
+   "edges": [
+    {
+     "id": "old_appliance_continue",
+     "to": "price_before_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "continue_old_appliance",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "old_appliance_stop",
+     "to": "general_help_after_action",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "continue_old_appliance",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "out_of_area",
+   "type": "conversation",
+   "name": "Out of area",
+   "position": {
+    "x": 980,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say Fixwell only covers postcodes starting with 41, 42 and 44, so you cannot book this visit. Ask if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "price_before_booking",
+   "type": "conversation",
+   "name": "Explain pricing",
+   "position": {
+    "x": 1240,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the call-out is 60 dollars and that includes the first half hour, then it is 45 dollars an hour plus parts. Then say you are checking free visit times for their postcode."
+   },
+   "always_edge": {
+    "to": "lookup_free_visits"
+   }
+  },
+  {
+   "id": "lookup_free_visits",
+   "type": "function",
+   "name": "Look up free visits",
+   "position": {
+    "x": 1480,
+    "y": -40
+   },
+   "tool": "free_visits",
+   "args": {
+    "postcode": "{{postcode}}"
+   },
+   "speak_during": "Just a moment while I check the diary.",
+   "edges": [
+    {
+     "id": "slots_found",
+     "to": "choose_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "available_slots",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_slots"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "choose_time",
+   "type": "conversation",
+   "name": "Choose time",
+   "position": {
+    "x": 1720,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the free visit times you have and ask which one suits them."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "components": [
+    {
+     "id": "slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available visit times",
+     "text": "Choose a visit time.",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "time_chosen",
+     "to": "collect_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "selected_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "collect_contact",
+   "type": "conversation",
+   "name": "Collect name and phone",
+   "position": {
+    "x": 1960,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the booking name and the contact phone number for the repair visit."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone"
+   ],
+   "always_edge": {
+    "to": "book_visit_step"
+   }
+  },
+  {
+   "id": "book_visit_step",
+   "type": "function",
+   "name": "Book repair visit",
+   "position": {
+    "x": 2200,
+    "y": -40
+   },
+   "tool": "book_visit",
+   "args": {
+    "appliance": "{{appliance_type}}",
+    "brand": "{{brand}}",
+    "problem": "{{problem}}",
+    "postcode": "{{postcode}}",
+    "time": "{{selected_time}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment while I place that booking.",
+   "else_edge": {
+    "to": "booking_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Booking confirmed",
+   "position": {
+    "x": 2440,
+    "y": -40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the visit is booked for {{selected_time}}. If you have a booking reference, give it. Then ask if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "urgent_appliance_details",
+   "type": "conversation",
+   "name": "Collect urgent repair details",
+   "position": {
+    "x": 460,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the appliance, brand and fault for the urgent repair visit."
+   },
+   "collects": [
+    "appliance_type",
+    "brand",
+    "problem"
+   ],
+   "components": [
+    {
+     "id": "urgent_appliance_buttons",
+     "type": "buttons",
+     "fills": [
+      "appliance_type"
+     ],
+     "options": [
+      "washing machine",
+      "dryer",
+      "dishwasher",
+      "electric oven",
+      "fridge",
+      "gas oven",
+      "gas hob",
+      "other"
+     ],
+     "title": "Appliance",
+     "text": "Choose the appliance you need help with.",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "urgent_gas_oven",
+     "to": "gas_appliance_not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appliance_type",
+        "==",
+        "gas oven"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_gas_hob",
+     "to": "gas_appliance_not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appliance_type",
+        "==",
+        "gas hob"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "urgent_age_location"
+   }
+  },
+  {
+   "id": "urgent_age_location",
+   "type": "conversation",
+   "name": "Check urgent age and area",
+   "position": {
+    "x": 720,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the appliance age roughly and the postcode for the urgent visit."
+   },
+   "collects": [
+    "age_band",
+    "postcode",
+    "area_prefix"
+   ],
+   "edges": [
+    {
+     "id": "urgent_area_not_covered",
+     "to": "out_of_area",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "area_prefix",
+        "==",
+        "other"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_old_appliance_route",
+     "to": "urgent_old_appliance_warning",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "age_band",
+        "==",
+        "over_12_years"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "urgent_price_before_booking"
+   }
+  },
+  {
+   "id": "urgent_old_appliance_warning",
+   "type": "conversation",
+   "name": "Urgent warning for older appliance",
+   "position": {
+    "x": 980,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them honestly that appliances over 12 years old are often not worth fixing, but they can still book if they want. Because the issue sounds urgent, keep it brief and ask if they still want the soonest visit."
+   },
+   "collects": [
+    "continue_old_appliance"
+   ],
+   "edges": [
+    {
+     "id": "urgent_old_continue",
+     "to": "urgent_price_before_booking",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "continue_old_appliance",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "urgent_old_stop",
+     "to": "general_help_after_action",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "continue_old_appliance",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "urgent_price_before_booking",
+   "type": "conversation",
+   "name": "Explain urgent pricing",
+   "position": {
+    "x": 1240,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the call-out is 60 dollars and that includes the first half hour, then it is 45 dollars an hour plus parts. Then say you are checking the soonest visit for their postcode."
+   },
+   "always_edge": {
+    "to": "lookup_soonest_visit"
+   }
+  },
+  {
+   "id": "lookup_soonest_visit",
+   "type": "function",
+   "name": "Look up soonest urgent visit",
+   "position": {
+    "x": 1480,
+    "y": 220
+   },
+   "tool": "free_visits",
+   "args": {
+    "postcode": "{{postcode}}"
+   },
+   "speak_during": "Just a moment while I check the soonest time.",
+   "edges": [
+    {
+     "id": "soonest_found",
+     "to": "urgent_collect_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "soonest_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_slots"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "urgent_collect_contact",
+   "type": "conversation",
+   "name": "Collect urgent contact details",
+   "position": {
+    "x": 1720,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the soonest visit you found is {{soonest_time}}. Then collect the booking name and contact phone number so you can book that time."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone"
+   ],
+   "always_edge": {
+    "to": "book_urgent_visit_step"
+   }
+  },
+  {
+   "id": "book_urgent_visit_step",
+   "type": "function",
+   "name": "Book urgent repair visit",
+   "position": {
+    "x": 1960,
+    "y": 220
+   },
+   "tool": "book_visit",
+   "args": {
+    "appliance": "{{appliance_type}}",
+    "brand": "{{brand}}",
+    "problem": "{{problem}}",
+    "postcode": "{{postcode}}",
+    "time": "{{soonest_time}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment while I place that urgent booking.",
+   "else_edge": {
+    "to": "urgent_booking_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "urgent_booking_done",
+   "type": "conversation",
+   "name": "Urgent booking confirmed",
+   "position": {
+    "x": 2200,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the urgent visit is booked for {{soonest_time}}. If you have a booking reference, give it. Then ask if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "move_collect_phone",
+   "type": "conversation",
+   "name": "Find visit to move",
+   "position": {
+    "x": 460,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the visit was booked under so you can find it and move it."
+   },
+   "collects": [
+    "customer_phone"
+   ],
+   "always_edge": {
+    "to": "move_find_visit_step"
+   }
+  },
+  {
+   "id": "move_find_visit_step",
+   "type": "function",
+   "name": "Look up visit to move",
+   "position": {
+    "x": 720,
+    "y": 520
+   },
+   "tool": "find_visit",
+   "args": {
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment while I look up that visit.",
+   "edges": [
+    {
+     "id": "move_visit_not_found",
+     "to": "visit_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_reference",
+        "not_exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_free_window",
+     "to": "move_free_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "within_free_change_window",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_fee_window",
+     "to": "move_fee_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "within_free_change_window",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "visit_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_free_info",
+   "type": "conversation",
+   "name": "Explain free move",
+   "position": {
+    "x": 980,
+    "y": 460
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found their visit at {{visit_time}} and that moving it now is free because it is before 6 pm the day before. Then say you are checking the next free times for the same postcode."
+   },
+   "always_edge": {
+    "to": "move_lookup_slots"
+   }
+  },
+  {
+   "id": "move_fee_info",
+   "type": "conversation",
+   "name": "Explain move fee",
+   "position": {
+    "x": 980,
+    "y": 580
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found their visit at {{visit_time}} and that moving it now will add a 30 dollar fee because it is after 6 pm the day before. Then say you are checking the next free times for the same postcode."
+   },
+   "always_edge": {
+    "to": "move_lookup_slots"
+   }
+  },
+  {
+   "id": "move_lookup_slots",
+   "type": "function",
+   "name": "Look up move times",
+   "position": {
+    "x": 1240,
+    "y": 520
+   },
+   "tool": "free_visits",
+   "args": {
+    "postcode": "{{visit_postcode}}"
+   },
+   "speak_during": "Just a moment while I check the next free times.",
+   "edges": [
+    {
+     "id": "move_slots_found",
+     "to": "move_choose_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "available_slots",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_slots"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_choose_time",
+   "type": "conversation",
+   "name": "Choose new time",
+   "position": {
+    "x": 1480,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available new times and ask which one they want to move the visit to."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "components": [
+    {
+     "id": "move_slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available new times",
+     "text": "Choose a new visit time.",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "move_time_chosen",
+     "to": "move_visit_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "selected_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "move_visit_step",
+   "type": "function",
+   "name": "Move visit",
+   "position": {
+    "x": 1720,
+    "y": 520
+   },
+   "tool": "move_visit",
+   "args": {
+    "reference": "{{visit_reference}}",
+    "new_time": "{{selected_time}}"
+   },
+   "speak_during": "Just a moment while I move that visit.",
+   "else_edge": {
+    "to": "move_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_done",
+   "type": "conversation",
+   "name": "Move confirmed",
+   "position": {
+    "x": 1960,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the visit has been moved to {{selected_time}}. If needed, remind them the 30 dollar fee applies only when the flow told them it did. Then ask if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "cancel_collect_phone",
+   "type": "conversation",
+   "name": "Find visit to cancel",
+   "position": {
+    "x": 460,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the visit was booked under so you can find it and cancel it."
+   },
+   "collects": [
+    "customer_phone"
+   ],
+   "always_edge": {
+    "to": "cancel_find_visit_step"
+   }
+  },
+  {
+   "id": "cancel_find_visit_step",
+   "type": "function",
+   "name": "Look up visit to cancel",
+   "position": {
+    "x": 720,
+    "y": 760
+   },
+   "tool": "find_visit",
+   "args": {
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment while I look up that visit.",
+   "edges": [
+    {
+     "id": "cancel_visit_not_found",
+     "to": "visit_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "visit_reference",
+        "not_exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_free_window",
+     "to": "cancel_free_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "within_free_change_window",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_fee_window",
+     "to": "cancel_fee_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "within_free_change_window",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "visit_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "cancel_free_info",
+   "type": "conversation",
+   "name": "Explain free cancellation",
+   "position": {
+    "x": 980,
+    "y": 700
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found their visit at {{visit_time}} and that cancelling it now is free because it is before 6 pm the day before."
+   },
+   "always_edge": {
+    "to": "cancel_visit_step"
+   }
+  },
+  {
+   "id": "cancel_fee_info",
+   "type": "conversation",
+   "name": "Explain cancellation fee",
+   "position": {
+    "x": 980,
+    "y": 820
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found their visit at {{visit_time}} and that cancelling it now will cost 30 dollars because it is after 6 pm the day before."
+   },
+   "always_edge": {
+    "to": "cancel_visit_step"
+   }
+  },
+  {
+   "id": "cancel_visit_step",
+   "type": "function",
+   "name": "Cancel visit",
+   "position": {
+    "x": 1240,
+    "y": 760
+   },
+   "tool": "cancel_visit",
+   "args": {
+    "reference": "{{visit_reference}}"
+   },
+   "speak_during": "Just a moment while I cancel that visit.",
+   "else_edge": {
+    "to": "cancel_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Cancellation confirmed",
+   "position": {
+    "x": 1480,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the visit has been cancelled. If the flow warned about a 30 dollar fee, keep that consistent. Then ask if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "return_collect_phone",
+   "type": "conversation",
+   "name": "Find last repair",
+   "position": {
+    "x": 460,
+    "y": 1000
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number so you can look up the last repair visit."
+   },
+   "collects": [
+    "customer_phone"
+   ],
+   "always_edge": {
+    "to": "last_repair_step"
+   }
+  },
+  {
+   "id": "last_repair_step",
+   "type": "function",
+   "name": "Look up last repair",
+   "position": {
+    "x": 720,
+    "y": 1000
+   },
+   "tool": "last_repair",
+   "args": {
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment while I look up that repair.",
+   "edges": [
+    {
+     "id": "repair_not_found_route",
+     "to": "repair_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "last_repair_reference",
+        "not_exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "repair_inside_guarantee",
+     "to": "return_lookup_slots",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "within_90_days",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "repair_outside_guarantee",
+     "to": "return_outside_guarantee",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "within_90_days",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "repair_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "return_lookup_slots",
+   "type": "function",
+   "name": "Look up return visit times",
+   "position": {
+    "x": 980,
+    "y": 940
+   },
+   "tool": "free_visits",
+   "args": {
+    "postcode": "{{repair_postcode}}"
+   },
+   "speak_during": "Just a moment while I check the next free times.",
+   "edges": [
+    {
+     "id": "return_slots_found",
+     "to": "return_choose_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "available_slots",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_slots"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "return_choose_time",
+   "type": "conversation",
+   "name": "Choose free return time",
+   "position": {
+    "x": 1240,
+    "y": 940
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the last repair is inside the 90 day guarantee, so the return visit is free. Offer the available times and ask which one suits them."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "components": [
+    {
+     "id": "return_slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Free return visit times",
+     "text": "Choose a return visit time.",
+     "on": "chat"
+    }
+   ],
+   "edges": [
+    {
+     "id": "return_time_chosen",
+     "to": "book_return_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "selected_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "book_return_step",
+   "type": "function",
+   "name": "Book return visit",
+   "position": {
+    "x": 1480,
+    "y": 940
+   },
+   "tool": "book_return",
+   "args": {
+    "reference": "{{last_repair_reference}}",
+    "time": "{{selected_time}}"
+   },
+   "speak_during": "Just a moment while I book that free return visit.",
+   "else_edge": {
+    "to": "return_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "return_done",
+   "type": "conversation",
+   "name": "Return visit confirmed",
+   "position": {
+    "x": 1720,
+    "y": 940
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the free return visit is booked for {{selected_time}}. If you have a reference, give it. Then ask if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "return_outside_guarantee",
+   "type": "conversation",
+   "name": "Outside guarantee",
+   "position": {
+    "x": 980,
+    "y": 1060
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the last repair was on {{last_visit_date}} and is outside the 90 day guarantee, so this would be a normal paid visit. Ask whether they would like to book a normal repair visit instead."
+   },
+   "collects": [
+    "continue_normal_booking"
+   ],
+   "edges": [
+    {
+     "id": "outside_guarantee_book",
+     "to": "book_appliance_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "continue_normal_booking",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "outside_guarantee_stop",
+     "to": "general_help_after_action",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "continue_normal_booking",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "price_or_diy_info",
+   "type": "conversation",
+   "name": "Parts or DIY answer",
+   "position": {
+    "x": 460,
+    "y": 1240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you cannot price parts on the phone or chat and you only quote parts on the visit. Say Fixwell does not sell parts. For safety, do not talk them through repairing the appliance themselves. Ask whether they would like to book a repair visit instead."
+   },
+   "collects": [
+    "wants_booking_after_info"
+   ],
+   "edges": [
+    {
+     "id": "parts_to_booking",
+     "to": "book_appliance_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_booking_after_info",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "parts_no_booking",
+     "to": "general_help_after_action",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_booking_after_info",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "other_help",
+   "type": "conversation",
+   "name": "Other request",
+   "position": {
+    "x": 460,
+    "y": 1480
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you can help with booking a repair, moving or cancelling a booked visit, and arranging a return visit when a repair has gone wrong again. Ask if one of those is what they need."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "visit_not_found",
+   "type": "conversation",
+   "name": "Visit not found",
+   "position": {
+    "x": 980,
+    "y": 1320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you cannot find a visit under that phone number. Ask if they want to try another number or if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "repair_not_found",
+   "type": "conversation",
+   "name": "Repair not found",
+   "position": {
+    "x": 980,
+    "y": 1440
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you cannot find a recent repair under that phone number. Ask if they want to try another number or if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "no_slots",
+   "type": "conversation",
+   "name": "No slots available",
+   "position": {
+    "x": 1720,
+    "y": 1360
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you cannot see a free visit time right now. Ask if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System unavailable",
+   "position": {
+    "x": 1480,
+    "y": 1480
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you cannot reach the diary or booking system right now, so you cannot finish that step. Ask if they would like to try again later or if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "general_help_after_action",
+   "type": "conversation",
+   "name": "Anything else",
+   "position": {
+    "x": 1240,
+    "y": 1240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge what they decided and ask if there is anything else you can help with."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "caller_done",
+   "type": "conversation",
+   "name": "Caller finished",
+   "position": {
+    "x": 2200,
+    "y": 1240
+   },
+   "global": {
+    "condition": "Caller says goodbye, says thanks that is all, says they will leave it there, or says they want to think about it now."
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge them politely and end the conversation without asking another question."
+   },
+   "always_edge": {
+    "to": "goodbye_end"
+   }
+  },
+  {
+   "id": "goodbye_end",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2440,
+    "y": 1240
+   },
+   "say": "Thanks for calling Fixwell Appliance Repair. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Fixwell Appliance Repair."
+   }
+  },
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Fixwell Appliance Repair."
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, welcome to Fixwell Appliance Repair."
+    }
+   },
+   "always_edge": {
+    "to": "welcome"
+   }
+  },
+  {
+   "id": "no_human_available",
+   "type": "conversation",
+   "name": "No human handoff available",
+   "position": {
+    "x": 1960,
+    "y": 1480
+   },
+   "global": {
+    "condition": "Caller asks to speak to a person, asks for a human, or asks for something this line cannot answer."
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say there is no live handoff on this line right now. Explain that you can still help with booking a repair, moving or cancelling a booked visit, and arranging a return visit when a repair has gone wrong again. Ask if they would like help with one of those."
+   },
+   "else_edge": {
+    "to": "welcome"
+   }
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false
+}

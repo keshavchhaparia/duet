@@ -18,7 +18,7 @@ import pytest
 from duet.flows.asking import Questions, wording
 from duet.flows.conversation import FlowConversation
 from duet.flows.flow_config import load_flow
-from duet.flows.graph import CallState, not_one_of_the_times, parse_notes, system_prompt
+from duet.flows.graph import DONE, CallState, Var, not_one_of_the_times, parse_notes, system_prompt
 from duet.flows.graph_turn import claims_handoff
 from duet.flows.mocks import mock_tool
 from duet.flows.store import SqliteAgentStore, connect
@@ -964,3 +964,40 @@ def test_a_reply_that_notes_where_the_call_goes_by_itself_is_still_said():
     conv, said = _run(_hotel(), ["[] Which room?", "[set room=twin] Checking.", *["[go book_room] A twin is 220 dollars."] * 4],
                       ["A twin"], tool=mock_tool)
     assert said[0].endswith("A twin is 220 dollars. Shall I book the twin room?")
+
+
+def _school() -> dict:
+    """Lessons are booked with a name and a phone number. A learner running late says who and where they are, at any point."""
+    def step(nid, collects, to, **more):
+        return {"id": nid, "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."}, "collects": collects,
+                "else_edge": {"to": to}, **more}
+    return {"id": "school", "name": "School", "global_prompt": "A driving school.", "start_node_id": "book", "channels": ["voice", "chat"],
+            "variables": [{"id": v, "description": v, "type": "text", "question": f"What is the {v}?"} for v in ("name", "phone", "place")],
+            "tools": [{"id": "tell", "description": "Tell the instructor", "url": "https://example.com/x",
+                       "parameters": {"name": "Name", "place": "Place"}, "mock": {"default": {"ok": True}}}],
+            "nodes": [step("book", ["name", "phone"], "done"),
+                      step("late", ["name", "place"], "tell_step", **{"global": {"condition": "They are running late"}}),
+                      {"id": "tell_step", "type": "function", "tool": "tell", "args": {"name": "{{name}}", "place": "{{place}}"},
+                       "else_edge": {"to": "done"}},
+                      {"id": "done", "type": "conversation", "instruction": {"type": "prompt", "text": "Say it is done."}, "edges": []}]}
+
+
+def test_a_detail_given_for_the_first_time_corrects_nothing():
+    """A caller left the booking step with nothing given, said they were running late, and gave a phone number with where they were.
+    The booking step asks for a phone number too, so the call was taken back to it as if they had corrected one (2027-01-01)."""
+    events = []
+    _run(_school(), ["[go late] Where are you?", "[set name=Nia; set phone=5551234; set place=car park; go tell_step] One moment.", "[] Done."],
+         ["I'm late for a lesson", "Nia, 5551234, in the car park"], events, tool=mock_tool)
+    assert _tools(events) == ["tell"]
+
+
+def test_a_request_with_everything_given_and_never_sent_is_named_to_the_model():
+    """"Arriving late, and I left a fleece": one was sent, and the caller was told the other had been logged too (2027-01-01)."""
+    st = CallState(load_flow(_school()))
+    st.enter("book")
+    assert st.not_sent_yet() == [] and "Asked for and not done" not in system_prompt(st)
+    st.vars["name"], st.vars["place"] = Var("Nia", DONE), Var("car park", DONE)
+    assert st.not_sent_yet() == [("Tell the instructor", ["go late"])]
+    assert "- Tell the instructor Not sent. To do it: go late" in system_prompt(st)
+    st.tool_results.append({"tool": "tell", "args": {"name": "Nia", "place": "car park"}, "result": {"ok": True}})
+    assert st.not_sent_yet() == []

@@ -807,6 +807,7 @@ class CallState:
         for op in ops:
             if op[0] == "answer" and op[2] == "no":
                 self.questions.decline(op[1])
+        had = {v for v, x in self.vars.items() if x.value}
         touched = self.apply_values(ops) | self.submitted
         self.submitted = set()
         if touched:
@@ -842,7 +843,9 @@ class CallState:
         # whatever has to be looked up again.
         collecting = node.get("collects") and self.node in self.visited
         before = self.visited[:self.visited.index(self.node)] if collecting else self.visited
-        earlier = [n for n in before if n != self.node and (touched - own) & set(self.nodes[n].get("collects", []))]
+        # Only a detail that had a value: one given for the first time corrects nothing. A caller who dropped booking lessons
+        # to say they were running late gave a phone number, and was taken back to the booking they had left (2027-01-01).
+        earlier = [n for n in before if n != self.node and (touched - own) & had & set(self.nodes[n].get("collects", []))]
         if earlier and not (chosen == written and self.leaves(chosen)):
             # A changed earlier detail goes first: "actually we're existing customers" re-routes the call
             # even when the model also reached for a global node that answers and comes back (existing_midway). One that
@@ -933,6 +936,22 @@ class CallState:
             return False
         return ([f"set {v}={o}" for v, leads in turns.items() for o, to in leads.items() if reaches(to)]
                 + [f"go {g}" for g in self.globals() if g != self.node and reaches(g)])
+
+    def not_sent_yet(self) -> list[tuple[str, list[str]]]:
+        """The requests the caller has given everything for, with something no request so far was sent with, that were never
+        sent: what each is, and the notes that lead to it. "Arriving at 9:45, and I left a blue fleece": the late arrival was
+        sent, and the caller was told the fleece had been logged too (2027-01-01)."""
+        steps = [n for n in self.nodes.values() if n["type"] == "function"]
+        sent = {r["tool"] for r in self.tool_results}
+        used = {v for n in steps if n["tool"] in sent for v in TEMPLATE.findall(json.dumps(n["args"]))} | set(self.found_by_system)
+        out = {}
+        for n in steps:
+            details = set(TEMPLATE.findall(json.dumps(n["args"])))
+            if n["tool"] in sent or n["tool"] in self.questions.open or not details - used:
+                continue
+            if all(v in self.vars and self.vars[v].value for v in details) and (ways := self.ways_to_tool(n["tool"])):
+                out[n["tool"]] = ways
+        return [(self.tool(t)["description"], ways) for t, ways in out.items()]
 
     def choice_taken(self, ops: list[tuple]) -> tuple | None:
         """The choice a move itself makes. The model wrote go to the step that only "Payment plan" leads to, for "6 months",
@@ -1929,11 +1948,17 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
         sections.append(f"# What they want now\nThe caller wants what {was} has already done to be changed. {by} does that, and {was} would only "
                         f"make a second one. Write your whole reply again with one of these in its notes, and nothing set for a new {was}: "
                         + " or ".join(ways))
+    if waiting_requests := st.not_sent_yet():
+        sections.append(NOT_SENT_YET + "\n".join(f"- {what} Not sent. To do it: {' or '.join(ways)}" for what, ways in waiting_requests))
     if node_tools:
         sections.append(f"# Tools you can call\n{node_tools}")
     sections.append(reply_rules(st, recorded, bool(node_tools), said, may_call))
     sections.append(sums.RULE)
     return "\n\n".join(sections)
+
+
+NOT_SENT_YET = ("# Asked for and not done\nThe caller has given everything for these, and none of them has been sent. Never say or "
+                "imply that one is done, logged, booked or passed on. If they still want it, write the note that leads to it:\n")
 
 
 def no_step_text(st: CallState, recorded: bool) -> str:

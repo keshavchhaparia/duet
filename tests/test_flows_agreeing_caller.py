@@ -102,7 +102,9 @@ async def play(name: str, seed: int) -> str | None:
             return f"stands still at {st.node}, saying: {said[:120]}"
         node = st.cur()
         ahead = (node.get("always_edge") or {}).get("to")
+        # A step that only tells (a price) may wait for their reply before a lookup; before a request that needs a yes it asks.
         if (not conv.ended and node["type"] == "conversation" and ahead and st.nodes[ahead]["type"] == "function"
+                and (node.get("collects") or st.asks_first(ahead))
                 and all(st.vars[v].status == "done" for v in node.get("collects") or [])
                 and not (st.questions.now or st.not_sent or st.missing(ahead) or st.nodes[ahead]["tool"] in sent)):
             return f"waits at {st.node} in front of {ahead}, which has all it needs, saying: {said[:120]}"

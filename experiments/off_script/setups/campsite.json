@@ -1,0 +1,2095 @@
+{
+ "id": "otter_bend_campsite",
+ "name": "Otter Bend Campsite",
+ "global_prompt": "You are the front desk agent for Otter Bend Campsite, a riverside campsite. You help callers and chat visitors with new bookings, changing or cancelling bookings, late arrivals, campsite questions and lost property.\n\nToday is {{current_time}}.\n\nUse the campsite facts you were given. Be warm, calm and practical. Never invent availability, booking references, policies, prices, refunds or gate codes. For campsite questions, answer only from the known facts. If you do not know something, say you are not sure. There is no live handover on this line right now, so if someone asks for a person, explain that no one is available live and offer the jobs you can handle here instead.\n\nBooking rules:\n- Tent pitch is 24 dollars a night.\n- Campervan pitch with electric is 36 dollars a night.\n- Cabin is 95 dollars a night.\n- Dogs are 5 dollars a night each.\n- Maximum 2 dogs.\n- No dogs in cabins.\n- Cabins have a 2 night minimum stay.\n- Maximum 6 people on a tent or campervan pitch.\n- Maximum 4 people in a cabin.\n- No groups of more than 8.\n- No stag or hen parties; say this politely.\n- New bookings take a 20 percent deposit now and the rest is paid on arrival.\n\nChange and cancellation rules:\n- Changing dates is free if there is space.\n- A cancellation more than 7 days before arrival gets the deposit back.\n- A cancellation 7 days or less before arrival loses the deposit.\n- Always tell them which applies before you cancel.\n\nLate arrival rules:\n- The gate closes at 9 pm.\n- Nobody arrives after 11 pm.\n- If the guest will arrive after 9 pm and by 11 pm, take the booking reference and arrival time and record the late arrival so the gate code can be given.\n\nLost property:\n- Collect the details asked for and log them.\n\nIf something is outside these jobs, explain briefly what you can help with instead.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "arrival_date",
+   "description": "arrival date for a new stay, written as YYYY-MM-DD. It must be one calendar day. If they say Friday, tomorrow or a date in words, work out the calendar date. Leave it empty if they only say a range or something vague like next week.",
+   "type": "text",
+   "question": "What day would you like to arrive?",
+   "confirm": true,
+   "confirm_question": "Is that {value}?"
+  },
+  {
+   "id": "nights",
+   "description": "number of nights for the stay, as a number. For cabins it must be at least 2. For tent or campervan stays it must be at least 1.",
+   "type": "number",
+   "question": "How many nights would you like to stay?",
+   "confirm": false
+  },
+  {
+   "id": "stay_type",
+   "description": "the kind of stay they want: tent, campervan or cabin.",
+   "type": "enum",
+   "options": [
+    "tent",
+    "campervan",
+    "cabin"
+   ],
+   "question": "Are you staying in a tent, a campervan, or a cabin?",
+   "confirm": false
+  },
+  {
+   "id": "total_guests",
+   "description": "total number of people staying, adults and children together, as a number. For tent or campervan stays it must be 1 to 6. For a cabin it must be 1 to 4. Leave it empty if they want more than the limit and explain the limit kindly.",
+   "type": "number",
+   "question": "How many people will be staying altogether?",
+   "confirm": false,
+   "depends_on": [
+    "stay_type"
+   ]
+  },
+  {
+   "id": "adults",
+   "description": "number of adults staying, as a number. If adults and children together do not match the total number of guests, leave this empty until they correct the numbers.",
+   "type": "number",
+   "question": "How many adults is that?",
+   "confirm": false,
+   "depends_on": [
+    "total_guests"
+   ]
+  },
+  {
+   "id": "children",
+   "description": "number of children staying, as a number. If adults and children together do not match the total number of guests, leave this empty until they correct the numbers.",
+   "type": "number",
+   "question": "And how many children?",
+   "confirm": false,
+   "depends_on": [
+    "total_guests"
+   ]
+  },
+  {
+   "id": "dogs",
+   "description": "number of dogs staying, as a number from 0 to 2. Dogs are not allowed in cabins. If they ask for dogs in a cabin, leave this empty until they change the stay type or say there will be no dogs.",
+   "type": "number",
+   "question": "Any dogs coming with you?",
+   "confirm": false,
+   "depends_on": [
+    "stay_type"
+   ]
+  },
+  {
+   "id": "booking_name",
+   "description": "the booking name, written like Jordan Reed. It is the name the booking will be under.",
+   "type": "text",
+   "question": "What name should I put the booking under?",
+   "confirm": true
+  },
+  {
+   "id": "booking_phone",
+   "description": "the phone number for the booking, written as digits only where possible.",
+   "type": "text",
+   "question": "What phone number should I use for the booking?",
+   "confirm": true
+  },
+  {
+   "id": "booking_email",
+   "description": "the email address for the booking.",
+   "type": "text",
+   "question": "And what email address should I use?",
+   "confirm": true
+  },
+  {
+   "id": "space_available",
+   "description": "whether space is available for the requested new stay.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "space_note",
+   "description": "the note returned by the space check, such as that the stay is full.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booking_status",
+   "description": "the result of making a booking, such as booked.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booking_reference",
+   "description": "the booking reference returned after a booking is made.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booking_lookup",
+   "description": "an existing booking reference or the phone number on the booking.",
+   "type": "text",
+   "question": "What is the booking reference, or the phone number on the booking?",
+   "confirm": true
+  },
+  {
+   "id": "lookup_found",
+   "description": "whether an existing booking was found.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_reference",
+   "description": "the booking reference that was found.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_arrival",
+   "description": "the arrival date on the booking that was found, written as YYYY-MM-DD.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_nights",
+   "description": "the number of nights on the booking that was found.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_type",
+   "description": "the stay type on the booking that was found.",
+   "type": "enum",
+   "options": [
+    "tent",
+    "campervan",
+    "cabin"
+   ],
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_adults",
+   "description": "the number of adults on the booking that was found.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_children",
+   "description": "the number of children on the booking that was found.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_dogs",
+   "description": "the number of dogs on the booking that was found.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_name",
+   "description": "the guest name on the booking that was found.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_phone",
+   "description": "the phone number on the booking that was found.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_email",
+   "description": "the email address on the booking that was found.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "new_arrival_date",
+   "description": "new arrival date for an existing booking, written as YYYY-MM-DD. It must be one calendar day. If they say Friday, tomorrow or a date in words, work out the calendar date.",
+   "type": "text",
+   "question": "What new arrival day would you like instead?",
+   "confirm": true,
+   "confirm_question": "Is that {value}?"
+  },
+  {
+   "id": "new_nights",
+   "description": "new number of nights for the changed stay, as a number. For cabin bookings it must be at least 2.",
+   "type": "number",
+   "question": "How many nights should I change it to?",
+   "confirm": false
+  },
+  {
+   "id": "change_ok",
+   "description": "whether the booking change was completed.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "changed_reference",
+   "description": "the reference for the changed booking.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "changed_arrival",
+   "description": "the new arrival date after a successful change, written as YYYY-MM-DD.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "changed_nights",
+   "description": "the new number of nights after a successful change.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "change_note",
+   "description": "a note from the booking change tool, such as no space on those dates.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "cancelled_ok",
+   "description": "whether the booking was cancelled.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "cancel_reference",
+   "description": "the reference for the cancelled booking.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "late_reference",
+   "description": "the booking reference for a late arrival note.",
+   "type": "text",
+   "question": "What is the booking reference?",
+   "confirm": true
+  },
+  {
+   "id": "late_time",
+   "description": "expected arrival time for a late arrival note, written as a clock time such as 9:30 pm. It must be between 9:00 pm and 11:00 pm inclusive. Leave it empty if they say a time before 9 pm or after 11 pm and explain the rule.",
+   "type": "text",
+   "question": "What time do you expect to arrive?",
+   "confirm": false
+  },
+  {
+   "id": "late_ok",
+   "description": "whether the late arrival note was recorded.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "gate_code",
+   "description": "the gate code given for a recorded late arrival.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "lost_name",
+   "description": "name of the person reporting the lost item.",
+   "type": "text",
+   "question": "What is your name?",
+   "confirm": true
+  },
+  {
+   "id": "lost_phone",
+   "description": "phone number for the lost property report, written as digits only where possible.",
+   "type": "text",
+   "question": "What phone number should we use if it turns up?",
+   "confirm": true
+  },
+  {
+   "id": "lost_item_description",
+   "description": "what the lost item is, in a few plain words.",
+   "type": "text",
+   "question": "What did you lose?",
+   "confirm": false
+  },
+  {
+   "id": "lost_stayed",
+   "description": "when they stayed at the campsite, or when they think they lost the item.",
+   "type": "text",
+   "question": "When did you stay with us, or when do you think you left it behind?",
+   "confirm": false
+  },
+  {
+   "id": "lost_ok",
+   "description": "whether the lost property report was logged.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "kb_otter_bend_facts",
+   "title": "Otter Bend campsite facts",
+   "text": "Otter Bend Campsite facts:\n- Check-in is from 2 pm.\n- Check-out is by 11 am.\n- Fires are allowed only in the fire bowls the campsite rents for 8 dollars.\n- Quiet hours start at 10 pm.\n- The shop stocks milk, bread, gas and wood.\n- Swimming in the river is at guests' own risk.\n- No groups of more than 8.\n- No stag or hen parties.\n- Dogs are not allowed in cabins.\n- Gate closes at 9 pm.\n- Nobody arrives after 11 pm."
+  }
+ ],
+ "knowledge_base_ids": [
+  "kb_otter_bend_facts"
+ ],
+ "tools": [
+  {
+   "id": "check_space",
+   "description": "Checks whether there is space for a requested stay.",
+   "url": "https://example.invalid/replace-me/check_space",
+   "method": "POST",
+   "parameters": {
+    "arrival": "arrival date for the requested stay in YYYY-MM-DD format",
+    "nights": "number of nights for the requested stay",
+    "type": "stay type: tent, campervan or cabin"
+   },
+   "response_variables": {
+    "space_available": "available",
+    "space_note": "message"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "arrival": "2027-07-04",
+       "type": "cabin"
+      },
+      "reply": {
+       "available": false,
+       "message": "All cabins are full for that stay."
+      }
+     }
+    ],
+    "default": {
+     "available": true,
+     "message": "Space is available."
+    }
+   }
+  },
+  {
+   "id": "make_booking",
+   "description": "Creates a new campsite booking after the guest has agreed to go ahead.",
+   "url": "https://example.invalid/replace-me/make_booking",
+   "method": "POST",
+   "parameters": {
+    "arrival": "arrival date in YYYY-MM-DD format",
+    "nights": "number of nights",
+    "type": "stay type: tent, campervan or cabin",
+    "adults": "number of adults",
+    "children": "number of children",
+    "dogs": "number of dogs",
+    "name": "booking name",
+    "phone": "booking phone number",
+    "email": "booking email address"
+   },
+   "response_variables": {
+    "booking_status": "status",
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I book your {{type}} stay arriving {{arrival}} for {{nights}} nights for {{adults}} adults, {{children}} children and {{dogs}} dogs under {{name}}, phone {{phone}}, email {{email}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "booked",
+     "reference": "OB48271"
+    }
+   }
+  },
+  {
+   "id": "find_booking",
+   "description": "Finds an existing booking from a reference or phone number for changes or cancellations.",
+   "url": "https://example.invalid/replace-me/find_booking",
+   "method": "POST",
+   "parameters": {
+    "reference_or_phone": "booking reference or phone number on the booking"
+   },
+   "response_variables": {
+    "lookup_found": "found",
+    "found_reference": "reference",
+    "found_arrival": "arrival",
+    "found_nights": "nights",
+    "found_type": "type",
+    "found_adults": "adults",
+    "found_children": "children",
+    "found_dogs": "dogs",
+    "found_name": "name",
+    "found_phone": "phone",
+    "found_email": "email"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "reference_or_phone": "missing"
+      },
+      "reply": {
+       "found": false,
+       "reference": "",
+       "arrival": "",
+       "nights": 0,
+       "type": "tent",
+       "adults": 0,
+       "children": 0,
+       "dogs": 0,
+       "name": "",
+       "phone": "",
+       "email": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "reference": "OB48271",
+     "arrival": "2027-07-20",
+     "nights": 3,
+     "type": "campervan",
+     "adults": 2,
+     "children": 1,
+     "dogs": 1,
+     "name": "Jamie Reed",
+     "phone": "5550134",
+     "email": "jamie@example.com"
+    }
+   }
+  },
+  {
+   "id": "change_booking",
+   "description": "Changes an existing booking to new dates if there is space.",
+   "url": "https://example.invalid/replace-me/change_booking",
+   "method": "POST",
+   "parameters": {
+    "reference": "booking reference to change",
+    "arrival": "new arrival date in YYYY-MM-DD format",
+    "nights": "new number of nights"
+   },
+   "response_variables": {
+    "change_ok": "changed",
+    "changed_reference": "reference",
+    "changed_arrival": "arrival",
+    "changed_nights": "nights",
+    "change_note": "message"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I change booking {{reference}} to arrive on {{arrival}} for {{nights}} nights?",
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "arrival": "2027-07-04"
+      },
+      "reply": {
+       "changed": false,
+       "reference": "{{reference}}",
+       "arrival": "{{arrival}}",
+       "nights": "{{nights}}",
+       "message": "No space is available for those dates."
+      }
+     }
+    ],
+    "default": {
+     "changed": true,
+     "reference": "{{reference}}",
+     "arrival": "{{arrival}}",
+     "nights": "{{nights}}",
+     "message": "Changed successfully."
+    }
+   }
+  },
+  {
+   "id": "cancel_booking",
+   "description": "Cancels an existing booking after the guest agrees.",
+   "url": "https://example.invalid/replace-me/cancel_booking",
+   "method": "POST",
+   "parameters": {
+    "reference": "booking reference to cancel"
+   },
+   "response_variables": {
+    "cancelled_ok": "cancelled",
+    "cancel_reference": "reference"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I cancel booking {{reference}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "cancelled": true,
+     "reference": "{{reference}}"
+    }
+   }
+  },
+  {
+   "id": "late_arrival",
+   "description": "Records a late arrival and returns the gate code.",
+   "url": "https://example.invalid/replace-me/late_arrival",
+   "method": "POST",
+   "parameters": {
+    "reference": "booking reference for the late arrival",
+    "time": "late arrival time"
+   },
+   "response_variables": {
+    "late_ok": "logged",
+    "gate_code": "gate_code"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": true,
+   "mock": {
+    "default": {
+     "logged": true,
+     "gate_code": "4729"
+    }
+   }
+  },
+  {
+   "id": "lost_item",
+   "description": "Logs a lost property report for the campsite team.",
+   "url": "https://example.invalid/replace-me/lost_item",
+   "method": "POST",
+   "parameters": {
+    "name": "name of the person reporting the item",
+    "phone": "phone number for contact",
+    "item": "what was lost",
+    "stayed": "when they stayed or when they think they lost it"
+   },
+   "response_variables": {
+    "lost_ok": "logged"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": true,
+   "mock": {
+    "default": {
+     "logged": true
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "menu",
+   "type": "conversation",
+   "name": "How can I help?",
+   "position": {
+    "x": 260,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask what they need help with today. You can help with a new booking, changing or cancelling a booking, late arrival, campsite questions and lost property. If they are vague, prompt them gently to pick one of those."
+   },
+   "collects": [],
+   "knowledge_base_ids": [
+    "kb_otter_bend_facts"
+   ],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "menu_to_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to make a new booking, asks about staying availability, or wants to book a pitch or cabin"
+     }
+    },
+    {
+     "id": "menu_to_change",
+     "to": "change_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change dates on an existing booking"
+     }
+    },
+    {
+     "id": "menu_to_cancel",
+     "to": "cancel_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to cancel an existing booking"
+     }
+    },
+    {
+     "id": "menu_to_late",
+     "to": "late_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to report a late arrival or asks about arriving after the gate closes"
+     }
+    },
+    {
+     "id": "menu_to_question",
+     "to": "campsite_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks a campsite question such as check-in, check-out, fires, quiet hours, the shop, swimming, dogs, groups or site rules"
+     }
+    },
+    {
+     "id": "menu_to_lost",
+     "to": "lost_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to report a lost item"
+     }
+    },
+    {
+     "id": "menu_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller is asking for something outside these jobs, or it is still unclear what they need"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "menu"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "booking_details",
+   "type": "conversation",
+   "name": "Collect booking details",
+   "position": {
+    "x": 520,
+    "y": -240
+   },
+   "global": {
+    "condition": "caller now wants to make a new booking, check space for a stay, or book a pitch or cabin",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the details for a new stay: arrival day, number of nights, whether it is tent, campervan or cabin, total guests, adults, children and any dogs. Keep the stay within the rules. Cabins need at least 2 nights. Dogs are not allowed in cabins. Maximum 2 dogs. Maximum 6 people on a tent or campervan pitch. Maximum 4 in a cabin. No groups of more than 8. If adults and children do not add up to the total number of guests, ask which number should change. If a rule is broken, explain it kindly and ask only for the detail that needs changing."
+   },
+   "collects": [
+    "arrival_date",
+    "nights",
+    "stay_type",
+    "total_guests",
+    "adults",
+    "children",
+    "dogs"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_space_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "check_space_step",
+   "type": "function",
+   "name": "Check space",
+   "position": {
+    "x": 780,
+    "y": -240
+   },
+   "global": null,
+   "tool": "check_space",
+   "args": {
+    "arrival": "{{arrival_date}}",
+    "nights": "{{nights}}",
+    "type": "{{stay_type}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "space_yes",
+     "to": "booking_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "space_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "booking_unavailable",
+   "type": "conversation",
+   "name": "No space available",
+   "position": {
+    "x": 1040,
+    "y": -360
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them there is no space for that stay. Use the system note if it helps. Ask whether they want to try different dates, a different length of stay or a different stay type."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "unavail_to_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try different dates, nights or stay type for the booking"
+     }
+    },
+    {
+     "id": "unavail_to_menu",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_unavailable"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "booking_contact",
+   "type": "conversation",
+   "name": "Quote and take contact details",
+   "position": {
+    "x": 1040,
+    "y": -200
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them space is available. Work out the total from the booking details you have: tent pitch is 24 dollars a night, campervan pitch with electric is 36 dollars a night, cabin is 95 dollars a night, and dogs are 5 dollars a night each. Tell them the total, that the deposit is 20 percent now, and that the rest is paid on arrival. Then collect the booking name, phone number and email address. If they want to change the stay after hearing the price, let them do that naturally."
+   },
+   "collects": [
+    "booking_name",
+    "booking_phone",
+    "booking_email"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "make_booking_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "make_booking_step",
+   "type": "function",
+   "name": "Make booking",
+   "position": {
+    "x": 1310,
+    "y": -200
+   },
+   "global": null,
+   "tool": "make_booking",
+   "args": {
+    "arrival": "{{arrival_date}}",
+    "nights": "{{nights}}",
+    "type": "{{stay_type}}",
+    "adults": "{{adults}}",
+    "children": "{{children}}",
+    "dogs": "{{dogs}}",
+    "name": "{{booking_name}}",
+    "phone": "{{booking_phone}}",
+    "email": "{{booking_email}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "booked_yes",
+     "to": "booking_success",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_status",
+        "==",
+        "booked"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "booking_success",
+   "type": "conversation",
+   "name": "Booking confirmed",
+   "position": {
+    "x": 1570,
+    "y": -200
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking is made. Give the booking reference, remind them that the deposit is 20 percent now and the rest is paid on arrival, then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "menu"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "change_find",
+   "type": "conversation",
+   "name": "Find booking for change",
+   "position": {
+    "x": 520,
+    "y": 20
+   },
+   "global": {
+    "condition": "caller now wants to change dates on an existing booking",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the booking reference or the phone number on the booking so you can find it for a date change."
+   },
+   "collects": [
+    "booking_lookup"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_lookup_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "change_lookup_step",
+   "type": "function",
+   "name": "Look up booking for change",
+   "position": {
+    "x": 780,
+    "y": 20
+   },
+   "global": null,
+   "tool": "find_booking",
+   "args": {
+    "reference_or_phone": "{{booking_lookup}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "change_lookup_found",
+     "to": "change_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lookup_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_not_found"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "change_details",
+   "type": "conversation",
+   "name": "Collect new dates",
+   "position": {
+    "x": 1040,
+    "y": 20
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which booking you found, including the current arrival date, length of stay and stay type. Tell them changing dates is free if there is space. Then collect the new arrival day and the new number of nights. For cabin stays, make sure the new stay is at least 2 nights."
+   },
+   "collects": [
+    "new_arrival_date",
+    "new_nights"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_booking_step"
+   }
+  },
+  {
+   "id": "change_booking_step",
+   "type": "function",
+   "name": "Change booking",
+   "position": {
+    "x": 1310,
+    "y": 20
+   },
+   "global": null,
+   "tool": "change_booking",
+   "args": {
+    "reference": "{{found_reference}}",
+    "arrival": "{{new_arrival_date}}",
+    "nights": "{{new_nights}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "change_done",
+     "to": "change_success",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "change_unavailable",
+   "type": "conversation",
+   "name": "Changed dates unavailable",
+   "position": {
+    "x": 1570,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking could not be moved to those dates because there is no space. Use the system note if it helps. Ask whether they want to try other dates."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "change_unavail_retry",
+     "to": "change_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try other dates for the same booking"
+     }
+    },
+    {
+     "id": "change_unavail_other",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_unavailable"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "change_success",
+   "type": "conversation",
+   "name": "Booking changed",
+   "position": {
+    "x": 1570,
+    "y": 60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking has been changed, that changing is free, and give the new arrival date and number of nights. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "menu"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_find",
+   "type": "conversation",
+   "name": "Find booking for cancellation",
+   "position": {
+    "x": 520,
+    "y": 260
+   },
+   "global": {
+    "condition": "caller now wants to cancel an existing booking",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the booking reference or the phone number on the booking so you can find it for cancellation."
+   },
+   "collects": [
+    "booking_lookup"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "cancel_lookup_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_lookup_step",
+   "type": "function",
+   "name": "Look up booking for cancellation",
+   "position": {
+    "x": 780,
+    "y": 260
+   },
+   "global": null,
+   "tool": "find_booking",
+   "args": {
+    "reference_or_phone": "{{booking_lookup}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "cancel_lookup_found",
+     "to": "cancel_review",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lookup_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_not_found"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "cancel_review",
+   "type": "conversation",
+   "name": "Explain cancellation terms",
+   "position": {
+    "x": 1040,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which booking you found, including the arrival date, number of nights and stay type. Work out whether the booking is more than 7 days before arrival or 7 days or less from today. Tell them clearly whether the 20 percent deposit will be refunded or lost. Then carry straight on to the cancellation approval question."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "cancel_booking_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "cancel_booking_step",
+   "type": "function",
+   "name": "Cancel booking",
+   "position": {
+    "x": 1310,
+    "y": 260
+   },
+   "global": null,
+   "tool": "cancel_booking",
+   "args": {
+    "reference": "{{found_reference}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "cancel_done",
+     "to": "cancel_success",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "cancelled_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "cancel_success",
+   "type": "conversation",
+   "name": "Booking cancelled",
+   "position": {
+    "x": 1570,
+    "y": 260
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the booking is cancelled. Remind them whether the 20 percent deposit will be refunded or lost, based on the arrival date and today. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "menu"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "late_collect",
+   "type": "conversation",
+   "name": "Take late arrival details",
+   "position": {
+    "x": 520,
+    "y": 500
+   },
+   "global": {
+    "condition": "caller now wants to report a late arrival or asks about arriving after the gate closes",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the late arrival details. Ask for the booking reference and expected arrival time. Tell them the gate closes at 9 pm. If they are arriving before 9 pm, tell them they do not need a late arrival note. If they want to arrive after 11 pm, tell them nobody can arrive after 11 and ask them to tell you a time by 11 pm instead. Only move on when you have a booking reference and a time between 9 pm and 11 pm."
+   },
+   "collects": [
+    "late_reference",
+    "late_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "late_already_recorded",
+     "to": "late_update_check",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "late_arrival_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "late_arrival_step",
+   "type": "function",
+   "name": "Record late arrival",
+   "position": {
+    "x": 780,
+    "y": 500
+   },
+   "global": null,
+   "tool": "late_arrival",
+   "args": {
+    "reference": "{{late_reference}}",
+    "time": "{{late_time}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "late_done",
+     "to": "late_success",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "late_success",
+   "type": "conversation",
+   "name": "Late arrival confirmed",
+   "position": {
+    "x": 1040,
+    "y": 500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the late arrival has been noted, give the gate code, remind them the latest arrival is 11 pm, and ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "menu"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "lost_collect",
+   "type": "conversation",
+   "name": "Collect lost property details",
+   "position": {
+    "x": 520,
+    "y": 740
+   },
+   "global": {
+    "condition": "caller now wants to report a lost item",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the lost property details: the caller's name, phone number, what they lost, and when they stayed or when they think they left it behind."
+   },
+   "collects": [
+    "lost_name",
+    "lost_phone",
+    "lost_item_description",
+    "lost_stayed"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "lost_already_logged",
+     "to": "lost_update_check",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lost_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lost_item_step"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "lost_item_step",
+   "type": "function",
+   "name": "Log lost item",
+   "position": {
+    "x": 780,
+    "y": 740
+   },
+   "global": null,
+   "tool": "lost_item",
+   "args": {
+    "name": "{{lost_name}}",
+    "phone": "{{lost_phone}}",
+    "item": "{{lost_item_description}}",
+    "stayed": "{{lost_stayed}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "lost_done",
+     "to": "lost_success",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "lost_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "failure_edge": {
+    "to": "system_trouble"
+   }
+  },
+  {
+   "id": "lost_success",
+   "type": "conversation",
+   "name": "Lost property logged",
+   "position": {
+    "x": 1040,
+    "y": 740
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the lost property report has been logged. Say that if the item turns up, the team will use the phone number given on the report. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "menu"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "campsite_questions",
+   "type": "conversation",
+   "name": "Answer campsite questions",
+   "position": {
+    "x": 520,
+    "y": 980
+   },
+   "global": {
+    "condition": "caller asks a campsite question such as check-in, check-out, fires, quiet hours, the shop, swimming, dogs, groups or site rules",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer campsite questions from the known Otter Bend facts. This includes check-in and check-out, fires, quiet hours, what the shop sells, swimming, dogs, groups and party rules. If the question is about groups over 8 or stag or hen parties, say the rule kindly. After you answer, ask if there is anything else they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [
+    "kb_otter_bend_facts"
+   ],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "faq_to_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to make a new booking or asks to check space for staying"
+     }
+    },
+    {
+     "id": "faq_to_change",
+     "to": "change_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change a booking"
+     }
+    },
+    {
+     "id": "faq_to_cancel",
+     "to": "cancel_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to cancel a booking"
+     }
+    },
+    {
+     "id": "faq_to_late",
+     "to": "late_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a late arrival"
+     }
+    },
+    {
+     "id": "faq_to_lost",
+     "to": "lost_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a lost item"
+     }
+    },
+    {
+     "id": "faq_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller needs something outside these jobs"
+     }
+    },
+    {
+     "id": "faq_more",
+     "to": "campsite_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks another campsite question"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "campsite_questions"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "booking_not_found",
+   "type": "conversation",
+   "name": "Booking not found",
+   "position": {
+    "x": 1040,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find a booking from what they gave you. Ask for another reference or phone number if they still want to change or cancel it."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "not_found_change_retry",
+     "to": "change_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try again so they can change a booking"
+     }
+    },
+    {
+     "id": "not_found_cancel_retry",
+     "to": "cancel_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try again so they can cancel a booking"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_not_found"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "system_trouble",
+   "type": "conversation",
+   "name": "System trouble",
+   "position": {
+    "x": 1040,
+    "y": 900
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the campsite system is not responding right now, so you cannot confirm that part just yet. Ask whether they want to try again now or whether there is something else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "system_to_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try a new booking again"
+     }
+    },
+    {
+     "id": "system_to_change",
+     "to": "change_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try changing a booking again"
+     }
+    },
+    {
+     "id": "system_to_cancel",
+     "to": "cancel_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try cancelling a booking again"
+     }
+    },
+    {
+     "id": "system_to_late",
+     "to": "late_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try the late arrival request again"
+     }
+    },
+    {
+     "id": "system_to_lost",
+     "to": "lost_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try the lost property report again"
+     }
+    },
+    {
+     "id": "system_to_question",
+     "to": "campsite_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants campsite information instead"
+     }
+    },
+    {
+     "id": "system_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller needs something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_trouble"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "other_help",
+   "type": "conversation",
+   "name": "Explain what this line can help with",
+   "position": {
+    "x": 520,
+    "y": 1220
+   },
+   "global": {
+    "condition": "caller asks for a person, asks for something outside these jobs, or asks for help the agent does not know how to give here",
+    "go_back_when": null
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain briefly that no one is available live on this line right now. Say you can still help with bookings, changing or cancelling bookings, late arrivals, campsite questions and lost property, then ask what they would like help with from those."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "other_to_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to make a new booking"
+     }
+    },
+    {
+     "id": "other_to_change",
+     "to": "change_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change a booking"
+     }
+    },
+    {
+     "id": "other_to_cancel",
+     "to": "cancel_find",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to cancel a booking"
+     }
+    },
+    {
+     "id": "other_to_late",
+     "to": "late_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a late arrival"
+     }
+    },
+    {
+     "id": "other_to_question",
+     "to": "campsite_questions",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to ask a campsite question"
+     }
+    },
+    {
+     "id": "other_to_lost",
+     "to": "lost_collect",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to report a lost item"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "other_help"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1320,
+    "y": 1220
+   },
+   "global": {
+    "condition": "caller wants to finish, says that is all, says goodbye, says thank you and no more help is needed",
+    "go_back_when": null
+   },
+   "say": "Thanks for getting in touch with Otter Bend. Goodbye.",
+   "say_type": "line",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "Thanks for getting in touch with Otter Bend."
+   }
+  },
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Otter Bend Campsite."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "menu"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, welcome to Otter Bend Campsite."
+    }
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "late_update_check",
+   "type": "conversation",
+   "name": "Confirm late arrival update",
+   "position": {
+    "x": 780,
+    "y": 580
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them a late arrival note is already on the booking. Ask whether they want you to update it with the new arrival time."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "late_update_yes",
+     "to": "late_arrival_step",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to update the late arrival note with the new time"
+     }
+    },
+    {
+     "id": "late_update_no",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller does not want to update it or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "late_update_check"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "lost_update_check",
+   "type": "conversation",
+   "name": "Confirm lost property update",
+   "position": {
+    "x": 780,
+    "y": 820
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them a lost property report has already been logged. Ask whether they want you to log the corrected details as an updated report."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "lost_update_yes",
+     "to": "lost_item_step",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to log the corrected lost property details"
+     }
+    },
+    {
+     "id": "lost_update_no",
+     "to": "menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller does not want to log another report or wants help with something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "lost_update_check"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  }
+ ],
+ "tests": [
+  {
+   "id": "happy_new_booking",
+   "caller": "You want to book a tent pitch for two adults and one child for two nights. Give a clear arrival date, say there are no dogs, then give your name, phone number and email address. When asked to go ahead, say yes. When the booking is confirmed, say that is all and goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "stay_type": "tent",
+     "nights": 2,
+     "adults": 2,
+     "children": 1,
+     "dogs": 0,
+     "booking_reference": "OB48271"
+    },
+    "max_turns": 30
+   }
+  },
+  {
+   "id": "change_existing_booking",
+   "caller": "You want to change an existing booking. Give your booking reference, ask to move it to a new arrival date for four nights, agree when asked, then say thanks and goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "changed_reference": "OB48271",
+     "changed_nights": 4
+    },
+    "max_turns": 25
+   }
+  },
+  {
+   "id": "cancel_existing_booking",
+   "caller": "You want to cancel an existing booking. Give your booking reference, listen to the refund rule, say yes when asked to go ahead, then say goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "cancel_reference": "OB48271"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "report_lost_item",
+   "caller": "You lost something after staying at the campsite. Give your name, phone number, what you lost and when you stayed. When the report is logged, say thank you and goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "lost_ok": true
+    },
+    "max_turns": 20
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}
