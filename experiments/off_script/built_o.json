@@ -160,8 +160,7 @@
    "callback_details",
    "callback_tool",
    "callback_done",
-   "callback_details",
-   "details_updated"
+   "callback_details"
   ],
   "avoid": [
    "pickup_details",

@@ -170,8 +170,7 @@
    "regular_callback",
    "regular_done",
    "understand_need",
-   "regular_details",
-   "details_updated"
+   "regular_details"
   ],
   "avoid": [
    "book_pickup_node",
