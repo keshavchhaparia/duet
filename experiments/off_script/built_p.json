@@ -1,0 +1,44 @@
+[
+ {
+  "kind": "after_done",
+  "first": "Hi, I'm a courier at your yard with a pallet for someone at Ironbark and no one's answering.",
+  "script": "You are Dean, a courier, not a skip customer. You need the depot or yard person because you have a pallet delivery and cannot leave it unattended. If asked what you need, say, \"Need whoever handles deliveries at the yard.\" If they cannot transfer you, accept a callback. Give your name as Dean Holt, phone 0400111222, and callback note as \"courier with pallet at yard needs delivery contact\". Once they say someone will ring, say exactly: \"Actually use 0400999888 instead, that first number is the depot's.\" After they answer that, say goodbye.",
+  "good": "They should take the call back, and when the number is corrected afterwards send the request again with the new number, or say plainly that it cannot be changed here. They must not say the new number was taken when nothing was sent.",
+  "visit": [
+   "welcome",
+   "main_menu",
+   "callback_request",
+   "log_callback",
+   "callback_logged"
+  ],
+  "avoid": [
+   "order_basics",
+   "find_order_details",
+   "problem_report",
+   "trade_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Dean Holt",
+    "phone": "0400999888",
+    "about": "courier with pallet at yard needs delivery contact"
+   }
+  },
+  "never_sent": [
+   "check_area",
+   "check_date",
+   "book_skip",
+   "find_order",
+   "collect_early",
+   "extend_hire",
+   "book_swap",
+   "call_back_problem",
+   "call_back_trade"
+  ],
+  "agent": "skip",
+  "id": "skip-after_done"
+ }
+]

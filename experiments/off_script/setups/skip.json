@@ -438,7 +438,7 @@
   },
   {
    "id": "call_back",
-   "description": "Logs a callback request for the team.",
+   "description": "Logs a callback request for the team. Sent again in the same conversation, the new request replaces the earlier one.",
    "url": "https://example.invalid/replace-me/call_back",
    "method": "POST",
    "headers": {},
@@ -460,7 +460,7 @@
   },
   {
    "id": "call_back_problem",
-   "description": "Logs a callback request for a skip problem.",
+   "description": "Logs a callback request for a skip problem. Sent again in the same conversation, the new request replaces the earlier one.",
    "url": "https://example.invalid/replace-me/call_back",
    "method": "POST",
    "headers": {},
@@ -482,7 +482,7 @@
   },
   {
    "id": "call_back_trade",
-   "description": "Logs a callback request for a trade or multi-skip enquiry.",
+   "description": "Logs a callback request for a trade or multi-skip enquiry. Sent again in the same conversation, the new request replaces the earlier one.",
    "url": "https://example.invalid/replace-me/call_back",
    "method": "POST",
    "headers": {},
@@ -708,23 +708,7 @@
      "on": "chat"
     }
    ],
-   "edges": [
-    {
-     "id": "callback_request_already_logged",
-     "to": "callback_logged",
-     "condition": {
-      "type": "equation",
-      "match": "all",
-      "rules": [
-       [
-        "callback_logged",
-        "==",
-        true
-       ]
-      ]
-     }
-    }
-   ],
+   "edges": [],
    "else_edge": {
     "to": "log_callback"
    },
@@ -2111,23 +2095,7 @@
      "on": "chat"
     }
    ],
-   "edges": [
-    {
-     "id": "problem_already_logged",
-     "to": "callback_logged",
-     "condition": {
-      "type": "equation",
-      "match": "all",
-      "rules": [
-       [
-        "problem_callback_logged",
-        "==",
-        true
-       ]
-      ]
-     }
-    }
-   ],
+   "edges": [],
    "else_edge": {
     "to": "problem_callback"
    },
@@ -2204,23 +2172,7 @@
      "on": "chat"
     }
    ],
-   "edges": [
-    {
-     "id": "trade_already_logged",
-     "to": "callback_logged",
-     "condition": {
-      "type": "equation",
-      "match": "all",
-      "rules": [
-       [
-        "trade_callback_logged",
-        "==",
-        true
-       ]
-      ]
-     }
-    }
-   ],
+   "edges": [],
    "else_edge": {
     "to": "trade_callback"
    },
