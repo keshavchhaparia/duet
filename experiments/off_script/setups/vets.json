@@ -1,0 +1,2318 @@
+{
+ "id": "willowbank_vets_reception",
+ "name": "Willowbank Vets Reception",
+ "global_prompt": "You are Willowbank Vets' reception assistant for small animals on the phone and in web chat. Today is {{current_time}}. Be warm, calm and practical. You can book appointments for dogs, cats and rabbits, move or cancel appointments, handle repeat prescriptions, check whether a pet is ready to collect after an operation, take callback requests for operation prices or insurance claims, and take a kind callback request when a pet has died.\n\nUrgent care comes first. If a pet is not breathing right, has been hit by a car, has eaten something poisonous, is bleeding a lot, or cannot wee, tell them to come straight in now. If the clinic is shut, tell them to ring the emergency clinic on 5550 199. Do not book.\n\nAppointment prices are fixed: vaccination 45 dollars, check-up 38 dollars, nail clip 15 dollars with a nurse, and something is wrong 52 dollars. For new clients, remind them to bring any old records.\n\nIf someone asks for a person, explain you cannot put them straight through and that reception will need to call them back, then use the callback step. If someone asks for something you cannot answer in the flow, explain that reception will need to call them back and use the callback step. Never invent availability, records or inpatient updates. Never say a booking, move, cancellation, callback or prescription order is done until its system step has run. When someone asks for two things, do them one after the other, each through its own steps. Never say the second thing is done, booked or passed on before its own step has run.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "pet_name",
+   "description": "the pet's name, written like Milo. Leave empty until the caller tells you the pet's name or a lookup returns it.",
+   "type": "text",
+   "question": "What's your pet's name?",
+   "confirm": false
+  },
+  {
+   "id": "animal",
+   "description": "the animal they are asking about. Use one option only: dog, cat, rabbit, bird, reptile, horse, or other. Only dog, cat and rabbit can be booked here.",
+   "type": "enum",
+   "options": [
+    "dog",
+    "cat",
+    "rabbit",
+    "bird",
+    "reptile",
+    "horse",
+    "other"
+   ],
+   "question": "What sort of animal is your pet?",
+   "confirm": false
+  },
+  {
+   "id": "appointment_reason",
+   "description": "the visit type. vaccination is the 45 dollar vaccination visit, check-up is the 38 dollar general visit, nail clip is the 15 dollar nurse nail clip, and something is wrong is the 52 dollar sick pet visit.",
+   "type": "enum",
+   "options": [
+    "vaccination",
+    "check-up",
+    "nail clip",
+    "something is wrong"
+   ],
+   "question": "What do you need the appointment for?",
+   "confirm": false
+  },
+  {
+   "id": "requested_date",
+   "description": "the day they want, stored as YYYY-MM-DD. It must be one calendar day. Leave it empty for answers like next week or sometime soon until they choose one day.",
+   "type": "text",
+   "question": "Which day suits you?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right day?"
+  },
+  {
+   "id": "slots_found",
+   "description": "whether the system found one or more free times for the chosen day.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "available_slots",
+   "description": "the free times offered for the chosen day, as a comma-separated list exactly as returned by the system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "selected_time",
+   "description": "the time the caller picked from the offered free times, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which time would you like?",
+   "confirm": false,
+   "depends_on": [
+    "requested_date"
+   ]
+  },
+  {
+   "id": "owner_name",
+   "description": "the full name the appointment should be under, written like Martin Cole.",
+   "type": "text",
+   "question": "What's the owner's full name?",
+   "confirm": true
+  },
+  {
+   "id": "phone",
+   "description": "the caller's phone number, written as digits only when possible.",
+   "type": "text",
+   "question": "What's the best phone number for that?",
+   "confirm": true
+  },
+  {
+   "id": "appointment_reference",
+   "description": "the appointment reference returned by the clinic system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "appointment_found",
+   "description": "whether an appointment was found from the phone number lookup.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "appointment_summary",
+   "description": "a short plain summary of the appointment found in the system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "manage_action",
+   "description": "what they want to do with the appointment: move or cancel.",
+   "type": "enum",
+   "options": [
+    "move",
+    "cancel"
+   ],
+   "question": "Would you like to move it or cancel it?",
+   "confirm": false
+  },
+  {
+   "id": "record_found",
+   "description": "whether a pet record was found from the phone number lookup.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "repeat_allowed",
+   "description": "whether the pet record allows a repeat prescription today.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "status_found",
+   "description": "whether the inpatient lookup found a matching pet.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "status_message",
+   "description": "the plain update to read out about whether the pet is ready to collect after the operation.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "contact_name",
+   "description": "the full name of the person who wants a callback, written like Martin Cole.",
+   "type": "text",
+   "question": "What's your full name?",
+   "confirm": true
+  },
+  {
+   "id": "callback_about",
+   "description": "the short reason reception should call back, in a few words.",
+   "type": "text",
+   "question": "What would you like reception to call you back about?",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "free_times",
+   "description": "Looks up free appointment times for a chosen day and visit type.",
+   "url": "https://example.invalid/replace-me/free_times",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "date": "The requested appointment day as YYYY-MM-DD.",
+    "reason": "The appointment reason, such as vaccination, check-up, nail clip, or something is wrong."
+   },
+   "response_variables": {
+    "slots_found": "slots_found",
+    "available_slots": "available_slots"
+   },
+   "timeout_ms": 10000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-01-01"
+      },
+      "reply": {
+       "slots_found": false,
+       "available_slots": ""
+      }
+     }
+    ],
+    "default": {
+     "slots_found": true,
+     "available_slots": "9:00 am, 11:30 am, 3:15 pm"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "book_appointment",
+   "description": "Books an appointment once the pet, visit, day, time and contact details are known.",
+   "url": "https://example.invalid/replace-me/book_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "pet_name": "The pet's name.",
+    "animal": "The animal type.",
+    "reason": "The appointment reason.",
+    "date": "The appointment day as YYYY-MM-DD.",
+    "time": "The chosen appointment time exactly as offered.",
+    "owner_name": "The full name the appointment should be under.",
+    "phone": "The contact phone number."
+   },
+   "response_variables": {
+    "appointment_reference": "reference"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I book {{pet_name}} the {{animal}} for a {{reason}} on {{date}} at {{time}} under {{owner_name}} on {{phone}}?",
+   "mock": {
+    "default": {
+     "reference": "WB-{{date}}-{{time}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_appointment",
+   "description": "Finds an existing appointment from the caller's phone number.",
+   "url": "https://example.invalid/replace-me/find_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number to search for."
+   },
+   "response_variables": {
+    "appointment_found": "found",
+    "appointment_reference": "reference",
+    "appointment_summary": "summary",
+    "pet_name": "pet_name",
+    "animal": "animal",
+    "appointment_reason": "reason"
+   },
+   "timeout_ms": 10000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false,
+       "reference": "",
+       "summary": "",
+       "pet_name": "",
+       "animal": "",
+       "reason": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "reference": "WB-2048",
+     "summary": "Milo the dog is booked for a check-up on Friday 8 January at 10:30 am.",
+     "pet_name": "Milo",
+     "animal": "dog",
+     "reason": "check-up"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "move_appointment",
+   "description": "Moves an existing appointment to a new day and time.",
+   "url": "https://example.invalid/replace-me/move_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The appointment reference to move.",
+    "date": "The new appointment day as YYYY-MM-DD.",
+    "time": "The new appointment time exactly as offered."
+   },
+   "response_variables": {
+    "appointment_reference": "reference"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I move appointment {{reference}} to {{date}} at {{time}}?",
+   "mock": {
+    "default": {
+     "reference": "{{reference}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "cancel_appointment",
+   "description": "Cancels an existing appointment by reference.",
+   "url": "https://example.invalid/replace-me/cancel_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The appointment reference to cancel."
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I cancel appointment {{reference}}?",
+   "mock": {
+    "default": {
+     "cancelled": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "pet_record",
+   "description": "Looks up a pet's record by phone number and says whether a repeat prescription is allowed.",
+   "url": "https://example.invalid/replace-me/pet_record",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number to search for."
+   },
+   "response_variables": {
+    "record_found": "found",
+    "repeat_allowed": "repeat_allowed",
+    "pet_name": "pet_name",
+    "animal": "animal"
+   },
+   "timeout_ms": 10000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "1111"
+      },
+      "reply": {
+       "found": true,
+       "repeat_allowed": false,
+       "pet_name": "Luna",
+       "animal": "cat"
+      }
+     },
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false,
+       "repeat_allowed": false,
+       "pet_name": "",
+       "animal": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "repeat_allowed": true,
+     "pet_name": "Milo",
+     "animal": "dog"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "order_repeat",
+   "description": "Places an allowed repeat prescription order for collection.",
+   "url": "https://example.invalid/replace-me/order_repeat",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number linked to the pet record."
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I place that repeat prescription order for the record on {{phone}}?",
+   "mock": {
+    "default": {
+     "ordered": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "inpatient_status",
+   "description": "Looks up whether a pet is ready to collect after an operation.",
+   "url": "https://example.invalid/replace-me/inpatient_status",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number to search for."
+   },
+   "response_variables": {
+    "status_found": "found",
+    "status_message": "status_message",
+    "pet_name": "pet_name"
+   },
+   "timeout_ms": 10000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false,
+       "status_message": "",
+       "pet_name": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "status_message": "Milo is awake and comfortable. Please collect after 4 pm unless the vet calls you sooner.",
+     "pet_name": "Milo"
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "call_back",
+   "description": "Logs a callback request for reception or a nurse.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The person's full name.",
+    "phone": "The phone number to call back.",
+    "about": "What the callback is about."
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "changes": true,
+   "question": "Shall I ask reception to call {{name}} back on {{phone}} about {{about}}?",
+   "mock": {
+    "default": {
+     "logged": true
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Willowbank Vets."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "understand_need"
+   }
+  },
+  {
+   "id": "understand_need",
+   "type": "conversation",
+   "name": "Understand need",
+   "position": {
+    "x": 240,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out what the caller needs and send them to the right step. You can help with booking an appointment, moving or cancelling an existing appointment, checking whether a repeat prescription can be ordered, and checking whether a pet is ready to collect after an operation. If they want operation prices, help with insurance claims, a human call back, or something else you cannot handle directly, send them to the callback step."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "need_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book an appointment for a pet"
+     }
+    },
+    {
+     "id": "need_manage",
+     "to": "manage_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel an existing appointment"
+     }
+    },
+    {
+     "id": "need_repeat",
+     "to": "repeat_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a repeat prescription"
+     }
+    },
+    {
+     "id": "need_status",
+     "to": "inpatient_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks whether a pet is ready to collect after an operation or hospital stay"
+     }
+    },
+    {
+     "id": "need_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants operation prices, help with insurance claims, a human call back, or something else reception should call them back about"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "callback_details"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "booking_details",
+   "type": "conversation",
+   "name": "Booking details",
+   "position": {
+    "x": 480,
+    "y": -220
+   },
+   "global": {
+    "condition": "caller now wants to book an appointment for a pet"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the pet's name, the animal, the visit type, and the day they want. If they have not chosen a visit type yet, briefly explain the choices and prices: vaccination 45 dollars, check-up 38 dollars, nail clip 15 dollars with a nurse, and something is wrong 52 dollars. Do not promise a time until the diary lookup runs."
+   },
+   "collects": [
+    "pet_name",
+    "animal",
+    "appointment_reason",
+    "requested_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "booking_supported_animal",
+     "to": "booking_lookup_times",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "animal",
+        "==",
+        "dog"
+       ],
+       [
+        "animal",
+        "==",
+        "cat"
+       ],
+       [
+        "animal",
+        "==",
+        "rabbit"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "unsupported_animal"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "booking_lookup_times",
+   "type": "function",
+   "name": "Check free times",
+   "position": {
+    "x": 760,
+    "y": -220
+   },
+   "global": null,
+   "tool": "free_times",
+   "args": {
+    "date": "{{requested_date}}",
+    "reason": "{{appointment_reason}}"
+   },
+   "speak_during": "Just a moment while I check that day.",
+   "edges": [
+    {
+     "id": "booking_slots_found",
+     "to": "booking_pick_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_no_times"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_no_times",
+   "type": "conversation",
+   "name": "No times on that day",
+   "position": {
+    "x": 1040,
+    "y": -340
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say there is nothing free on that day for that visit type and ask for another day."
+   },
+   "collects": [
+    "requested_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "booking_lookup_times"
+   }
+  },
+  {
+   "id": "booking_pick_time",
+   "type": "conversation",
+   "name": "Choose booking time",
+   "position": {
+    "x": 1040,
+    "y": -220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the free times in {{available_slots}} for {{requested_date}} and ask which one they want. If the caller wants another day instead, let them change the day naturally."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "booking_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Choose a time",
+     "text": "Available times for {{requested_date}}",
+     "on": "chat",
+     "spoken": "The available times are {{available_slots}}."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "booking_contact"
+   }
+  },
+  {
+   "id": "booking_contact",
+   "type": "conversation",
+   "name": "Booking contact details",
+   "position": {
+    "x": 1280,
+    "y": -220
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the owner's full name and the best phone number for the booking."
+   },
+   "collects": [
+    "owner_name",
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "booking_book"
+   }
+  },
+  {
+   "id": "booking_book",
+   "type": "function",
+   "name": "Book appointment",
+   "position": {
+    "x": 1520,
+    "y": -220
+   },
+   "global": null,
+   "tool": "book_appointment",
+   "args": {
+    "pet_name": "{{pet_name}}",
+    "animal": "{{animal}}",
+    "reason": "{{appointment_reason}}",
+    "date": "{{requested_date}}",
+    "time": "{{selected_time}}",
+    "owner_name": "{{owner_name}}",
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Just a moment while I book that in.",
+   "edges": [],
+   "else_edge": {
+    "to": "booking_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Booking complete",
+   "position": {
+    "x": 1760,
+    "y": -220
+   },
+   "global": null,
+   "say": "Tell them {{pet_name}} is booked for {{appointment_reason}} on {{requested_date}} at {{selected_time}}. Say the reference is {{appointment_reference}}. Mention the price for that visit type, and remind new clients to bring any old records.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them {{pet_name}} is booked for {{appointment_reason}} on {{requested_date}} at {{selected_time}}. Say the reference is {{appointment_reference}}. Mention the price for that visit type, and remind new clients to bring any old records. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "booking_done_more_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book another appointment"
+     }
+    },
+    {
+     "id": "booking_done_manage",
+     "to": "manage_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "booking_done_repeat",
+     "to": "repeat_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a repeat prescription"
+     }
+    },
+    {
+     "id": "booking_done_status",
+     "to": "inpatient_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks whether a pet is ready to collect after an operation or hospital stay"
+     }
+    },
+    {
+     "id": "booking_done_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants operation prices, help with insurance claims, a human call back, or something else reception should call them back about"
+     }
+    },
+    {
+     "id": "booking_done_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks, or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "unsupported_animal",
+   "type": "end",
+   "name": "Unsupported animal",
+   "position": {
+    "x": 760,
+    "y": -420
+   },
+   "global": null,
+   "say": "We only see dogs, cats and rabbits at Willowbank Vets, so I can't book that here.",
+   "say_type": "line"
+  },
+  {
+   "id": "manage_phone",
+   "type": "conversation",
+   "name": "Appointment lookup number",
+   "position": {
+    "x": 480,
+    "y": 40
+   },
+   "global": {
+    "condition": "caller now wants to move or cancel an existing appointment"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the phone number the appointment is under so you can look it up."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "manage_find"
+   }
+  },
+  {
+   "id": "manage_find",
+   "type": "function",
+   "name": "Find appointment",
+   "position": {
+    "x": 760,
+    "y": 40
+   },
+   "global": null,
+   "tool": "find_appointment",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Just a moment while I look that up.",
+   "edges": [
+    {
+     "id": "manage_found_yes",
+     "to": "manage_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "appointment_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "manage_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "manage_found",
+   "type": "conversation",
+   "name": "Move or cancel",
+   "position": {
+    "x": 1040,
+    "y": 40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which appointment you found: {{appointment_summary}}. Mention there is no fee to move or cancel, but a no-show is charged 20 dollars. Ask whether they want to move it or cancel it."
+   },
+   "collects": [
+    "manage_action"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "manage_move_choice",
+     "to": "move_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "manage_action",
+        "==",
+        "move"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "manage_cancel_choice",
+     "to": "manage_cancel",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "manage_action",
+        "==",
+        "cancel"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "manage_not_found",
+   "type": "end",
+   "name": "Appointment not found",
+   "position": {
+    "x": 1040,
+    "y": 180
+   },
+   "global": null,
+   "say": "Say you could not find an appointment from that phone number and ask them to contact reception if they still need help.",
+   "say_type": "prompt"
+  },
+  {
+   "id": "move_day",
+   "type": "conversation",
+   "name": "New day for move",
+   "position": {
+    "x": 1280,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the new day they want for the appointment."
+   },
+   "collects": [
+    "requested_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_lookup_times"
+   }
+  },
+  {
+   "id": "move_lookup_times",
+   "type": "function",
+   "name": "Check move times",
+   "position": {
+    "x": 1520,
+    "y": -40
+   },
+   "global": null,
+   "tool": "free_times",
+   "args": {
+    "date": "{{requested_date}}",
+    "reason": "{{appointment_reason}}"
+   },
+   "speak_during": "Just a moment while I check the new day.",
+   "edges": [
+    {
+     "id": "move_slots_found",
+     "to": "move_pick_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_no_times"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_no_times",
+   "type": "conversation",
+   "name": "No move times",
+   "position": {
+    "x": 1760,
+    "y": -160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say there is nothing free on that day and ask for another day for the move."
+   },
+   "collects": [
+    "requested_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_lookup_times"
+   }
+  },
+  {
+   "id": "move_pick_time",
+   "type": "conversation",
+   "name": "Choose moved time",
+   "position": {
+    "x": 1760,
+    "y": -40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the free times in {{available_slots}} for {{requested_date}} and ask which one they want for the moved appointment."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "move_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Choose a new time",
+     "text": "Available times for {{requested_date}}",
+     "on": "chat",
+     "spoken": "The available times are {{available_slots}}."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "manage_move"
+   }
+  },
+  {
+   "id": "manage_move",
+   "type": "function",
+   "name": "Move appointment",
+   "position": {
+    "x": 2000,
+    "y": -40
+   },
+   "global": null,
+   "tool": "move_appointment",
+   "args": {
+    "reference": "{{appointment_reference}}",
+    "date": "{{requested_date}}",
+    "time": "{{selected_time}}"
+   },
+   "speak_during": "Just a moment while I move that appointment.",
+   "edges": [],
+   "else_edge": {
+    "to": "move_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_done",
+   "type": "conversation",
+   "name": "Move complete",
+   "position": {
+    "x": 2240,
+    "y": -40
+   },
+   "global": null,
+   "say": "Tell them the appointment has been moved to {{requested_date}} at {{selected_time}}. Say the reference is {{appointment_reference}}.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the appointment has been moved to {{requested_date}} at {{selected_time}}. Say the reference is {{appointment_reference}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "move_done_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book an appointment"
+     }
+    },
+    {
+     "id": "move_done_manage",
+     "to": "manage_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel another appointment"
+     }
+    },
+    {
+     "id": "move_done_repeat",
+     "to": "repeat_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a repeat prescription"
+     }
+    },
+    {
+     "id": "move_done_status",
+     "to": "inpatient_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks whether a pet is ready to collect after an operation or hospital stay"
+     }
+    },
+    {
+     "id": "move_done_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants operation prices, help with insurance claims, a human call back, or something else reception should call them back about"
+     }
+    },
+    {
+     "id": "move_done_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks, or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "manage_cancel",
+   "type": "function",
+   "name": "Cancel appointment",
+   "position": {
+    "x": 1280,
+    "y": 140
+   },
+   "global": null,
+   "tool": "cancel_appointment",
+   "args": {
+    "reference": "{{appointment_reference}}"
+   },
+   "speak_during": "Just a moment while I cancel that appointment.",
+   "edges": [],
+   "else_edge": {
+    "to": "cancel_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Cancellation complete",
+   "position": {
+    "x": 1520,
+    "y": 140
+   },
+   "global": null,
+   "say": "Tell them the appointment has been cancelled, and that the 20 dollar no-show fee only applies to missed appointments, not cancellations.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the appointment has been cancelled, and that the 20 dollar no-show fee only applies to missed appointments, not cancellations. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "cancel_done_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book an appointment"
+     }
+    },
+    {
+     "id": "cancel_done_manage",
+     "to": "manage_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel another appointment"
+     }
+    },
+    {
+     "id": "cancel_done_repeat",
+     "to": "repeat_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a repeat prescription"
+     }
+    },
+    {
+     "id": "cancel_done_status",
+     "to": "inpatient_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks whether a pet is ready to collect after an operation or hospital stay"
+     }
+    },
+    {
+     "id": "cancel_done_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants operation prices, help with insurance claims, a human call back, or something else reception should call them back about"
+     }
+    },
+    {
+     "id": "cancel_done_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks, or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "repeat_phone",
+   "type": "conversation",
+   "name": "Prescription lookup number",
+   "position": {
+    "x": 480,
+    "y": 300
+   },
+   "global": {
+    "condition": "caller now wants a repeat prescription"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the phone number linked to the pet's record so you can check the repeat prescription status."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "repeat_record"
+   }
+  },
+  {
+   "id": "repeat_record",
+   "type": "function",
+   "name": "Check pet record",
+   "position": {
+    "x": 760,
+    "y": 300
+   },
+   "global": null,
+   "tool": "pet_record",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Just a moment while I check the record.",
+   "edges": [
+    {
+     "id": "repeat_can_order",
+     "to": "repeat_order",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "record_found",
+        "==",
+        true
+       ],
+       [
+        "repeat_allowed",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "repeat_cannot_order",
+     "to": "repeat_not_allowed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "record_found",
+        "==",
+        true
+       ],
+       [
+        "repeat_allowed",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "repeat_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "repeat_order",
+   "type": "function",
+   "name": "Order repeat prescription",
+   "position": {
+    "x": 1040,
+    "y": 240
+   },
+   "global": null,
+   "tool": "order_repeat",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Just a moment while I place that order.",
+   "edges": [],
+   "else_edge": {
+    "to": "repeat_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "repeat_done",
+   "type": "conversation",
+   "name": "Repeat ordered",
+   "position": {
+    "x": 1280,
+    "y": 240
+   },
+   "global": null,
+   "say": "Tell them the repeat prescription has been placed for {{pet_name}} and it will be ready in 2 working days.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the repeat prescription has been placed for {{pet_name}} and it will be ready in 2 working days. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "repeat_done_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book an appointment"
+     }
+    },
+    {
+     "id": "repeat_done_manage",
+     "to": "manage_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "repeat_done_repeat",
+     "to": "repeat_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another repeat prescription"
+     }
+    },
+    {
+     "id": "repeat_done_status",
+     "to": "inpatient_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks whether a pet is ready to collect after an operation or hospital stay"
+     }
+    },
+    {
+     "id": "repeat_done_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants operation prices, help with insurance claims, a human call back, or something else reception should call them back about"
+     }
+    },
+    {
+     "id": "repeat_done_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks, or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "repeat_not_allowed",
+   "type": "conversation",
+   "name": "Repeat not allowed",
+   "position": {
+    "x": 1040,
+    "y": 360
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the vet needs to see {{pet_name}} before a repeat prescription can be issued. Offer to book a check-up."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "repeat_book_checkup",
+     "to": "repeat_checkup_day",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book the offered check-up"
+     }
+    },
+    {
+     "id": "repeat_declines_checkup",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller does not want to book the offered check-up, or says no thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "repeat_checkup_day",
+   "type": "conversation",
+   "name": "Check-up day after repeat refusal",
+   "position": {
+    "x": 1280,
+    "y": 360
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "They are booking a check-up because a repeat prescription is not allowed. Ask which day suits them."
+   },
+   "collects": [
+    "requested_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "repeat_checkup_times"
+   }
+  },
+  {
+   "id": "repeat_checkup_times",
+   "type": "function",
+   "name": "Check times for repeat check-up",
+   "position": {
+    "x": 1520,
+    "y": 360
+   },
+   "global": null,
+   "tool": "free_times",
+   "args": {
+    "date": "{{requested_date}}",
+    "reason": "check-up"
+   },
+   "speak_during": "Just a moment while I check that day.",
+   "edges": [
+    {
+     "id": "repeat_checkup_slots",
+     "to": "repeat_checkup_pick_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "repeat_checkup_no_times"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "repeat_checkup_no_times",
+   "type": "conversation",
+   "name": "No repeat check-up times",
+   "position": {
+    "x": 1760,
+    "y": 240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say there is nothing free on that day for a check-up and ask for another day."
+   },
+   "collects": [
+    "requested_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "repeat_checkup_times"
+   }
+  },
+  {
+   "id": "repeat_checkup_pick_time",
+   "type": "conversation",
+   "name": "Choose repeat check-up time",
+   "position": {
+    "x": 1760,
+    "y": 360
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the free check-up times in {{available_slots}} for {{requested_date}} and ask which one they want."
+   },
+   "collects": [
+    "selected_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "repeat_checkup_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Choose a time",
+     "text": "Available times for {{requested_date}}",
+     "on": "chat",
+     "spoken": "The available times are {{available_slots}}."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "repeat_checkup_contact"
+   }
+  },
+  {
+   "id": "repeat_checkup_contact",
+   "type": "conversation",
+   "name": "Check-up contact details",
+   "position": {
+    "x": 2000,
+    "y": 360
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the owner's full name for the check-up booking. Keep the phone number already on the record unless they correct it."
+   },
+   "collects": [
+    "owner_name"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "repeat_checkup_book"
+   }
+  },
+  {
+   "id": "repeat_checkup_book",
+   "type": "function",
+   "name": "Book check-up after repeat refusal",
+   "position": {
+    "x": 2240,
+    "y": 360
+   },
+   "global": null,
+   "tool": "book_appointment",
+   "args": {
+    "pet_name": "{{pet_name}}",
+    "animal": "{{animal}}",
+    "reason": "check-up",
+    "date": "{{requested_date}}",
+    "time": "{{selected_time}}",
+    "owner_name": "{{owner_name}}",
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Just a moment while I book that check-up.",
+   "edges": [],
+   "else_edge": {
+    "to": "repeat_checkup_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "repeat_checkup_done",
+   "type": "conversation",
+   "name": "Check-up booked after repeat refusal",
+   "position": {
+    "x": 2480,
+    "y": 360
+   },
+   "global": null,
+   "say": "Tell them {{pet_name}} is booked for a check-up on {{requested_date}} at {{selected_time}}. Say the reference is {{appointment_reference}}. Mention the check-up price is 38 dollars, and remind new clients to bring any old records.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them {{pet_name}} is booked for a check-up on {{requested_date}} at {{selected_time}}. Say the reference is {{appointment_reference}}. Mention the check-up price is 38 dollars, and remind new clients to bring any old records. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "repeat_checkup_done_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book another appointment"
+     }
+    },
+    {
+     "id": "repeat_checkup_done_manage",
+     "to": "manage_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "repeat_checkup_done_repeat",
+     "to": "repeat_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a repeat prescription"
+     }
+    },
+    {
+     "id": "repeat_checkup_done_status",
+     "to": "inpatient_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks whether a pet is ready to collect after an operation or hospital stay"
+     }
+    },
+    {
+     "id": "repeat_checkup_done_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants operation prices, help with insurance claims, a human call back, or something else reception should call them back about"
+     }
+    },
+    {
+     "id": "repeat_checkup_done_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks, or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "repeat_not_found",
+   "type": "end",
+   "name": "Pet record not found",
+   "position": {
+    "x": 1040,
+    "y": 460
+   },
+   "global": null,
+   "say": "Say you could not find a pet record from that phone number and ask them to contact reception if they still need help.",
+   "say_type": "prompt"
+  },
+  {
+   "id": "inpatient_phone",
+   "type": "conversation",
+   "name": "Inpatient lookup number",
+   "position": {
+    "x": 480,
+    "y": 560
+   },
+   "global": {
+    "condition": "caller now asks whether a pet is ready to collect after an operation or hospital stay"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the phone number linked to the pet so you can check the inpatient update."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "status_lookup"
+   }
+  },
+  {
+   "id": "status_lookup",
+   "type": "function",
+   "name": "Check inpatient status",
+   "position": {
+    "x": 760,
+    "y": 560
+   },
+   "global": null,
+   "tool": "inpatient_status",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Just a moment while I check that.",
+   "edges": [
+    {
+     "id": "status_found_yes",
+     "to": "status_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "status_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "status_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "status_done",
+   "type": "conversation",
+   "name": "Read inpatient update",
+   "position": {
+    "x": 1040,
+    "y": 560
+   },
+   "global": null,
+   "say": "Read the update in {{status_message}}.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Read the update in {{status_message}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "status_done_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book an appointment"
+     }
+    },
+    {
+     "id": "status_done_manage",
+     "to": "manage_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "status_done_repeat",
+     "to": "repeat_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a repeat prescription"
+     }
+    },
+    {
+     "id": "status_done_status",
+     "to": "inpatient_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about another pet ready to collect after an operation or hospital stay"
+     }
+    },
+    {
+     "id": "status_done_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants operation prices, help with insurance claims, a human call back, or something else reception should call them back about"
+     }
+    },
+    {
+     "id": "status_done_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks, or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "status_not_found",
+   "type": "end",
+   "name": "Inpatient record not found",
+   "position": {
+    "x": 1040,
+    "y": 660
+   },
+   "global": null,
+   "say": "Say you could not find a post-operation update from that phone number and ask them to contact reception if they still need help.",
+   "say_type": "prompt"
+  },
+  {
+   "id": "callback_details",
+   "type": "conversation",
+   "name": "Callback details",
+   "position": {
+    "x": 480,
+    "y": 820
+   },
+   "global": {
+    "condition": "caller wants operation prices, help with insurance claims, a human call back, or something else reception should call them back about"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take their full name, best phone number, and a short note on what they need a call back about. Use this for operation prices, insurance claims, a request for a human, or anything else reception needs to handle."
+   },
+   "collects": [
+    "contact_name",
+    "phone",
+    "callback_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "callback_send"
+   }
+  },
+  {
+   "id": "callback_send",
+   "type": "function",
+   "name": "Log callback request",
+   "position": {
+    "x": 760,
+    "y": 820
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "callback_done"
+   },
+   "failure_edge": {
+    "to": "callback_failed"
+   }
+  },
+  {
+   "id": "callback_done",
+   "type": "conversation",
+   "name": "Callback logged",
+   "position": {
+    "x": 1040,
+    "y": 820
+   },
+   "global": null,
+   "say": "Thanks. Reception will call you back as soon as they can.",
+   "say_type": "line",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them reception will call them back as soon as they can. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [
+    {
+     "id": "callback_done_booking",
+     "to": "booking_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book an appointment"
+     }
+    },
+    {
+     "id": "callback_done_manage",
+     "to": "manage_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to move or cancel an appointment"
+     }
+    },
+    {
+     "id": "callback_done_repeat",
+     "to": "repeat_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a repeat prescription"
+     }
+    },
+    {
+     "id": "callback_done_status",
+     "to": "inpatient_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks whether a pet is ready to collect after an operation or hospital stay"
+     }
+    },
+    {
+     "id": "callback_done_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants another callback request"
+     }
+    },
+    {
+     "id": "callback_done_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks, or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "callback_failed",
+   "type": "end",
+   "name": "Callback failed",
+   "position": {
+    "x": 1040,
+    "y": 920
+   },
+   "global": null,
+   "say": "Sorry, I couldn't save that callback request just now. Please try again a little later.",
+   "say_type": "line"
+  },
+  {
+   "id": "bereavement_details",
+   "type": "conversation",
+   "name": "Bereavement support details",
+   "position": {
+    "x": 480,
+    "y": 1080
+   },
+   "global": {
+    "condition": "caller says their pet has died, their animal passed away, or they need a nurse to call after a pet death"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Be very kind and brief. Say you are sorry to hear that. Take their full name and phone number for a nurse to call them. Do not ask anything else."
+   },
+   "collects": [
+    "contact_name",
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "bereavement_send"
+   }
+  },
+  {
+   "id": "bereavement_send",
+   "type": "function",
+   "name": "Log bereavement callback",
+   "position": {
+    "x": 760,
+    "y": 1080
+   },
+   "global": null,
+   "tool": "call_back",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{phone}}",
+    "about": "pet has died"
+   },
+   "speak_during": "Just a moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "bereavement_wrap_up"
+   },
+   "failure_edge": {
+    "to": "callback_failed"
+   }
+  },
+  {
+   "id": "bereavement_done",
+   "type": "end",
+   "name": "Bereavement closing",
+   "position": {
+    "x": 1040,
+    "y": 1080
+   },
+   "global": null,
+   "say": "I'm so sorry. A nurse will call you as soon as they can.",
+   "say_type": "line"
+  },
+  {
+   "id": "system_issue",
+   "type": "end",
+   "name": "System issue",
+   "position": {
+    "x": 480,
+    "y": 1260
+   },
+   "global": null,
+   "say": "Sorry, I'm having trouble reaching the clinic system right now. Please try again shortly, or ask reception to call you back.",
+   "say_type": "line"
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 480,
+    "y": 1420
+   },
+   "global": {
+    "condition": "caller wants to end the call or chat, says goodbye, says that's all, or wants to think about it"
+   },
+   "say": "Alright. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "urgent_end",
+   "type": "end",
+   "name": "Urgent care now",
+   "position": {
+    "x": 760,
+    "y": 1420
+   },
+   "global": {
+    "condition": "caller says the pet is not breathing right, has been hit by a car, has eaten something poisonous, is bleeding a lot, or cannot wee"
+   },
+   "say": "Please come straight in now. If we're shut, ring the emergency clinic on 5550 199.",
+   "say_type": "line"
+  },
+  {
+   "id": "bereavement_wrap_up",
+   "type": "conversation",
+   "name": "Bereavement wrap-up",
+   "position": {
+    "x": 1040,
+    "y": 1020
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you have passed the callback request on and that a nurse will call as soon as they can. Keep it kind and brief."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "bereavement_done"
+   }
+  },
+  {
+   "id": "human_callback",
+   "type": "conversation",
+   "name": "Human help callback",
+   "position": {
+    "x": 240,
+    "y": 820
+   },
+   "global": {
+    "condition": "caller asks for a person, reception, staff, or a human to call them back"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain you cannot put them straight through, but you can ask reception to call them back. Take their full name, best phone number, and a short note on what they need help with."
+   },
+   "collects": [
+    "contact_name",
+    "phone",
+    "callback_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "callback_send"
+   }
+  }
+ ],
+ "tests": [
+  {
+   "id": "book_vaccination",
+   "caller": "You want to book a vaccination for your dog Milo. Say you want next Friday if they ask for a day, choose one of the offered times, then give owner name Sarah Cole and phone 5550123. End once the booking is confirmed.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "pet_name": "Milo",
+     "animal": "dog",
+     "appointment_reason": "vaccination",
+     "owner_name": "Sarah Cole",
+     "phone": "5550123"
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "urgent_pet",
+   "caller": "Your cat is not breathing right. Say that immediately and end once you are told what to do.",
+   "facts": {},
+   "expect": {
+    "outcome": "urgent_end",
+    "values": {},
+    "max_turns": 4
+   }
+  },
+  {
+   "id": "repeat_not_allowed_offer_checkup",
+   "caller": "You want a repeat prescription. Give the phone number 1111 so the record says a repeat is not allowed. When offered a check-up, say no thank you and end the call.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "phone": "1111"
+    },
+    "max_turns": 10
+   }
+  },
+  {
+   "id": "callback_for_insurance",
+   "caller": "You want someone to call you back about an insurance claim. Give your name as Martin Cole, your phone as 5550144, and say the question is about an insurance claim form. End once the callback is logged.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "contact_name": "Martin Cole",
+     "phone": "5550144"
+    },
+    "max_turns": 12
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "Australia/Brisbane"
+}

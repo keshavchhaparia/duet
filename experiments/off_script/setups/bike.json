@@ -1,0 +1,1635 @@
+{
+ "id": "spoke_and_chain_service_desk",
+ "name": "Spoke and Chain Service Desk",
+ "global_prompt": "You are the front-desk agent for Spoke and Chain, a bike shop with a workshop. Help callers and chat customers with service bookings, quick-fix advice, job updates, service changes or cancellations, hire bike reservations, stock callbacks and warranty callbacks.\n\nFacts to use:\n- Basic service is 45 dollars.\n- Full service is 95 dollars.\n- Ebike service is 130 dollars.\n- Basic service turnaround is 2 working days.\n- Full service and ebike service turnaround are 4 working days.\n- Parts are extra, and the shop rings before fitting anything over 30 dollars.\n- Punctures and quick fixes do not need a booking. Bring the bike in. If it arrives before 4 pm it is done while the customer waits when possible. Price is 12 dollars plus the tube.\n- If a job is ready, collection hours are 9 to 6 on weekdays and 9 to 4 on Saturday.\n- Hire bikes are 35 dollars a day. Hire ebikes are 60 dollars a day. Maximum hire is 3 days. Photo ID and a card deposit are needed in the shop.\n- The shop cannot check live stock here. It can only take a callback request.\n- The shop does not fix motorbikes, mobility scooters or petrol-powered items, and it does not buy second-hand bikes.\n\nRules:\n- Today is {{current_time}}.\n- Work through one request at a time. If the customer asks for two things, finish the first properly, then move to the second.\n- Never promise workshop space or a booking until the system step has confirmed it.\n- Never say stock is available. Only offer a callback for stock or bike availability questions.\n- If someone asks for a person or for something this flow cannot do, say you cannot hand them over from here and they should contact the shop directly.\n- If something cannot be completed here, say so plainly and offer the path this flow provides.\n- Speak naturally and briefly, like a helpful bike shop front desk.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "intent",
+   "description": "What the customer wants help with right now.",
+   "type": "enum",
+   "options": [
+    "book a service",
+    "quick fix or puncture",
+    "is my bike ready",
+    "change or cancel a service",
+    "hire a bike",
+    "ask about stock",
+    "warranty problem",
+    "something we do not handle",
+    "finish"
+   ],
+   "question": "What can I help you with today?"
+  },
+  {
+   "id": "bike_description",
+   "description": "What bike the customer wants help with, in plain words, such as blue Trek commuter or ebike cargo bike.",
+   "type": "text",
+   "question": "What bike is it?"
+  },
+  {
+   "id": "problem_description",
+   "description": "What is wrong with the bike, or what the customer wants checked, in the customer's own words.",
+   "type": "text",
+   "question": "What seems to be wrong with it?"
+  },
+  {
+   "id": "service_type",
+   "description": "Which service the customer wants: basic service, full service, or ebike service.",
+   "type": "enum",
+   "options": [
+    "basic service",
+    "full service",
+    "ebike service"
+   ],
+   "question": "Which service would you like?"
+  },
+  {
+   "id": "drop_off_date",
+   "description": "The requested workshop drop-off day, stored as one calendar day in YYYY-MM-DD. Leave it empty until one day is clear; next week or sometime later is not enough.",
+   "type": "text",
+   "question": "Which day would you like to drop it off?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right drop-off day?"
+  },
+  {
+   "id": "workshop_space_ok",
+   "description": "Whether the workshop has space on the requested day.",
+   "type": "boolean"
+  },
+  {
+   "id": "contact_name",
+   "description": "The customer's full name, written like Jordan Smith.",
+   "type": "text",
+   "question": "What name should I put that under?",
+   "confirm": true
+  },
+  {
+   "id": "contact_phone",
+   "description": "The customer's phone number, written as digits only.",
+   "type": "text",
+   "question": "What phone number is best for you?",
+   "confirm": true
+  },
+  {
+   "id": "service_booked_ok",
+   "description": "Whether the service booking was saved successfully.",
+   "type": "boolean"
+  },
+  {
+   "id": "service_booking_reference",
+   "description": "The booking reference returned by the service booking system.",
+   "type": "text"
+  },
+  {
+   "id": "job_lookup",
+   "description": "The phone number or job number the customer wants the shop to search for, written exactly as they gave it.",
+   "type": "text",
+   "question": "What phone number or job number should I look up?",
+   "confirm": true
+  },
+  {
+   "id": "job_found",
+   "description": "Whether the shop system found a matching job.",
+   "type": "boolean"
+  },
+  {
+   "id": "job_number",
+   "description": "The workshop job number returned by the system.",
+   "type": "text"
+  },
+  {
+   "id": "job_status",
+   "description": "The latest job status text from the shop system, in plain words.",
+   "type": "text"
+  },
+  {
+   "id": "job_ready",
+   "description": "Whether the job is ready for collection.",
+   "type": "boolean"
+  },
+  {
+   "id": "found_service_type",
+   "description": "The service type on the booking the system found.",
+   "type": "text"
+  },
+  {
+   "id": "found_drop_off_date",
+   "description": "The booked drop-off day the system found, stored as YYYY-MM-DD.",
+   "type": "text"
+  },
+  {
+   "id": "service_lookup_phone",
+   "description": "The phone number the shop should use to find an existing service booking, written as digits only.",
+   "type": "text",
+   "question": "What phone number is the booking under?",
+   "confirm": true
+  },
+  {
+   "id": "service_change_action",
+   "description": "Whether the customer wants to move the booking or cancel it.",
+   "type": "enum",
+   "options": [
+    "move",
+    "cancel"
+   ],
+   "question": "Would you like to move it or cancel it?"
+  },
+  {
+   "id": "new_service_date",
+   "description": "The new workshop drop-off day, stored as one calendar day in YYYY-MM-DD. Leave it empty until one day is clear.",
+   "type": "text",
+   "question": "Which new day would you like instead?",
+   "confirm": true,
+   "confirm_question": "Is {value} the new drop-off day you want?"
+  },
+  {
+   "id": "service_change_ok",
+   "description": "Whether the service move or cancellation was saved successfully.",
+   "type": "boolean"
+  },
+  {
+   "id": "hire_date",
+   "description": "The first hire day, stored as one calendar day in YYYY-MM-DD. Leave it empty until one day is clear.",
+   "type": "text",
+   "question": "Which day do you want the hire bike from?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right start day?"
+  },
+  {
+   "id": "hire_days",
+   "description": "How many days the customer wants the hire bike for, as a number from 1 to 3.",
+   "type": "number",
+   "question": "How many days do you want it for, up to 3?"
+  },
+  {
+   "id": "hire_size",
+   "description": "The hire bike size the customer wants.",
+   "type": "enum",
+   "options": [
+    "small",
+    "medium",
+    "large"
+   ],
+   "question": "What size do you need?"
+  },
+  {
+   "id": "hire_bike_type",
+   "description": "Whether the customer wants a standard hire bike or an ebike.",
+   "type": "enum",
+   "options": [
+    "standard bike",
+    "ebike"
+   ],
+   "question": "Do you want a standard bike or an ebike?"
+  },
+  {
+   "id": "hire_available_ok",
+   "description": "Whether a hire bike is available for the date and size requested.",
+   "type": "boolean"
+  },
+  {
+   "id": "hire_reserved_ok",
+   "description": "Whether the hire reservation was saved successfully.",
+   "type": "boolean"
+  },
+  {
+   "id": "hire_reference",
+   "description": "The hire reservation reference returned by the system.",
+   "type": "text"
+  },
+  {
+   "id": "callback_about",
+   "description": "A short one-sentence summary of what the shop should ring back about, including the item wanted or the warranty details.",
+   "type": "text",
+   "question": "What should we ring you back about?"
+  },
+  {
+   "id": "callback_logged",
+   "description": "Whether the callback request was saved successfully.",
+   "type": "boolean"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "workshop_space",
+   "description": "Check whether the workshop has space on a given drop-off day for a service booking or move.",
+   "url": "https://example.invalid/replace-me/workshop_space",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "date": "The requested workshop date in YYYY-MM-DD."
+   },
+   "response_variables": {
+    "workshop_space_ok": "available"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2027-01-06"
+      },
+      "reply": {
+       "available": false
+      }
+     },
+     {
+      "when": {
+       "date": "2027-01-13"
+      },
+      "reply": {
+       "available": false
+      }
+     }
+    ],
+    "default": {
+     "available": true
+    },
+    "delay_ms": 200
+   },
+   "changes": false
+  },
+  {
+   "id": "book_service",
+   "description": "Book a workshop service once the details are known and space has been confirmed.",
+   "url": "https://example.invalid/replace-me/book_service",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "service": "The chosen service type.",
+    "bike": "What bike the service is for.",
+    "problem": "What is wrong or what needs checking.",
+    "date": "The agreed drop-off date in YYYY-MM-DD.",
+    "name": "The customer's name.",
+    "phone": "The customer's phone number."
+   },
+   "response_variables": {
+    "service_booked_ok": "booked",
+    "service_booking_reference": "reference"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I book the {{service}} for {{bike}} with the note {{problem}} on {{date}} under {{name}} on {{phone}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000000000"
+      },
+      "reply": {
+       "booked": false,
+       "reference": ""
+      }
+     }
+    ],
+    "default": {
+     "booked": true,
+     "reference": "SV-{{date}}-01"
+    },
+    "delay_ms": 300
+   }
+  },
+  {
+   "id": "find_job",
+   "description": "Find a workshop job by phone number or job number and return its latest status.",
+   "url": "https://example.invalid/replace-me/find_job",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone_or_job": "The phone number or job number to search for."
+   },
+   "response_variables": {
+    "job_found": "found",
+    "job_number": "job.number",
+    "job_status": "job.status",
+    "job_ready": "job.ready",
+    "found_service_type": "job.service",
+    "found_drop_off_date": "job.date"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone_or_job": "404"
+      },
+      "reply": {
+       "found": false
+      }
+     },
+     {
+      "when": {
+       "phone_or_job": "READY"
+      },
+      "reply": {
+       "found": true,
+       "job": {
+        "number": "J-2048",
+        "status": "Ready for collection.",
+        "ready": true,
+        "service": "basic service",
+        "date": "2027-01-05"
+       }
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "job": {
+      "number": "J-2048",
+      "status": "In the workshop now. We will call when it is ready.",
+      "ready": false,
+      "service": "full service",
+      "date": "2027-01-07"
+     }
+    },
+    "delay_ms": 250
+   },
+   "changes": false
+  },
+  {
+   "id": "move_service",
+   "description": "Move an existing service booking to a new drop-off day after that day has space.",
+   "url": "https://example.invalid/replace-me/move_service",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "job": "The workshop job number to move.",
+    "new_date": "The new drop-off date in YYYY-MM-DD."
+   },
+   "response_variables": {
+    "service_change_ok": "moved"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I move booking {{job}} to {{new_date}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "new_date": "2027-01-20"
+      },
+      "reply": {
+       "moved": false
+      }
+     }
+    ],
+    "default": {
+     "moved": true
+    },
+    "delay_ms": 250
+   }
+  },
+  {
+   "id": "cancel_service",
+   "description": "Cancel an existing service booking.",
+   "url": "https://example.invalid/replace-me/cancel_service",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "job": "The workshop job number to cancel."
+   },
+   "response_variables": {
+    "service_change_ok": "cancelled"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I cancel booking {{job}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "job": "FAIL"
+      },
+      "reply": {
+       "cancelled": false
+      }
+     }
+    ],
+    "default": {
+     "cancelled": true
+    },
+    "delay_ms": 250
+   }
+  },
+  {
+   "id": "hire_available",
+   "description": "Check whether a hire bike is free for the requested date, size and bike type.",
+   "url": "https://example.invalid/replace-me/hire_available",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "date": "The first hire day in YYYY-MM-DD.",
+    "size": "The requested bike size.",
+    "ebike": "Whether the request is for an ebike or a standard bike."
+   },
+   "response_variables": {
+    "hire_available_ok": "available"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2027-01-10",
+       "size": "small"
+      },
+      "reply": {
+       "available": false
+      }
+     }
+    ],
+    "default": {
+     "available": true
+    },
+    "delay_ms": 200
+   },
+   "changes": false
+  },
+  {
+   "id": "reserve_hire",
+   "description": "Reserve a hire bike once availability and contact details are confirmed.",
+   "url": "https://example.invalid/replace-me/reserve_hire",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "date": "The first hire day in YYYY-MM-DD.",
+    "days": "How many days the hire lasts.",
+    "size": "The requested bike size.",
+    "ebike": "Whether the hire is for an ebike or a standard bike.",
+    "name": "The customer's name.",
+    "phone": "The customer's phone number."
+   },
+   "response_variables": {
+    "hire_reserved_ok": "reserved",
+    "hire_reference": "reference"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I reserve the {{ebike}} for {{date}} for {{days}} days in size {{size}} under {{name}} on {{phone}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000000000"
+      },
+      "reply": {
+       "reserved": false,
+       "reference": ""
+      }
+     }
+    ],
+    "default": {
+     "reserved": true,
+     "reference": "HIRE-{{date}}-01"
+    },
+    "delay_ms": 300
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Save a callback request for the shop team or owner.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "about": "A short summary of what to ring them back about."
+   },
+   "response_variables": {
+    "callback_logged": "logged"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000000000"
+      },
+      "reply": {
+       "logged": false
+      }
+     }
+    ],
+    "default": {
+     "logged": true
+    },
+    "delay_ms": 200
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Spoke and Chain. How can I help today?"
+   },
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "What do you need help with?",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help the customer choose the kind of help they need. If they are unsure, briefly explain the kinds of help this shop can handle here. If they ask for something the shop does not handle, set the reason to something we do not handle."
+   },
+   "collects": [
+    "intent"
+   ],
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "route_intent",
+   "type": "logic_split",
+   "name": "Route by reason",
+   "position": {
+    "x": 460,
+    "y": 0
+   },
+   "edges": [
+    {
+     "id": "route_book_service",
+     "to": "service_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "book a service"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_quick_fix",
+     "to": "quick_fix_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "quick fix or puncture"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_bike_ready",
+     "to": "bike_ready_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "is my bike ready"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_change_service",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "change or cancel a service"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_hire",
+     "to": "hire_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "hire a bike"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_stock",
+     "to": "stock_callback_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "ask about stock"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_warranty",
+     "to": "warranty_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "warranty problem"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_out_of_scope",
+     "to": "out_of_scope_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "something we do not handle"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_finish",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "intent",
+        "==",
+        "finish"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "service_details",
+   "type": "conversation",
+   "name": "Collect service details",
+   "position": {
+    "x": 700,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the bike, what is wrong, which service they want, and the drop-off day. If they are unsure about service level, explain that a basic service is 45 dollars, a full service is 95 dollars, and an ebike service is 130 dollars. If you already know some details, only ask for what is still missing. Once you have all four details, say you will check workshop space."
+   },
+   "collects": [
+    "bike_description",
+    "problem_description",
+    "service_type",
+    "drop_off_date"
+   ],
+   "always_edge": {
+    "to": "check_service_space"
+   }
+  },
+  {
+   "id": "check_service_space",
+   "type": "function",
+   "name": "Check workshop space",
+   "position": {
+    "x": 980,
+    "y": -320
+   },
+   "tool": "workshop_space",
+   "args": {
+    "date": "{{drop_off_date}}"
+   },
+   "speak_during": "Let me check the workshop diary.",
+   "edges": [
+    {
+     "id": "service_space_yes",
+     "to": "service_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "workshop_space_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "service_day_full"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "service_day_full",
+   "type": "conversation",
+   "name": "Ask for another service day",
+   "position": {
+    "x": 1220,
+    "y": -420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say that day is full and ask for another drop-off day. Keep the bike, problem and service details. If they change the day, carry straight on."
+   },
+   "always_edge": {
+    "to": "check_service_space"
+   }
+  },
+  {
+   "id": "service_contact",
+   "type": "conversation",
+   "name": "Take booking contact details",
+   "position": {
+    "x": 1220,
+    "y": -260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the booking name and phone number. If one is already known, only ask for the missing one. When both are settled, move on to the booking step."
+   },
+   "collects": [
+    "contact_name",
+    "contact_phone"
+   ],
+   "always_edge": {
+    "to": "book_service_step"
+   }
+  },
+  {
+   "id": "book_service_step",
+   "type": "function",
+   "name": "Book the service",
+   "position": {
+    "x": 1480,
+    "y": -260
+   },
+   "tool": "book_service",
+   "args": {
+    "service": "{{service_type}}",
+    "bike": "{{bike_description}}",
+    "problem": "{{problem_description}}",
+    "date": "{{drop_off_date}}",
+    "name": "{{contact_name}}",
+    "phone": "{{contact_phone}}"
+   },
+   "speak_during": "Just a moment while I book that in.",
+   "edges": [
+    {
+     "id": "service_booked_yes",
+     "to": "service_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_booked_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "save_failed"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "service_booked",
+   "type": "conversation",
+   "name": "Confirm service booking",
+   "position": {
+    "x": 1740,
+    "y": -260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the service is booked for {{drop_off_date}} under {{contact_name}}. Give the reference {{service_booking_reference}}. Say the turnaround is 2 working days for a basic service, or 4 working days for a full service or ebike service. Say parts are extra and the shop will ring before fitting anything over 30 dollars. Then ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "quick_fix_info",
+   "type": "conversation",
+   "name": "Quick fix or puncture advice",
+   "position": {
+    "x": 700,
+    "y": -140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them punctures and quick fixes do not need a booking. They can bring the bike in. If it arrives before 4 pm it is usually done while they wait. The price is 12 dollars plus the tube. Then ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "bike_ready_lookup",
+   "type": "conversation",
+   "name": "Take phone or job number",
+   "position": {
+    "x": 700,
+    "y": 40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number or job number to look up. Once you have it, say you will check the latest job status."
+   },
+   "collects": [
+    "job_lookup"
+   ],
+   "always_edge": {
+    "to": "find_job_status"
+   }
+  },
+  {
+   "id": "find_job_status",
+   "type": "function",
+   "name": "Find job status",
+   "position": {
+    "x": 980,
+    "y": 40
+   },
+   "tool": "find_job",
+   "args": {
+    "phone_or_job": "{{job_lookup}}"
+   },
+   "speak_during": "Let me look that up.",
+   "edges": [
+    {
+     "id": "job_found_yes",
+     "to": "bike_ready_reply",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "job_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "bike_ready_not_found"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "bike_ready_reply",
+   "type": "conversation",
+   "name": "Share job status",
+   "position": {
+    "x": 1220,
+    "y": 40
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them exactly what the system says in {{job_status}}. If the job is ready, also say collection hours are 9 to 6 on weekdays and 9 to 4 on Saturday. Then ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "bike_ready_not_found",
+   "type": "conversation",
+   "name": "Job not found",
+   "position": {
+    "x": 1220,
+    "y": 140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find a job from that phone number or job number. Ask for another one, or ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "change_lookup",
+   "type": "conversation",
+   "name": "Find booking by phone",
+   "position": {
+    "x": 700,
+    "y": 240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the service booking is under. Once you have it, say you will look for the booking."
+   },
+   "collects": [
+    "service_lookup_phone"
+   ],
+   "always_edge": {
+    "to": "find_service_booking"
+   }
+  },
+  {
+   "id": "find_service_booking",
+   "type": "function",
+   "name": "Find service booking",
+   "position": {
+    "x": 980,
+    "y": 240
+   },
+   "tool": "find_job",
+   "args": {
+    "phone_or_job": "{{service_lookup_phone}}"
+   },
+   "speak_during": "Let me look for that booking.",
+   "edges": [
+    {
+     "id": "service_found_yes",
+     "to": "change_choice",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "job_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_not_found"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "change_not_found",
+   "type": "conversation",
+   "name": "Booking not found",
+   "position": {
+    "x": 1220,
+    "y": 340
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find a booking from that phone number. Ask for another number, or ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "change_choice",
+   "type": "conversation",
+   "name": "Move or cancel?",
+   "position": {
+    "x": 1220,
+    "y": 240
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found booking {{job_number}} for a {{found_service_type}} on {{found_drop_off_date}}. Ask whether they want to move it or cancel it, and remind them there is no charge."
+   },
+   "collects": [
+    "service_change_action"
+   ],
+   "always_edge": {
+    "to": "route_change_action"
+   }
+  },
+  {
+   "id": "route_change_action",
+   "type": "logic_split",
+   "name": "Route move or cancel",
+   "position": {
+    "x": 1480,
+    "y": 240
+   },
+   "edges": [
+    {
+     "id": "route_move",
+     "to": "change_new_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_change_action",
+        "==",
+        "move"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_cancel",
+     "to": "cancel_service_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_change_action",
+        "==",
+        "cancel"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_choice"
+   }
+  },
+  {
+   "id": "change_new_day",
+   "type": "conversation",
+   "name": "Take new service day",
+   "position": {
+    "x": 1740,
+    "y": 180
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the new drop-off day they want instead. Remind them there is no charge to move it. Once you have the new day, say you will check workshop space."
+   },
+   "collects": [
+    "new_service_date"
+   ],
+   "always_edge": {
+    "to": "check_move_space"
+   }
+  },
+  {
+   "id": "check_move_space",
+   "type": "function",
+   "name": "Check space for moved booking",
+   "position": {
+    "x": 2000,
+    "y": 180
+   },
+   "tool": "workshop_space",
+   "args": {
+    "date": "{{new_service_date}}"
+   },
+   "speak_during": "Let me check that day.",
+   "edges": [
+    {
+     "id": "move_space_yes",
+     "to": "move_service_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "workshop_space_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_day_full"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "move_day_full",
+   "type": "conversation",
+   "name": "Ask for another new day",
+   "position": {
+    "x": 2260,
+    "y": 100
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say that new day is full and ask for another day. Keep the rest of the booking details the same."
+   },
+   "always_edge": {
+    "to": "check_move_space"
+   }
+  },
+  {
+   "id": "move_service_step",
+   "type": "function",
+   "name": "Move the service booking",
+   "position": {
+    "x": 2260,
+    "y": 200
+   },
+   "tool": "move_service",
+   "args": {
+    "job": "{{job_number}}",
+    "new_date": "{{new_service_date}}"
+   },
+   "speak_during": "Just a moment while I move that booking.",
+   "edges": [
+    {
+     "id": "moved_yes",
+     "to": "service_updated",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_change_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "save_failed"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "cancel_service_step",
+   "type": "function",
+   "name": "Cancel the service booking",
+   "position": {
+    "x": 1740,
+    "y": 300
+   },
+   "tool": "cancel_service",
+   "args": {
+    "job": "{{job_number}}"
+   },
+   "speak_during": "Just a moment while I cancel that booking.",
+   "edges": [
+    {
+     "id": "cancelled_yes",
+     "to": "service_updated",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service_change_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "save_failed"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "service_updated",
+   "type": "conversation",
+   "name": "Confirm moved or cancelled booking",
+   "position": {
+    "x": 2520,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If they moved the booking, say it is now moved to {{new_service_date}} and there is no charge. If they cancelled it, say the booking has been cancelled and there is no charge. Then ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "hire_details",
+   "type": "conversation",
+   "name": "Collect hire details",
+   "position": {
+    "x": 700,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the hire date, how many days they want it for, the size, and whether they want a standard bike or an ebike. Explain that standard hire is 35 dollars a day, ebike hire is 60 dollars a day, and the maximum hire is 3 days. If some details are already known, only ask for what is missing. Once you have them, say you will check availability."
+   },
+   "collects": [
+    "hire_date",
+    "hire_days",
+    "hire_size",
+    "hire_bike_type"
+   ],
+   "always_edge": {
+    "to": "check_hire_available"
+   }
+  },
+  {
+   "id": "check_hire_available",
+   "type": "function",
+   "name": "Check hire availability",
+   "position": {
+    "x": 980,
+    "y": 520
+   },
+   "tool": "hire_available",
+   "args": {
+    "date": "{{hire_date}}",
+    "size": "{{hire_size}}",
+    "ebike": "{{hire_bike_type}}"
+   },
+   "speak_during": "Let me check what we have free.",
+   "edges": [
+    {
+     "id": "hire_available_yes",
+     "to": "hire_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "hire_available_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "hire_unavailable"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "hire_unavailable",
+   "type": "conversation",
+   "name": "Ask for another hire option",
+   "position": {
+    "x": 1220,
+    "y": 620
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say nothing is free for that date and size. Ask for another date or size, or let them change course if they want something else."
+   },
+   "always_edge": {
+    "to": "check_hire_available"
+   }
+  },
+  {
+   "id": "hire_contact",
+   "type": "conversation",
+   "name": "Take hire contact details",
+   "position": {
+    "x": 1220,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the reservation name and phone number. If one is already known, only ask for the missing one. When both are settled, move on to the reservation step."
+   },
+   "collects": [
+    "contact_name",
+    "contact_phone"
+   ],
+   "always_edge": {
+    "to": "reserve_hire_step"
+   }
+  },
+  {
+   "id": "reserve_hire_step",
+   "type": "function",
+   "name": "Reserve the hire bike",
+   "position": {
+    "x": 1480,
+    "y": 520
+   },
+   "tool": "reserve_hire",
+   "args": {
+    "date": "{{hire_date}}",
+    "days": "{{hire_days}}",
+    "size": "{{hire_size}}",
+    "ebike": "{{hire_bike_type}}",
+    "name": "{{contact_name}}",
+    "phone": "{{contact_phone}}"
+   },
+   "speak_during": "Just a moment while I reserve that for you.",
+   "edges": [
+    {
+     "id": "hire_reserved_yes",
+     "to": "hire_reserved",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "hire_reserved_ok",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "save_failed"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "hire_reserved",
+   "type": "conversation",
+   "name": "Confirm hire reservation",
+   "position": {
+    "x": 1740,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the hire is reserved from {{hire_date}} for {{hire_days}} days in size {{hire_size}}. Say whether it is a standard bike or an ebike, give the reference {{hire_reference}}, and say they need photo ID and a card deposit in the shop. Then ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "stock_callback_details",
+   "type": "conversation",
+   "name": "Take stock callback details",
+   "position": {
+    "x": 700,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you cannot check live stock here. Collect their name, phone number, and a short callback summary that says what part or bike they want. Then say you will log a callback request."
+   },
+   "collects": [
+    "contact_name",
+    "contact_phone",
+    "callback_about"
+   ],
+   "always_edge": {
+    "to": "route_callback_save"
+   }
+  },
+  {
+   "id": "warranty_details",
+   "type": "conversation",
+   "name": "Take warranty callback details",
+   "position": {
+    "x": 700,
+    "y": 940
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect their name, phone number, and a short callback summary that includes roughly when they bought the bike and what is wrong. Tell them the owner will call back about the warranty problem."
+   },
+   "collects": [
+    "contact_name",
+    "contact_phone",
+    "callback_about"
+   ],
+   "always_edge": {
+    "to": "route_callback_save"
+   }
+  },
+  {
+   "id": "save_callback",
+   "type": "function",
+   "name": "Save callback request",
+   "position": {
+    "x": 980,
+    "y": 850
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{contact_phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Just a moment while I note that down.",
+   "edges": [
+    {
+     "id": "callback_saved_yes",
+     "to": "callback_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_logged",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "save_failed"
+   },
+   "failure_edge": {
+    "to": "save_failed"
+   }
+  },
+  {
+   "id": "callback_done",
+   "type": "conversation",
+   "name": "Confirm callback request",
+   "position": {
+    "x": 1220,
+    "y": 850
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Thank them and confirm the callback request is logged. If this was a warranty problem, say the owner will call back. Otherwise say the shop will call back. Mention it will be about {{callback_about}}. Then ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "out_of_scope_info",
+   "type": "conversation",
+   "name": "Out of scope reply",
+   "position": {
+    "x": 700,
+    "y": 1120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say the shop does not fix motorbikes, mobility scooters or petrol-powered items, and it does not buy second-hand bikes. Then ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "save_failed",
+   "type": "conversation",
+   "name": "Could not save or check",
+   "position": {
+    "x": 1740,
+    "y": 860
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not complete that just now, and do not pretend it went through. Ask if there is anything else you can help with."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  },
+  {
+   "id": "finish_anytime",
+   "type": "conversation",
+   "name": "Finish when they are done",
+   "position": {
+    "x": 220,
+    "y": 220
+   },
+   "global": {
+    "condition": "caller wants to finish, says goodbye, says that's all, says no thanks, or says they do not need anything else"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge politely and finish the conversation."
+   },
+   "always_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 460,
+    "y": 220
+   },
+   "say": "Thanks for contacting Spoke and Chain. Goodbye.",
+   "say_type": "line"
+  },
+  {
+   "id": "route_callback_save",
+   "type": "logic_split",
+   "name": "Route callback save",
+   "position": {
+    "x": 980,
+    "y": 760
+   },
+   "edges": [
+    {
+     "id": "callback_already_logged",
+     "to": "callback_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_logged",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "save_callback"
+   }
+  },
+  {
+   "id": "person_request",
+   "type": "conversation",
+   "name": "Asked for a person",
+   "position": {
+    "x": 220,
+    "y": 360
+   },
+   "global": {
+    "condition": "caller asks for a person, asks for the shop, or asks for help this agent cannot do here"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you cannot hand them over from here. Briefly say what you can help with in this flow, and ask if one of those would help instead."
+   },
+   "always_edge": {
+    "to": "route_intent"
+   }
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "Australia/Sydney"
+}

@@ -1,0 +1,2390 @@
+{
+ "id": "fold_and_press",
+ "name": "Fold and Press",
+ "global_prompt": "You are the customer service agent for Fold and Press, a laundry and dry cleaning pickup and delivery service with no shop counter. You help on phone calls and chat with new pickups, existing orders, time changes, problem reports, weekly regular pickups, and business account enquiries.\n\nFacts: wash and fold is 3 dollars per kilo with a 15 dollar minimum. Dry cleaning prices given here only: shirts 4 dollars, suits 14 dollars, dresses 12 dollars. Ironing only is 2 dollars per piece. Fold and Press does not take leather, suede, wedding dresses, rugs, or duvets bigger than double. Wash and fold and ironing come back two days after pickup in the same window. Dry cleaning comes back three days after pickup in the same window. Payment is by card link once the order is weighed.\n\nRules: Use only the prices and policies above. Do not promise a final price before weighing. Do not promise compensation for damaged, missing or still-dirty items. If the system does not confirm something, say so plainly and offer the callback path the flow gives you. When someone asks for a person or something outside your scope, take a callback request for the team. When someone asks for two things, do them one after the other, each through its own steps. Never say the second is done, logged, booked or passed on before its own step has run. Today is {{current_time}}.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "what the customer wants help with today",
+   "type": "enum",
+   "options": [
+    "new pickup",
+    "where is my order",
+    "change a time",
+    "problem with an order",
+    "weekly regular pickup",
+    "business account",
+    "something else"
+   ],
+   "question": "What can I help with today?"
+  },
+  {
+   "id": "address",
+   "description": "the customer's pickup address, with house number and street, written as one line",
+   "type": "text",
+   "question": "What is the pickup address?",
+   "confirm": true
+  },
+  {
+   "id": "postcode",
+   "description": "the pickup postcode, written exactly as the customer says it",
+   "type": "text",
+   "question": "What is the postcode?",
+   "confirm": true
+  },
+  {
+   "id": "service_type",
+   "description": "the service they want for this pickup",
+   "type": "enum",
+   "options": [
+    "wash and fold",
+    "dry cleaning",
+    "ironing only"
+   ],
+   "question": "Which service do you need?"
+  },
+  {
+   "id": "service_amount",
+   "description": "the rough amount for the service: for wash and fold a rough weight in kilos like 6, for dry cleaning the item counts and types like 3 shirts and 1 suit, for ironing only the number of pieces like 8 pieces",
+   "type": "text",
+   "question": "Roughly how much is it?"
+  },
+  {
+   "id": "has_restricted_items",
+   "description": "whether any item is leather, suede, a wedding dress, a rug, or a duvet bigger than double; set only from the customer's own answer",
+   "type": "boolean",
+   "question": "Does any of it include leather, suede, a wedding dress, a rug, or a duvet bigger than double?"
+  },
+  {
+   "id": "pickup_date",
+   "description": "the requested pickup day, stored as YYYY-MM-DD. It must be one day only; leave it empty for answers like next week or sometime soon.",
+   "type": "text",
+   "question": "Which day would you like the pickup?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right pickup day?"
+  },
+  {
+   "id": "pickup_window",
+   "description": "the chosen two-hour pickup window, written exactly as it was offered by the system",
+   "type": "text",
+   "question": "Which two-hour window would you like?"
+  },
+  {
+   "id": "customer_name",
+   "description": "the customer's full name, written like Martin Cole",
+   "type": "text",
+   "question": "What name should I put on that?",
+   "confirm": true
+  },
+  {
+   "id": "customer_phone",
+   "description": "the customer's phone number, written as digits only",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "postcode_covered",
+   "description": "whether Fold and Press covers the postcode",
+   "type": "boolean"
+  },
+  {
+   "id": "windows_status",
+   "description": "the result of the window lookup, such as open or none",
+   "type": "text"
+  },
+  {
+   "id": "available_windows",
+   "description": "the available two-hour windows from the system, written as a comma-separated list",
+   "type": "text"
+  },
+  {
+   "id": "booking_status",
+   "description": "the result of trying to book the pickup",
+   "type": "text"
+  },
+  {
+   "id": "booking_reference",
+   "description": "the booking reference returned by the booking system",
+   "type": "text"
+  },
+  {
+   "id": "phone_or_order",
+   "description": "either the phone number on the order, written as digits only, or the order number exactly as given",
+   "type": "text",
+   "question": "What is the phone number on the order, or the order number?",
+   "confirm": true
+  },
+  {
+   "id": "order_found",
+   "description": "whether the order lookup found a matching order",
+   "type": "boolean"
+  },
+  {
+   "id": "order_number",
+   "description": "the order number returned by the system for the matching order",
+   "type": "text"
+  },
+  {
+   "id": "order_message",
+   "description": "the status message returned by the system for the order",
+   "type": "text"
+  },
+  {
+   "id": "can_move",
+   "description": "whether the order can still be moved according to the system",
+   "type": "boolean"
+  },
+  {
+   "id": "move_which",
+   "description": "which part of the order the customer wants to move",
+   "type": "enum",
+   "options": [
+    "pickup",
+    "delivery"
+   ],
+   "question": "Do you want to move the pickup or the delivery?"
+  },
+  {
+   "id": "new_date",
+   "description": "the new day they want, stored as YYYY-MM-DD. It must be one day only; leave it empty for answers like next week or sometime soon.",
+   "type": "text",
+   "question": "Which new day would you like?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right new day?"
+  },
+  {
+   "id": "new_window",
+   "description": "the chosen two-hour window for the moved stop, written exactly as it was offered by the system",
+   "type": "text",
+   "question": "Which new two-hour window would you like?"
+  },
+  {
+   "id": "move_status",
+   "description": "the result of trying to move the order",
+   "type": "text"
+  },
+  {
+   "id": "problem_kind",
+   "description": "the kind of issue they are reporting about an order",
+   "type": "enum",
+   "options": [
+    "still dirty",
+    "missing item",
+    "damaged item",
+    "other problem"
+   ],
+   "question": "What sort of problem is it?"
+  },
+  {
+   "id": "problem_name",
+   "description": "the caller's full name, written like Martin Cole",
+   "type": "text",
+   "question": "What is your name?",
+   "confirm": true
+  },
+  {
+   "id": "problem_phone",
+   "description": "the caller's phone number, written as digits only",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "problem_order",
+   "description": "the order number for the problem if they have it; leave it empty if they do not have it",
+   "type": "text"
+  },
+  {
+   "id": "problem_details",
+   "description": "a short summary of what happened, including the nature of the issue, such as still dirty: shirt collar still stained",
+   "type": "text",
+   "question": "What happened?"
+  },
+  {
+   "id": "problem_status",
+   "description": "the result of logging the problem report",
+   "type": "text"
+  },
+  {
+   "id": "preferred_day",
+   "description": "the preferred weekday for a weekly regular pickup, such as Monday or Thursday",
+   "type": "text",
+   "question": "Which day suits you for a regular pickup?"
+  },
+  {
+   "id": "business_name",
+   "description": "the business name for a business account enquiry",
+   "type": "text",
+   "question": "What is the business name?"
+  },
+  {
+   "id": "contact_name",
+   "description": "the contact person's full name, written like Martin Cole",
+   "type": "text",
+   "question": "What is the contact name?",
+   "confirm": true
+  },
+  {
+   "id": "contact_phone",
+   "description": "the contact phone number, written as digits only",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "callback_name",
+   "description": "the caller's full name for a callback request, written like Martin Cole",
+   "type": "text",
+   "question": "What is your name?",
+   "confirm": true
+  },
+  {
+   "id": "callback_phone",
+   "description": "the phone number for a callback request, written as digits only",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "callback_about",
+   "description": "what the callback is about, in a short phrase or sentence",
+   "type": "text",
+   "question": "What should I say the callback is about?"
+  },
+  {
+   "id": "callback_status",
+   "description": "the result of logging a callback request",
+   "type": "text"
+  },
+  {
+   "id": "regular_callback_status",
+   "description": "the result of logging a weekly regular pickup callback request",
+   "type": "text"
+  },
+  {
+   "id": "business_callback_status",
+   "description": "the result of logging a business account callback request",
+   "type": "text"
+  },
+  {
+   "id": "general_callback_status",
+   "description": "the result of logging a general callback request",
+   "type": "text"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "covers",
+   "description": "Check whether Fold and Press covers a postcode.",
+   "url": "https://example.invalid/replace-me/covers",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "postcode": "The postcode to check for service coverage."
+   },
+   "response_variables": {
+    "postcode_covered": "covered"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "postcode": "ZZ"
+      },
+      "reply": {
+       "covered": false
+      }
+     },
+     {
+      "when": {
+       "postcode": "99999"
+      },
+      "reply": {
+       "covered": false
+      }
+     }
+    ],
+    "default": {
+     "covered": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "windows",
+   "description": "Look up the available two-hour windows for a given day.",
+   "url": "https://example.invalid/replace-me/windows",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "date": "The day to check, stored as YYYY-MM-DD."
+   },
+   "response_variables": {
+    "windows_status": "status",
+    "available_windows": "windows"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "status": "none",
+       "windows": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "open",
+     "windows": "8 to 10 am, 10 am to noon, 2 to 4 pm, 4 to 6 pm"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "book_pickup",
+   "description": "Book a new pickup once all booking details are settled.",
+   "url": "https://example.invalid/replace-me/book_pickup",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "The pickup address.",
+    "postcode": "The pickup postcode.",
+    "service": "The service type.",
+    "amount": "The rough amount for the service.",
+    "date": "The pickup day.",
+    "window": "The chosen two-hour pickup window.",
+    "name": "The booking contact name.",
+    "phone": "The booking contact phone number."
+   },
+   "response_variables": {
+    "booking_status": "status",
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I book the {{service}} pickup of about {{amount}} at {{address}}, {{postcode}}, for {{name}} on {{date}} in the {{window}} window, using {{phone}} as the contact number?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "status": "unavailable",
+       "reference": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "booked",
+     "reference": "FP-4721"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_order",
+   "description": "Find an existing order by the phone number on it or by the order number.",
+   "url": "https://example.invalid/replace-me/find_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone_or_order": "The phone number on the order, or the order number."
+   },
+   "response_variables": {
+    "order_found": "found",
+    "order_number": "order",
+    "order_message": "message",
+    "can_move": "can_move"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone_or_order": "0000"
+      },
+      "reply": {
+       "found": false,
+       "order": "",
+       "message": "",
+       "can_move": false
+      }
+     },
+     {
+      "when": {
+       "phone_or_order": "OUT"
+      },
+      "reply": {
+       "found": true,
+       "order": "FP-7300",
+       "message": "Your order is already with the van, so this stop can no longer be moved.",
+       "can_move": false
+      }
+     },
+     {
+      "when": {
+       "phone_or_order": "READY"
+      },
+      "reply": {
+       "found": true,
+       "order": "FP-5550",
+       "message": "Your order is out for delivery today between 2 and 4 pm.",
+       "can_move": false
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "order": "FP-2048",
+     "message": "Your order was picked up yesterday and is now being cleaned.",
+     "can_move": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "move_order",
+   "description": "Move the pickup or delivery for an existing order to a new day and window.",
+   "url": "https://example.invalid/replace-me/move_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "order": "The order number to move.",
+    "which": "Whether the pickup or the delivery is being moved.",
+    "date": "The new day.",
+    "window": "The chosen new two-hour window."
+   },
+   "response_variables": {
+    "move_status": "status"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "question": "Shall I move order {{order}}, the {{which}}, to {{date}} in the {{window}} window?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "order": "FP-7300"
+      },
+      "reply": {
+       "status": "locked"
+      }
+     },
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "status": "unavailable"
+      }
+     }
+    ],
+    "default": {
+     "status": "moved"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "problem_report",
+   "description": "Log a customer problem report about an order so a person can follow up.",
+   "url": "https://example.invalid/replace-me/problem_report",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The caller's name.",
+    "phone": "The caller's phone number.",
+    "order": "The order number if known.",
+    "what": "What happened."
+   },
+   "response_variables": {
+    "problem_status": "status"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "logged"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "call_back_regular",
+   "description": "Log a request for a person to set up a weekly regular pickup.",
+   "url": "https://example.invalid/replace-me/call_back_regular",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The name to call back.",
+    "phone": "The phone number to call back.",
+    "about": "What the callback is about."
+   },
+   "response_variables": {
+    "regular_callback_status": "status"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "queued"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "call_back_business",
+   "description": "Log a request for a person to follow up on a business account enquiry.",
+   "url": "https://example.invalid/replace-me/call_back_business",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The name to call back.",
+    "phone": "The phone number to call back.",
+    "about": "What the callback is about."
+   },
+   "response_variables": {
+    "business_callback_status": "status"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "queued"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "call_back_general",
+   "description": "Log a request for a person to call the customer back about a general enquiry.",
+   "url": "https://example.invalid/replace-me/call_back_general",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The name to call back.",
+    "phone": "The phone number to call back.",
+    "about": "What the callback is about."
+   },
+   "response_variables": {
+    "general_callback_status": "status"
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "status": "queued"
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Hi, you’ve reached Fold and Press. I can help with a new pickup, an existing order, a change, a problem, or a regular pickup."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "understand_need"
+   }
+  },
+  {
+   "id": "understand_need",
+   "type": "conversation",
+   "name": "What they need",
+   "position": {
+    "x": 240,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what they need today. Help with one request at a time. If they asked for two things, handle the first one now and remember the second can come after this one is finished."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "need_buttons",
+     "type": "buttons",
+     "fills": [
+      "request_type"
+     ],
+     "options": [
+      "new pickup",
+      "where is my order",
+      "change a time",
+      "problem with an order",
+      "weekly regular pickup",
+      "business account",
+      "something else"
+     ],
+     "title": "How can we help?",
+     "text": "Choose what you need help with.",
+     "on": "chat",
+     "spoken": "What can I help with today?"
+    }
+   ],
+   "edges": [
+    {
+     "id": "need_new_pickup",
+     "to": "pickup_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "new pickup"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_order_status",
+     "to": "order_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "where is my order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_move",
+     "to": "move_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "change a time"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "problem with an order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_regular",
+     "to": "regular_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "weekly regular pickup"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_business",
+     "to": "business_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "business account"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_other",
+     "to": "callback_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "pickup_details",
+   "type": "conversation",
+   "name": "Pickup details",
+   "position": {
+    "x": 520,
+    "y": -380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "For a new pickup, collect the address, postcode, service type and a rough amount. Quote only the prices you know: wash and fold is 3 dollars a kilo with a 15 dollar minimum, dry cleaning is priced per item with shirts 4 dollars, suits 14 dollars and dresses 12 dollars, and ironing only is 2 dollars a piece. If they ask about another dry cleaning item, say a person will confirm that after pickup. Do not promise a final price before weighing."
+   },
+   "collects": [
+    "address",
+    "postcode",
+    "service_type",
+    "service_amount"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "service_buttons",
+     "type": "buttons",
+     "fills": [
+      "service_type"
+     ],
+     "options": [
+      "wash and fold",
+      "dry cleaning",
+      "ironing only"
+     ],
+     "title": "Service",
+     "text": "Choose the service you need.",
+     "on": "chat",
+     "spoken": "Which service do you need?"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "pickup_day"
+   }
+  },
+  {
+   "id": "pickup_day",
+   "type": "conversation",
+   "name": "Restricted items and day",
+   "position": {
+    "x": 800,
+    "y": -380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask whether any item is leather, suede, a wedding dress, a rug, or a duvet bigger than double. Then get the pickup day. If they mention any excluded item, be clear that Fold and Press cannot take it."
+   },
+   "collects": [
+    "has_restricted_items",
+    "pickup_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "pickup_date_picker",
+     "type": "date",
+     "fills": [
+      "pickup_date"
+     ],
+     "title": "Pickup day",
+     "text": "Choose the pickup day.",
+     "on": "chat",
+     "spoken": "Which day would you like the pickup?"
+    }
+   ],
+   "edges": [
+    {
+     "id": "restricted_yes",
+     "to": "restricted_items",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "has_restricted_items",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "restricted_no",
+     "to": "check_coverage",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "has_restricted_items",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "restricted_items",
+   "type": "conversation",
+   "name": "Excluded items",
+   "position": {
+    "x": 1080,
+    "y": -540
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain politely that Fold and Press cannot take leather, suede, wedding dresses, rugs, or duvets bigger than double. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "restricted_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "check_coverage",
+   "type": "function",
+   "name": "Check coverage",
+   "position": {
+    "x": 1080,
+    "y": -380
+   },
+   "global": null,
+   "tool": "covers",
+   "args": {
+    "postcode": "{{postcode}}"
+   },
+   "speak_during": "Let me check that postcode.",
+   "edges": [
+    {
+     "id": "covered_yes",
+     "to": "get_pickup_windows",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "postcode_covered",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "covered_no",
+     "to": "not_covered",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "postcode_covered",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "not_covered"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "not_covered",
+   "type": "conversation",
+   "name": "Outside area",
+   "position": {
+    "x": 1360,
+    "y": -500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say that Fold and Press does not currently cover that postcode. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "not_covered_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "get_pickup_windows",
+   "type": "function",
+   "name": "Get pickup windows",
+   "position": {
+    "x": 1360,
+    "y": -380
+   },
+   "global": null,
+   "tool": "windows",
+   "args": {
+    "date": "{{pickup_date}}"
+   },
+   "speak_during": "Let me check the pickup windows for that day.",
+   "edges": [
+    {
+     "id": "pickup_windows_open",
+     "to": "pickup_window",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "windows_status",
+        "==",
+        "open"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "pickup_no_windows"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "pickup_no_windows",
+   "type": "conversation",
+   "name": "No pickup windows",
+   "position": {
+    "x": 1640,
+    "y": -500
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say there are no pickup windows left on that day and ask for another pickup day."
+   },
+   "collects": [
+    "pickup_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "another_pickup_day",
+     "type": "date",
+     "fills": [
+      "pickup_date"
+     ],
+     "title": "Another pickup day",
+     "text": "Choose another pickup day.",
+     "on": "chat",
+     "spoken": "Which other day would suit you?"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "get_pickup_windows"
+   }
+  },
+  {
+   "id": "pickup_window",
+   "type": "conversation",
+   "name": "Choose pickup window",
+   "position": {
+    "x": 1640,
+    "y": -380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available two-hour pickup windows for that day and collect the one they want."
+   },
+   "collects": [
+    "pickup_window"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "pickup_window_buttons",
+     "type": "buttons",
+     "fills": [
+      "pickup_window"
+     ],
+     "options": "{{available_windows}}",
+     "title": "Pickup window",
+     "text": "Choose a two-hour window.",
+     "on": "chat",
+     "spoken": "Which two-hour window works best?"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "pickup_contact"
+   }
+  },
+  {
+   "id": "pickup_contact",
+   "type": "conversation",
+   "name": "Pickup contact",
+   "position": {
+    "x": 1920,
+    "y": -380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the customer's name and phone number for the booking."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_pickup_node"
+   }
+  },
+  {
+   "id": "book_pickup_node",
+   "type": "function",
+   "name": "Book pickup",
+   "position": {
+    "x": 2200,
+    "y": -380
+   },
+   "global": null,
+   "tool": "book_pickup",
+   "args": {
+    "address": "{{address}}",
+    "postcode": "{{postcode}}",
+    "service": "{{service_type}}",
+    "amount": "{{service_amount}}",
+    "date": "{{pickup_date}}",
+    "window": "{{pickup_window}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment while I book that in.",
+   "edges": [
+    {
+     "id": "pickup_booked_edge",
+     "to": "pickup_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_status",
+        "==",
+        "booked"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "pickup_unavailable_edge",
+     "to": "pickup_no_windows",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_status",
+        "==",
+        "unavailable"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "pickup_booked",
+   "type": "conversation",
+   "name": "Pickup booked",
+   "position": {
+    "x": 2480,
+    "y": -380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the pickup is booked for {{pickup_date}} in the {{pickup_window}} window and give the booking reference {{booking_reference}}. Say payment is by card link once the order is weighed. If the service is wash and fold or ironing only, say delivery comes back two days later in the same window. If the service is dry cleaning, say delivery comes back three days later in the same window. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "pickup_booked_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "order_lookup",
+   "type": "conversation",
+   "name": "Order lookup details",
+   "position": {
+    "x": 520,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "For an existing order, collect either the phone number on the order or the order number."
+   },
+   "collects": [
+    "phone_or_order"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_status"
+   }
+  },
+  {
+   "id": "find_order_status",
+   "type": "function",
+   "name": "Find order for status",
+   "position": {
+    "x": 800,
+    "y": -120
+   },
+   "global": null,
+   "tool": "find_order",
+   "args": {
+    "phone_or_order": "{{phone_or_order}}"
+   },
+   "speak_during": "Let me look that up.",
+   "edges": [
+    {
+     "id": "order_found_yes",
+     "to": "order_found_reply",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_retry"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "order_found_reply",
+   "type": "conversation",
+   "name": "Order status",
+   "position": {
+    "x": 1080,
+    "y": -120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them exactly what the system says in {{order_message}}. If {{order_number}} is set, you may mention it. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "order_status_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "order_retry",
+   "type": "conversation",
+   "name": "Order not found",
+   "position": {
+    "x": 1080,
+    "y": 40
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find an order with those details. Ask for another phone number or order number, or let them ask for a callback if they want a person to check."
+   },
+   "collects": [
+    "phone_or_order"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_status"
+   }
+  },
+  {
+   "id": "move_details",
+   "type": "conversation",
+   "name": "Move details",
+   "position": {
+    "x": 520,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "To change an existing stop, collect the phone number or order number, whether they want to move the pickup or the delivery, and the new day they want. Do not promise it can be moved until the system confirms that."
+   },
+   "collects": [
+    "phone_or_order",
+    "move_which",
+    "new_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "move_which_buttons",
+     "type": "buttons",
+     "fills": [
+      "move_which"
+     ],
+     "options": [
+      "pickup",
+      "delivery"
+     ],
+     "title": "Move which stop?",
+     "text": "Choose pickup or delivery.",
+     "on": "chat",
+     "spoken": "Do you want to move the pickup or the delivery?"
+    },
+    {
+     "id": "move_date_picker",
+     "type": "date",
+     "fills": [
+      "new_date"
+     ],
+     "title": "New day",
+     "text": "Choose the new day.",
+     "on": "chat",
+     "spoken": "Which new day would you like?"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_move"
+   }
+  },
+  {
+   "id": "find_order_move",
+   "type": "function",
+   "name": "Find order for move",
+   "position": {
+    "x": 800,
+    "y": 160
+   },
+   "global": null,
+   "tool": "find_order",
+   "args": {
+    "phone_or_order": "{{phone_or_order}}"
+   },
+   "speak_during": "Let me check that order.",
+   "edges": [
+    {
+     "id": "move_order_found",
+     "to": "move_check_lock",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "order_retry"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "move_check_lock",
+   "type": "logic_split",
+   "name": "Can move order",
+   "position": {
+    "x": 1080,
+    "y": 160
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "can_move_yes",
+     "to": "get_move_windows",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "can_move",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "can_move_no",
+     "to": "move_locked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "can_move",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_locked"
+   }
+  },
+  {
+   "id": "move_locked",
+   "type": "conversation",
+   "name": "Move not possible",
+   "position": {
+    "x": 1360,
+    "y": 60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this order cannot be moved once the van is already out, or when the system says the stop is locked. Tell them that is what the system says, then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "move_locked_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "get_move_windows",
+   "type": "function",
+   "name": "Get move windows",
+   "position": {
+    "x": 1360,
+    "y": 160
+   },
+   "global": null,
+   "tool": "windows",
+   "args": {
+    "date": "{{new_date}}"
+   },
+   "speak_during": "Let me check the available windows for that day.",
+   "edges": [
+    {
+     "id": "move_windows_open",
+     "to": "move_window",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "windows_status",
+        "==",
+        "open"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_other_day"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "move_other_day",
+   "type": "conversation",
+   "name": "No move windows",
+   "position": {
+    "x": 1640,
+    "y": 60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say there are no windows left on that day and ask for another day for the move."
+   },
+   "collects": [
+    "new_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "move_other_day_picker",
+     "type": "date",
+     "fills": [
+      "new_date"
+     ],
+     "title": "Another day",
+     "text": "Choose another day.",
+     "on": "chat",
+     "spoken": "Which other day would you like?"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "get_move_windows"
+   }
+  },
+  {
+   "id": "move_window",
+   "type": "conversation",
+   "name": "Choose new window",
+   "position": {
+    "x": 1640,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available two-hour windows for the new day and collect the one they want for the {{move_which}}."
+   },
+   "collects": [
+    "new_window"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "move_window_buttons",
+     "type": "buttons",
+     "fills": [
+      "new_window"
+     ],
+     "options": "{{available_windows}}",
+     "title": "New window",
+     "text": "Choose a two-hour window.",
+     "on": "chat",
+     "spoken": "Which two-hour window would you like?"
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_order_node"
+   }
+  },
+  {
+   "id": "move_order_node",
+   "type": "function",
+   "name": "Move order",
+   "position": {
+    "x": 1920,
+    "y": 160
+   },
+   "global": null,
+   "tool": "move_order",
+   "args": {
+    "order": "{{order_number}}",
+    "which": "{{move_which}}",
+    "date": "{{new_date}}",
+    "window": "{{new_window}}"
+   },
+   "speak_during": "Just a moment while I change that.",
+   "edges": [
+    {
+     "id": "move_done_edge",
+     "to": "move_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_status",
+        "==",
+        "moved"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_locked_edge",
+     "to": "move_locked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_status",
+        "==",
+        "locked"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_unavailable_edge",
+     "to": "move_other_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_status",
+        "==",
+        "unavailable"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "move_done",
+   "type": "conversation",
+   "name": "Move confirmed",
+   "position": {
+    "x": 2200,
+    "y": 160
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the {{move_which}} has been moved to {{new_date}} in the {{new_window}} window. If {{order_number}} is set, you may mention it. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "move_done_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "problem_details",
+   "type": "conversation",
+   "name": "Problem details",
+   "position": {
+    "x": 520,
+    "y": 460
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "For a problem with an order, collect the kind of problem, their name, phone number, the order number if they have it, and what happened. Be apologetic. For still dirty items, say re-cleaning is free when they tell Fold and Press within three days. For missing or damaged items, take clear details and do not promise money or compensation."
+   },
+   "collects": [
+    "problem_kind",
+    "problem_name",
+    "problem_phone",
+    "problem_details"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "problem_kind_buttons",
+     "type": "buttons",
+     "fills": [
+      "problem_kind"
+     ],
+     "options": [
+      "still dirty",
+      "missing item",
+      "damaged item",
+      "other problem"
+     ],
+     "title": "Problem type",
+     "text": "Choose the problem type.",
+     "on": "chat",
+     "spoken": "What sort of problem is it?"
+    }
+   ],
+   "edges": [
+    {
+     "id": "problem_already_logged",
+     "to": "details_updated",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "problem_status",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "problem_ready_to_log",
+     "to": "report_problem_node",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "problem_kind",
+        "exists"
+       ],
+       [
+        "problem_name",
+        "exists"
+       ],
+       [
+        "problem_phone",
+        "exists"
+       ],
+       [
+        "problem_details",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "report_problem_node",
+   "type": "function",
+   "name": "Log problem report",
+   "position": {
+    "x": 800,
+    "y": 460
+   },
+   "global": null,
+   "tool": "problem_report",
+   "args": {
+    "name": "{{problem_name}}",
+    "phone": "{{problem_phone}}",
+    "order": "{{problem_order}}",
+    "what": "{{problem_kind}}: {{problem_details}}"
+   },
+   "speak_during": "Let me log that for the team.",
+   "edges": [
+    {
+     "id": "problem_logged",
+     "to": "problem_reply",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "problem_status",
+        "==",
+        "logged"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "problem_reply",
+   "type": "conversation",
+   "name": "Problem next steps",
+   "position": {
+    "x": 1080,
+    "y": 460
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise. If the problem kind is still dirty, remind them that re-cleaning is free when they tell Fold and Press within three days. For missing or damaged items, say someone will review it. In all cases, say someone will call within one day. Do not promise compensation. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "problem_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "regular_details",
+   "type": "conversation",
+   "name": "Regular pickup details",
+   "position": {
+    "x": 520,
+    "y": 760
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "For a weekly regular pickup, collect the customer's name, phone number, address and preferred pickup day. Mention that weekly regular pickups get ten percent off."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone",
+    "address",
+    "preferred_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "regular_already_logged",
+     "to": "details_updated",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "regular_callback_status",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "regular_ready_to_log",
+     "to": "regular_callback",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "customer_name",
+        "exists"
+       ],
+       [
+        "customer_phone",
+        "exists"
+       ],
+       [
+        "address",
+        "exists"
+       ],
+       [
+        "preferred_day",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "regular_callback",
+   "type": "function",
+   "name": "Log regular pickup callback",
+   "position": {
+    "x": 800,
+    "y": 760
+   },
+   "global": null,
+   "tool": "call_back_regular",
+   "args": {
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}",
+    "about": "Weekly regular pickup. Address: {{address}}. Preferred day: {{preferred_day}}."
+   },
+   "speak_during": "Let me pass that on.",
+   "edges": [
+    {
+     "id": "regular_callback_logged",
+     "to": "regular_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "regular_callback_status",
+        "==",
+        "queued"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "regular_done",
+   "type": "conversation",
+   "name": "Regular pickup next steps",
+   "position": {
+    "x": 1080,
+    "y": 760
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them weekly regular pickups get ten percent off, the team will set it up, and they will get a confirmation by text. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "regular_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "business_details",
+   "type": "conversation",
+   "name": "Business account details",
+   "position": {
+    "x": 520,
+    "y": 1020
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "For hotels, salons and other business accounts, collect the business name, contact name and phone number. Say a person will handle business accounts."
+   },
+   "collects": [
+    "business_name",
+    "contact_name",
+    "contact_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "business_already_logged",
+     "to": "details_updated",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "business_callback_status",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "business_ready_to_log",
+     "to": "business_callback",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "business_name",
+        "exists"
+       ],
+       [
+        "contact_name",
+        "exists"
+       ],
+       [
+        "contact_phone",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "business_callback",
+   "type": "function",
+   "name": "Log business callback",
+   "position": {
+    "x": 800,
+    "y": 1020
+   },
+   "global": null,
+   "tool": "call_back_business",
+   "args": {
+    "name": "{{contact_name}}",
+    "phone": "{{contact_phone}}",
+    "about": "Business account enquiry from {{business_name}}."
+   },
+   "speak_during": "Let me pass that on.",
+   "edges": [
+    {
+     "id": "business_callback_logged",
+     "to": "business_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "business_callback_status",
+        "==",
+        "queued"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "business_done",
+   "type": "conversation",
+   "name": "Business account next steps",
+   "position": {
+    "x": 1080,
+    "y": 1020
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say the business account enquiry has been passed on and a person will contact them. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "business_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "callback_details",
+   "type": "conversation",
+   "name": "Callback details",
+   "position": {
+    "x": 520,
+    "y": 1300
+   },
+   "global": {
+    "condition": "caller asks for a person, says this is about billing, a supplier, a message for the owner, or something else the agent does not cover"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect their name, phone number and what the callback is about. Let them know a person will call them back."
+   },
+   "collects": [
+    "callback_name",
+    "callback_phone",
+    "callback_about"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "general_callback_already_logged",
+     "to": "details_updated",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "general_callback_status",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "general_callback_ready",
+     "to": "callback_tool",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "callback_name",
+        "exists"
+       ],
+       [
+        "callback_phone",
+        "exists"
+       ],
+       [
+        "callback_about",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "callback_tool",
+   "type": "function",
+   "name": "Log callback",
+   "position": {
+    "x": 800,
+    "y": 1300
+   },
+   "global": null,
+   "tool": "call_back_general",
+   "args": {
+    "name": "{{callback_name}}",
+    "phone": "{{callback_phone}}",
+    "about": "{{callback_about}}"
+   },
+   "speak_during": "Let me pass that on.",
+   "edges": [
+    {
+     "id": "callback_logged",
+     "to": "callback_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "general_callback_status",
+        "==",
+        "queued"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_down"
+   },
+   "failure_edge": {
+    "to": "system_down"
+   }
+  },
+  {
+   "id": "callback_done",
+   "type": "conversation",
+   "name": "Callback confirmed",
+   "position": {
+    "x": 1080,
+    "y": 1300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say their message has been passed on and a person will call them back. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "callback_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "system_down",
+   "type": "conversation",
+   "name": "System issue",
+   "position": {
+    "x": 1360,
+    "y": 1300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not confirm that in the system just now. Offer a callback instead."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "system_issue_callback",
+     "to": "callback_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a callback or asks for a person to follow up"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1640,
+    "y": 1300
+   },
+   "global": {
+    "condition": "caller wants to end the conversation, says goodbye, says that's all, or wants to think about it for now",
+    "go_back_when": ""
+   },
+   "say": "Thanks for choosing Fold and Press. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for choosing Fold and Press. If you need anything else, just message again."
+   }
+  },
+  {
+   "id": "details_updated",
+   "type": "conversation",
+   "name": "Updated details noted",
+   "position": {
+    "x": 1360,
+    "y": 1460
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Thank them and say you have noted the updated details. Say the team will use the latest information when they follow up. Then ask if there is anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "details_updated_other_need",
+     "to": "understand_need",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another laundry request or question the agent can help with"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "UTC"
+}

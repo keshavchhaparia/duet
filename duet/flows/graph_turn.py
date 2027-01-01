@@ -957,6 +957,9 @@ class Turn:
         are for a step the call did not go to, so that they would announce what is not happening."""
         st = self.run.state
         go = next((op[1] for op in st.by_id(ops) if op[0] == "go"), None)
+        kept, st.then = st.then, None
+        if go is None and kept in st.exits_after_system_step() and st.cur()["type"] == "conversation":
+            go = kept          # the way the model noted with the caller's yes, now that what they agreed to is sent
         if st.ended and go in st.nodes and st.nodes[go]["type"] in TERMINAL:
             return False   # over already: whatever ending it names, these are the last words, and dropped, the caller heard none
         if go not in st.exits_after_system_step():

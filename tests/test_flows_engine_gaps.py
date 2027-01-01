@@ -1096,3 +1096,35 @@ def test_going_back_to_the_start_of_a_job_with_a_later_steps_details_carries_on(
     st.transition([("set", "place", "11 am")])
     st.transition([("go", "new")])                 # "can we start again?": nothing new given, so it stops there to ask
     assert st.node == "new"
+
+
+def test_a_step_does_not_lead_to_a_lookup_that_needs_what_it_is_still_asking_for():
+    flow = _school()
+    flow["nodes"][0] = {"id": "book", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask."},
+                        "collects": ["name", "place"],
+                        "edges": [{"id": "e", "to": "tell_step", "condition": {"type": "equation", "match": "all", "rules": [["name", "!=", "nobody"]]}}],
+                        "else_edge": {"to": "done"}}
+    st = CallState(load_flow(flow))
+    st.enter("book")
+    st.transition([("set", "name", "Nia")])
+    assert st.node == "book"                 # the place is still to come, and the step ahead sends it
+    st.transition([("set", "place", "car park")])
+    assert st.node == "tell_step"
+    st = CallState(load_flow(flow))
+    st.enter("book")
+    st.transition([("set", "name", "nobody")])
+    assert st.node == "book"                 # and the other way out still waits for the step's details, as before
+
+
+def test_a_way_noted_together_with_a_yes_is_taken_once_the_request_is_sent():
+    """"Yes, book it, and I am running late": the way to the second thing was dropped with the yes."""
+    flow = _school()
+    flow["nodes"][0]["else_edge"] = {"to": "book_step"}
+    flow["nodes"].insert(1, {"id": "book_step", "type": "function", "tool": "book", "args": {"name": "{{name}}", "phone": "{{phone}}"},
+                             "else_edge": {"to": "done"}})
+    flow["tools"].append({"id": "book", "description": "Book a lesson", "url": "https://example.com/x", "ask_first": True,
+                          "parameters": {"name": "Name", "phone": "Phone"}, "mock": {"default": {"ok": True}}})
+    events = []
+    conv, said = _run(flow, ["[set name=Nia; set phone=5551234] Thanks.", "[set book=yes; go late] One moment.", "[] Booked."],
+                      ["Book me in, Nia, 5551234", "Yes, and I am running late"], events, tool=mock_tool)
+    assert _tools(events) == ["book"] and conv.state.node == "late"

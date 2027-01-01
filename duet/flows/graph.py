@@ -60,6 +60,7 @@ class CallState:
     visited: list[str] = field(default_factory=list)  # first-visit order, for going back on a correction
     back: list[str] = field(default_factory=list)     # where a global node returns to
     job: str | None = None     # the step the caller last asked for by name (a global step that is no aside)
+    then: str | None = None    # a step that can be gone to at any point, noted together with a yes: taken once that is sent
     # {tool, args, result} in the order they came. A tool that changes something outside also has ``sent_for``, the
     # details it was sent with, and is listed from the moment it is sent, with no result until it answers.
     tool_results: list[dict] = field(default_factory=list)
@@ -763,7 +764,7 @@ class CallState:
                 yield e["to"]
             if kind == "edge":
                 cond = e["condition"]
-                if cond["type"] == "equation" and self.holds(cond):
+                if cond["type"] == "equation" and self.holds(cond) and not self.asks_for_what_it_needs(node, e["to"]):
                     yield e["to"]
                 if cond["type"] == "prompt" and chosen == e["to"] and after_reply:
                     yield e["to"]
@@ -773,6 +774,14 @@ class CallState:
             if kind == "else" and self.collected(node) and (after_reply or node["type"] in RUNS_ON_ENTRY + PASS_THROUGH
                                                             or self.satisfied(node) and not by_words):
                 yield e["to"]
+
+    def asks_for_what_it_needs(self, node: dict, to: str) -> bool:
+        """Whether a system step this conversation step leads to sends a detail the step is still asking for. A step asked
+        for the pet, the animal, the reason and the day, and led to the free times once the animal was one the practice
+        sees: "a dog" looked up times for no day (2027-01-01). A way out that needs none of it is taken at once (a bird)."""
+        if node["type"] != "conversation" or self.nodes[to]["type"] != "function":
+            return False
+        return bool(set(self.missing(to)) & set(node.get("collects", [])))
 
     def by_id(self, ops: list[tuple]) -> list[tuple]:
         """The notes with each step and detail named by its id. A model may write a step's name
@@ -834,6 +843,10 @@ class CallState:
         if agreed and self.questions.agree(agreed, open_[agreed]["args"]):
             # Exactly what was asked is sent, and the call goes on from there, whatever else the notes say.
             self.held, step = None, open_[agreed]["step"]
+            # "Yes, move it, and can someone ring me about a claim?": the model noted the yes and the way to the call back in
+            # one go. The way was dropped with everything else, and "next, I'll log your call back" was all that came of it
+            # (2027-01-01). Kept for the reply after the request (graph_turn._exit_after_system_step).
+            self.then = written if written in self.globals() and written != step else None
             if not step:
                 self.take_agreed(open_[agreed])
             if self.lost_lookup():

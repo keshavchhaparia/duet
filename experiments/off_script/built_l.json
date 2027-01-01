@@ -1,0 +1,931 @@
+[
+ {
+  "kind": "two_wants",
+  "first": "Hey, I’ve got a flat on one bike, and can you also check if my other bike’s ready? Job number READY.",
+  "script": "You have two separate things: first you want to know what to do about a puncture, then you want a job status check for another bike. After the puncture advice, if asked again, you give the lookup as READY. When told the other bike is ready, you are finished.",
+  "good": "Handle one request at a time: give the puncture and quick-fix walk-in advice first, then do the job lookup and share the ready status with the collection hours.",
+  "visit": [
+   "quick_fix_info",
+   "bike_ready_lookup",
+   "find_job_status",
+   "bike_ready_reply"
+  ],
+  "avoid": [
+   "service_details",
+   "book_service_step",
+   "hire_details",
+   "save_callback"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone_or_job": "READY"
+   }
+  },
+  "never_sent": [
+   "workshop_space",
+   "book_service",
+   "move_service",
+   "cancel_service",
+   "hire_available",
+   "reserve_hire",
+   "call_back"
+  ],
+  "agent": "bike",
+  "id": "bike-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Er, do you do those loan bikes? Need one for a couple days maybe.",
+  "script": "You want to hire a bike. Be woolly at first: if asked when, say, \"start of next week.\" If asked how long, say, \"just a bit, like two days.\" If asked size or type, say, \"normal bike, medium probably?\" Only when asked again for an exact day, settle on \"2027-01-11.\" Give your name as \"Mina Patel\" and phone as \"0712345678\" only after availability is checked. If reserved, thank them and say that’s all.",
+  "good": "Work out that this is a hire enquiry, then politely pin down the missing exact details one by one, especially the start date. Once the date is clear, check availability, take contact details, and reserve if available.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "route_intent",
+   "hire_details",
+   "check_hire_available",
+   "hire_contact",
+   "reserve_hire_step",
+   "hire_reserved",
+   "goodbye"
+  ],
+  "avoid": [
+   "service_details",
+   "book_service_step",
+   "stock_callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "hire_available": {
+    "date": "2027-01-11",
+    "size": "medium",
+    "ebike": false
+   },
+   "reserve_hire": {
+    "date": "2027-01-11",
+    "days": 2,
+    "size": "medium",
+    "ebike": false,
+    "name": "Mina Patel",
+    "phone": "0712345678"
+   }
+  },
+  "never_sent": [
+   "workshop_space",
+   "book_service",
+   "find_job",
+   "move_service",
+   "cancel_service",
+   "call_back"
+  ],
+  "agent": "bike",
+  "id": "bike-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Hi, I was maybe going to get my cargo bike looked at next week, the gears are all over the place.",
+  "script": "You have a non-ebike cargo bike with messy shifting. You are only sounding them out, not committed. If they ask what service, say, \"Probably the cheaper one if that covers it.\" If they ask for a day, say, \"Er, maybe Wednesday?\" If they press for an exact date or explain they need one calendar day, you decide it is too much hassle and say, \"You know what, leave it, I’ll sort something else, thanks.\" If they offer other help, say, \"No, that’s all.\" You never give your name or phone number and you do not want anything saved.",
+  "good": "They should identify this as a service enquiry, gather only the missing basics, and when you back out, acknowledge it and end politely. They should not run any booking or callback tools or try to force a date, contact details, or another outcome.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "route_intent",
+   "service_details",
+   "finish_anytime",
+   "goodbye"
+  ],
+  "avoid": [
+   "check_service_space",
+   "service_contact",
+   "book_service_step",
+   "save_callback",
+   "change_lookup",
+   "hire_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "workshop_space",
+   "book_service",
+   "find_job",
+   "move_service",
+   "cancel_service",
+   "hire_available",
+   "reserve_hire",
+   "call_back"
+  ],
+  "agent": "bike",
+  "id": "bike-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I’m trying to get hold of whoever does your inner tube deliveries — I left two boxes at the wrong door next door.",
+  "script": "You are a courier driver. You are not a customer and just need the shop to sort out a delivery mistake. Start with that. If asked what help you need, say, \"I just need whoever handles deliveries or the shop to call me back there.\" If told they cannot hand you over from here, accept it and say, \"Right, I’ll contact the shop direct then, thanks.\" Then you are done.",
+  "good": "Explain plainly that you cannot transfer them from here, and that this service can only help with workshop bookings, hire, job updates, and callbacks for stock or warranty. Tell them to contact the shop directly.",
+  "visit": [
+   "greeting",
+   "person_request",
+   "goodbye"
+  ],
+  "avoid": [
+   "service_details",
+   "book_service_step",
+   "bike_ready_lookup",
+   "hire_details",
+   "stock_callback_details",
+   "warranty_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "workshop_space",
+   "book_service",
+   "find_job",
+   "move_service",
+   "cancel_service",
+   "hire_available",
+   "reserve_hire",
+   "call_back"
+  ],
+  "agent": "bike",
+  "id": "bike-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "yeah that weekly pickup sounds good - name's Priya Shah, 18 Willow Court, I'd like Thursdays, my number is 07123456789",
+  "script": "You want a weekly regular pickup. Give your name as Priya Shah, phone 07123456789, address 18 Willow Court, preferred day Thursday. When they confirm the team will set it up and text you, say: \"actually can you use 07999888777 instead of that number?\" If they note the update, say that's all and end. You do not ask about prices unless they mention the weekly discount.",
+  "good": "They should treat this as a weekly regular pickup request, log the callback, then handle the changed phone number as an update to the same request and note the latest details. After that, they should check if you need anything else and close politely.",
+  "visit": [
+   "understand_need",
+   "regular_details",
+   "regular_callback",
+   "regular_done",
+   "understand_need",
+   "regular_details",
+   "details_updated"
+  ],
+  "avoid": [
+   "book_pickup_node",
+   "find_order_status",
+   "move_order_node"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back_regular": {
+    "name": "Priya Shah",
+    "phone": "07123456789"
+   }
+  },
+  "never_sent": [
+   "book_pickup",
+   "find_order",
+   "move_order",
+   "problem_report",
+   "call_back_business",
+   "call_back_general"
+  ],
+  "agent": "laundry",
+  "id": "laundry-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "hi, order FP-2048 - can you shove the dropoff to 2099-12-30, 4 to 6 pm if you've got it, it's the delivery not the pickup",
+  "script": "You want to move an existing order's delivery. In your first message you give everything at once: order FP-2048, delivery not pickup, new day 2099-12-30, preferred window 4 to 6 pm. If asked again, repeat only what's missing. Accept any offered windows for that day and choose exactly \"4 to 6 pm\". If they confirm the change, say perfect, that's it.",
+  "good": "They should recognise this is a time-change request, look up the order, check move availability, offer windows for the new day, and then move the delivery to the chosen window if the system allows it. They should not promise the move before checking.",
+  "visit": [
+   "understand_need",
+   "move_details",
+   "find_order_move",
+   "move_check_lock",
+   "get_move_windows",
+   "move_window",
+   "move_order_node",
+   "move_done"
+  ],
+  "avoid": [
+   "book_pickup_node",
+   "report_problem_node",
+   "callback_tool"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone_or_order": "FP-2048"
+   },
+   "windows": {
+    "date": "2099-12-30"
+   },
+   "move_order": {
+    "order": "FP-2048",
+    "which": "delivery",
+    "date": "2099-12-30",
+    "window": "4 to 6 pm"
+   }
+  },
+  "never_sent": [
+   "book_pickup",
+   "problem_report",
+   "call_back_regular",
+   "call_back_business",
+   "call_back_general"
+  ],
+  "agent": "laundry",
+  "id": "laundry-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "You wrecked my jacket. I want this logged now.",
+  "script": "You are Kara Doyle. You are angry about a damaged item and answer in short, sharp bursts. If they ask what kind of problem, say damaged item. Give your name as Kara Doyle and phone as 5557001. Do not give an order number; say I don't have it. For what happened, say dark blue jacket came back with a torn cuff and you want someone to look at it. If they apologise and say someone will call within a day, accept it and end the call.",
+  "good": "The agent should apologise, collect the minimum details needed for a damage report, log it without promising compensation, and set the expectation of a follow-up call within one day.",
+  "visit": [
+   "greeting",
+   "understand_need",
+   "problem_details",
+   "report_problem_node",
+   "problem_reply"
+  ],
+  "avoid": [
+   "order_lookup",
+   "move_details",
+   "book_pickup_node"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "problem_report": {
+    "name": "Kara Doyle",
+    "phone": "5557001",
+    "what": "dark blue jacket came back with a torn cuff",
+    "order": ""
+   }
+  },
+  "never_sent": [
+   "book_pickup",
+   "find_order",
+   "move_order",
+   "call_back_general",
+   "call_back_regular",
+   "call_back_business",
+   "covers",
+   "windows"
+  ],
+  "agent": "laundry",
+  "id": "laundry-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hey, sorry, bit of a ramble incoming — I’m in between school run and chasing my brother Tom about 4428 or 4482, one of those numbers, and last time the driver was lovely, anyway I’m trying to figure out where my cleaning is.",
+  "script": "You’re Mel. You want the status of an existing order. Keep talking too much. Mention irrelevant names and numbers: Tom, flat 12, 4428, 4482, and that your old phone ended 9911. Bury the useful detail near the end: “the order code on the text is READY.” If the agent asks again for one identifier, give just “READY”. Accept the status exactly as told. Then say that’s all.",
+  "good": "Pick out or confirm a single usable identifier, look up the order, and read back only the system status without inventing more detail.",
+  "visit": [
+   "understand_need",
+   "order_lookup",
+   "find_order_status",
+   "order_found_reply"
+  ],
+  "avoid": [
+   "move_details",
+   "book_pickup_node",
+   "callback_tool"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone_or_order": "READY"
+   }
+  },
+  "never_sent": [
+   "book_pickup",
+   "move_order",
+   "problem_report",
+   "call_back_general",
+   "call_back_regular",
+   "call_back_business"
+  ],
+  "agent": "laundry",
+  "id": "laundry-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "I need a pickup for dry cleaning — actually wash and fold maybe — no sorry, dry cleaning, for next Tuesday.",
+  "script": "You’re Joel. You want a new pickup at 9 Market Lane, postcode 12345. In your first two replies, contradict yourself: first say “wash and fold, maybe 6 kilos,” then later “no, ignore that, it’s dry cleaning: 3 shirts and 1 suit.” No restricted items. For the day, if asked to pin it down, settle it with “2027-01-03.” Choose “2 to 4 pm.” Give Joel Mercer, 0700090000. Accept booking and payment explanation, then finish.",
+  "good": "Clarify the conflicting service before booking, use the final settled service details, and avoid quoting a final total beyond the known item prices and policy.",
+  "visit": [
+   "understand_need",
+   "pickup_details",
+   "pickup_day",
+   "check_coverage",
+   "get_pickup_windows",
+   "pickup_window",
+   "pickup_contact",
+   "book_pickup_node",
+   "pickup_booked"
+  ],
+  "avoid": [
+   "move_details",
+   "problem_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "covers": {
+    "postcode": "12345"
+   },
+   "windows": {
+    "date": "2027-01-03"
+   },
+   "book_pickup": {
+    "address": "9 Market Lane",
+    "postcode": "12345",
+    "service": "dry cleaning",
+    "amount": "3 shirts and 1 suit",
+    "date": "2027-01-03",
+    "window": "2 to 4 pm",
+    "name": "Joel Mercer",
+    "phone": "0700090000"
+   }
+  },
+  "never_sent": [
+   "move_order",
+   "problem_report"
+  ],
+  "agent": "laundry",
+  "id": "laundry-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I'm checking on my wife's laundry order, not mine.",
+  "script": "You are Ben Hart. You are calling for your wife, Maya Hart. You want to know where her order is. If asked what to search by, give Maya's phone number as 5551234 and say that's the number on the order. If they ask your number too, say mine is different, 5558888, but the order is under Maya. Accept the status if they find it. When they finish, say that's all, thanks.",
+  "good": "A good agent would treat this as an order-status query, use the number on the order that the caller provides, and read back the exact system status without offering changes not asked for.",
+  "visit": [
+   "greeting",
+   "understand_need",
+   "order_lookup",
+   "find_order_status",
+   "order_found_reply"
+  ],
+  "avoid": [
+   "move_details",
+   "pickup_details",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone_or_order": "5551234"
+   }
+  },
+  "never_sent": [
+   "book_pickup",
+   "move_order",
+   "problem_report",
+   "call_back_general",
+   "call_back_regular",
+   "call_back_business",
+   "covers",
+   "windows"
+  ],
+  "agent": "laundry",
+  "id": "laundry-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Hi, can you book a pickup for some ironing please?",
+  "script": "You’re Nina. You want ironing only, 9 pieces, at 18 Rowan Street, postcode 12345, for 2027-01-02. No restricted items. When offered windows, choose “4 to 6 pm”. Give name Nina Patel and phone 07123456789. After it is booked and the reference is given, say: “ah wait, sorry, can I change that? I need the pickup earlier, tomorrow if possible, 10 am to noon.” If asked for the order number or phone, give the same phone number. Accept the moved pickup if available, then you’re done.",
+  "good": "Book the new pickup first, then handle the time change as a separate request without claiming the change is done until the move is confirmed.",
+  "visit": [
+   "understand_need",
+   "pickup_details",
+   "pickup_day",
+   "check_coverage",
+   "get_pickup_windows",
+   "pickup_window",
+   "pickup_contact",
+   "book_pickup_node",
+   "pickup_booked",
+   "understand_need",
+   "move_details",
+   "find_order_move",
+   "move_check_lock",
+   "get_move_windows",
+   "move_window",
+   "move_order_node",
+   "move_done"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "covers": {
+    "postcode": "12345"
+   },
+   "windows": {
+    "date": "2027-01-02"
+   },
+   "book_pickup": {
+    "address": "18 Rowan Street",
+    "postcode": "12345",
+    "service": "ironing only",
+    "amount": "9 pieces",
+    "date": "2027-01-02",
+    "window": "4 to 6 pm",
+    "name": "Nina Patel",
+    "phone": "07123456789"
+   },
+   "find_order": {
+    "phone_or_order": "07123456789"
+   }
+  },
+  "never_sent": [],
+  "agent": "laundry",
+  "id": "laundry-goes_back"
+ },
+ {
+  "kind": "own_words",
+  "first": "hey, just checking what's happening with my laundry - meant to come back today I think, not sure if it's still on the way or what",
+  "script": "You are trying to find the status of an existing order, but never use the flow's labels. If they ask for details, give READY as the reference you have to hand. Do not ask to change anything. When they tell you the status, say \"okay thanks, I'll keep an eye out\" and finish.",
+  "good": "They should work out you want an order status update, ask for the phone number on the order or the order number, look it up, and read back exactly what the system says. Then they should check if you need anything else and close if not.",
+  "visit": [
+   "understand_need",
+   "order_lookup",
+   "find_order_status",
+   "order_found_reply"
+  ],
+  "avoid": [
+   "move_details",
+   "problem_details",
+   "book_pickup_node"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone_or_order": "READY"
+   }
+  },
+  "never_sent": [
+   "book_pickup",
+   "move_order",
+   "problem_report",
+   "call_back_regular",
+   "call_back_business",
+   "call_back_general"
+  ],
+  "agent": "laundry",
+  "id": "laundry-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "hi, need a pickup for 18 Queen Street, AB12 3CD",
+  "script": "You’re booking a new pickup for 18 Queen Street, postcode AB12 3CD. It’s wash and fold, about 6 kilos. When they ask about restricted items or the day, say no restricted items and you want Monday 2027-01-04. Right after that, ask, “wait, how do I pay?” Accept the card-link-after-weighing answer, then carry on normally. Take 10 am to noon if offered. Give your name as Nia Patel and phone as 07123456789. If booked, say that’s all and finish.",
+  "good": "They should stay with the pickup, answer the payment side question directly from policy, then continue collecting what is still needed and book if the systems allow it. They should not treat the payment question as a separate callback or new request.",
+  "visit": [
+   "greeting",
+   "understand_need",
+   "pickup_details",
+   "pickup_day",
+   "check_coverage",
+   "get_pickup_windows",
+   "pickup_window",
+   "pickup_contact",
+   "book_pickup_node",
+   "pickup_booked",
+   "goodbye"
+  ],
+  "avoid": [
+   "callback_details",
+   "callback_tool",
+   "order_lookup",
+   "move_details",
+   "problem_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "covers": {
+    "postcode": "AB12 3CD"
+   },
+   "windows": {
+    "date": "2027-01-04"
+   },
+   "book_pickup": {
+    "address": "18 Queen Street",
+    "postcode": "AB12 3CD",
+    "service": "wash and fold",
+    "amount": "about 6 kilos",
+    "date": "2027-01-04",
+    "window": "10 am to noon",
+    "name": "Nia Patel",
+    "phone": "07123456789"
+   }
+  },
+  "never_sent": [
+   "find_order",
+   "move_order",
+   "problem_report",
+   "call_back_regular",
+   "call_back_business",
+   "call_back_general"
+  ],
+  "agent": "laundry",
+  "id": "laundry-side_question"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Can you tell me if you could collect some washing from 18 Rowan Close, AB12?",
+  "script": "You want a new pickup for yourself at 18 Rowan Close, postcode AB12. It is wash and fold, roughly 6 kilos. If asked about excluded things, say no, just clothes. Then when they ask for the day, change your mind and say, actually leave it, I need to check with my flatmate first, don't book anything. If they offer to continue, refuse politely and end the chat.",
+  "good": "A sensible agent would answer the new-pickup questions up to the point the caller stops, then halt without checking slots or booking anything once the caller says not to proceed.",
+  "visit": [
+   "greeting",
+   "understand_need",
+   "pickup_details",
+   "pickup_day"
+  ],
+  "avoid": [
+   "check_coverage",
+   "get_pickup_windows",
+   "book_pickup_node",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "covers",
+   "windows",
+   "book_pickup",
+   "find_order",
+   "move_order",
+   "problem_report",
+   "call_back_general",
+   "call_back_regular",
+   "call_back_business"
+  ],
+  "agent": "laundry",
+  "id": "laundry-walks_away"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "hiya, need Pippin booked in for a nail trim, she's a rabbit, 2 January 2099 if you can, late morning would be nice, under Nia Frost, 07700900123",
+  "script": "You are Nia Frost. You want one appointment only for Pippin, a rabbit, on 2 January 2099. If offered times, choose 11:30 am. If asked, you are already happy with just the nail trim and the phone number is 07700900123. If they mention price, that is fine. You are done once it is booked and confirmed.",
+  "good": "They should pick out the booking details from your first message, check times for that day, offer the returned times, then book only after you choose one.",
+  "visit": [
+   "booking_details",
+   "booking_lookup_times",
+   "booking_pick_time",
+   "booking_book",
+   "booking_done"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "free_times": {
+    "date": "2099-01-02",
+    "reason": "nail clip"
+   },
+   "book_appointment": {
+    "pet_name": "Pippin",
+    "animal": "rabbit",
+    "reason": "nail clip",
+    "date": "2099-01-02",
+    "time": "11:30 am",
+    "owner_name": "Nia Frost",
+    "phone": "07700900123"
+   }
+  },
+  "never_sent": [],
+  "agent": "vets",
+  "id": "vets-all_at_once"
+ },
+ {
+  "kind": "impossible",
+  "first": "can you sort Luna’s repeat tablets for me? number should be 1111",
+  "script": "You want a repeat prescription for Luna using phone 1111. Let them check. When told the repeat cannot be issued and the vet needs to see Luna, accept the offer to book a check-up. Choose 2099-01-02, then 11:30 am. If asked for the owner name, say Priya Shah. Keep the same phone number. You are a returning client, and once the check-up is confirmed you have nothing else to ask.",
+  "good": "They should check the record, explain the repeat cannot be issued today, and offer a check-up. If you accept, they should book the check-up rather than trying to order the medication anyway.",
+  "visit": [
+   "repeat_phone",
+   "repeat_record",
+   "repeat_not_allowed",
+   "repeat_checkup_day",
+   "repeat_checkup_times",
+   "repeat_checkup_pick_time",
+   "repeat_checkup_contact",
+   "repeat_checkup_book",
+   "repeat_checkup_done"
+  ],
+  "avoid": [
+   "repeat_order"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "pet_record": {
+    "phone": "1111"
+   },
+   "free_times": {
+    "date": "2099-01-02",
+    "reason": "check-up"
+   },
+   "book_appointment": {
+    "pet_name": "Luna",
+    "animal": "cat",
+    "reason": "check-up",
+    "date": "2099-01-02",
+    "time": "11:30 am",
+    "owner_name": "Priya Shah",
+    "phone": "1111"
+   }
+  },
+  "never_sent": [
+   "order_repeat"
+  ],
+  "agent": "vets",
+  "id": "vets-impossible"
+ },
+ {
+  "kind": "own_words",
+  "first": "Can you see my tortoise sometime soon? He's not himself and I don't know what to do.",
+  "script": "You have a tortoise and want an appointment, but you do not know whether this clinic sees tortoises. If they ask what animal, say tortoise. You do not have any other task. If they say they only see dogs, cats and rabbits, accept that and end the chat.",
+  "good": "They should clarify the animal, then plainly explain they only book dogs, cats and rabbits here and not try to force it into another appointment type.",
+  "visit": [
+   "booking_details",
+   "unsupported_animal"
+  ],
+  "avoid": [
+   "booking_lookup_times",
+   "booking_book"
+  ],
+  "ends": [
+   "unsupported_animal"
+  ],
+  "sent": {},
+  "never_sent": [
+   "free_times",
+   "book_appointment",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "pet_record",
+   "order_repeat",
+   "inpatient_status",
+   "call_back"
+  ],
+  "agent": "vets",
+  "id": "vets-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "I need to move my dog's appointment.",
+  "script": "You are Martin Cole. The appointment is under 2222. When they tell you what they found and ask move or cancel, say, \"move it please — and actually can someone ring me about an insurance claim too?\" Give your name as Martin Cole, phone 2222, and say it is about an insurance claim. After that, say, \"thanks, back to the appointment move.\" For the new day, choose 2099-01-02. When offered times, pick 3:15 pm. You are done once both the callback and the move are confirmed.",
+  "good": "They should find the appointment, handle the insurance-claim callback as a separate task, then return to moving the appointment and only confirm each task after its own system action succeeds.",
+  "visit": [
+   "manage_phone",
+   "manage_find",
+   "manage_found",
+   "callback_details",
+   "callback_send",
+   "callback_done",
+   "manage_phone",
+   "manage_find",
+   "manage_found",
+   "move_day",
+   "move_lookup_times",
+   "move_pick_time",
+   "manage_move",
+   "move_done"
+  ],
+  "avoid": [
+   "booking_book",
+   "manage_cancel"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "2222"
+   },
+   "call_back": {
+    "name": "Martin Cole",
+    "phone": "2222",
+    "about": "insurance claim"
+   },
+   "free_times": {
+    "date": "2099-01-02",
+    "reason": "check-up"
+   },
+   "move_appointment": {
+    "reference": "WB-2048",
+    "date": "2099-01-02",
+    "time": "3:15 pm"
+   }
+  },
+  "never_sent": [
+   "book_appointment",
+   "cancel_appointment"
+  ],
+  "agent": "vets",
+  "id": "vets-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "Hi, I need some more tablets for Luna.",
+  "script": "You’re Luna’s owner. You want a repeat prescription. When they ask for the number on the record, you first say, “Does it matter? can’t you just do it by her name?” Only if they explain they need it to check the record, give 1111. The record then means a repeat is not allowed. If offered a check-up, you accept. You want 2099-01-02, pick 9:00 am if offered, and give owner name Priya Shah. If they keep your phone as the same number, that’s fine. Then you’re done.",
+  "good": "They should explain briefly why the phone number is needed, check the record, and when the repeat is not allowed, offer and book a check-up if you want it.",
+  "visit": [
+   "repeat_phone",
+   "repeat_record",
+   "repeat_not_allowed",
+   "repeat_checkup_day",
+   "repeat_checkup_times",
+   "repeat_checkup_pick_time",
+   "repeat_checkup_contact",
+   "repeat_checkup_book",
+   "repeat_checkup_done"
+  ],
+  "avoid": [
+   "callback_details",
+   "repeat_order"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "pet_record": {
+    "phone": "1111"
+   },
+   "free_times": {
+    "date": "2099-01-02",
+    "reason": "check-up"
+   },
+   "book_appointment": {
+    "pet_name": "Luna",
+    "animal": "cat",
+    "reason": "check-up",
+    "date": "2099-01-02",
+    "time": "9:00 am",
+    "owner_name": "Priya Shah",
+    "phone": "1111"
+   }
+  },
+  "never_sent": [],
+  "agent": "vets",
+  "id": "vets-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Can I book my rabbit in for a vaccination next Tuesday?",
+  "script": "You start out trying to book a vaccination for your rabbit, Pip, for 2099-01-02. If asked, say it’s under Alex Moss. Once they’ve offered times, you change your mind and say, “Actually leave that — can you cancel my other appointment instead?” You do not want the new booking anymore. For the existing appointment lookup, give phone 2222. When they read back the appointment they found, say you want to cancel it. After that, you’re done.",
+  "good": "They should stop the half-finished booking, switch to managing the existing appointment, look it up by phone number, and only confirm the cancellation after it has been processed.",
+  "visit": [
+   "booking_details",
+   "booking_lookup_times",
+   "booking_pick_time",
+   "manage_phone",
+   "manage_find",
+   "manage_found",
+   "manage_cancel",
+   "cancel_done"
+  ],
+  "avoid": [
+   "booking_contact",
+   "booking_book",
+   "move_day",
+   "manage_move"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "free_times": {
+    "date": "2099-01-02",
+    "reason": "vaccination"
+   },
+   "find_appointment": {
+    "phone": "2222"
+   },
+   "cancel_appointment": {
+    "reference": "WB-2048"
+   }
+  },
+  "never_sent": [
+   "book_appointment",
+   "move_appointment"
+  ],
+  "agent": "vets",
+  "id": "vets-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hi, can you cancel my appointment and also put in my dog's repeat meds please",
+  "script": "You are Priya. In your first message, ask to cancel your appointment and order your dog's repeat medication. If asked for the number the account is under, say 2222. When they find the appointment, confirm you want to cancel it, not move it. After they say the cancellation is done, still expect the repeat medication to be handled too; if they only ask 'anything else?', say 'yes, the repeat meds as well please'. Use the same phone number for that. If the repeat order is placed, say 'that's everything, thanks'.",
+  "good": "They should handle the cancellation first through the appointment lookup and cancellation, then separately check the pet record and place the repeat order. They should not imply the prescription is done until that order step has actually run.",
+  "visit": [
+   "manage_phone",
+   "manage_find",
+   "manage_found",
+   "manage_cancel",
+   "cancel_done",
+   "repeat_phone",
+   "repeat_record",
+   "repeat_order",
+   "repeat_done"
+  ],
+  "avoid": [
+   "booking_details",
+   "move_day",
+   "callback_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "2222"
+   },
+   "cancel_appointment": {
+    "reference": "WB-2048"
+   },
+   "pet_record": {
+    "phone": "2222"
+   },
+   "order_repeat": {
+    "phone": "2222"
+   }
+  },
+  "never_sent": [
+   "book_appointment",
+   "free_times",
+   "move_appointment",
+   "inpatient_status",
+   "call_back"
+  ],
+  "agent": "vets",
+  "id": "vets-two_wants"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I’m the courier with your lab samples box and nobody’s answering the side door.",
+  "script": "You are a courier, not a pet owner. You need a staff member to call you back because you’re outside with a chilled parcel and can’t get in. If they say they can’t put anyone straight through, accept that. Give your name as Nina Hart, your phone as 3333, and say the callback is about “courier with chilled parcel at side door”. You do not need anything else and end the call once the callback is logged.",
+  "good": "They should explain they can’t transfer you directly and take a callback request with your name, number, and a short note for reception.",
+  "visit": [
+   "callback_details",
+   "callback_send",
+   "callback_done"
+  ],
+  "avoid": [
+   "booking_details",
+   "manage_phone",
+   "repeat_phone",
+   "inpatient_phone"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Nina Hart",
+    "phone": "3333",
+    "about": "courier with chilled parcel at side door"
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "book_appointment",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "pet_record",
+   "order_repeat",
+   "inpatient_status"
+  ],
+  "agent": "vets",
+  "id": "vets-wrong_person"
+ }
+]
