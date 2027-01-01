@@ -1301,6 +1301,19 @@ def test_another_way_noted_together_with_a_yes_is_taken_with_their_next_words(ne
     assert _tools(events) == sent and kept == ([None, True] if len(sent) == 2 else [None])
 
 
+def test_two_options_of_one_choice_noted_together_are_done_one_after_the_other():
+    """"Cancel my tow, and I need one for tomorrow": both options were noted, the last won, and the cancellation was
+    forgotten in 4 of 10. The first is taken; the other waits until that is done, through the steps that still ask."""
+    events = []
+    conv, _ = _run(_two_requests(), ["[] What for?", "[set want=collect; set want=running late; set name=Jo] One moment.", "[] The password?",
+                                     "[set word=kite] One moment.", "[] Logged.", "[] Sure.", "[] How late?",
+                                     "[set minutes=20] One moment.", "[] Logged too.", "[] Anything else?"],
+                   ["Jo is collecting and I'll be late", "kite", "ok", "20 minutes"], events, tool=mock_tool)
+    assert _tools(events) == ["collect", "late"] and [e["type"] for e in events].count("second_want_kept") == 1
+    st = conv.state
+    assert not st.second_want([("set", "want", "collect"), ("set", "want", "collect")]) and not st.second_want([("set", "want", "collect")])
+
+
 def test_a_move_that_names_a_step_both_ways_lead_to_turns_the_call_nowhere():
     events = []
     conv, _ = _run(_two_requests(), ["[] What for?", "[set want=collect] Who?", "[set name=Jo; go done] Thanks.", "[] The password?"],

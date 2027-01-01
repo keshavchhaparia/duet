@@ -546,11 +546,19 @@ class Turn:
         # sent (2027-01-02).
         # The other way they asked for together with a yes, now that what they agreed to is sent. Not when these notes choose
         # a way themselves, or only say goodbye.
-        kept, st.turn_then = st.turn_then, None
-        plain_end = go in st.nodes and st.nodes[go]["type"] in TERMINAL and not any(op[0] == "set" for op in ops)
-        if kept and not plain_end and not any(op[0] == "set" and op[1] == kept[1] for op in ops):
-            run.emit("turn_worked_out", written=go, choice=kept[1:], kept=True)
-            ops, go = [op for op in ops if op[0] != "go"] + [kept], None
+        if second := st.second_want(ops):
+            run.emit("second_want_kept", choice=second[1:])
+            ops, st.turn_then = [op for op in ops if op[:2] != second[:2] or op[2] != second[2]], second
+        elif kept := st.turn_then:
+            leaving = go in st.nodes and st.nodes[go]["type"] in TERMINAL
+            told = any(op[0] == "set" for op in ops)
+            # Taken where the call has nothing left to ask or wait for, which is where the first request is done.
+            done_here = node_before["type"] == "conversation" and not node_before.get("collects") and not st.waiting()
+            if any(op[0] == "set" and op[1] == kept[1] for op in ops) or leaving and not told:
+                st.turn_then = None
+            elif done_here or leaving:
+                run.emit("turn_worked_out", written=go, choice=kept[1:], kept=True)
+                ops, go, st.turn_then = [op for op in ops if op[0] != "go"] + [kept], None, None
         noted = {op[1] for op in ops if op[0] == "set"}
         # With no move written, only for what is given for the first time: a detail said anew is a correction, and goes back to
         # its own step. And never over a choice the notes make themselves: "sorry, this is my first time" was booked as a

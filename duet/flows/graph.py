@@ -942,6 +942,19 @@ class CallState:
         self.held = target if revisit else None
         return self.settle(target, walk=not revisit), why
 
+    def second_want(self, ops: list[tuple]) -> tuple | None:
+        """The later of two options of one choice that the same notes set, when each leads its own way: two requests said in
+        one breath. Applied in order, the last won: "cancel my tow, and I need one for tomorrow" booked the new one and
+        forgot the cancellation in 4 of 10 (2027-01-02). The first is taken, and this one kept for when it is done."""
+        for node in (self.nodes[n] for n in dict.fromkeys([*self.visited, self.node])):
+            for vid in node.get("collects", []):
+                leads = {norm(rule[2]): e["to"] for e in node.get("edges", []) if e["condition"]["type"] == "equation"
+                         for rule in e["condition"]["rules"] if rule[0] == vid and rule[1] == "=="}
+                said = [op for op in ops if op[0] == "set" and op[1] == vid and norm(op[2]) in leads]
+                if said and leads[norm(said[0][2])] != leads[norm(said[-1][2])]:
+                    return said[-1]
+        return None
+
     def turn_kept_for_later(self, ops: list[tuple]) -> list[tuple]:
         """The notes without another way of an earlier choice that they take together with a yes: what was agreed to is sent
         first, and the call goes on from there. Noted at once, the choice said one way while the call stood in the other:
