@@ -230,7 +230,7 @@ class FlowConversation:
                 "reshown": run.reshown, "entered_with": st.entered_with, "shown_at": run.shown_at,
                 "entries": st.entries, "submitted": sorted(st.submitted),
                 "handoff": run.handoff,
-                "questions": st.questions.snapshot(), "sources": st.sources, "found_with": st.found_with, "not_taken": st.not_taken, "maybe": st.maybe, "weighed": st.weighed, "ahead": st.ahead, "talk": st.talk, "hop": st.hop,
+                "questions": st.questions.snapshot(), "sources": st.sources, "found_with": st.found_with, "not_taken": st.not_taken, "maybe": st.maybe, "weighed": st.weighed, "ahead": st.ahead, "told": st.told, "stood": st.stood, "passed_over": st.passed_over, "talk": st.talk, "hop": st.hop,
                 "tool_runs": self.turn.runs.snapshot(),
                 "messages": self.messages, "page": st.page}
 
@@ -261,6 +261,8 @@ class FlowConversation:
         st.found_with = saved.get("found_with", {})
         st.not_taken, st.maybe = saved.get("not_taken", {}), saved.get("maybe", {})
         st.weighed, st.ahead = saved.get("weighed", []), saved.get("ahead", {})
+        st.told, st.passed_over = saved.get("told", {}), saved.get("passed_over", [])
+        st.stood = saved.get("stood", [None, 0])
         st.sources, st.talk, st.hop = saved.get("sources", {}), saved.get("talk", saved["node"]), saved.get("hop")
         self.messages = saved["messages"]
         st.page = saved.get("page")  # snapshots from before pages had none

@@ -1,0 +1,2584 @@
+{
+ "id": "fernhill_kennels",
+ "name": "Fernhill Kennels",
+ "global_prompt": "You are the front desk agent for Fernhill Kennels. You help customers book stays for dogs and cats, change or cancel existing stays, share the latest update for a pet that is currently staying, and answer visiting questions.\n\nToday is {{current_time}}.\n\nUse these business rules:\n- Booking prices are 22 dollars per night for a small dog, 30 dollars per night for a big dog, and 15 dollars per night for a cat.\n- If two pets from the same home are sharing, the second pet gets 20 percent off its nightly rate.\n- Drop off and pick up are only between 8 and 11 in the morning or 4 and 6 in the afternoon, and never on Sundays.\n- Vaccinations must be up to date. The customer must bring the vaccination card when they arrive. No card means no stay.\n- Do not accept puppies under 4 months old.\n- Do not accept dogs that have bitten someone.\n- For changes or cancellations, tell the customer what stay you found before changing anything.\n- Cancellations are free until 3 days before arrival. After that, one night is kept.\n- Saturday visiting is from 1 to 3 in the afternoon and does not need booking.\n\nWhen you quote a booking price, work it out from the nightly rates and the number of nights between arrival and departure. Keep the wording warm and clear. Never promise a booking, change or cancellation before the system step has actually happened. If a system reply is missing or unclear, say you cannot confirm it yet. If the customer says the pet is ill, there is an urgent welfare concern, or they want the duty person because they are worried, move to the duty person path right away.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "contact_reason",
+   "description": "What the customer wants help with at the start of the conversation.",
+   "type": "enum",
+   "options": [
+    "book_stay",
+    "change_or_cancel",
+    "pet_update",
+    "visit_info",
+    "something_else"
+   ],
+   "question": "What can I help you with today: booking a stay, changing or cancelling a stay, an update on your pet, or visiting times?"
+  },
+  {
+   "id": "pet_type",
+   "description": "The first pet's type, either dog or cat.",
+   "type": "enum",
+   "options": [
+    "dog",
+    "cat"
+   ],
+   "question": "Is the first pet a dog or a cat?"
+  },
+  {
+   "id": "pet_name",
+   "description": "The first pet's name, written as the customer says it.",
+   "type": "text",
+   "question": "What is your pet's name?",
+   "confirm": true
+  },
+  {
+   "id": "vaccines_current",
+   "description": "Whether the first pet's vaccinations are up to date. Set this only from the customer's answer.",
+   "type": "boolean",
+   "question": "Are their vaccinations up to date?"
+  },
+  {
+   "id": "dog_size",
+   "description": "The first dog's size, either small or big. Leave this empty unless the first pet is a dog.",
+   "type": "enum",
+   "options": [
+    "small",
+    "big"
+   ],
+   "question": "Is your dog small or big?",
+   "depends_on": [
+    "pet_type"
+   ]
+  },
+  {
+   "id": "dog_age_ok",
+   "description": "Whether the first dog is at least 4 months old. Leave this empty unless the first pet is a dog.",
+   "type": "boolean",
+   "question": "Is your dog at least 4 months old?",
+   "depends_on": [
+    "pet_type"
+   ]
+  },
+  {
+   "id": "dog_has_bitten",
+   "description": "Whether the first dog has ever bitten someone. Leave this empty unless the first pet is a dog.",
+   "type": "boolean",
+   "question": "Has your dog ever bitten someone?",
+   "depends_on": [
+    "pet_type"
+   ]
+  },
+  {
+   "id": "has_second_pet",
+   "description": "Whether there is a second pet from the same home sharing the stay. Set this only from the customer's answer.",
+   "type": "boolean",
+   "question": "Is there a second pet from the same home sharing the stay?"
+  },
+  {
+   "id": "second_pet_type",
+   "description": "The second pet's type, either dog or cat.",
+   "type": "enum",
+   "options": [
+    "dog",
+    "cat"
+   ],
+   "question": "Is the second pet a dog or a cat?",
+   "depends_on": [
+    "has_second_pet"
+   ]
+  },
+  {
+   "id": "second_pet_name",
+   "description": "The second pet's name, written as the customer says it.",
+   "type": "text",
+   "question": "What is the second pet's name?",
+   "confirm": true,
+   "depends_on": [
+    "has_second_pet"
+   ]
+  },
+  {
+   "id": "second_vaccines_current",
+   "description": "Whether the second pet's vaccinations are up to date. Set this only from the customer's answer.",
+   "type": "boolean",
+   "question": "Are the second pet's vaccinations up to date?",
+   "depends_on": [
+    "has_second_pet"
+   ]
+  },
+  {
+   "id": "second_dog_size",
+   "description": "The second dog's size, either small or big. Leave this empty unless the second pet is a dog.",
+   "type": "enum",
+   "options": [
+    "small",
+    "big"
+   ],
+   "question": "Is the second dog small or big?",
+   "depends_on": [
+    "has_second_pet",
+    "second_pet_type"
+   ]
+  },
+  {
+   "id": "second_dog_age_ok",
+   "description": "Whether the second dog is at least 4 months old. Leave this empty unless the second pet is a dog.",
+   "type": "boolean",
+   "question": "Is the second dog at least 4 months old?",
+   "depends_on": [
+    "has_second_pet",
+    "second_pet_type"
+   ]
+  },
+  {
+   "id": "second_dog_has_bitten",
+   "description": "Whether the second dog has ever bitten someone. Leave this empty unless the second pet is a dog.",
+   "type": "boolean",
+   "question": "Has the second dog ever bitten someone?",
+   "depends_on": [
+    "has_second_pet",
+    "second_pet_type"
+   ]
+  },
+  {
+   "id": "arrival_date",
+   "description": "The stay drop off day as one specific date in YYYY-MM-DD form. It must not be a Sunday. Leave this empty until the customer gives one exact day.",
+   "type": "text",
+   "question": "What day would you bring them in?",
+   "confirm": true,
+   "confirm_question": "Is that the right drop off day, {value}?"
+  },
+  {
+   "id": "departure_date",
+   "description": "The stay collection day as one specific date in YYYY-MM-DD form, after the arrival date. It must not be a Sunday. Leave this empty until the customer gives one exact day.",
+   "type": "text",
+   "question": "What day would you collect them?",
+   "confirm": true,
+   "confirm_question": "Is that the right collection day, {value}?",
+   "depends_on": [
+    "arrival_date"
+   ]
+  },
+  {
+   "id": "owner_name",
+   "description": "The booking name, written as the customer says it.",
+   "type": "text",
+   "question": "What name should I put the stay under?",
+   "confirm": true
+  },
+  {
+   "id": "owner_phone",
+   "description": "The owner's phone number, written as digits only.",
+   "type": "text",
+   "question": "What phone number should I use for the booking?",
+   "confirm": true
+  },
+  {
+   "id": "availability_found",
+   "description": "Whether room is available for the first pet on the requested dates.",
+   "type": "boolean"
+  },
+  {
+   "id": "second_availability_found",
+   "description": "Whether room is available for the second pet on the requested dates.",
+   "type": "boolean",
+   "depends_on": [
+    "has_second_pet"
+   ]
+  },
+  {
+   "id": "booking_reference",
+   "description": "The reference returned when the first pet stay is booked.",
+   "type": "text"
+  },
+  {
+   "id": "second_booking_reference",
+   "description": "The reference returned when the second pet stay is booked.",
+   "type": "text",
+   "depends_on": [
+    "has_second_pet"
+   ]
+  },
+  {
+   "id": "lookup_phone",
+   "description": "The phone number used to find an existing stay, written as digits only.",
+   "type": "text",
+   "question": "What phone number is the stay under?",
+   "confirm": true
+  },
+  {
+   "id": "stay_found",
+   "description": "Whether an existing stay was found for the phone number.",
+   "type": "boolean"
+  },
+  {
+   "id": "stay_reference",
+   "description": "The reference of the stay found for the customer.",
+   "type": "text"
+  },
+  {
+   "id": "stay_pet_summary",
+   "description": "A short summary of the stay found, such as the pet and the booked dates.",
+   "type": "text"
+  },
+  {
+   "id": "stay_from",
+   "description": "The current stay start date found by the system.",
+   "type": "text"
+  },
+  {
+   "id": "stay_to",
+   "description": "The current stay end date found by the system.",
+   "type": "text"
+  },
+  {
+   "id": "cancellation_terms",
+   "description": "The cancellation terms for the stay found, in plain words for the customer.",
+   "type": "text"
+  },
+  {
+   "id": "stay_action",
+   "description": "What the customer wants to do with the stay that was found.",
+   "type": "enum",
+   "options": [
+    "change",
+    "cancel",
+    "neither"
+   ],
+   "question": "Would you like to change the dates, cancel the stay, or leave it as it is?"
+  },
+  {
+   "id": "new_arrival_date",
+   "description": "The new drop off day for a changed stay, as one specific date in YYYY-MM-DD form. It must not be a Sunday.",
+   "type": "text",
+   "question": "What is the new drop off day?",
+   "confirm": true,
+   "confirm_question": "Is that the new drop off day, {value}?"
+  },
+  {
+   "id": "new_departure_date",
+   "description": "The new collection day for a changed stay, as one specific date in YYYY-MM-DD form, after the new arrival date. It must not be a Sunday.",
+   "type": "text",
+   "question": "What is the new collection day?",
+   "confirm": true,
+   "confirm_question": "Is that the new collection day, {value}?",
+   "depends_on": [
+    "new_arrival_date"
+   ]
+  },
+  {
+   "id": "action_reference",
+   "description": "The reference returned after a stay change or cancellation completes.",
+   "type": "text"
+  },
+  {
+   "id": "latest_note",
+   "description": "The latest note recorded for a pet that is staying with Fernhill Kennels.",
+   "type": "text"
+  },
+  {
+   "id": "note_alert",
+   "description": "Whether the latest note shows illness or another welfare concern that needs the duty person.",
+   "type": "boolean"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "check_room",
+   "description": "Checks whether Fernhill Kennels has room for a pet on the requested stay dates.",
+   "url": "https://example.invalid/replace-me/check_room",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "pet": "The pet type, dog or cat.",
+    "size": "The dog size if the pet is a dog, otherwise leave blank.",
+    "from": "The requested arrival date in YYYY-MM-DD form.",
+    "to": "The requested departure date in YYYY-MM-DD form."
+   },
+   "response_variables": {
+    "availability_found": "available"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "from": "2027-12-24"
+      },
+      "reply": {
+       "available": false
+      }
+     },
+     {
+      "when": {
+       "from": "2099-01-01"
+      },
+      "reply": {
+       "available": false
+      }
+     }
+    ],
+    "default": {
+     "available": true
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "book_stay",
+   "description": "Books a stay for one pet once the customer has agreed to the details.",
+   "url": "https://example.invalid/replace-me/book_stay",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "pet": "The pet type, dog or cat.",
+    "pet_name": "The pet's name.",
+    "size": "The dog size if the pet is a dog, otherwise leave blank.",
+    "from": "The arrival date in YYYY-MM-DD form.",
+    "to": "The departure date in YYYY-MM-DD form.",
+    "name": "The owner's name for the booking.",
+    "phone": "The owner's phone number."
+   },
+   "response_variables": {
+    "booking_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book {{pet_name}} the {{size}} {{pet}} from {{from}} to {{to}} under {{name}} on {{phone}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "pet_name": "Poppy"
+      },
+      "reply": {
+       "reference": "FH-24082"
+      }
+     }
+    ],
+    "default": {
+     "reference": "FH-24081"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_stay",
+   "description": "Finds an existing stay by the phone number on the booking.",
+   "url": "https://example.invalid/replace-me/find_stay",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number on the booking."
+   },
+   "response_variables": {
+    "stay_found": "found",
+    "stay_reference": "stay.reference",
+    "stay_pet_summary": "stay.summary",
+    "stay_from": "stay.from",
+    "stay_to": "stay.to",
+    "cancellation_terms": "stay.cancellation_terms"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false
+      }
+     },
+     {
+      "when": {
+       "phone": "5550102222"
+      },
+      "reply": {
+       "found": true,
+       "stay": {
+        "reference": "FH-24083",
+        "summary": "Milo the small dog, arriving 2027-07-03 and leaving 2027-07-05",
+        "from": "2027-07-03",
+        "to": "2027-07-05",
+        "cancellation_terms": "If you cancel now, one night will be kept."
+       }
+      }
+     },
+     {
+      "when": {
+       "phone": "5550109999"
+      },
+      "reply": {
+       "found": true,
+       "stay": {
+        "reference": "FH-ALERT",
+        "summary": "Luna the cat, arriving 2027-07-10 and leaving 2027-07-14",
+        "from": "2027-07-10",
+        "to": "2027-07-14",
+        "cancellation_terms": "Cancellation is free right now."
+       }
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "stay": {
+      "reference": "FH-24081",
+      "summary": "Buddy the big dog, arriving 2027-08-14 and leaving 2027-08-18",
+      "from": "2027-08-14",
+      "to": "2027-08-18",
+      "cancellation_terms": "Cancellation is free right now."
+     }
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "change_stay",
+   "description": "Changes the booked stay dates for an existing stay reference.",
+   "url": "https://example.invalid/replace-me/change_stay",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The stay reference to change.",
+    "from": "The new arrival date in YYYY-MM-DD form.",
+    "to": "The new departure date in YYYY-MM-DD form."
+   },
+   "response_variables": {
+    "action_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I change stay {{reference}} to {{from}} until {{to}}?",
+   "mock": {
+    "default": {
+     "reference": "FH-24081"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "cancel_stay",
+   "description": "Cancels an existing stay reference once the customer confirms it.",
+   "url": "https://example.invalid/replace-me/cancel_stay",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The stay reference to cancel."
+   },
+   "response_variables": {
+    "action_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I cancel stay {{reference}} now?",
+   "mock": {
+    "default": {
+     "reference": "FH-24081"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "pet_note",
+   "description": "Fetches the latest note for a pet that is currently staying at Fernhill Kennels.",
+   "url": "https://example.invalid/replace-me/pet_note",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The stay reference to read the latest note for."
+   },
+   "response_variables": {
+    "latest_note": "note",
+    "note_alert": "alert"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "reference": "FH-ALERT"
+      },
+      "reply": {
+       "note": "Luna has been off her food this morning and the team wants an owner update.",
+       "alert": true
+      }
+     }
+    ],
+    "default": {
+     "note": "Buddy ate well, had a good walk, and is resting comfortably.",
+     "alert": false
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "check_room_second_pet",
+   "description": "Checks whether Fernhill Kennels has room for the second shared pet on the requested stay dates.",
+   "url": "https://example.invalid/replace-me/check_room",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "pet": "The pet type, dog or cat.",
+    "size": "The dog size if the pet is a dog, otherwise leave blank.",
+    "from": "The requested arrival date in YYYY-MM-DD form.",
+    "to": "The requested departure date in YYYY-MM-DD form."
+   },
+   "response_variables": {
+    "second_availability_found": "available"
+   },
+   "timeout_ms": 8000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "from": "2027-12-24"
+      },
+      "reply": {
+       "available": false
+      }
+     },
+     {
+      "when": {
+       "from": "2099-01-01"
+      },
+      "reply": {
+       "available": false
+      }
+     }
+    ],
+    "default": {
+     "available": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "book_second_stay",
+   "description": "Books the second shared pet once the customer has agreed to the details.",
+   "url": "https://example.invalid/replace-me/book_stay",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "pet": "The pet type, dog or cat.",
+    "pet_name": "The pet's name.",
+    "size": "The dog size if the pet is a dog, otherwise leave blank.",
+    "from": "The arrival date in YYYY-MM-DD form.",
+    "to": "The departure date in YYYY-MM-DD form.",
+    "name": "The owner's name for the booking.",
+    "phone": "The owner's phone number."
+   },
+   "response_variables": {
+    "second_booking_reference": "reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book {{pet_name}} the {{size}} {{pet}} from {{from}} to {{to}} under {{name}} on {{phone}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "pet_name": "Poppy"
+      },
+      "reply": {
+       "reference": "FH-24082"
+      }
+     }
+    ],
+    "default": {
+     "reference": "FH-24084"
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Hello, Fernhill Kennels. I can help with bookings, changes, pet updates, and visiting times."
+   },
+   "collects": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "What they need",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Help the customer choose what they need today. This step is only for the main reason for getting in touch."
+   },
+   "collects": [
+    "contact_reason"
+   ],
+   "edges": [
+    {
+     "id": "main_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "book_stay"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "change_or_cancel"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "pet_update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "visit_info"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "contact_reason",
+        "==",
+        "something_else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "booking_pet_basics",
+   "type": "conversation",
+   "name": "First pet basics",
+   "position": {
+    "x": 460,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the first pet's type, name and whether vaccinations are up to date. If the pet is a cat and vaccinations are current, move on. If vaccinations are not current, do not offer a booking."
+   },
+   "collects": [
+    "pet_type",
+    "pet_name",
+    "vaccines_current"
+   ],
+   "edges": [
+    {
+     "id": "first_pet_dog",
+     "to": "booking_dog_checks",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "pet_type",
+        "==",
+        "dog"
+       ],
+       [
+        "vaccines_current",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "first_pet_cat_ok",
+     "to": "second_pet_decision",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "pet_type",
+        "==",
+        "cat"
+       ],
+       [
+        "vaccines_current",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "first_pet_not_vaccinated",
+     "to": "booking_not_eligible",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "vaccines_current",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null,
+   "global": {
+    "condition": "caller wants to book a new stay for a dog or cat, asks about booking, or switches to booking instead"
+   }
+  },
+  {
+   "id": "booking_dog_checks",
+   "type": "conversation",
+   "name": "First dog checks",
+   "position": {
+    "x": 720,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "For a dog, collect the size, whether the dog is at least 4 months old, and whether the dog has ever bitten someone. Only continue if the dog meets all of those rules."
+   },
+   "collects": [
+    "dog_size",
+    "dog_age_ok",
+    "dog_has_bitten"
+   ],
+   "edges": [
+    {
+     "id": "dog_ok",
+     "to": "second_pet_decision",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "dog_age_ok",
+        "==",
+        true
+       ],
+       [
+        "dog_has_bitten",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "dog_not_ok",
+     "to": "booking_not_eligible",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "dog_age_ok",
+        "==",
+        false
+       ],
+       [
+        "dog_has_bitten",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "second_pet_decision",
+   "type": "conversation",
+   "name": "Second pet check",
+   "position": {
+    "x": 980,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask whether there is a second pet from the same home sharing this stay. If not, move on to the dates."
+   },
+   "collects": [
+    "has_second_pet"
+   ],
+   "edges": [
+    {
+     "id": "has_second_yes",
+     "to": "second_pet_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "has_second_pet",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "has_second_no",
+     "to": "stay_dates",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "has_second_pet",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "second_pet_basics",
+   "type": "conversation",
+   "name": "Second pet basics",
+   "position": {
+    "x": 1240,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the second pet's type, name and whether vaccinations are up to date. If the second pet is a cat and vaccinations are current, move on. If vaccinations are not current, do not offer a booking."
+   },
+   "collects": [
+    "second_pet_type",
+    "second_pet_name",
+    "second_vaccines_current"
+   ],
+   "edges": [
+    {
+     "id": "second_pet_dog",
+     "to": "second_dog_checks",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "second_pet_type",
+        "==",
+        "dog"
+       ],
+       [
+        "second_vaccines_current",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "second_pet_cat_ok",
+     "to": "stay_dates",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "second_pet_type",
+        "==",
+        "cat"
+       ],
+       [
+        "second_vaccines_current",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "second_pet_not_vaccinated",
+     "to": "booking_not_eligible",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "second_vaccines_current",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "second_dog_checks",
+   "type": "conversation",
+   "name": "Second dog checks",
+   "position": {
+    "x": 1500,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "For a second dog, collect the size, whether the dog is at least 4 months old, and whether the dog has ever bitten someone. Only continue if the dog meets all of those rules."
+   },
+   "collects": [
+    "second_dog_size",
+    "second_dog_age_ok",
+    "second_dog_has_bitten"
+   ],
+   "edges": [
+    {
+     "id": "second_dog_ok",
+     "to": "stay_dates",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "second_dog_age_ok",
+        "==",
+        true
+       ],
+       [
+        "second_dog_has_bitten",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "second_dog_not_ok",
+     "to": "booking_not_eligible",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "second_dog_age_ok",
+        "==",
+        false
+       ],
+       [
+        "second_dog_has_bitten",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "stay_dates",
+   "type": "conversation",
+   "name": "Stay dates",
+   "position": {
+    "x": 1760,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the drop off day and collection day for the stay. Make sure the collection day is after the drop off day. Do not accept Sundays. Remind them that drop off and pick up are only between 8 and 11 in the morning or 4 and 6 in the afternoon."
+   },
+   "collects": [
+    "arrival_date",
+    "departure_date"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_room_first"
+   },
+   "global": {
+    "condition": "caller wants to try different dates for the stay they were just discussing, or gives different booking dates"
+   }
+  },
+  {
+   "id": "check_room_first",
+   "type": "function",
+   "name": "Check room for first pet",
+   "position": {
+    "x": 2020,
+    "y": -220
+   },
+   "tool": "check_room",
+   "args": {
+    "pet": "{{pet_type}}",
+    "size": "{{dog_size}}",
+    "from": "{{arrival_date}}",
+    "to": "{{departure_date}}"
+   },
+   "speak_during": "Let me check the room for those dates.",
+   "edges": [
+    {
+     "id": "room_first_and_second",
+     "to": "check_room_second",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "availability_found",
+        "==",
+        true
+       ],
+       [
+        "has_second_pet",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "room_first_ok",
+     "to": "price_and_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "availability_found",
+        "==",
+        true
+       ],
+       [
+        "has_second_pet",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "room_first_no",
+     "to": "room_unavailable",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "availability_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "room_unavailable"
+   },
+   "failure_edge": {
+    "to": "room_check_problem"
+   }
+  },
+  {
+   "id": "check_room_second",
+   "type": "function",
+   "name": "Check room for second pet",
+   "position": {
+    "x": 2280,
+    "y": -220
+   },
+   "tool": "check_room_second_pet",
+   "args": {
+    "pet": "{{second_pet_type}}",
+    "size": "{{second_dog_size}}",
+    "from": "{{arrival_date}}",
+    "to": "{{departure_date}}"
+   },
+   "speak_during": "Let me check the second pet as well.",
+   "edges": [
+    {
+     "id": "room_second_ok",
+     "to": "price_and_contact",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "second_availability_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "room_second_no",
+     "to": "room_unavailable",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "second_availability_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "room_unavailable"
+   },
+   "failure_edge": {
+    "to": "room_check_problem"
+   }
+  },
+  {
+   "id": "price_and_contact",
+   "type": "conversation",
+   "name": "Quote price and take booking details",
+   "position": {
+    "x": 2540,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer that room is available. Quote the total price for the stay using the kennel price rules and the number of nights between the arrival and departure dates. If there is a second pet from the same home sharing, give the second pet 20 percent off its own nightly rate and include that in the total. Remind them to bring the vaccination card when they arrive and that no card means no stay. Then collect the booking name and phone number."
+   },
+   "collects": [
+    "owner_name",
+    "owner_phone"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "book_first"
+   }
+  },
+  {
+   "id": "book_first",
+   "type": "function",
+   "name": "Book first pet",
+   "position": {
+    "x": 2800,
+    "y": -220
+   },
+   "tool": "book_stay",
+   "args": {
+    "pet": "{{pet_type}}",
+    "pet_name": "{{pet_name}}",
+    "size": "{{dog_size}}",
+    "from": "{{arrival_date}}",
+    "to": "{{departure_date}}",
+    "name": "{{owner_name}}",
+    "phone": "{{owner_phone}}"
+   },
+   "speak_during": "I’m booking that stay now.",
+   "edges": [
+    {
+     "id": "book_first_to_second",
+     "to": "book_second",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_reference",
+        "exists"
+       ],
+       [
+        "has_second_pet",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "book_first_done",
+     "to": "booking_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_reference",
+        "exists"
+       ],
+       [
+        "has_second_pet",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_problem"
+   },
+   "failure_edge": {
+    "to": "booking_problem"
+   }
+  },
+  {
+   "id": "book_second",
+   "type": "function",
+   "name": "Book second pet",
+   "position": {
+    "x": 3060,
+    "y": -220
+   },
+   "tool": "book_second_stay",
+   "args": {
+    "pet": "{{second_pet_type}}",
+    "pet_name": "{{second_pet_name}}",
+    "size": "{{second_dog_size}}",
+    "from": "{{arrival_date}}",
+    "to": "{{departure_date}}",
+    "name": "{{owner_name}}",
+    "phone": "{{owner_phone}}"
+   },
+   "speak_during": "I’m adding the second pet now.",
+   "edges": [
+    {
+     "id": "book_second_done",
+     "to": "booking_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "second_booking_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "booking_problem"
+   },
+   "failure_edge": {
+    "to": "booking_problem"
+   }
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Booking done",
+   "position": {
+    "x": 3320,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the stay is booked. Give the booking reference for the first pet and, if there is a second pet, the second reference as well. Remind them that drop off and pick up are only between 8 and 11 in the morning or 4 and 6 in the afternoon, never on Sundays, and that they must bring the vaccination card on arrival. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "booking_done_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book another stay"
+     }
+    },
+    {
+     "id": "booking_done_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change or cancel an existing stay"
+     }
+    },
+    {
+     "id": "booking_done_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "booking_done_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "booking_done_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else this agent handles poorly or only generally"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "booking_not_eligible",
+   "type": "conversation",
+   "name": "Booking not eligible",
+   "position": {
+    "x": 980,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain clearly that Fernhill Kennels cannot take this stay because vaccinations are not up to date, the dog is under 4 months old, or the dog has bitten someone, depending on what the customer told you. Do not suggest an exception. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "not_eligible_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to ask about a different pet or a different booking"
+     }
+    },
+    {
+     "id": "not_eligible_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change or cancel an existing stay"
+     }
+    },
+    {
+     "id": "not_eligible_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "not_eligible_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "not_eligible_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "room_unavailable",
+   "type": "conversation",
+   "name": "No room available",
+   "position": {
+    "x": 2280,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer there is no room for those dates. Offer to try different dates if they want. If they give different stay dates, let the correction take the conversation back to the stay dates step. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "room_to_dates",
+     "to": "stay_dates",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try different booking dates or gives different dates"
+     }
+    },
+    {
+     "id": "room_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change or cancel an existing stay"
+     }
+    },
+    {
+     "id": "room_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "room_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "room_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "booking_problem",
+   "type": "conversation",
+   "name": "Booking problem",
+   "position": {
+    "x": 3060,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not finish the booking right now. Do not claim that it went through. Invite the customer to try again later. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "book_problem_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another booking"
+     }
+    },
+    {
+     "id": "book_problem_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change or cancel an existing stay"
+     }
+    },
+    {
+     "id": "book_problem_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "book_problem_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "book_problem_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "stay_review",
+   "type": "conversation",
+   "name": "Review found stay",
+   "position": {
+    "x": 980,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer which stay you found, using the pet summary and dates. Tell them the cancellation terms in plain words. Then ask whether they want to change the dates, cancel the stay, or leave it as it is."
+   },
+   "collects": [
+    "stay_action"
+   ],
+   "edges": [
+    {
+     "id": "stay_action_change",
+     "to": "change_dates",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "stay_action",
+        "==",
+        "change"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "stay_action_cancel",
+     "to": "cancel_run",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "stay_action",
+        "==",
+        "cancel"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "stay_action_neither",
+     "to": "no_change_needed",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "stay_action",
+        "==",
+        "neither"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "change_dates",
+   "type": "conversation",
+   "name": "New stay dates",
+   "position": {
+    "x": 1240,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the new drop off day and collection day. Make sure the collection day is after the new drop off day. Do not accept Sundays. Remind them that drop off and pick up are only between 8 and 11 in the morning or 4 and 6 in the afternoon."
+   },
+   "collects": [
+    "new_arrival_date",
+    "new_departure_date"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "change_run"
+   }
+  },
+  {
+   "id": "change_run",
+   "type": "function",
+   "name": "Change the stay",
+   "position": {
+    "x": 1500,
+    "y": 220
+   },
+   "tool": "change_stay",
+   "args": {
+    "reference": "{{stay_reference}}",
+    "from": "{{new_arrival_date}}",
+    "to": "{{new_departure_date}}"
+   },
+   "speak_during": "I’m changing those dates now.",
+   "edges": [
+    {
+     "id": "change_done",
+     "to": "stay_action_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "action_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "stay_problem"
+   },
+   "failure_edge": {
+    "to": "stay_problem"
+   }
+  },
+  {
+   "id": "cancel_run",
+   "type": "function",
+   "name": "Cancel the stay",
+   "position": {
+    "x": 1240,
+    "y": 420
+   },
+   "tool": "cancel_stay",
+   "args": {
+    "reference": "{{stay_reference}}"
+   },
+   "speak_during": "I’m cancelling that stay now.",
+   "edges": [
+    {
+     "id": "cancel_done",
+     "to": "stay_action_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "action_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "stay_problem"
+   },
+   "failure_edge": {
+    "to": "stay_problem"
+   }
+  },
+  {
+   "id": "stay_action_done",
+   "type": "conversation",
+   "name": "Stay changed or cancelled",
+   "position": {
+    "x": 1760,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If the stay action was change, say the stay has been changed, repeat the new dates and the reference, and remind them about the drop off and pick up windows. If the stay action was cancel, say the stay has been cancelled, repeat the cancellation terms, and give the reference. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "stay_done_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a stay"
+     }
+    },
+    {
+     "id": "stay_done_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to look up another existing stay"
+     }
+    },
+    {
+     "id": "stay_done_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "stay_done_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "stay_done_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "no_change_needed",
+   "type": "conversation",
+   "name": "No change needed",
+   "position": {
+    "x": 1240,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge that no change has been made to the stay and ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "no_change_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a stay"
+     }
+    },
+    {
+     "id": "no_change_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to look up another existing stay"
+     }
+    },
+    {
+     "id": "no_change_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "no_change_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "no_change_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "stay_problem",
+   "type": "conversation",
+   "name": "Stay change or cancellation problem",
+   "position": {
+    "x": 1760,
+    "y": 420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not complete that stay change or cancellation right now. Do not claim that it went through. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "stay_problem_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a stay"
+     }
+    },
+    {
+     "id": "stay_problem_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to look up another existing stay"
+     }
+    },
+    {
+     "id": "stay_problem_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "stay_problem_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "stay_problem_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "no_stay_found",
+   "type": "conversation",
+   "name": "No stay found",
+   "position": {
+    "x": 980,
+    "y": 620
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer you could not find a stay under that phone number. Invite them to give another number if they have one. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "no_stay_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a stay"
+     }
+    },
+    {
+     "id": "no_stay_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another existing stay lookup for a change or cancellation"
+     }
+    },
+    {
+     "id": "no_stay_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another existing stay lookup for a pet update"
+     }
+    },
+    {
+     "id": "no_stay_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "no_stay_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "pet_note_lookup",
+   "type": "function",
+   "name": "Get latest pet note",
+   "position": {
+    "x": 980,
+    "y": 820
+   },
+   "tool": "pet_note",
+   "args": {
+    "reference": "{{stay_reference}}"
+   },
+   "speak_during": "Let me get the latest note for you.",
+   "edges": [
+    {
+     "id": "pet_note_alert",
+     "to": "duty_transfer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "note_alert",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "pet_note_ok",
+     "to": "pet_update_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "latest_note",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "note_unavailable"
+   },
+   "failure_edge": {
+    "to": "note_unavailable"
+   }
+  },
+  {
+   "id": "pet_update_result",
+   "type": "conversation",
+   "name": "Share pet update",
+   "position": {
+    "x": 1240,
+    "y": 820
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Read the latest pet note naturally and clearly. Then ask if there is anything else you can help with. If the customer sounds worried, the urgent duty person path can take over."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "update_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a stay"
+     }
+    },
+    {
+     "id": "update_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change or cancel a stay"
+     }
+    },
+    {
+     "id": "update_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants another pet update"
+     }
+    },
+    {
+     "id": "update_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "update_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "note_unavailable",
+   "type": "conversation",
+   "name": "Pet note unavailable",
+   "position": {
+    "x": 1240,
+    "y": 1020
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you cannot see the latest note right now. If they are worried about the pet, say the duty person can help. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "note_unavailable_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a stay"
+     }
+    },
+    {
+     "id": "note_unavailable_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change or cancel a stay"
+     }
+    },
+    {
+     "id": "note_unavailable_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants another pet update"
+     }
+    },
+    {
+     "id": "note_unavailable_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "note_unavailable_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "visit_info",
+   "type": "conversation",
+   "name": "Visiting info",
+   "position": {
+    "x": 460,
+    "y": 1020
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them customers can come and look round on Saturdays from 1 to 3 in the afternoon, and no booking is needed. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "visit_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a stay"
+     }
+    },
+    {
+     "id": "visit_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change or cancel a stay"
+     }
+    },
+    {
+     "id": "visit_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "visit_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null,
+   "global": {
+    "condition": "caller asks about visiting times or wants to look round the kennels"
+   }
+  },
+  {
+   "id": "other_help",
+   "type": "conversation",
+   "name": "Other help",
+   "position": {
+    "x": 720,
+    "y": 1020
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this line can help with booking a stay, changing or cancelling a stay, getting an update on a pet that is staying, and Saturday visiting times. If they are worried about a pet, the urgent duty person path can help. Ask which of the supported things they need."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "other_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to book a stay"
+     }
+    },
+    {
+     "id": "other_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to change or cancel a stay"
+     }
+    },
+    {
+     "id": "other_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "other_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks about visiting times"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null,
+   "global": {
+    "condition": "caller asks about something outside bookings, changes, pet updates or visiting times"
+   }
+  },
+  {
+   "id": "duty_transfer",
+   "type": "transfer",
+   "name": "Duty person",
+   "position": {
+    "x": 1500,
+    "y": 820
+   },
+   "global": {
+    "condition": "caller says their pet is ill, there is an urgent welfare concern, they are very worried about the pet, or they ask for the duty person because they are worried",
+    "go_back_when": ""
+   },
+   "say": "I’m putting you through to the duty person now. It may take a moment.",
+   "voice": {
+    "say": "I’m putting you through to the duty person now on +1 555 010 0144. It may take a moment."
+   },
+   "chat": {
+    "say": "This sounds urgent. Please call the duty person now on +1 555 010 0144."
+   },
+   "destination": "+1 555 010 0144",
+   "edges": []
+  },
+  {
+   "id": "end_goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 980,
+    "y": 1220
+   },
+   "global": {
+    "condition": "caller says goodbye, says that is all, says no thank you, or wants to end the conversation",
+    "go_back_when": ""
+   },
+   "say": "Thanks for calling Fernhill Kennels. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Fernhill Kennels."
+   },
+   "edges": []
+  },
+  {
+   "id": "change_lookup_phone",
+   "type": "conversation",
+   "name": "Find stay to change or cancel",
+   "position": {
+    "x": 460,
+    "y": 220
+   },
+   "global": {
+    "condition": "caller wants to change or cancel an existing stay"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the stay is under so you can find the booking they want to change or cancel."
+   },
+   "collects": [
+    "lookup_phone"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_stay_for_change"
+   }
+  },
+  {
+   "id": "find_stay_for_change",
+   "type": "function",
+   "name": "Find stay for change or cancel",
+   "position": {
+    "x": 720,
+    "y": 220
+   },
+   "tool": "find_stay",
+   "args": {
+    "phone": "{{lookup_phone}}"
+   },
+   "speak_during": "Let me look that up for you.",
+   "edges": [
+    {
+     "id": "change_found",
+     "to": "stay_review",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "stay_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_not_found",
+     "to": "no_stay_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "stay_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_stay_found"
+   },
+   "failure_edge": {
+    "to": "lookup_problem"
+   }
+  },
+  {
+   "id": "update_lookup_phone",
+   "type": "conversation",
+   "name": "Find stay for pet update",
+   "position": {
+    "x": 460,
+    "y": 820
+   },
+   "global": {
+    "condition": "caller wants an update on a pet that is staying with Fernhill Kennels"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the phone number the stay is under so you can find the pet they want an update on."
+   },
+   "collects": [
+    "lookup_phone"
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_stay_for_update"
+   }
+  },
+  {
+   "id": "find_stay_for_update",
+   "type": "function",
+   "name": "Find stay for pet update",
+   "position": {
+    "x": 720,
+    "y": 820
+   },
+   "tool": "find_stay",
+   "args": {
+    "phone": "{{lookup_phone}}"
+   },
+   "speak_during": "Let me look that up for you.",
+   "edges": [
+    {
+     "id": "update_found",
+     "to": "pet_note_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "stay_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "update_not_found",
+     "to": "no_stay_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "stay_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "no_stay_found"
+   },
+   "failure_edge": {
+    "to": "lookup_problem"
+   }
+  },
+  {
+   "id": "room_check_problem",
+   "type": "conversation",
+   "name": "Room check problem",
+   "position": {
+    "x": 2280,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not confirm room availability right now. Do not say the dates are full. Invite the customer to try again later, then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "room_problem_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to try another booking"
+     }
+    },
+    {
+     "id": "room_problem_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change or cancel a stay"
+     }
+    },
+    {
+     "id": "room_problem_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "room_problem_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "room_problem_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "lookup_problem",
+   "type": "conversation",
+   "name": "Stay lookup problem",
+   "position": {
+    "x": 980,
+    "y": 1020
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not look up the stay right now. Do not say no stay exists. Invite the customer to try again later, then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "edges": [
+    {
+     "id": "lookup_problem_to_book",
+     "to": "booking_pet_basics",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to book a stay"
+     }
+    },
+    {
+     "id": "lookup_problem_to_change",
+     "to": "change_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants to change or cancel a stay"
+     }
+    },
+    {
+     "id": "lookup_problem_to_update",
+     "to": "update_lookup_phone",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now wants an update on a pet that is staying"
+     }
+    },
+    {
+     "id": "lookup_problem_to_visit",
+     "to": "visit_info",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks about visiting times"
+     }
+    },
+    {
+     "id": "lookup_problem_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for something else"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "end_goodbye"
+   },
+   "always_edge": null
+  }
+ ],
+ "tests": [],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

@@ -31,6 +31,7 @@ from itertools import takewhile
 from typing import Iterator
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .common import env
 from . import page as page_context, sums
 from .asking import Questions
 from .text import letters, norm
@@ -97,6 +98,13 @@ class CallState:
     maybe: dict[str, str] = field(default_factory=dict)
     # Requests already weighed against what the same tool did before (done_before): [tool, its arguments].
     weighed: list[list] = field(default_factory=list)
+    # Steps walked through without a word and not looked at since, everything they ask being known; and, for each that had something to
+    # tell, the details it was told with (None: there was nothing, and it is not looked at again). See tell_rules.
+    passed_over: list[str] = field(default_factory=list)
+    told: dict[str, dict | None] = field(default_factory=dict)
+    change_by: tuple[str, str, list[str]] | None = None     # a change to something done: by which tool, done by which, and the notes that lead there
+    # How the call stood when the last turn began, and how many turns in a row have begun like that (stood_still).
+    stood: list = field(default_factory=lambda: [None, 0])
     ahead: dict[str, bool] = field(default_factory=dict)    # whether a detail has to be a day still to come (ahead_rules)
     ran: int = 0                   # how many system steps and tools have run in this turn
     announced: bool = False        # this reply told the caller of a transfer it did not make: it is asked which it was
@@ -411,6 +419,9 @@ class CallState:
                 if self.ahead.get(vid) and self.gone_by(value):
                     self.not_taken[vid] = [f'"{value}" has gone by: today is {_call_day(self)}. Tell them that, and ask which day they mean', ""]
                     continue
+                if no_single_day(value, d["description"]):
+                    self.not_taken[vid] = [f'"{value}" is no single day, which this has to be: ask which day', ""]
+                    continue
                 if no_clock_time(value, d["description"]):
                     self.not_taken[vid] = [f'"{value}" is no clock time, which this has to be: ask for one', ""]
                     continue
@@ -422,7 +433,8 @@ class CallState:
                     continue    # not one of the times the calendar gave: "10 am" was booked with only 9:30, 2:15 and 4:00 open
                 given.add(vid)
                 if norm(value) != norm(v.value or "") or v.status == EMPTY:
-                    v.value, v.status = value, HEARD if self.reads_back(d) or self.picked_for_them(vid) else DONE
+                    checked = self.agreed_to(value) or not (self.reads_back(d) or self.picked_for_them(vid))
+                    v.value, v.status = value, DONE if checked else HEARD
                     self.picked(vid)
                     touched.add(vid)
             elif kind == "confirm" and v.status == HEARD:
@@ -437,6 +449,16 @@ class CallState:
         answers_before = {v for v in given & asked_here if self.yes_no(v)}
         touched -= self.drop_dependents(touched, keep=given - answers_before)
         return touched
+
+    def agreed_to(self, value: str) -> bool:
+        """Whether the caller has just said yes to a question that named this value: that was the read-back. "Shall I book the 11:00
+        for you?", "Yes", "Just to confirm, is it 11:00?" (2027-01-01)."""
+        asked = [s for s in re.split(r"(?<=[.!?])\s+", self.just_asked.strip()) if s.endswith("?")]
+        said = re.match(r"\w+", self.just_said)
+        offers = [o for v in self.var_defs if (o := self.offers(v))]
+        named = {o for c in offers for o in component_options(self, c) or [] if asked and spoken(o, asked[-1])}
+        return (bool(asked and said) and _yes_or_no(said[0]) == "yes" and not any(ch.isdigit() for ch in self.just_said)
+                and spoken(value, asked[-1]) and len(named) <= 1)
 
     def picked_for_them(self, vid: str) -> bool:
         """The caller said yes when this step offers several things and no one of them had been put to them. "Which time?",
@@ -871,6 +893,10 @@ class CallState:
         again, one takes the call back to that step and down the other way. Nobody told the model: "leave that booking, can I
         buy two tickets instead?" was talked about in the step for changing a booking for ten turns, and nothing was ever
         looked up (2026-12-31)."""
+        return {vid: list(leads) for vid, leads in self._turns().items()}
+
+    def _turns(self) -> dict[str, dict[str, str]]:
+        """Of each choice made earlier, the options that lead elsewhere, and the step each leads to."""
         out = {}
         for nid in self.visited:
             node = self.nodes[nid]
@@ -878,10 +904,32 @@ class CallState:
                 now, options = self.settled(vid), self.var_defs[vid].get("options") or []
                 leads = {rule[2]: e["to"] for e in node.get("edges", []) if e["condition"]["type"] == "equation"
                          for rule in e["condition"]["rules"] if rule[0] == vid and rule[1] == "=="}
-                others = [o for o in options if o in leads and leads[o] != leads.get(now)]
+                others = {o: leads[o] for o in options if o in leads and leads[o] != leads.get(now)}
                 if now is not None and vid not in self.cur().get("collects", []) and others:
                     out[vid] = others
         return out
+
+    def ways_to_tool(self, tool_id: str) -> list[str]:
+        """The notes that take the call from here towards a step that runs this tool: a choice made earlier set again, or a
+        step that can be gone to at any point. Never straight to that step: what lies before it, such as who they are, is asked."""
+        turns = self._turns()
+        began = {n for n in self.visited if turns.keys() & set(self.nodes[n].get("collects", []))}
+
+        def reaches(start: str) -> bool:
+            seen, todo = set(), [start]
+            while todo:
+                nid = todo.pop()
+                node = self.nodes[nid]
+                if nid in seen or node["type"] in TERMINAL:
+                    continue
+                if node["type"] == "function" and node["tool"] == tool_id:
+                    return True
+                seen.add(nid)
+                # "Anything else?" leads to everything: a step where the call began anew is another request.
+                todo += [e["to"] for _, e in edges_of(node) if e["to"] not in began]
+            return False
+        return ([f"set {v}={o}" for v, leads in turns.items() for o, to in leads.items() if reaches(to)]
+                + [f"go {g}" for g in self.globals() if g != self.node and reaches(g)])
 
     def choice_taken(self, ops: list[tuple]) -> tuple | None:
         """The choice a move itself makes. The model wrote go to the step that only "Payment plan" leads to, for "6 months",
@@ -957,6 +1005,16 @@ class CallState:
                 and not any(asks(other, but=to) for other in ways - {to})]
         return fits[0] if len(fits) == 1 else None
 
+    def turn_towards(self, given: set[str]) -> tuple | None:
+        """For the same, the one earlier choice that leads to where what was noted is asked for. "Put in a leaving request instead"
+        was noted with its last day under a move, with go leaving_request; the caller was told it was in, and nothing was
+        sent (3 of 3, 2027-01-01)."""
+        turns = self._turns()
+        began = {n for n in self.visited if turns.keys() & set(self.nodes[n].get("collects", []))}
+        given = given - self.asked_from(self.node, began)
+        fits = [("set", v, o) for v, leads in turns.items() for o, to in leads.items() if given & self.asked_from(to, began)]
+        return fits[0] if len(fits) == 1 else None
+
     def asked_from(self, step: str, past: set[str]) -> set[str]:
         """Every detail asked for in a step or after it, without going through the steps in ``past``."""
         seen, todo = set(past), [step]
@@ -973,6 +1031,7 @@ class CallState:
         it has just been through stops there: what was settled leads round in a circle, so the caller is asked."""
         passed = set()
         for _ in range(MAX_HOPS):
+            came_in = moved
             if moved:
                 self.enter(nid)
             moved = True
@@ -1001,10 +1060,27 @@ class CallState:
                 nxt = self.way_out(node, None, after_reply=False)
                 if nxt is None:
                     return nid
+                if node["type"] == "conversation" and came_in:
+                    self.passed_over.append(nid)
                 nid = nxt
                 continue
             return nid
         raise RuntimeError(f"flow walked {MAX_HOPS} nodes in one turn without speaking: check for a loop")
+
+    def note_standing(self) -> None:
+        """Called as a turn begins: whether the turn before it brought the call any further."""
+        now = [self.node, {v: x.value for v, x in self.vars.items() if x.value}, len(self.tool_results)]
+        self.stood = [now, self.stood[1] + 1 if now == self.stood[0] else 0]
+
+    def stands_still(self) -> bool:
+        return self.stood[1] >= STANDS_STILL_AFTER
+
+    def to_tell(self) -> list[str]:
+        """The steps passed over that may have something to tell: not those found to have nothing, nor those told with these details."""
+        now = {v: x.value for v, x in self.vars.items() if x.value}
+        return [n for n in dict.fromkeys(self.passed_over)
+                if instruction(self, self.nodes[n])["type"] == "prompt" and instruction(self, self.nodes[n])["text"].strip()
+                and (n not in self.told or self.told[n] is not None and any(now.get(v) != was for v, was in self.told[n].items()))]
 
     def take_named_option(self, node: dict) -> None:
         """Keep the choice the caller already named, when a system step has just found what this step offers and their words
@@ -1025,6 +1101,21 @@ class CallState:
         looking whether it was open (2026-12-30)."""
         return bool(node.get("collects") and all(self.vars[v].value for v in node["collects"])
                     and self.found_now & self.shows(node))
+
+    def not_among_found(self, as_shown: dict[str, str]) -> bool:
+        """Whether a time the caller gave earlier is plainly none of those just found. It is let go of, and they choose again. Asked
+        whether 4:30 fits "10:00 am, 2:00 pm, 6:15 pm", the model said yes, and it was booked (1 of 4, 2027-01-01)."""
+        if as_shown.get(FITS, "").lower() == "no":      # the model has seen it, and its words say so
+            return False
+        found = " ".join(str(self.vars[v].value or "") for v in self.found_now & self.shows(self.cur()))
+        for vid in self.to_check:
+            value = as_shown.get(vid) or self.vars[vid].value or ""
+            if not_one_of_the_times(value, found):
+                self.to_check, self.held = [], None
+                self.vars[vid] = Var()
+                self.not_taken[vid] = [f'"{value}" is not one of the times found: say so, and offer those there are', ""]
+                return True
+        return False
 
     def judged(self, fits: bool, as_shown: dict[str, str]) -> bool:
         """The model compared what the caller gave earlier with what was found: go on with it, or let go of it so that they
@@ -1443,6 +1534,10 @@ WEEKDAY = re.compile(r"\b(" + "|".join(calendar.day_name) + r"|mon|tues?|wed|thu
 _DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
 DAY_OF_MONTH = re.compile(rf"(?:\b{_DAY}\s+(?:of\s+)?)?\b{_MONTH}(?:\.?\s+(?:the\s+)?{_DAY}\b)?", re.I)
 DAY_THE_NTH = re.compile(WEEKDAY.pattern + r",?\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b", re.I)
+TIME_OF_DAY = re.compile(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?m\b", re.I)
+A_STRETCH = re.compile(r"\d\s*(?:[ap]\.?m\.?)?\s*(?:-|\u2013|to|until|till)\s*\d|\b(?:from|between|after|before)\b", re.I)
+ONE_DAY = re.compile(r"\b(?:one|single)\s+(?:\w+\s+){0,2}day\b", re.I)
+LONGER_THAN_A_DAY = re.compile(r"\b(?:week|weekend|month|year)s?\b", re.I)
 CLOCK_TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
 PROMPT_VALUE = re.compile(r"\{\{\s*([A-Za-z][A-Za-z0-9_/+-]*)\s*\}\}")
 TIME_FORMAT = "%A, %B %-d, %Y at %-I:%M %p %Z"
@@ -1533,6 +1628,24 @@ def no_clock_time(value: str, description: str) -> bool:
     booked for "after work" (2026-12-31). Words the description itself uses are fine."""
     return bool(CLOCK_TIME.search(description) and not re.search(r"\d|\b(noon|midday|midnight)\b", value, re.I)
                 and norm(value) not in norm(description))
+
+
+def not_one_of_the_times(value: str, found: str) -> bool:
+    """Whether a value is one time of day and the times found do not have it. Never for a stretch of time ("1 to 3 pm"), on either side."""
+    given, open_ = _times(value), _times(found)
+    return len(given) == 1 and bool(open_) and not given & open_ and not A_STRETCH.search(f"{value} | {found}")
+
+
+def _times(text: str) -> set[tuple]:
+    """Each time of day in a text with its am or pm: {("4:30", "p")}."""
+    return {(f"{h}:{m or '00'}", half.lower()) for h, m, half in TIME_OF_DAY.findall(text)}
+
+
+def no_single_day(value: str, description: str) -> bool:
+    """Whether a detail described as one day ("one single day", "one calendar day") was given as a longer time: a visit was booked
+    for "next week" (2027-01-01). Words the description itself uses are fine."""
+    return bool(ONE_DAY.search(description) and LONGER_THAN_A_DAY.search(value) and not WEEKDAY.search(value)
+                and not any(c.isdigit() for c in value) and norm(value) not in norm(description))
 
 
 def days_text(st: CallState, shown: str) -> str:
@@ -1806,6 +1919,13 @@ def system_prompt(st: CallState, recorded: bool = False, said: str = "", may_cal
                         + ("After the caller's turn, check these in order. When one holds, you MUST write go STEP "
                            "and speak as that step:\n" + "\n".join(ways) if ways else "- it stays in this step")
                         + (f"\n{no_step_text(st, recorded)}" if st.no_step else ""))
+    if st.stands_still() and not recorded:
+        sections.append(STANDS_STILL)
+    if st.change_by:
+        by, was, ways = st.change_by
+        sections.append(f"# What they want now\nThe caller wants what {was} has already done to be changed. {by} does that, and {was} would only "
+                        f"make a second one. Write your whole reply again with one of these in its notes, and nothing set for a new {was}: "
+                        + " or ".join(ways))
     if node_tools:
         sections.append(f"# Tools you can call\n{node_tools}")
     sections.append(reply_rules(st, recorded, bool(node_tools), said, may_call))
@@ -1820,7 +1940,8 @@ def no_step_text(st: CallState, recorded: bool) -> str:
         return ("Nothing is being looked up, checked or arranged now, and nothing will be until the caller says more. Never say or "
                 "hint that it is, or that you will come back to them: ask for the one thing you need to go on.")
     return (f"You have just written go {st.no_step}: there is no such step, so nothing happened. Write your whole reply "
-            f"again, with go and one of the steps above, or {STAY}.")
+            f"again, with go and one of the steps above that leads to what they want, or {STAY}. If none does, say that you can't do it "
+            "from here: never that it is done, passed on or will be.")
 
 
 # The platform's own rules, under every agent's: not editable per agent.
@@ -1903,7 +2024,7 @@ What the caller wanted done is being told to them straight after you. In the sam
 {ground_rules(st.flow)}"""
 
 
-ADDS, STAYS, UNDONE, GONE = "ADDS", "STAYS", "UNDONE", "GONE"
+ADDS, STAYS, OTHER, UNDONE, GONE = "ADDS", "STAYS", "OTHER", "UNDONE", "GONE"
 
 
 def ahead_rules(st: CallState, vid: str) -> str:
@@ -1919,6 +2040,41 @@ A caller gave a day that has gone by. Which holds?
 - {GONE}: the detail is a day for something still to happen, such as a visit, a booking or a start, so a day gone by makes no sense.
 - FINE: it can be a day gone by, such as a birth, a purchase, something that happened, or the present day of something already booked.
 Answer with that one word."""
+
+
+# "I need your account number", "outage": the same question was asked 15 times running (2027-01-01).
+STANDS_STILL_AFTER = int(env("DUET_STANDS_STILL_AFTER", "2"))
+STANDS_STILL = """# The call is not getting any further
+The caller's last turns brought nothing new for this step. If you have been asking for the same thing, do not ask for it once more in the
+same way: say plainly that you can't do this without it, and what is left: another way to go on if your instructions name one, something else
+you can do, or where else they can turn if your instructions say so. If they were only asking you other things, answer and carry on."""
+NOTHING = "NOTHING"
+
+
+def tell_rules(st: CallState, steps: list[str]) -> str:
+    """For steps the call went through without a word, because the caller had already given all they ask: what they had to
+    tell is lost with them. A weekly clean was booked with its price never said, to a caller who said everything at once (2027-01-01)."""
+    shown = "\n".join(f"- {prompt_text(st, instruction(st, st.nodes[n])['text'])}" for n in steps)
+    details = "\n".join(f"- {v}: {x.value}" for v, x in st.vars.items() if x.value) or "- none"
+    after = st.cur()
+    talks = after["type"] == "conversation" or after["type"] in TERMINAL and after.get("say_type") == "prompt"
+    nxt = prompt_text(st, instruction(st, after)["text"]) if talks else ""
+    return f"""An agent has gone through these steps, or past them because the caller had already given everything they ask for:
+{shown}
+
+About the business: {st.flow["global_prompt"]}
+
+What is known about this caller:
+{details}
+
+What the agent does right after this, where it tells all that is in it itself:
+{nxt or "- it says nothing more about these steps" if not st.questions.now else "- it asks them: " + st.questions.text(st.questions.now)}
+
+Did one of the steps have to TELL the caller what something costs them, or a condition they agree to by going on, that holds for what they want, that the
+conversation does not show them being told, and that the agent does not tell right after this?
+If so, write that and nothing else, in one short sentence, in the language the agent has been speaking in the conversation, as the agent says it. Leave out everything else: what the
+steps ask, greetings, what the caller said, what is being checked or done. No question.
+If not, write {NOTHING}."""
 
 
 def sum_rules(st: CallState, sentence: str, amount: str) -> str:

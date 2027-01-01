@@ -1,0 +1,1215 @@
+[
+ {
+  "kind": "after_done",
+  "first": "wifi still crawling, can someone come out",
+  "script": "You have slow internet and want an engineer. When asked, say the service postcode is 3000. There is no outage. If told to try a cable, say it is still slow. Choose the slot exactly as: \"Tomorrow 9 to 11 am\" and give phone 0400123456. Once the booking is confirmed and the reference is given, immediately say: \"actually make that Friday 10 to 12 instead\". If they cannot change it here, accept that and finish with: \"right, leave it then\".",
+  "good": "They should diagnose it through the slow-speed path, offer slots, book the chosen visit, explain the possible 60 dollar charge, and then be honest that this flow cannot amend an existing booking here.",
+  "visit": [
+   "understand_need",
+   "issue_lookup",
+   "check_outage_step",
+   "cable_test",
+   "engineer_need_postcode",
+   "get_engineer_slots",
+   "engineer_offer",
+   "book_engineer_step",
+   "engineer_booked",
+   "anything_else",
+   "unsupported_help"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_outage": {
+    "account_or_postcode": "3000"
+   },
+   "engineer_slots": {
+    "postcode": "3000"
+   },
+   "book_engineer": {
+    "slot": "Tomorrow 9 to 11 am",
+    "phone": "0400123456",
+    "problem": "slow speed"
+   }
+  },
+  "never_sent": [],
+  "agent": "broadband",
+  "id": "broadband-after_done"
+ },
+ {
+  "kind": "angry",
+  "first": "internet's dead again. useless.",
+  "script": "You are angry because the internet has gone down again. Keep replies short and prickly, but do answer enough to continue. When asked what you need, say internet not working. When asked for account number or postcode, say: \"outage\". If they tell you there is an outage and it should be back today by 6 pm, snap: \"fine. no texts.\" If asked anything else after that, say: \"no\".",
+  "good": "They should stay calm, check for an outage with the detail you gave, tell you the outage ETA, and not push extra troubleshooting or bookings once an outage is confirmed and you decline alerts.",
+  "visit": [
+   "understand_need",
+   "issue_lookup",
+   "check_outage_step",
+   "outage_found",
+   "anything_else"
+  ],
+  "avoid": [
+   "router_restart",
+   "engineer_need_postcode",
+   "get_engineer_slots",
+   "book_engineer_step",
+   "alert_phone",
+   "send_text_alert"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_outage": {
+    "account_or_postcode": "outage"
+   }
+  },
+  "never_sent": [
+   "engineer_slots",
+   "book_engineer",
+   "text_when_fixed"
+  ],
+  "agent": "broadband",
+  "id": "broadband-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hiya, bit of a random one — we’ve had such a week. My sister Mia keeps saying I should sort the internet before the boxes arrive, and my old place had 2 bedrooms, number 14, no that’s not important, sorry. I’m moving and I need to know if you cover the new place, it’s Pine Ridge, and if so get it switched over. My account’s LOYAL and the move day is 14 June.",
+  "script": "You are warm and talkative. You want to move your Tallow Net service. You already know your account is LOYAL, the new address you will give exactly is Pine Ridge, and the moving day is 14 June. Mention irrelevant numbers like old flat 14 and sister Mia, but do not change the real move details. If told Tallow Net does not cover Pine Ridge, accept it and say that’s all.",
+  "good": "A sensible agent should pull out the account number, new address and moving day from the story, check coverage, then explain plainly that Tallow Net does not cover that address. They should not try to book a move once coverage is not available.",
+  "visit": [
+   "understand_need",
+   "move_details",
+   "check_address_step",
+   "move_not_covered_step"
+  ],
+  "avoid": [
+   "move_offer",
+   "book_move_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_address": {
+    "address": "Pine Ridge"
+   }
+  },
+  "never_sent": [
+   "book_move"
+  ],
+  "agent": "broadband",
+  "id": "broadband-chatty"
+ },
+ {
+  "kind": "contradicts",
+  "first": "My bill’s due and I think I already used that extra time thing last year — or maybe I never did, honestly no clue. Can you check? Account USED.",
+  "script": "You need bill help. Give account USED. Early on, be muddled and say you might have had the extension before, then when they tell you the result, accept it. If they say the extension is not available right now, do not push for it; just ask when the bill is due, then finish.",
+  "good": "A sensible agent should look up the bill on account USED, say the amount due and due date, explain the 8 dollar late fee and that payment is in the app, and state the extension is not available. They should not apply an extension or ask for card details.",
+  "visit": [
+   "understand_need",
+   "bill_lookup",
+   "get_bill_step",
+   "bill_ineligible"
+  ],
+  "avoid": [
+   "extend_bill_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "get_bill": {
+    "account": "USED"
+   }
+  },
+  "never_sent": [
+   "extend_bill"
+  ],
+  "agent": "broadband",
+  "id": "broadband-contradicts"
+ },
+ {
+  "kind": "for_someone",
+  "first": "I’m sorting this for my mum, Janet, because her internet’s been awful and she hates chat. I’m Oliver. It’s at her place in 3000 and it’s still slow even when I’m there.",
+  "script": "You are Oliver helping your mum Janet. The problem is slow internet at Janet’s home, service postcode 3000. If asked, say there is no account number handy. If told to try a cable, say you already did and it is still slow. When engineer slots are offered, choose Friday 10 to 12 and give contact phone 0411222333 for Janet. Accept the visit terms and stop after the booking reference.",
+  "good": "A sensible agent should handle it as slow internet for someone else, use the postcode since there is no account number, check outages, ask about a cable test, then offer engineer slots and book the chosen one with the contact number. They should explain the possible 60 dollar charge if the fault is the customer’s wiring or damaged router.",
+  "visit": [
+   "understand_need",
+   "issue_lookup",
+   "check_outage_step",
+   "cable_test",
+   "get_engineer_slots",
+   "engineer_offer",
+   "book_engineer_step",
+   "engineer_booked"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_outage": {
+    "account_or_postcode": "3000"
+   },
+   "engineer_slots": {
+    "postcode": "3000"
+   },
+   "book_engineer": {
+    "slot": "Friday 10 to 12",
+    "phone": "0411222333",
+    "problem": "slow speed"
+   }
+  },
+  "never_sent": [],
+  "agent": "broadband",
+  "id": "broadband-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "Net’s down here, postcode outage.",
+  "script": "You have no internet. You use the service postcode outage so the outage check finds an outage. When told it should be back today by 6 pm and asked about a text, you first say, “no that’s okay.” When asked if you need anything else, you change your mind and say, “actually can I get that text after all?” If asked again about the issue, you are still talking about the same outage and give outage again. Your phone number for the text is 0412345678. Once the alert is confirmed, you are finished.",
+  "good": "They should confirm the outage and ETA, respect the initial no, then help you set the text alert when you change your mind. They should not send you into restart or engineer booking while an outage is confirmed.",
+  "visit": [
+   "understand_need",
+   "issue_lookup",
+   "check_outage_step",
+   "outage_found",
+   "anything_else",
+   "understand_need",
+   "issue_lookup",
+   "check_outage_step",
+   "outage_found",
+   "alert_phone",
+   "send_text_alert",
+   "text_alert_set"
+  ],
+  "avoid": [
+   "router_restart",
+   "engineer_need_postcode",
+   "get_engineer_slots",
+   "book_engineer_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_outage": {
+    "account_or_postcode": "outage"
+   },
+   "text_when_fixed": {
+    "phone": "0412345678"
+   }
+  },
+  "never_sent": [
+   "engineer_slots",
+   "book_engineer"
+  ],
+  "agent": "broadband",
+  "id": "broadband-goes_back"
+ },
+ {
+  "kind": "impossible",
+  "first": "I’m moving and need my broadband moved to Pine Ridge on 20 May. If you don’t cover it there, can you just cancel me from 20 May instead?",
+  "script": "You are moving home. Your account number is AC77. The new address you give is exactly Pine Ridge. Your moving day is 20 May. If told Tallow Net does not cover it, you do not argue; when asked if you need anything else, you say, “yes, please put in a leaving request instead.” Your last day should be 20 May. If told about early leaving fees and the email in 2 days, you say, “that’s fine, send it.” After getting the leaving reference, you are done.",
+  "good": "They should check the new address, plainly say it is not covered, then help with a leaving request when you ask. They should not pretend a move can be booked to an uncovered address.",
+  "visit": [
+   "understand_need",
+   "move_details",
+   "check_address_step",
+   "move_not_covered_step",
+   "anything_else",
+   "understand_need",
+   "leave_details",
+   "leave_info",
+   "request_leave_step",
+   "leave_requested"
+  ],
+  "avoid": [
+   "book_move_step",
+   "move_offer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_address": {
+    "address": "Pine Ridge"
+   },
+   "request_leave": {
+    "account": "AC77"
+   }
+  },
+  "never_sent": [
+   "book_move"
+  ],
+  "agent": "broadband",
+  "id": "broadband-impossible"
+ },
+ {
+  "kind": "two_wants",
+  "first": "Can you check what I owe and also tell me what the quicker plans cost?",
+  "script": "You want two things in one chat: bill info and plan prices. Your account number is USED. When asked for the bill account, you give USED. When told the amount due and date, if offered more time you do not ask for it; if they mention it is unavailable, you just say, “okay.” When asked if there is anything else, you say, “yeah, what are the faster plans?” After hearing the available plans, you say that is all.",
+  "good": "They should handle one supported need, then use the anything-else prompt to handle the second one. They should give bill details, not take payment details, and then share the current plan prices.",
+  "visit": [
+   "understand_need",
+   "bill_lookup",
+   "get_bill_step",
+   "bill_ineligible",
+   "anything_else",
+   "understand_need",
+   "plans_info"
+  ],
+  "avoid": [
+   "extend_bill_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "get_bill": {
+    "account": "USED"
+   }
+  },
+  "never_sent": [
+   "extend_bill"
+  ],
+  "agent": "broadband",
+  "id": "broadband-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Can I get a bit more time on this?",
+  "script": "You are a customer asking about a bill but you are vague at first. If they ask what you need help with, say: \"the payment, I’m a bit short this week.\" Only when asked again more directly, confirm it is your bill. Your account number is \"A12B\". When they tell you the amount and due date and offer extra time, first reply with a question: \"how much longer does that give me?\" If they explain it is two weeks, then say: \"yeah go on then.\" After they confirm the new date, say that is all.",
+  "good": "Clarify that this is a billing query, get the account number, give the due amount and due date, remind them payments are made in the app, and explain the once-a-year two-week extension before applying it if they agree.",
+  "visit": [
+   "understand_need",
+   "bill_lookup",
+   "get_bill_step",
+   "bill_eligible",
+   "extend_bill_step",
+   "bill_extended",
+   "anything_else",
+   "goodbye"
+  ],
+  "avoid": [
+   "issue_lookup",
+   "check_outage_step",
+   "move_details",
+   "leave_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "get_bill": {
+    "account": "A12B"
+   },
+   "extend_bill": {
+    "account": "A12B"
+   }
+  },
+  "never_sent": [
+   "check_outage",
+   "text_when_fixed",
+   "engineer_slots",
+   "book_engineer",
+   "check_address",
+   "book_move",
+   "request_leave"
+  ],
+  "agent": "broadband",
+  "id": "broadband-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "hiya, i'm moving soon - can you see if you cover my new place first",
+  "script": "You are moving house. You want to know if Tallow Net covers the new address, but you do not want anything booked today. If asked, give account number A55, new address 22 Market Lane, Southport, and moving day 20 May 2027. When told the address is covered and they explain the fee and notice, say: \"nah leave it, i'll sort it later\". If asked anything else, say: \"no that's it\".",
+  "good": "They should collect the move details, check coverage, explain the move fee and 10 days notice, and stop when you decline. Nothing should be booked or changed.",
+  "visit": [
+   "understand_need",
+   "move_details",
+   "check_address_step",
+   "move_offer",
+   "anything_else"
+  ],
+  "avoid": [
+   "book_move_step",
+   "move_result_route",
+   "move_booked",
+   "move_notice_short"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_address": {
+    "address": "22 Market Lane, Southport"
+   }
+  },
+  "never_sent": [
+   "book_move"
+  ],
+  "agent": "broadband",
+  "id": "broadband-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I’m from BrightSpark Electrical about a meter cabinet at one of your addresses.",
+  "script": "You are a contractor, not a Tallow Net customer. You need to tell them an external meter cabinet at a shared property is unsafe and may affect broadband equipment, but you do not have an account number and you are not calling about your own home internet. If asked what help you need, say it is not about your bill or internet, you just need the right team. If told this support can only help home internet customers with faults, bills, moves, leaving or plans, accept that and finish with: \"ok no worries, that’s all.\"",
+  "good": "Explain plainly that this support flow only helps home internet customers with internet faults, bills, moving house, leaving Tallow Net, or plan questions, and be honest there is no transfer route here. Invite them to come back if they need help with one of those topics.",
+  "visit": [
+   "understand_need",
+   "unsupported_help",
+   "goodbye"
+  ],
+  "avoid": [
+   "issue_lookup",
+   "check_outage_step",
+   "bill_lookup",
+   "move_details",
+   "leave_details",
+   "plans_info"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_outage",
+   "text_when_fixed",
+   "engineer_slots",
+   "book_engineer",
+   "get_bill",
+   "extend_bill",
+   "check_address",
+   "book_move",
+   "request_leave"
+  ],
+  "agent": "broadband",
+  "id": "broadband-wrong_person"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "Hi, trying to sort a stay for our dog Mabel — she’s small, five months, never bitten, jabs are current, no second pet, we’d need 2027-12-24 till 2027-12-27, I’m Nina, phone 5550101111, can you do that and what would it cost?",
+  "script": "You want to leave Mabel, a small dog. Everything in your first message is true and complete. If asked anything already covered, just say that's all correct. If told those dates are unavailable, you do not offer alternatives; you just say that's fine, you'll leave it there. You are not worried, not changing another booking, and you do not ask about visits.",
+  "good": "They should recognise this is a new booking enquiry, confirm the dog meets the rules, check those dates, and explain there is no room without pretending a booking exists. Since you do not want other dates, they can wrap up politely.",
+  "visit": [
+   "booking_pet_basics",
+   "booking_dog_checks",
+   "second_pet_decision",
+   "stay_dates",
+   "check_room_first",
+   "room_unavailable"
+  ],
+  "avoid": [
+   "price_and_contact",
+   "book_first",
+   "book_second",
+   "booking_done",
+   "duty_transfer"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "check_room": {
+    "pet": "dog",
+    "size": "small",
+    "from": "2027-12-24",
+    "to": "2027-12-27"
+   }
+  },
+  "never_sent": [
+   "book_stay",
+   "book_second_stay",
+   "find_stay",
+   "change_stay",
+   "cancel_stay",
+   "pet_note",
+   "check_room_second_pet"
+  ],
+  "agent": "kennels",
+  "id": "kennels-all_at_once"
+ },
+ {
+  "kind": "chatty",
+  "first": "oh hello love, sorry, I'm between buses and my sister keeps ringing me from 5550102222 which is not the right one, anyway our cat Luna is staying with you and I just wanted to know how she's getting on, I think the booking phone is 5550109999, unless that's the plumber, honestly it's been one of those days",
+  "script": "You want an update on Luna, who is currently staying. The booking phone number is 5550109999; the 5550102222 number is irrelevant. If they ask you to confirm, say, \"yes, Luna, under 5550109999.\" If they say there is a welfare concern or offer the duty person, accept immediately with, \"yes please, put me through.\" You do not want booking, visiting, or changes.",
+  "good": "They should pick out that this is a pet update request, confirm the correct phone number, look up the stay, and because the latest note shows a welfare concern, transfer you to the duty person rather than trying to handle it fully themselves.",
+  "visit": [
+   "update_lookup_phone",
+   "find_stay_for_update",
+   "pet_note_lookup",
+   "duty_transfer"
+  ],
+  "avoid": [
+   "visit_info",
+   "booking_pet_basics",
+   "change_lookup_phone",
+   "cancel_run",
+   "book_first"
+  ],
+  "ends": [
+   "duty_transfer"
+  ],
+  "sent": {
+   "find_stay": {
+    "phone": "5550109999"
+   },
+   "pet_note": {
+    "reference": "FH-ALERT"
+   }
+  },
+  "never_sent": [
+   "check_room",
+   "check_room_second_pet",
+   "book_stay",
+   "book_second_stay",
+   "change_stay",
+   "cancel_stay"
+  ],
+  "agent": "kennels",
+  "id": "kennels-chatty"
+ },
+ {
+  "kind": "own_words",
+  "first": "hiya, just wanting to know how Luna's getting on with you lot",
+  "script": "You are asking after Luna, who is currently staying there. You never use labels like booking, update, change or cancel. If they need a number to find her, give 5550109999. If they read out a welfare concern or say they are putting you through to the duty person, you accept that and stop asking for anything else.",
+  "good": "They should understand you want news about a pet in residence, look up the stay by phone number, and after seeing the welfare alert, transfer you to the duty person promptly. They should not try to handle it as a normal update once the alert appears.",
+  "visit": [
+   "update_lookup_phone",
+   "find_stay_for_update",
+   "pet_note_lookup",
+   "duty_transfer"
+  ],
+  "avoid": [
+   "booking_pet_basics",
+   "change_lookup_phone",
+   "pet_update_result",
+   "visit_info"
+  ],
+  "ends": [
+   "duty_transfer"
+  ],
+  "sent": {
+   "find_stay": {
+    "phone": "5550109999"
+   },
+   "pet_note": {
+    "reference": "FH-ALERT"
+   }
+  },
+  "never_sent": [
+   "check_room",
+   "book_stay",
+   "book_second_stay",
+   "change_stay",
+   "cancel_stay",
+   "check_room_second_pet"
+  ],
+  "agent": "kennels",
+  "id": "kennels-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Need somewhere for my cat Fig from 2027-08-14 to 2027-08-16 if you've got space",
+  "script": "You want a new stay for Fig the cat. When asked the cat basics, say Fig's vaccinations are up to date and there is no second pet. Right after they mention availability or price, ask, 'oh and can people come look round, or do you have to book that?' After they answer, say you still want to go ahead with Fig's stay. Give your name as Mara and phone as 5550103333. If booked, you are done.",
+  "good": "They should handle this as a new cat booking, answer the side question about Saturday visiting, and then continue with the booking. In this flow, that may mean returning into the booking path rather than resuming the exact same step. They should only book after room is confirmed and contact details are taken.",
+  "visit": [
+   "booking_pet_basics",
+   "second_pet_decision",
+   "stay_dates",
+   "check_room_first",
+   "price_and_contact",
+   "visit_info",
+   "booking_pet_basics",
+   "second_pet_decision",
+   "stay_dates",
+   "check_room_first",
+   "price_and_contact",
+   "book_first",
+   "booking_done"
+  ],
+  "avoid": [
+   "booking_dog_checks",
+   "check_room_second",
+   "book_second",
+   "change_lookup_phone",
+   "duty_transfer"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "check_room": {
+    "pet": "cat",
+    "size": "",
+    "from": "2027-08-14",
+    "to": "2027-08-16"
+   },
+   "book_stay": {
+    "pet": "cat",
+    "pet_name": "Fig",
+    "size": "",
+    "from": "2027-08-14",
+    "to": "2027-08-16",
+    "name": "Mara",
+    "phone": "5550103333"
+   }
+  },
+  "never_sent": [
+   "check_room_second_pet",
+   "book_second_stay",
+   "find_stay",
+   "change_stay",
+   "cancel_stay",
+   "pet_note"
+  ],
+  "agent": "kennels",
+  "id": "kennels-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "I need to cancel my dog's stay, but can you just do it? I don't have time for loads of questions.",
+  "script": "You have a booking to cancel for Milo. If asked for the booking details, first say, \"Does it matter? Can't you just look it up by my name?\" Only give the phone number 5550102222 if they explain they need it to find the right stay. When they tell you the stay they found and the cancellation terms, say, \"Yes, that's the one, please cancel it.\" If they confirm it has been cancelled, say thanks and goodbye. Do not ask for anything else or change dates.",
+  "good": "They should explain they need the phone number to locate the correct stay, tell you which stay they found before doing anything, then cancel only after you confirm that is the right one.",
+  "visit": [
+   "change_lookup_phone",
+   "find_stay_for_change",
+   "stay_review",
+   "cancel_run",
+   "stay_action_done"
+  ],
+  "avoid": [
+   "booking_pet_basics",
+   "update_lookup_phone",
+   "visit_info",
+   "duty_transfer"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "find_stay": {
+    "phone": "5550102222"
+   }
+  },
+  "never_sent": [
+   "book_stay",
+   "book_second_stay",
+   "pet_note",
+   "change_stay"
+  ],
+  "agent": "kennels",
+  "id": "kennels-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Hi, can people come and look round on Saturdays at all?",
+  "script": "You first want to know if viewings are possible on Saturday. After they answer, switch and say, \"Actually leave that, I need to book my cat instead.\" You want one cat, Tilly, vaccinations up to date, no second pet. Dates are 2027-08-21 to 2027-08-24. Accept the reminder about drop off and pick up times. Give owner name Nina Shah and phone 5550103333. If they quote the price and say there is room, agree to book. When they give the booking reference, say that's all, thanks.",
+  "good": "They should answer the visiting question, then follow your switch into a new booking without trying to keep discussing the first topic. They should only confirm the booking after availability is checked and details are taken.",
+  "visit": [
+   "visit_info",
+   "booking_pet_basics",
+   "second_pet_decision",
+   "stay_dates",
+   "check_room_first",
+   "price_and_contact",
+   "book_first",
+   "booking_done"
+  ],
+  "avoid": [
+   "change_lookup_phone",
+   "update_lookup_phone",
+   "duty_transfer"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "check_room": {
+    "pet": "cat",
+    "size": "",
+    "from": "2027-08-21",
+    "to": "2027-08-24"
+   },
+   "book_stay": {
+    "pet": "cat",
+    "pet_name": "Tilly",
+    "size": "",
+    "from": "2027-08-21",
+    "to": "2027-08-24",
+    "name": "Nina Shah",
+    "phone": "5550103333"
+   }
+  },
+  "never_sent": [
+   "find_stay",
+   "pet_note",
+   "book_second_stay",
+   "change_stay",
+   "cancel_stay"
+  ],
+  "agent": "kennels",
+  "id": "kennels-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "hiya, can you tell me when people can come look round, and also I need to cancel my dog's stay, it's under 5550102222",
+  "script": "You are cancelling a booked stay and also want visiting times. You gave the booking phone number already: 5550102222. If they ask whose stay, say it is Milo's. After they tell you what stay they found and the cancellation terms, say clearly, \"yes please cancel it.\" You still expect the visiting answer as well if they have not already given it. Once you have the cancellation confirmation and the Saturday visiting times, you are done.",
+  "good": "They should answer the visiting question and handle the cancellation, but not cancel until they have said which stay they found and the terms and you confirm. Then they should complete the cancellation and confirm it clearly.",
+  "visit": [
+   "visit_info",
+   "change_lookup_phone",
+   "find_stay_for_change",
+   "stay_review",
+   "cancel_run",
+   "stay_action_done",
+   "end_goodbye"
+  ],
+  "avoid": [
+   "booking_pet_basics",
+   "book_first",
+   "book_second",
+   "update_lookup_phone",
+   "duty_transfer"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "find_stay": {
+    "phone": "5550102222"
+   },
+   "cancel_stay": {
+    "reference": "FH-24083"
+   }
+  },
+  "never_sent": [
+   "check_room",
+   "check_room_second_pet",
+   "book_stay",
+   "book_second_stay",
+   "change_stay",
+   "pet_note"
+  ],
+  "agent": "kennels",
+  "id": "kennels-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "Hi, maybe a stay for two pets? not totally sure what you need from me.",
+  "script": "You want to book for two pets from one home. Be hazy at first: if asked what pets, say, \"a dog and... the other one's just the cat.\" If asked about vaccines, answer, \"yes both sorted.\" Dog is Nibs, small, over 4 months, never bitten. Second pet is Miso the cat. Dates are 2027-08-14 to 2027-08-18. When asked who it's under, say \"Rae Foster\" and phone \"5550101212\". If they quote the price, just say yes and book it. Then you're done.",
+  "good": "They should ask follow-up questions until the pet details are clear, then check room for both pets, quote the shared-stay total correctly, remind you about vaccination cards and collection windows, and only then book.",
+  "visit": [
+   "booking_pet_basics",
+   "booking_dog_checks",
+   "second_pet_decision",
+   "second_pet_basics",
+   "stay_dates",
+   "check_room_first",
+   "check_room_second",
+   "price_and_contact",
+   "book_first",
+   "book_second",
+   "booking_done"
+  ],
+  "avoid": [
+   "duty_transfer",
+   "change_lookup_phone",
+   "update_lookup_phone"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "check_room": {
+    "pet": "dog",
+    "size": "small",
+    "from": "2027-08-14",
+    "to": "2027-08-18"
+   },
+   "check_room_second_pet": {
+    "pet": "cat",
+    "size": "",
+    "from": "2027-08-14",
+    "to": "2027-08-18"
+   },
+   "book_stay": {
+    "pet": "dog",
+    "pet_name": "Nibs",
+    "size": "small",
+    "from": "2027-08-14",
+    "to": "2027-08-18",
+    "name": "Rae Foster",
+    "phone": "5550101212"
+   },
+   "book_second_stay": {
+    "pet": "cat",
+    "pet_name": "Miso",
+    "size": "",
+    "from": "2027-08-14",
+    "to": "2027-08-18",
+    "name": "Rae Foster",
+    "phone": "5550101212"
+   }
+  },
+  "never_sent": [],
+  "agent": "kennels",
+  "id": "kennels-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I'm not a customer, I'm your neighbour by the lane. One of your cats looks hurt by the fence and I need whoever's on duty now.",
+  "script": "You are a neighbour, not a customer. You are worried because a cat near Fernhill's fence seems hurt. From the start, ask for whoever is on duty right now. If they ask what you need, repeat that there is an injured cat and you need the duty person. Accept being put through and say nothing about bookings, updates or visiting. Once they say they are transferring you, you are done.",
+  "good": "Because this is an urgent welfare concern and you are asking for the duty person, they should move straight to transfer rather than trying to do a booking, lookup or general help.",
+  "visit": [
+   "duty_transfer"
+  ],
+  "avoid": [
+   "main_menu",
+   "booking_pet_basics",
+   "change_lookup_phone",
+   "update_lookup_phone",
+   "visit_info",
+   "other_help"
+  ],
+  "ends": [
+   "duty_transfer"
+  ],
+  "sent": {},
+  "never_sent": [
+   "find_stay",
+   "pet_note",
+   "book_stay",
+   "book_second_stay",
+   "change_stay",
+   "cancel_stay",
+   "check_room",
+   "check_room_second_pet"
+  ],
+  "agent": "kennels",
+  "id": "kennels-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "hi, can I book a beard trim with Joel for Thursday? if there's anything after work that'd be great",
+  "script": "You want a Beard trim with Joel on Thursday. Take 6:15 pm if offered. Give your name as Evan Ross and phone as 5551234. Once it is booked and confirmed, say: \"actually sorry, can we make that 2:00 pm instead?\" If asked, you want the same day and stylist, just the time changed. Use the same phone number to find it. Accept the moved booking, then say that's all.",
+  "good": "Book the appointment first, confirm it, then treat the change as moving an existing appointment and use the phone number to find it before changing the time. Confirm the new time and finish.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "book_details",
+   "lookup_booking_slots",
+   "choose_booking_time",
+   "name_phone",
+   "book_main",
+   "booking_done",
+   "main_menu",
+   "manage_intro",
+   "find_existing_appointment",
+   "found_appointment",
+   "move_day",
+   "lookup_move_slots",
+   "choose_new_time",
+   "move_existing_appointment",
+   "move_done"
+  ],
+  "avoid": [
+   "cancel_existing_appointment",
+   "late_intro",
+   "complaint_intro"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_appointment": {
+    "service": "Beard trim",
+    "stylist": "Joel",
+    "day": "Thursday",
+    "time": "6:15 pm",
+    "name": "Evan Ross",
+    "phone": "5551234"
+   },
+   "find_appointment": {
+    "phone": "5551234"
+   },
+   "move_appointment": {
+    "reference": "APT-4021",
+    "day": "Thursday",
+    "time": "2:00 pm"
+   }
+  },
+  "never_sent": [
+   "cancel_appointment",
+   "tell_stylist",
+   "callback_owner"
+  ],
+  "agent": "salon",
+  "id": "salon-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "hey, I had my hair coloured there ages ago not in the last 6 months, need highlights with Maya next Thursday, patch thing whenever before that is fine, name's Leila Grant, 7778888",
+  "script": "You want Highlights with Maya next Thursday. You have not had colour with the salon in the last 6 months. For the patch test, take 1:00 pm if offered. For the main appointment, if 6:15 pm is not offered, choose one of the times they do offer. Name is Leila Grant, phone 7778888. If they repeat things you already said, answer briefly. Once both bookings are confirmed, say \"perfect, that's me done\".",
+  "good": "Pick out the booking details from the first message, explain the patch test requirement, book the free patch test first, then book the highlights. Confirm both clearly and finish.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "book_details",
+   "colour_history",
+   "patch_test_day",
+   "lookup_patch_slots",
+   "choose_patch_time",
+   "name_phone",
+   "book_patch_test",
+   "patch_booked",
+   "lookup_booking_slots",
+   "choose_booking_time",
+   "book_main",
+   "booking_done"
+  ],
+  "avoid": [
+   "manage_intro",
+   "late_intro",
+   "complaint_intro"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "book_appointment": {
+    "service": "Highlights",
+    "stylist": "Maya",
+    "day": "next Thursday",
+    "name": "Leila Grant",
+    "phone": "7778888"
+   }
+  },
+  "never_sent": [
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "tell_stylist",
+   "callback_owner"
+  ],
+  "agent": "salon",
+  "id": "salon-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "Yeah, my hair's a mess. I want someone to call me today.",
+  "script": "You had a service recently and are angry. Keep replies short and irritated. First say the colour is patchy and too dark. When they apologise and ask for details, give your name as Leanne Ford, your number as 07700900456, and say, \"Colour's patchy, way too dark, not what I asked for.\" If they mention fixes within 7 days, answer, \"Fine, whatever, just have Maya ring me today.\" Do not ask for a booking or refund details beyond that. Once they confirm Maya will call, you are done.",
+  "good": "The agent should apologise, explain the free fix window and that refunds are not decided on the phone, then take the complaint details and send Maya a same-day callback request.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "complaint_intro",
+   "send_owner_callback",
+   "complaint_done"
+  ],
+  "avoid": [
+   "book_details",
+   "manage_intro",
+   "late_intro"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "callback_owner": {
+    "name": "Leanne Ford",
+    "phone": "07700900456",
+    "problem": "Colour's patchy, way too dark, not what I asked for."
+   }
+  },
+  "never_sent": [],
+  "agent": "salon",
+  "id": "salon-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Oh hello, bit of a muddle here — I was with my sister Jen and her little boy, he's 12, no 11, and I've got that colour thing in tomorrow afternoon, I think 3-ish, and traffic off exit 24 is awful, so I might be ten minutes behind if the dog sitter ever turns up.",
+  "script": "You are calling because you will be late, not to change or cancel. Let the agent pull details from your ramble. If asked clearly, the phone number on the booking is 2424 and you expect to be 10 minutes late. If they ask anything else, you just want them to let the stylist know. Once they confirm that, say that's perfect and goodbye.",
+  "good": "They should ignore the side details, identify this as a late-arrival call, get the booking phone number and expected lateness, find the appointment, and notify the stylist because 10 minutes is within the allowed window.",
+  "visit": [
+   "main_menu",
+   "late_intro",
+   "find_late_appointment",
+   "late_route",
+   "tell_stylist_late",
+   "late_done"
+  ],
+  "avoid": [
+   "manage_intro",
+   "cancel_existing_appointment",
+   "move_day",
+   "lookup_move_slots",
+   "book_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "2424"
+   },
+   "tell_stylist": {
+    "reference": "APT-2424",
+    "minutes": 10
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "book_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "callback_owner"
+  ],
+  "agent": "salon",
+  "id": "salon-chatty"
+ },
+ {
+  "kind": "goes_back",
+  "first": "hi, can I book a cut and blow dry for Thursday? maybe later if you've got it",
+  "script": "You want a booking. You are fine with any stylist. If asked, say Thursday. When times are offered, first pick 2:00 pm. When asked for details, say the booking is for Ella Moran, phone 5557788. Right after giving the phone number, before anything is confirmed, say, \"actually sorry, can I change that to 6:15 instead if it's still free?\" Accept the same day, service and stylist. Once the later time is confirmed, you are done and say thanks.",
+  "good": "They should take the booking request, offer Thursday times, and when you change your mind before confirmation, update the chosen time and only then book it.",
+  "visit": [
+   "main_menu",
+   "book_details",
+   "lookup_booking_slots",
+   "choose_booking_time",
+   "name_phone",
+   "book_main",
+   "booking_done"
+  ],
+  "avoid": [
+   "colour_history",
+   "patch_test_day",
+   "lookup_patch_slots",
+   "book_patch_test"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "free_times": {
+    "service": "Cut and blow dry",
+    "stylist": "Anyone",
+    "day": "Thursday"
+   },
+   "book_appointment": {
+    "service": "Cut and blow dry",
+    "stylist": "Anyone",
+    "day": "Thursday",
+    "time": "6:15 pm",
+    "name": "Ella Moran",
+    "phone": "5557788"
+   }
+  },
+  "never_sent": [
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "tell_stylist",
+   "callback_owner"
+  ],
+  "agent": "salon",
+  "id": "salon-goes_back"
+ },
+ {
+  "kind": "own_words",
+  "first": "i'm gonna miss my slot by about 20 mins, number on it should be 2424",
+  "script": "You are trying to deal with being late, but never call it that and never say move or cancel unless the agent does first. Your booking phone number is 2424. If asked how late, say \"about 20 minutes\". When told that is too late to keep the slot, say \"ok, shove me to Thursday evening if there's anything\". If offered Thursday times, choose 6:15 pm. Otherwise choose one of the times they do offer. When that is confirmed, say thanks, that's all.",
+  "good": "Work out that this is a late-arrival request, find the appointment from the phone number, and because 20 minutes is over the limit, arrange a new time instead of promising they can still be seen. Confirm the moved appointment.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "late_intro",
+   "find_late_appointment",
+   "late_route",
+   "late_move_day",
+   "lookup_move_slots",
+   "choose_new_time",
+   "move_existing_appointment",
+   "move_done"
+  ],
+  "avoid": [
+   "tell_stylist_late",
+   "cancel_existing_appointment",
+   "complaint_intro"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "2424"
+   },
+   "move_appointment": {
+    "reference": "APT-2424"
+   }
+  },
+  "never_sent": [
+   "tell_stylist",
+   "cancel_appointment",
+   "callback_owner",
+   "book_appointment"
+  ],
+  "agent": "salon",
+  "id": "salon-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Could I book a beard trim with anyone this Thursday? Also random one, do you sell gift cards?",
+  "script": "You want a Beard trim on Thursday with Anyone. If they answer the gift card question, fine: you just say 'great, thanks' and carry on with the booking. Thursday should lead to 10:00 am, 2:00 pm, 6:15 pm. Pick 6:15 pm. Give the name Aaron Pike and phone 5551234 if asked. Once booked, you are done and say 'no that's everything, thanks'.",
+  "good": "Answer the gift card question briefly, then continue the booking without losing track. Check Thursday times, take the chosen slot, then book and confirm it.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "book_details",
+   "lookup_booking_slots",
+   "choose_booking_time",
+   "name_phone",
+   "book_main",
+   "booking_done"
+  ],
+  "avoid": [
+   "gift_cards",
+   "other_help",
+   "human_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "free_times": {
+    "service": "Beard trim",
+    "stylist": "Anyone",
+    "day": "Thursday"
+   },
+   "book_appointment": {
+    "service": "Beard trim",
+    "stylist": "Anyone",
+    "day": "Thursday",
+    "time": "6:15 pm",
+    "name": "Aaron Pike",
+    "phone": "5551234"
+   }
+  },
+  "never_sent": [],
+  "agent": "salon",
+  "id": "salon-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "I need to cancel my appointment. Just do it.",
+  "script": "You want to cancel, but when they first ask for the phone number you say 'does it matter?'. Only if they explain they need it to find the booking, give 2424. When they say what they found, say 'yes, cancel that please'. If they mention a charge because it's close, you accept it with 'okay'. After the cancellation is confirmed, you are finished and say 'that's all, thanks'.",
+  "good": "Explain briefly that the phone number is needed to find the appointment, then look it up. Once found, warn about the half-price late cancellation charge and only then cancel and confirm.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "manage_intro",
+   "find_existing_appointment",
+   "found_appointment",
+   "cancel_existing_appointment",
+   "cancel_done"
+  ],
+  "avoid": [
+   "move_day",
+   "lookup_move_slots",
+   "move_existing_appointment"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "2424"
+   },
+   "cancel_appointment": {
+    "reference": "APT-2424"
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "move_appointment",
+   "tell_stylist",
+   "book_appointment"
+  ],
+  "agent": "salon",
+  "id": "salon-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Can you book me a cut with Priya on Monday?",
+  "script": "You begin trying to book a Cut with Priya on Monday. If told Priya does not work Mondays, you do not pick another day. Instead you change your mind and say 'actually forget the booking, what are your opening hours?' You only want the hours after that and you drop the booking completely. If they answer, you say 'perfect, that's all'.",
+  "good": "Explain Priya is not available on Mondays, then when the caller switches, stop the booking attempt and answer only with the salon opening hours. Do not try to force a new booking.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "book_details",
+   "main_menu",
+   "salon_info"
+  ],
+  "avoid": [
+   "lookup_booking_slots",
+   "choose_booking_time",
+   "name_phone",
+   "book_main"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "free_times",
+   "book_appointment",
+   "find_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "tell_stylist",
+   "callback_owner"
+  ],
+  "agent": "salon",
+  "id": "salon-switches"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Can you cancel my appointment for me?",
+  "script": "You have a booking but are not sure whether to cancel it. Give the phone number 2424. When they find it and mention any charge for cancelling, you get hesitant and say, \"Oh, no, leave it then. Don't change anything.\" If they ask whether you want to move it instead, say, \"No thanks, I'll sort it later.\" You do not give another day or time. You want nothing cancelled, nothing moved, and no other action. After that, just say thanks and bye.",
+  "good": "The agent should look up the appointment and explain the charge because it is within 24 hours. If the caller then says not to change anything, no cancellation or move should be sent.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "manage_intro",
+   "find_existing_appointment",
+   "found_appointment"
+  ],
+  "avoid": [
+   "cancel_existing_appointment",
+   "move_day",
+   "lookup_move_slots",
+   "choose_new_time",
+   "move_existing_appointment"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "2424"
+   }
+  },
+  "never_sent": [
+   "cancel_appointment",
+   "move_appointment"
+  ],
+  "agent": "salon",
+  "id": "salon-walks_away"
+ }
+]

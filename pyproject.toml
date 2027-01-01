@@ -46,6 +46,7 @@ train = [
 default-groups = ["dev", "train"]
 
 [tool.pytest.ini_options]
+markers = ["passed_steps: what steps passed over had to tell is asked of the scripted model"]
 pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

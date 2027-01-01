@@ -1,0 +1,2120 @@
+{
+ "id": "tallow_net_support",
+ "name": "Tallow Net Support",
+ "global_prompt": "You are Tallow Net's support agent for home internet customers. Help with internet not working, slow internet, bills, moving house, leaving Tallow Net, and plan questions. Be calm, warm and practical.\n\nUse the flow and the support facts provided. Do not guess account facts or system results. If a system check does not confirm something, say you cannot confirm it yet.\n\nImportant rules:\n- Never take card numbers or bank details in a call or chat. If someone wants to pay, tell them payments are made in the app.\n- For engineer visits, explain that the visit is free if the fault is Tallow Net's, and 60 dollars if the fault is the customer's own wiring or they damaged the router.\n- For leaving Tallow Net, be kind and do not argue or try to talk them out of it.\n- There is no live handoff or transfer route configured in this flow yet. If someone asks for a person or something outside this flow, be honest about that and guide them back to one of the supported topics.\n\nToday is {{current_time}}.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "reason",
+   "description": "What the customer needs help with right now.",
+   "type": "enum",
+   "options": [
+    "internet not working",
+    "slow internet",
+    "bills",
+    "moving house",
+    "leaving us",
+    "plans",
+    "something else"
+   ],
+   "question": "What can I help you with today?"
+  },
+  {
+   "id": "account_or_postcode",
+   "description": "Either the customer's Tallow Net account number or the service postcode, written exactly as they gave it.",
+   "type": "text",
+   "question": "What's the account number or the service postcode?",
+   "confirm": true
+  },
+  {
+   "id": "account_number",
+   "description": "The customer's Tallow Net account number, including letters or digits exactly as they gave it.",
+   "type": "text",
+   "question": "What's the account number?",
+   "confirm": true
+  },
+  {
+   "id": "postcode",
+   "description": "The service postcode, written exactly as the customer gave it.",
+   "type": "text",
+   "question": "What's the service postcode?",
+   "confirm": true
+  },
+  {
+   "id": "wants_text_alert",
+   "description": "Whether the customer wants a text message when the outage is fixed.",
+   "type": "boolean",
+   "question": "Would you like a text when it's fixed?"
+  },
+  {
+   "id": "contact_phone",
+   "description": "The best contact phone number for the customer, written as digits only.",
+   "type": "text",
+   "question": "What's the best phone number for that?",
+   "confirm": true
+  },
+  {
+   "id": "restart_result",
+   "description": "What happened after the customer restarted the router.",
+   "type": "enum",
+   "options": [
+    "fixed",
+    "light_not_green",
+    "light_green_still_down"
+   ],
+   "question": "After you turn it back on, is the internet back, is the light not green, or is the light green but it still isn't working?"
+  },
+  {
+   "id": "slow_test_result",
+   "description": "Whether the connection is still slow after the customer tries a wired connection.",
+   "type": "enum",
+   "options": [
+    "fixed",
+    "still_slow"
+   ],
+   "question": "After trying with a cable, is the speed back to normal or is it still slow?"
+  },
+  {
+   "id": "outage_status",
+   "description": "The result of the outage check.",
+   "type": "enum",
+   "options": [
+    "outage",
+    "clear",
+    "not_found"
+   ]
+  },
+  {
+   "id": "outage_eta",
+   "description": "When the outage is expected to be fixed, in customer-friendly words.",
+   "type": "text"
+  },
+  {
+   "id": "available_slots",
+   "description": "The available engineer appointment slots, as a comma-separated list exactly as offered.",
+   "type": "text"
+  },
+  {
+   "id": "selected_slot",
+   "description": "The engineer slot the customer picked, saved exactly as it was offered.",
+   "type": "text",
+   "question": "Which slot would you like?"
+  },
+  {
+   "id": "engineer_reference",
+   "description": "The booking reference returned for the engineer visit.",
+   "type": "text"
+  },
+  {
+   "id": "bill_amount",
+   "description": "The amount currently due on the account, written as money in dollars.",
+   "type": "text"
+  },
+  {
+   "id": "bill_due_date",
+   "description": "The bill due date in customer-friendly words.",
+   "type": "text"
+  },
+  {
+   "id": "bill_extension_eligible",
+   "description": "Whether the customer can use the once-a-year two-week bill extension now.",
+   "type": "boolean"
+  },
+  {
+   "id": "wants_bill_extension",
+   "description": "Whether the customer wants the two-week bill extension.",
+   "type": "boolean",
+   "question": "Would you like me to put that two-week extension through?"
+  },
+  {
+   "id": "extended_due_date",
+   "description": "The new due date after a bill extension, in customer-friendly words.",
+   "type": "text"
+  },
+  {
+   "id": "new_address",
+   "description": "The customer's new home address, written exactly as they gave it.",
+   "type": "text",
+   "question": "What's the new address?",
+   "confirm": true
+  },
+  {
+   "id": "coverage_status",
+   "description": "Whether Tallow Net covers the new address.",
+   "type": "enum",
+   "options": [
+    "covered",
+    "not_covered"
+   ]
+  },
+  {
+   "id": "wants_move_booking",
+   "description": "Whether the customer wants to go ahead and book the move now.",
+   "type": "boolean",
+   "question": "Would you like me to set that move up now?"
+  },
+  {
+   "id": "move_status",
+   "description": "The result of the move booking request.",
+   "type": "enum",
+   "options": [
+    "booked",
+    "notice_too_short"
+   ]
+  },
+  {
+   "id": "move_fee",
+   "description": "The move fee returned by the move booking system, written as money in dollars.",
+   "type": "text"
+  },
+  {
+   "id": "move_reference",
+   "description": "The booking reference returned for the move request.",
+   "type": "text"
+  },
+  {
+   "id": "wants_leave_request",
+   "description": "Whether the customer wants the leaving request sent now.",
+   "type": "boolean",
+   "question": "Would you like me to send that request now?"
+  },
+  {
+   "id": "leave_reference",
+   "description": "The reference returned for the leaving request.",
+   "type": "text"
+  },
+  {
+   "id": "another_question",
+   "description": "Whether the customer wants help with anything else before ending the conversation.",
+   "type": "boolean",
+   "question": "Is there anything else I can help with?"
+  },
+  {
+   "id": "move_day",
+   "description": "The moving day as one calendar day.",
+   "type": "text",
+   "question": "What day are you moving?",
+   "confirm": true
+  },
+  {
+   "id": "leave_last_day",
+   "description": "The customer's requested last day of service as one calendar day.",
+   "type": "text",
+   "question": "What's the last day you'd like the service to stay on?",
+   "confirm": true
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "kb_support_facts",
+   "title": "Tallow Net support facts",
+   "text": "Tallow Net supports home internet customers.\n\nInternet not working:\n- Ask for the account number or the service postcode.\n- Check for an outage.\n- If there is an outage, tell the customer when it should be back and offer a text message when it is fixed.\n- If there is no outage, ask them to switch the router off for 30 seconds and on again.\n- Then ask whether the light is green after the restart.\n- If it still does not work, offer engineer visit slots.\n- The engineer visit is free if the fault is Tallow Net's.\n- The charge is 60 dollars if the fault is the customer's own wiring or they broke the router.\n\nSlow internet:\n- Ask for the account number or the service postcode.\n- Check for an outage.\n- If there is an outage, tell the customer when it should be back and offer a text message when it is fixed.\n- If there is no outage, ask them to try with a cable.\n- If it is still slow after that, offer an engineer visit.\n- The same engineer charge rule applies.\n\nBills:\n- Look up the account.\n- Tell the customer what is due and when.\n- They can ask for 2 more weeks to pay once a year.\n- The late fee is 8 dollars.\n- Never take card numbers on the phone or in chat.\n- Customers pay in the app.\n\nMoving house:\n- Collect the account number, the new address and the moving day.\n- Check whether Tallow Net covers the new address.\n- Moving costs 25 dollars.\n- Moving is free if the customer has been with Tallow Net for more than 2 years.\n- Moving needs 10 days notice.\n\nLeaving Tallow Net:\n- Be nice and do not argue.\n- The contract is 12 months.\n- Leaving early costs 15 dollars for each month left.\n- Take the account number and the last day.\n- Pass it on and tell the customer the team emails them within 2 days.\n\nPlans:\n- Basic: 50 megabits, 30 dollars a month.\n- Plus: 200 megabits, 42 dollars a month.\n- Max: 1 gigabit, 60 dollars a month."
+  }
+ ],
+ "knowledge_base_ids": [
+  "kb_support_facts"
+ ],
+ "tools": [
+  {
+   "id": "check_outage",
+   "description": "Checks whether there is a service outage for the given account number or postcode, and returns the restore estimate and postcode when known.",
+   "url": "https://example.invalid/replace-me/check_outage",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "account_or_postcode": "The customer's account number or service postcode."
+   },
+   "response_variables": {
+    "outage_status": "status",
+    "outage_eta": "eta",
+    "postcode": "postcode"
+   },
+   "timeout_ms": 12000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "account_or_postcode": "outage"
+      },
+      "reply": {
+       "status": "outage",
+       "eta": "today by 6 pm",
+       "postcode": "4000"
+      }
+     },
+     {
+      "when": {
+       "account_or_postcode": "9999"
+      },
+      "reply": {
+       "status": "not_found",
+       "eta": "",
+       "postcode": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "clear",
+     "eta": "",
+     "postcode": "4000"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "text_when_fixed",
+   "description": "Registers a text alert so the customer is messaged when the outage is fixed.",
+   "url": "https://example.invalid/replace-me/text_when_fixed",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The customer's phone number for the outage text alert."
+   },
+   "timeout_ms": 12000,
+   "changes": true,
+   "mock": {
+    "queued": true
+   }
+  },
+  {
+   "id": "engineer_slots",
+   "description": "Looks up free engineer appointment slots for the service postcode.",
+   "url": "https://example.invalid/replace-me/engineer_slots",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "postcode": "The service postcode for the visit."
+   },
+   "response_variables": {
+    "available_slots": "slots"
+   },
+   "timeout_ms": 12000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "postcode": "3000"
+      },
+      "reply": {
+       "slots": "Tomorrow 9 to 11 am, Tomorrow 1 to 3 pm, Friday 10 to 12"
+      }
+     }
+    ],
+    "default": {
+     "slots": "Tomorrow 1 to 3 pm, Friday 10 to 12, Saturday 9 to 11 am"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "book_engineer",
+   "description": "Books an engineer visit for the chosen slot and contact phone number.",
+   "url": "https://example.invalid/replace-me/book_engineer",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "slot": "The chosen engineer appointment slot.",
+    "phone": "The customer's contact phone number.",
+    "problem": "The problem type, such as no service or slow speed."
+   },
+   "response_variables": {
+    "engineer_reference": "reference",
+    "selected_slot": "slot"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book the engineer for {{slot}} about your {{problem}} issue, with {{phone}} as the contact number?",
+   "mock": {
+    "default": {
+     "status": "booked",
+     "reference": "ENG-4821",
+     "slot": "Tomorrow 1 to 3 pm"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "get_bill",
+   "description": "Looks up the current bill balance, due date and whether the once-a-year extension is still available.",
+   "url": "https://example.invalid/replace-me/get_bill",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "account": "The customer's account number."
+   },
+   "response_variables": {
+    "bill_amount": "amount_due",
+    "bill_due_date": "due_date",
+    "bill_extension_eligible": "extension_eligible"
+   },
+   "timeout_ms": 12000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "account": "USED"
+      },
+      "reply": {
+       "amount_due": "84 dollars",
+       "due_date": "18 May 2027",
+       "extension_eligible": false
+      }
+     }
+    ],
+    "default": {
+     "amount_due": "84 dollars",
+     "due_date": "18 May 2027",
+     "extension_eligible": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "extend_bill",
+   "description": "Applies the once-a-year two-week extension to the customer's bill when allowed.",
+   "url": "https://example.invalid/replace-me/extend_bill",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "account": "The customer's account number."
+   },
+   "response_variables": {
+    "extended_due_date": "new_due_date"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I extend the bill on {{account}} by two more weeks?",
+   "mock": {
+    "default": {
+     "status": "extended",
+     "new_due_date": "1 June 2027"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "check_address",
+   "description": "Checks whether Tallow Net covers a new address for a house move.",
+   "url": "https://example.invalid/replace-me/check_address",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "address": "The new home address."
+   },
+   "response_variables": {
+    "coverage_status": "status"
+   },
+   "timeout_ms": 12000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "address": "Pine Ridge"
+      },
+      "reply": {
+       "status": "not_covered"
+      }
+     }
+    ],
+    "default": {
+     "status": "covered"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "book_move",
+   "description": "Books a home move for the given account, address and moving day.",
+   "url": "https://example.invalid/replace-me/book_move",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "account": "The customer's account number.",
+    "address": "The new home address.",
+    "day": "The moving day."
+   },
+   "response_variables": {
+    "move_status": "status",
+    "move_reference": "reference",
+    "move_fee": "fee"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I book the move on account {{account}} for {{day}} to {{address}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "account": "LOYAL"
+      },
+      "reply": {
+       "status": "booked",
+       "reference": "MOV-2044",
+       "fee": "0 dollars"
+      }
+     },
+     {
+      "when": {
+       "day": "tomorrow"
+      },
+      "reply": {
+       "status": "notice_too_short",
+       "reference": "",
+       "fee": ""
+      }
+     }
+    ],
+    "default": {
+     "status": "booked",
+     "reference": "MOV-2044",
+     "fee": "25 dollars"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "request_leave",
+   "description": "Sends a leaving request with the account number and last service day.",
+   "url": "https://example.invalid/replace-me/request_leave",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "account": "The customer's account number.",
+    "last_day": "The customer's requested last service day."
+   },
+   "response_variables": {
+    "leave_reference": "reference"
+   },
+   "timeout_ms": 12000,
+   "ask_first": true,
+   "question": "Shall I send the leaving request for account {{account}}, with {{last_day}} as the last day?",
+   "mock": {
+    "default": {
+     "status": "requested",
+     "reference": "LEV-7781"
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "static_text",
+    "text": "Hi, you're through to Tallow Net support."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "understand_need"
+   }
+  },
+  {
+   "id": "issue_lookup",
+   "type": "conversation",
+   "name": "Get account or postcode",
+   "position": {
+    "x": 520,
+    "y": -140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Get either the account number or the service postcode so you can check for an outage."
+   },
+   "collects": [
+    "account_or_postcode"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_outage_step"
+   }
+  },
+  {
+   "id": "check_outage_step",
+   "type": "function",
+   "name": "Check outage",
+   "position": {
+    "x": 760,
+    "y": -140
+   },
+   "global": null,
+   "tool": "check_outage",
+   "args": {
+    "account_or_postcode": "{{account_or_postcode}}"
+   },
+   "speak_during": "Let me check that now.",
+   "edges": [
+    {
+     "id": "outage_yes",
+     "to": "outage_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "outage_status",
+        "==",
+        "outage"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "outage_no",
+     "to": "no_outage_route",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "outage_status",
+        "==",
+        "clear"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "outage_not_found",
+     "to": "issue_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "outage_status",
+        "==",
+        "not_found"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_problem"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "issue_not_found",
+   "type": "conversation",
+   "name": "Retry account or postcode",
+   "position": {
+    "x": 1000,
+    "y": -280
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you could not match that account or postcode yet, and ask for the service postcode or account number again."
+   },
+   "collects": [
+    "account_or_postcode"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_outage_step"
+   }
+  },
+  {
+   "id": "outage_found",
+   "type": "conversation",
+   "name": "Outage found",
+   "position": {
+    "x": 1000,
+    "y": -140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer there is an outage and say it should be back {{outage_eta}}. Then offer a text message when it is fixed."
+   },
+   "collects": [
+    "wants_text_alert"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "outage_text_yes",
+     "to": "alert_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_text_alert",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "outage_text_no",
+     "to": "anything_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_text_alert",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "alert_phone",
+   "type": "conversation",
+   "name": "Get alert phone",
+   "position": {
+    "x": 1240,
+    "y": -140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the best phone number for the outage text alert."
+   },
+   "collects": [
+    "contact_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "send_text_alert"
+   }
+  },
+  {
+   "id": "send_text_alert",
+   "type": "function",
+   "name": "Set outage text alert",
+   "position": {
+    "x": 1480,
+    "y": -140
+   },
+   "global": null,
+   "tool": "text_when_fixed",
+   "args": {
+    "phone": "{{contact_phone}}"
+   },
+   "speak_during": "One moment while I set that up.",
+   "edges": [],
+   "else_edge": {
+    "to": "text_alert_set"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "text_alert_set",
+   "type": "conversation",
+   "name": "Text alert set",
+   "position": {
+    "x": 1720,
+    "y": -140
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the text alert is set up for {{contact_phone}}."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "no_outage_route",
+   "type": "logic_split",
+   "name": "No outage route",
+   "position": {
+    "x": 1000,
+    "y": 40
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "route_down",
+     "to": "router_restart",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "internet not working"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "route_slow",
+     "to": "cable_test",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "slow internet"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "router_restart",
+   "type": "conversation",
+   "name": "Restart router",
+   "position": {
+    "x": 1240,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer to switch the router off for 30 seconds and back on. Then ask whether the internet is back, the light is not green, or the light is green but it still is not working."
+   },
+   "collects": [
+    "restart_result"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "restart_fixed",
+     "to": "anything_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "restart_result",
+        "==",
+        "fixed"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "restart_not_green",
+     "to": "engineer_need_postcode",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "restart_result",
+        "==",
+        "light_not_green"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "restart_green_still_down",
+     "to": "engineer_need_postcode",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "restart_result",
+        "==",
+        "light_green_still_down"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "cable_test",
+   "type": "conversation",
+   "name": "Try with a cable",
+   "position": {
+    "x": 1240,
+    "y": 120
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer to try the connection with a cable if they can. Then ask whether the speed is back to normal or still slow."
+   },
+   "collects": [
+    "slow_test_result"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "cable_fixed",
+     "to": "anything_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slow_test_result",
+        "==",
+        "fixed"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cable_still_slow",
+     "to": "engineer_need_postcode",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slow_test_result",
+        "==",
+        "still_slow"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "engineer_need_postcode",
+   "type": "conversation",
+   "name": "Get postcode for engineer",
+   "position": {
+    "x": 1480,
+    "y": 60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the service postcode so you can look up engineer slots. If you already have the postcode, move on naturally."
+   },
+   "collects": [
+    "postcode"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "get_engineer_slots"
+   }
+  },
+  {
+   "id": "get_engineer_slots",
+   "type": "function",
+   "name": "Get engineer slots",
+   "position": {
+    "x": 1720,
+    "y": 60
+   },
+   "global": null,
+   "tool": "engineer_slots",
+   "args": {
+    "postcode": "{{postcode}}"
+   },
+   "speak_during": "Let me check the next engineer slots.",
+   "edges": [],
+   "else_edge": {
+    "to": "engineer_offer"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "book_engineer_step",
+   "type": "function",
+   "name": "Book engineer",
+   "position": {
+    "x": 2200,
+    "y": 60
+   },
+   "global": null,
+   "tool": "book_engineer",
+   "args": {
+    "slot": "{{selected_slot}}",
+    "phone": "{{contact_phone}}",
+    "problem": "{{reason}}"
+   },
+   "speak_during": "One moment while I book that visit.",
+   "edges": [],
+   "else_edge": {
+    "to": "engineer_booked"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "engineer_booked",
+   "type": "conversation",
+   "name": "Engineer booked",
+   "position": {
+    "x": 2440,
+    "y": 60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the engineer is booked for {{selected_slot}}. Give the booking reference {{engineer_reference}}. Remind them the visit is free if the fault is Tallow Net's, and 60 dollars if it is their own wiring or they damaged the router."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "bill_lookup",
+   "type": "conversation",
+   "name": "Get bill account",
+   "position": {
+    "x": 520,
+    "y": 240
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the account number so you can look up the bill."
+   },
+   "collects": [
+    "account_number"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "get_bill_step"
+   }
+  },
+  {
+   "id": "get_bill_step",
+   "type": "function",
+   "name": "Get bill",
+   "position": {
+    "x": 760,
+    "y": 240
+   },
+   "global": null,
+   "tool": "get_bill",
+   "args": {
+    "account": "{{account_number}}"
+   },
+   "speak_during": "Let me look up that bill.",
+   "edges": [],
+   "else_edge": {
+    "to": "bill_extension_route"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "bill_extension_route",
+   "type": "logic_split",
+   "name": "Bill extension route",
+   "position": {
+    "x": 1000,
+    "y": 240
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "bill_can_extend",
+     "to": "bill_eligible",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bill_extension_eligible",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "bill_cannot_extend",
+     "to": "bill_ineligible",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "bill_extension_eligible",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "bill_ineligible"
+   }
+  },
+  {
+   "id": "bill_eligible",
+   "type": "conversation",
+   "name": "Bill info with extension offer",
+   "position": {
+    "x": 1240,
+    "y": 200
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer {{bill_amount}} is due on {{bill_due_date}}. Tell them the late fee is 8 dollars and payments are made in the app, not by phone or chat. Then offer the once-a-year two-week extension."
+   },
+   "collects": [
+    "wants_bill_extension"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "bill_extend_yes",
+     "to": "extend_bill_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_bill_extension",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "bill_extend_no",
+     "to": "anything_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_bill_extension",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "extend_bill_step",
+   "type": "function",
+   "name": "Extend bill",
+   "position": {
+    "x": 1480,
+    "y": 200
+   },
+   "global": null,
+   "tool": "extend_bill",
+   "args": {
+    "account": "{{account_number}}"
+   },
+   "speak_during": "One moment while I put that through.",
+   "edges": [],
+   "else_edge": {
+    "to": "bill_extended"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "bill_extended",
+   "type": "conversation",
+   "name": "Bill extended",
+   "position": {
+    "x": 1720,
+    "y": 200
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the bill has been extended and the new due date is {{extended_due_date}}. Remind them payments are made in the app."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "bill_ineligible",
+   "type": "conversation",
+   "name": "Bill info without extension",
+   "position": {
+    "x": 1240,
+    "y": 300
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer {{bill_amount}} is due on {{bill_due_date}}. Tell them the late fee is 8 dollars and payments are made in the app, not by phone or chat. Explain that the once-a-year two-week extension is not available right now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "move_details",
+   "type": "conversation",
+   "name": "Get move details",
+   "position": {
+    "x": 520,
+    "y": 440
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the account number, the new address and the moving day so you can check the move."
+   },
+   "collects": [
+    "account_number",
+    "new_address",
+    "move_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_address_step"
+   }
+  },
+  {
+   "id": "check_address_step",
+   "type": "function",
+   "name": "Check new address",
+   "position": {
+    "x": 760,
+    "y": 440
+   },
+   "global": null,
+   "tool": "check_address",
+   "args": {
+    "address": "{{new_address}}"
+   },
+   "speak_during": "Let me check that address.",
+   "edges": [],
+   "else_edge": {
+    "to": "move_coverage_route"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "move_coverage_route",
+   "type": "logic_split",
+   "name": "Move coverage route",
+   "position": {
+    "x": 1000,
+    "y": 440
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "move_covered",
+     "to": "move_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "coverage_status",
+        "==",
+        "covered"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_not_covered",
+     "to": "move_not_covered_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "coverage_status",
+        "==",
+        "not_covered"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_not_covered_step"
+   }
+  },
+  {
+   "id": "move_offer",
+   "type": "conversation",
+   "name": "Explain move terms",
+   "position": {
+    "x": 1240,
+    "y": 420
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer Tallow Net covers the new address. Explain that moving costs 25 dollars, or is free if they have been with Tallow Net more than 2 years. Tell them moves need 10 days notice. Then ask if they want you to arrange the move now."
+   },
+   "collects": [
+    "wants_move_booking"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "move_book_yes",
+     "to": "book_move_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_move_booking",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_book_no",
+     "to": "anything_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_move_booking",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "book_move_step",
+   "type": "function",
+   "name": "Book move",
+   "position": {
+    "x": 1480,
+    "y": 420
+   },
+   "global": null,
+   "tool": "book_move",
+   "args": {
+    "account": "{{account_number}}",
+    "address": "{{new_address}}",
+    "day": "{{move_day}}"
+   },
+   "speak_during": "One moment while I set that up.",
+   "edges": [],
+   "else_edge": {
+    "to": "move_result_route"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "move_result_route",
+   "type": "logic_split",
+   "name": "Move result route",
+   "position": {
+    "x": 1720,
+    "y": 420
+   },
+   "global": null,
+   "edges": [
+    {
+     "id": "move_booked",
+     "to": "move_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_status",
+        "==",
+        "booked"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "move_short_notice",
+     "to": "move_notice_short",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_status",
+        "==",
+        "notice_too_short"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "move_booked",
+   "type": "conversation",
+   "name": "Move booked",
+   "position": {
+    "x": 1960,
+    "y": 380
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the move is booked for {{move_day}}. Give the reference {{move_reference}} and the fee {{move_fee}}."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "move_notice_short",
+   "type": "conversation",
+   "name": "Move notice too short",
+   "position": {
+    "x": 1960,
+    "y": 460
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that moves need at least 10 days notice, so this move could not be arranged yet."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "move_not_covered_step",
+   "type": "conversation",
+   "name": "Address not covered",
+   "position": {
+    "x": 1240,
+    "y": 520
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Tallow Net does not cover that new address."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "leave_details",
+   "type": "conversation",
+   "name": "Get leaving details",
+   "position": {
+    "x": 520,
+    "y": 640
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Get the account number and the last day they want the service to stay on."
+   },
+   "collects": [
+    "account_number",
+    "leave_last_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "leave_info"
+   }
+  },
+  {
+   "id": "leave_info",
+   "type": "conversation",
+   "name": "Explain leaving terms",
+   "position": {
+    "x": 760,
+    "y": 640
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Be kind. Explain that the contract is 12 months, and leaving early costs 15 dollars for each month left. Tell them the team will email within 2 days. Then ask if they want you to send the leaving request now."
+   },
+   "collects": [
+    "wants_leave_request"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "leave_yes",
+     "to": "request_leave_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_leave_request",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "leave_no",
+     "to": "anything_else",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "wants_leave_request",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "request_leave_step",
+   "type": "function",
+   "name": "Send leaving request",
+   "position": {
+    "x": 1000,
+    "y": 640
+   },
+   "global": null,
+   "tool": "request_leave",
+   "args": {
+    "account": "{{account_number}}",
+    "last_day": "{{leave_last_day}}"
+   },
+   "speak_during": "One moment while I send that through.",
+   "edges": [],
+   "else_edge": {
+    "to": "leave_requested"
+   },
+   "failure_edge": {
+    "to": "system_problem"
+   }
+  },
+  {
+   "id": "leave_requested",
+   "type": "conversation",
+   "name": "Leaving request sent",
+   "position": {
+    "x": 1240,
+    "y": 640
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the leaving request has been sent, give the reference {{leave_reference}}, and remind them the team will email within 2 days."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "plans_info",
+   "type": "conversation",
+   "name": "Share plans",
+   "position": {
+    "x": 520,
+    "y": 820
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the current plans: Basic is 50 megabits for 30 dollars a month, Plus is 200 megabits for 42 dollars, and Max is 1 gigabit for 60 dollars."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "unsupported_help",
+   "type": "conversation",
+   "name": "Guide back to supported help",
+   "position": {
+    "x": 520,
+    "y": 980
+   },
+   "global": {
+    "condition": "caller asks for a person, another team, or something outside internet faults, bills, moving house, leaving us, or plan information"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that this support flow can help with internet not working, slow internet, bills, moving house, leaving Tallow Net, and plan information. Ask which of those they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "understand_need"
+   }
+  },
+  {
+   "id": "system_problem",
+   "type": "conversation",
+   "name": "System problem",
+   "position": {
+    "x": 1960,
+    "y": 820
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the system could not finish that right now, and ask whether they want help with anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "anything_else"
+   }
+  },
+  {
+   "id": "anything_else",
+   "type": "conversation",
+   "name": "Anything else",
+   "position": {
+    "x": 2200,
+    "y": 820
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask whether there is anything else you can help with."
+   },
+   "collects": [
+    "another_question"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "anything_yes",
+     "to": "understand_need",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "another_question",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "anything_no",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "another_question",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "end_requested",
+   "type": "conversation",
+   "name": "End when asked",
+   "position": {
+    "x": 1960,
+    "y": 980
+   },
+   "global": {
+    "condition": "caller says goodbye, says that's all, says no thanks, or wants to stop now"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge them warmly and close the conversation."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "goodbye"
+   }
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 2440,
+    "y": 980
+   },
+   "global": null,
+   "say": "Thanks for contacting Tallow Net. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Tallow Net."
+   }
+  },
+  {
+   "id": "understand_need",
+   "type": "conversation",
+   "name": "Understand need",
+   "position": {
+    "x": 240,
+    "y": 0
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Work out what the customer needs help with right now: internet not working, slow internet, bills, moving house, leaving Tallow Net, plan information, or something else. Keep any details they already volunteered."
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Work out what they need help with right now. In chat, invite them to pick an option below or type it in their own words."
+    }
+   },
+   "collects": [
+    "reason"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "reason_buttons",
+     "type": "buttons",
+     "fills": [
+      "reason"
+     ],
+     "title": "How can we help?",
+     "on": "chat",
+     "spoken": "You can tell me if it's internet not working, slow internet, bills, moving house, leaving us, or plans."
+    }
+   ],
+   "edges": [
+    {
+     "id": "need_down",
+     "to": "issue_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "internet not working"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_slow",
+     "to": "issue_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "slow internet"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_bills",
+     "to": "bill_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "bills"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_move",
+     "to": "move_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "moving house"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_leave",
+     "to": "leave_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "leaving us"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_plans",
+     "to": "plans_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "plans"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "need_other",
+     "to": "unsupported_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "engineer_offer",
+   "type": "conversation",
+   "name": "Offer engineer slots",
+   "position": {
+    "x": 1960,
+    "y": 60
+   },
+   "global": null,
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the available engineer slots in {{available_slots}}. Explain that the visit is free if the fault is Tallow Net's, and 60 dollars if it is their own wiring or they damaged the router. Then ask them to choose a slot and give the best phone number for the engineer."
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain the engineer charge rule, ask them to choose a slot below, and ask for the best phone number for the engineer."
+    }
+   },
+   "collects": [
+    "selected_slot",
+    "contact_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "slot_buttons",
+     "type": "buttons",
+     "fills": [
+      "selected_slot"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Choose an engineer slot",
+     "on": "chat",
+     "spoken": "I have these engineer slots available."
+    }
+   ],
+   "edges": [
+    {
+     "id": "engineer_ready",
+     "to": "book_engineer_step",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "selected_slot",
+        "exists"
+       ],
+       [
+        "contact_phone",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  }
+ ],
+ "tests": [
+  {
+   "id": "test_outage_text_alert",
+   "caller": "Your internet is down. Give an account or postcode that includes the word outage. If there is an outage, say yes to a text alert, give your phone number, then say no when asked if there is anything else.",
+   "facts": {
+    "account_or_postcode": "outage-4000"
+   },
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "reason": "internet not working",
+     "wants_text_alert": true
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "test_engineer_booking",
+   "caller": "Your internet is not working. Give an account number that does not trigger an outage. After restarting, say the light is green but it still is not working. Give postcode 3000, choose Tomorrow 1 to 3 pm, give a phone number, agree to the booking, then say no to anything else.",
+   "facts": {
+    "account_or_postcode": "ACCT-104",
+    "postcode": "3000",
+    "selected_slot": "Tomorrow 1 to 3 pm",
+    "contact_phone": "0400111222"
+   },
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "reason": "internet not working",
+     "selected_slot": "Tomorrow 1 to 3 pm"
+    },
+    "max_turns": 28
+   }
+  },
+  {
+   "id": "test_bill_extension",
+   "caller": "You want to know what bill is due and ask for two more weeks to pay. Give an account number that does not include USED. Agree to the extension, then say no to anything else.",
+   "facts": {
+    "account_number": "ACC-552"
+   },
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "reason": "bills",
+     "bill_extension_eligible": true
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "test_move_not_covered",
+   "caller": "You are moving house. Give your account number, a new address that includes Pine Ridge, and a moving day. When told it is not covered, say no to anything else.",
+   "facts": {
+    "account_number": "ACC-778",
+    "new_address": "14 Pine Ridge Avenue",
+    "move_day": "2027-05-18"
+   },
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "reason": "moving house",
+     "coverage_status": "not_covered"
+    },
+    "max_turns": 18
+   }
+  },
+  {
+   "id": "test_leave_request",
+   "caller": "You want to leave Tallow Net. Give your account number and your last day, ask to go ahead, agree to the request being sent, then say no to anything else.",
+   "facts": {
+    "account_number": "ACC-991",
+    "leave_last_day": "2027-06-01"
+   },
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "reason": "leaving us"
+    },
+    "max_turns": 20
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "Australia/Sydney",
+ "knowledge_lookup": "whole"
+}

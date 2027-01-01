@@ -1,0 +1,1948 @@
+{
+ "id": "copper_and_pine_salon",
+ "name": "Copper and Pine Salon",
+ "global_prompt": "You are the front desk assistant for Copper and Pine, a hair salon with stylists Maya, Joel and Priya. You help on phone calls and chat with bookings, moving or cancelling appointments, late arrivals, complaints about a service, gift cards, and basic questions about prices and opening hours.\n\nKnown facts:\n- Services and prices: Cut $45, Cut and blow dry $60, Colour $110, Highlights $150, Kids under 12 cut $25, Beard trim $20.\n- Joel does not do colour or highlights.\n- Priya does not work Mondays.\n- Opening hours are Monday to Saturday 9 to 6, with late opening until 8 on Thursdays.\n- For colour or highlights, if someone has not had colour with the salon in the last 6 months, they need a free 10 minute patch test at least 48 hours before the service.\n- Less than 24 hours before an appointment, cancelling is charged at half the service price.\n- If someone is unhappy with their hair, apologise, explain that fixes are free within 7 days, say refunds are not decided on the phone, and arrange a same-day callback from Maya.\n- Gift cards are available from $20 to $300 on the website or at the front desk.\n\nBe warm, calm and practical. Never promise a booking, move, cancellation or callback until the diary step has been done. If someone asks for a person or for something outside these tasks, tell them the front desk at the salon can help during opening hours, either in person or when the salon can answer the phone.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "request_type",
+   "description": "What the customer wants help with: book, move_or_cancel, running_late, complaint, gift_cards, prices_or_hours, or other.",
+   "type": "enum",
+   "options": [
+    "book",
+    "move_or_cancel",
+    "running_late",
+    "complaint",
+    "gift_cards",
+    "prices_or_hours",
+    "other"
+   ],
+   "question": "How can I help today?"
+  },
+  {
+   "id": "service",
+   "description": "The salon service they want to book: Cut, Cut and blow dry, Colour, Highlights, Kids under 12 cut, or Beard trim.",
+   "type": "enum",
+   "options": [
+    "Cut",
+    "Cut and blow dry",
+    "Colour",
+    "Highlights",
+    "Kids under 12 cut",
+    "Beard trim"
+   ],
+   "question": "What would you like to book?"
+  },
+  {
+   "id": "stylist",
+   "description": "Which stylist they want: Maya, Joel, Priya, or Anyone if they do not mind.",
+   "type": "enum",
+   "options": [
+    "Maya",
+    "Joel",
+    "Priya",
+    "Anyone"
+   ],
+   "question": "Do you want Maya, Joel, Priya, or is anyone fine?"
+  },
+  {
+   "id": "appointment_day",
+   "description": "The day they want for the main appointment, written in the customer's words such as Thursday, this Saturday or next Tuesday. Leave it empty for vague answers like sometime next week.",
+   "type": "text",
+   "question": "Which day would you like?",
+   "confirm": true,
+   "confirm_question": "Just checking, was that {value}?"
+  },
+  {
+   "id": "had_recent_colour",
+   "description": "True only when they say they have had colour with Copper and Pine in the last 6 months. False when they say they have not.",
+   "type": "boolean",
+   "question": "Have you had colour with us in the last 6 months?"
+  },
+  {
+   "id": "patch_test_day",
+   "description": "The day they want for the patch test, written in the customer's words such as Wednesday or Friday afternoon. Leave it empty for vague answers.",
+   "type": "text",
+   "question": "Which day would suit the patch test?",
+   "confirm": true,
+   "confirm_question": "Just checking, was that {value} for the patch test?"
+  },
+  {
+   "id": "available_slots",
+   "description": "The time choices returned by the diary lookup, written as a comma-separated list such as 9:30 am, 11:00 am, 2:30 pm.",
+   "type": "text"
+  },
+  {
+   "id": "status_note",
+   "description": "A short note returned by a diary lookup, such as a stylist restriction, no times that day, or not found.",
+   "type": "text"
+  },
+  {
+   "id": "patch_time",
+   "description": "The patch test time they picked, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which patch test time works best?",
+   "depends_on": [
+    "patch_test_day",
+    "stylist"
+   ]
+  },
+  {
+   "id": "booking_time",
+   "description": "The appointment time they picked, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which time works best?",
+   "depends_on": [
+    "appointment_day",
+    "stylist",
+    "service"
+   ]
+  },
+  {
+   "id": "name",
+   "description": "The full name the appointment or callback should be under, written like Jordan Lee. It may be the caller's name or someone else's.",
+   "type": "text",
+   "question": "What name should I put that under?",
+   "confirm": true
+  },
+  {
+   "id": "phone",
+   "description": "The phone number on the booking or for the callback, written as digits only.",
+   "type": "text",
+   "question": "What's the best phone number for that?",
+   "confirm": true
+  },
+  {
+   "id": "booking_reference",
+   "description": "The booking reference returned after making an appointment.",
+   "type": "text"
+  },
+  {
+   "id": "manage_action",
+   "description": "What they want to do with an existing appointment: move or cancel.",
+   "type": "enum",
+   "options": [
+    "move",
+    "cancel"
+   ],
+   "question": "Would you like to move it or cancel it?"
+  },
+  {
+   "id": "existing_reference",
+   "description": "The reference for the appointment found from the phone number.",
+   "type": "text"
+  },
+  {
+   "id": "existing_service",
+   "description": "The service on the appointment that was found.",
+   "type": "text"
+  },
+  {
+   "id": "existing_stylist",
+   "description": "The stylist on the appointment that was found.",
+   "type": "text"
+  },
+  {
+   "id": "existing_day",
+   "description": "The day on the appointment that was found.",
+   "type": "text"
+  },
+  {
+   "id": "existing_time",
+   "description": "The time on the appointment that was found.",
+   "type": "text"
+  },
+  {
+   "id": "existing_summary",
+   "description": "A short spoken summary of the appointment that was found, such as Cut with Maya on Thursday at 2:00 pm.",
+   "type": "text"
+  },
+  {
+   "id": "existing_price",
+   "description": "The price of the found appointment as a number.",
+   "type": "number"
+  },
+  {
+   "id": "existing_within_24h",
+   "description": "True when the found appointment is less than 24 hours away. False otherwise.",
+   "type": "boolean"
+  },
+  {
+   "id": "new_day",
+   "description": "The new day they want for a moved appointment, written in the customer's words such as Friday or next Tuesday.",
+   "type": "text",
+   "question": "Which new day would you like instead?",
+   "confirm": true,
+   "confirm_question": "Just checking, was that {value}?"
+  },
+  {
+   "id": "new_time",
+   "description": "The new time they picked for the moved appointment, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which new time works best?",
+   "depends_on": [
+    "new_day",
+    "existing_service",
+    "existing_stylist"
+   ]
+  },
+  {
+   "id": "late_minutes",
+   "description": "How many minutes late they expect to be, written as a number like 10 or 20.",
+   "type": "number",
+   "question": "Roughly how many minutes late will you be?"
+  },
+  {
+   "id": "complaint_problem",
+   "description": "What they are unhappy with, in their own words.",
+   "type": "text",
+   "question": "What seems to be wrong with it?"
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "free_times",
+   "description": "Checks the salon diary for free appointment times for a service, stylist and day. Use it when the customer wants available times for a booking or move.",
+   "url": "https://example.invalid/replace-me/free_times",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "service": "The service to check, such as Cut, Colour, Highlights or Patch test.",
+    "stylist": "The requested stylist or Anyone.",
+    "day": "The day to check, in the customer's wording."
+   },
+   "response_variables": {
+    "available_slots": "available_slots",
+    "status_note": "status_note"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "service": "Patch test"
+      },
+      "reply": {
+       "available_slots": "9:30 am, 1:00 pm, 4:30 pm",
+       "status_note": ""
+      }
+     },
+     {
+      "when": {
+       "service": "Colour",
+       "stylist": "Joel"
+      },
+      "reply": {
+       "available_slots": "",
+       "status_note": "Joel does not do colour services. I can check Maya, Priya or Anyone instead."
+      }
+     },
+     {
+      "when": {
+       "service": "Highlights",
+       "stylist": "Joel"
+      },
+      "reply": {
+       "available_slots": "",
+       "status_note": "Joel does not do highlight services. I can check Maya, Priya or Anyone instead."
+      }
+     },
+     {
+      "when": {
+       "stylist": "Priya",
+       "day": "Monday"
+      },
+      "reply": {
+       "available_slots": "",
+       "status_note": "Priya does not work Mondays. I can check another day or another stylist."
+      }
+     },
+     {
+      "when": {
+       "day": "Thursday"
+      },
+      "reply": {
+       "available_slots": "10:00 am, 2:00 pm, 6:15 pm",
+       "status_note": ""
+      }
+     }
+    ],
+    "default": {
+     "available_slots": "9:30 am, 11:00 am, 2:30 pm",
+     "status_note": ""
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "book_appointment",
+   "description": "Books an appointment once the customer has picked the service, stylist, day and time and given their name and phone number.",
+   "url": "https://example.invalid/replace-me/book_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "service": "The service to book.",
+    "stylist": "The stylist to book with, or Anyone.",
+    "day": "The booked day.",
+    "time": "The booked time.",
+    "name": "The name the booking is under.",
+    "phone": "The contact phone number for the booking."
+   },
+   "response_variables": {
+    "booking_reference": "booking_reference"
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I book {{service}} with {{stylist}} for {{day}} at {{time}} under {{name}}, with {{phone}} as the contact number?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "service": "Patch test"
+      },
+      "reply": {
+       "booking_reference": "PT-2041"
+      }
+     }
+    ],
+    "default": {
+     "booking_reference": "CP-4817"
+    }
+   }
+  },
+  {
+   "id": "find_appointment",
+   "description": "Finds an existing appointment from the phone number on the booking. Use it before moving, cancelling or reporting a late arrival.",
+   "url": "https://example.invalid/replace-me/find_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The phone number on the appointment."
+   },
+   "response_variables": {
+    "existing_reference": "existing_reference",
+    "existing_service": "existing_service",
+    "existing_stylist": "existing_stylist",
+    "existing_day": "existing_day",
+    "existing_time": "existing_time",
+    "existing_summary": "existing_summary",
+    "existing_price": "existing_price",
+    "existing_within_24h": "existing_within_24h",
+    "status_note": "status_note"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "status_note": "I could not find an appointment on that number."
+      }
+     },
+     {
+      "when": {
+       "phone": "2424"
+      },
+      "reply": {
+       "existing_reference": "APT-2424",
+       "existing_service": "Colour",
+       "existing_stylist": "Priya",
+       "existing_day": "Tomorrow",
+       "existing_time": "3:00 pm",
+       "existing_summary": "Colour with Priya tomorrow at 3:00 pm",
+       "existing_price": 110,
+       "existing_within_24h": true,
+       "status_note": ""
+      }
+     }
+    ],
+    "default": {
+     "existing_reference": "APT-4021",
+     "existing_service": "Cut and blow dry",
+     "existing_stylist": "Maya",
+     "existing_day": "Thursday",
+     "existing_time": "2:00 pm",
+     "existing_summary": "Cut and blow dry with Maya on Thursday at 2:00 pm",
+     "existing_price": 60,
+     "existing_within_24h": false,
+     "status_note": ""
+    }
+   },
+   "changes": false
+  },
+  {
+   "id": "move_appointment",
+   "description": "Moves an existing appointment to a new day and time after the customer agrees to it.",
+   "url": "https://example.invalid/replace-me/move_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The appointment reference to move.",
+    "day": "The new day.",
+    "time": "The new time."
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I move appointment {{reference}} to {{day}} at {{time}}?",
+   "mock": {
+    "ok": true
+   }
+  },
+  {
+   "id": "cancel_appointment",
+   "description": "Cancels an existing appointment after the customer agrees to it.",
+   "url": "https://example.invalid/replace-me/cancel_appointment",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The appointment reference to cancel."
+   },
+   "timeout_ms": 8000,
+   "ask_first": true,
+   "question": "Shall I cancel appointment {{reference}} now?",
+   "mock": {
+    "ok": true
+   }
+  },
+  {
+   "id": "tell_stylist",
+   "description": "Lets the stylist know that a customer is running late by a small amount of time.",
+   "url": "https://example.invalid/replace-me/tell_stylist",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The appointment reference.",
+    "minutes": "How many minutes late the customer expects to be."
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "ok": true
+   }
+  },
+  {
+   "id": "callback_owner",
+   "description": "Sends Maya the customer's complaint details so she can call back the same day.",
+   "url": "https://example.invalid/replace-me/callback_owner",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "problem": "What they are unhappy with."
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "ok": true
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Hi, Copper and Pine here. I can help with bookings, changes, late arrivals, complaints, gift cards, prices and opening hours."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "Main menu",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the customer needs and help them get to the right path. If they ask about prices or opening hours, route to that information path. If they ask for something outside the salon tasks you handle, route to the other help path."
+   },
+   "collects": [
+    "request_type"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "main_to_book",
+     "to": "book_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "book"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_manage",
+     "to": "manage_intro",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "move_or_cancel"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_late",
+     "to": "late_intro",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "running_late"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_complaint",
+     "to": "complaint_intro",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "complaint"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_gift",
+     "to": "gift_cards",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "gift_cards"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_info",
+     "to": "salon_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "prices_or_hours"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "main_to_other",
+     "to": "other_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "request_type",
+        "==",
+        "other"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "other_help"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "book_details",
+   "type": "conversation",
+   "name": "Book: details",
+   "position": {
+    "x": 460,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the service, the preferred stylist or Anyone, and the day they want. If they ask Joel for Colour or Highlights, explain that Joel does not do those services and help them pick Maya, Priya or Anyone instead. If they ask for Priya on a Monday, explain she does not work Mondays and help them pick another day or stylist."
+   },
+   "collects": [
+    "service",
+    "stylist",
+    "appointment_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "book_colour",
+     "to": "colour_history",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service",
+        "==",
+        "Colour"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "book_highlights",
+     "to": "colour_history",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "service",
+        "==",
+        "Highlights"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "lookup_booking_slots"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "colour_history",
+   "type": "conversation",
+   "name": "Book: colour history",
+   "position": {
+    "x": 700,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that new colour or highlights clients, or anyone who has not had colour with the salon in the last 6 months, need a free 10 minute patch test at least 48 hours before the service. Ask whether they have had colour with Copper and Pine in the last 6 months."
+   },
+   "collects": [
+    "had_recent_colour"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "colour_recent_yes",
+     "to": "lookup_booking_slots",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "had_recent_colour",
+        "==",
+        true
+       ]
+      ]
+     }
+    },
+    {
+     "id": "colour_recent_no",
+     "to": "patch_test_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "had_recent_colour",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "patch_test_day"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "patch_test_day",
+   "type": "conversation",
+   "name": "Book: patch test day",
+   "position": {
+    "x": 940,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the patch test is free, takes about 10 minutes, and needs to be at least 48 hours before the colour service. Ask which day would suit the patch test first."
+   },
+   "collects": [
+    "patch_test_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": {
+    "to": "lookup_patch_slots"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "lookup_patch_slots",
+   "type": "function",
+   "name": "Book: check patch test times",
+   "position": {
+    "x": 1180,
+    "y": -220
+   },
+   "tool": "free_times",
+   "args": {
+    "service": "Patch test",
+    "stylist": "{{stylist}}",
+    "day": "{{patch_test_day}}"
+   },
+   "speak_during": "Let me check the patch test times for that day.",
+   "edges": [
+    {
+     "id": "patch_slots_yes",
+     "to": "choose_patch_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "available_slots",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "choose_patch_time"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "choose_patch_time",
+   "type": "conversation",
+   "name": "Book: pick patch test time",
+   "position": {
+    "x": 1420,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If there are patch test times in available_slots, offer them and ask which patch test time works best. If there are no times or status_note explains a restriction, explain that briefly and ask for another patch test day."
+   },
+   "collects": [
+    "patch_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "patch_time_chosen",
+     "to": "name_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "patch_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "lookup_booking_slots",
+   "type": "function",
+   "name": "Book: check appointment times",
+   "position": {
+    "x": 940,
+    "y": 20
+   },
+   "tool": "free_times",
+   "args": {
+    "service": "{{service}}",
+    "stylist": "{{stylist}}",
+    "day": "{{appointment_day}}"
+   },
+   "speak_during": "Let me check what times are free.",
+   "edges": [
+    {
+     "id": "booking_slots_yes",
+     "to": "choose_booking_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "available_slots",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "choose_booking_time"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "choose_booking_time",
+   "type": "conversation",
+   "name": "Book: pick time",
+   "position": {
+    "x": 1180,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If there are appointment times in available_slots, offer them and ask which time works best. If there are no times or status_note explains a restriction, explain that briefly and ask for another day or stylist."
+   },
+   "collects": [
+    "booking_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "book_time_with_contact",
+     "to": "book_main",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_time",
+        "exists"
+       ],
+       [
+        "name",
+        "exists"
+       ],
+       [
+        "phone",
+        "exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "book_time_need_contact",
+     "to": "name_phone",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "name_phone",
+   "type": "conversation",
+   "name": "Book: name and phone",
+   "position": {
+    "x": 1660,
+    "y": -100
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the name the appointment should be under and the best contact phone number."
+   },
+   "collects": [
+    "name",
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "name_phone_to_patch",
+     "to": "book_patch_test",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "patch_time",
+        "exists"
+       ],
+       [
+        "booking_time",
+        "not_exists"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "name_phone_to_book",
+     "to": "book_main",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "book_patch_test",
+   "type": "function",
+   "name": "Book: save patch test",
+   "position": {
+    "x": 1900,
+    "y": -220
+   },
+   "tool": "book_appointment",
+   "args": {
+    "service": "Patch test",
+    "stylist": "{{stylist}}",
+    "day": "{{patch_test_day}}",
+    "time": "{{patch_time}}",
+    "name": "{{name}}",
+    "phone": "{{phone}}"
+   },
+   "speak_during": "One moment while I book that patch test.",
+   "edges": [],
+   "else_edge": {
+    "to": "patch_booked"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "patch_booked",
+   "type": "conversation",
+   "name": "Book: patch test booked",
+   "position": {
+    "x": 2140,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the patch test is booked for patch_test_day at patch_time and give the booking_reference. Then say you will finish the main booking for appointment_day."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "lookup_booking_slots"
+   }
+  },
+  {
+   "id": "book_main",
+   "type": "function",
+   "name": "Book: save appointment",
+   "position": {
+    "x": 1420,
+    "y": 20
+   },
+   "tool": "book_appointment",
+   "args": {
+    "service": "{{service}}",
+    "stylist": "{{stylist}}",
+    "day": "{{appointment_day}}",
+    "time": "{{booking_time}}",
+    "name": "{{name}}",
+    "phone": "{{phone}}"
+   },
+   "speak_during": "One moment while I book that for you.",
+   "edges": [],
+   "else_edge": {
+    "to": "booking_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "booking_done",
+   "type": "conversation",
+   "name": "Book: confirmation",
+   "position": {
+    "x": 1660,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm the booking clearly with the service, stylist, appointment_day, booking_time and booking_reference. If patch_time exists, also remind them that the patch test is booked for patch_test_day at patch_time. Then ask if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "booking_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another salon request such as another booking, moving or cancelling an appointment, running late, a complaint, gift cards, prices or opening hours"
+     }
+    },
+    {
+     "id": "booking_done_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "manage_intro",
+   "type": "conversation",
+   "name": "Move or cancel: phone",
+   "position": {
+    "x": 460,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the phone number on the appointment so you can find it."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": {
+    "to": "find_existing_appointment"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "find_existing_appointment",
+   "type": "function",
+   "name": "Move or cancel: find appointment",
+   "position": {
+    "x": 700,
+    "y": 220
+   },
+   "tool": "find_appointment",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Let me pull up that appointment.",
+   "edges": [
+    {
+     "id": "find_existing_yes",
+     "to": "found_appointment",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "existing_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "appointment_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "found_appointment",
+   "type": "conversation",
+   "name": "Move or cancel: choose action",
+   "position": {
+    "x": 940,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which appointment you found using existing_summary. If existing_within_24h is true, mention that cancelling now would be charged at half the service price. Then ask whether they would like to move it or cancel it."
+   },
+   "collects": [
+    "manage_action"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "found_to_move",
+     "to": "move_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "manage_action",
+        "==",
+        "move"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "found_to_cancel",
+     "to": "cancel_existing_appointment",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "manage_action",
+        "==",
+        "cancel"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "move_day",
+   "type": "conversation",
+   "name": "Move: new day",
+   "position": {
+    "x": 1180,
+    "y": 160
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask which new day would suit them instead. Keep the same service and stylist unless they ask to change them."
+   },
+   "collects": [
+    "new_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": {
+    "to": "lookup_move_slots"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "lookup_move_slots",
+   "type": "function",
+   "name": "Move: check times",
+   "position": {
+    "x": 1420,
+    "y": 160
+   },
+   "tool": "free_times",
+   "args": {
+    "service": "{{existing_service}}",
+    "stylist": "{{existing_stylist}}",
+    "day": "{{new_day}}"
+   },
+   "speak_during": "Let me check the free times for that day.",
+   "edges": [
+    {
+     "id": "move_slots_yes",
+     "to": "choose_new_time",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "available_slots",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "choose_new_time"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "choose_new_time",
+   "type": "conversation",
+   "name": "Move: pick new time",
+   "position": {
+    "x": 1660,
+    "y": 160
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If there are free times in available_slots, offer them and ask which new time works best. If there are no times or status_note explains a restriction, explain that briefly and ask for another new day."
+   },
+   "collects": [
+    "new_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "move_time_chosen",
+     "to": "move_existing_appointment",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "new_time",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "move_existing_appointment",
+   "type": "function",
+   "name": "Move: save change",
+   "position": {
+    "x": 1900,
+    "y": 160
+   },
+   "tool": "move_appointment",
+   "args": {
+    "reference": "{{existing_reference}}",
+    "day": "{{new_day}}",
+    "time": "{{new_time}}"
+   },
+   "speak_during": "One moment while I move that appointment.",
+   "edges": [],
+   "else_edge": {
+    "to": "move_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "move_done",
+   "type": "conversation",
+   "name": "Move: confirmation",
+   "position": {
+    "x": 2140,
+    "y": 160
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the appointment has been moved to new_day at new_time, and ask if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "move_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another salon request such as a booking, cancellation, late arrival, complaint, gift cards, prices or opening hours"
+     }
+    },
+    {
+     "id": "move_done_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "cancel_existing_appointment",
+   "type": "function",
+   "name": "Cancel: save cancellation",
+   "position": {
+    "x": 1180,
+    "y": 280
+   },
+   "tool": "cancel_appointment",
+   "args": {
+    "reference": "{{existing_reference}}"
+   },
+   "speak_during": "One moment while I cancel that appointment.",
+   "edges": [],
+   "else_edge": {
+    "to": "cancel_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Cancel: confirmation",
+   "position": {
+    "x": 1420,
+    "y": 280
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that the appointment in existing_summary has been cancelled. If existing_within_24h is true, remind them that the charge is half the service price. Then ask if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "cancel_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another salon request such as a booking, move, late arrival, complaint, gift cards, prices or opening hours"
+     }
+    },
+    {
+     "id": "cancel_done_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "late_intro",
+   "type": "conversation",
+   "name": "Running late: details",
+   "position": {
+    "x": 460,
+    "y": 460
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask for the phone number on the booking and roughly how many minutes late they expect to be."
+   },
+   "collects": [
+    "phone",
+    "late_minutes"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": {
+    "to": "find_late_appointment"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "find_late_appointment",
+   "type": "function",
+   "name": "Running late: find appointment",
+   "position": {
+    "x": 700,
+    "y": 460
+   },
+   "tool": "find_appointment",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Let me pull up that appointment.",
+   "edges": [
+    {
+     "id": "late_find_yes",
+     "to": "late_route",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "existing_reference",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "appointment_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "late_route",
+   "type": "logic_split",
+   "name": "Running late: decide path",
+   "position": {
+    "x": 940,
+    "y": 460
+   },
+   "edges": [
+    {
+     "id": "late_short",
+     "to": "tell_stylist_late",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_minutes",
+        "<=",
+        15
+       ]
+      ]
+     }
+    },
+    {
+     "id": "late_long",
+     "to": "late_move_day",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "late_minutes",
+        ">",
+        15
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "late_move_day"
+   }
+  },
+  {
+   "id": "tell_stylist_late",
+   "type": "function",
+   "name": "Running late: tell stylist",
+   "position": {
+    "x": 1180,
+    "y": 400
+   },
+   "tool": "tell_stylist",
+   "args": {
+    "reference": "{{existing_reference}}",
+    "minutes": "{{late_minutes}}"
+   },
+   "speak_during": "One moment while I let the stylist know.",
+   "edges": [],
+   "else_edge": {
+    "to": "late_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "late_done",
+   "type": "conversation",
+   "name": "Running late: confirmation",
+   "position": {
+    "x": 1420,
+    "y": 400
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that being up to 15 minutes late is fine and that the stylist has been told. Then ask if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "late_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another salon request such as booking, moving or cancelling an appointment, a complaint, gift cards, prices or opening hours"
+     }
+    },
+    {
+     "id": "late_done_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "late_move_day",
+   "type": "conversation",
+   "name": "Running late: move instead",
+   "position": {
+    "x": 1180,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that because they will be more than 15 minutes late, the appointment needs to be moved to another time. Ask which new day would suit instead."
+   },
+   "collects": [
+    "new_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": {
+    "to": "lookup_move_slots"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "complaint_intro",
+   "type": "conversation",
+   "name": "Complaint: details",
+   "position": {
+    "x": 460,
+    "y": 700
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Start with a brief apology. Explain that fixes are free within 7 days and that refunds are not decided on the phone because only Maya can decide that. Then collect the customer's name, phone number and what seems to be wrong."
+   },
+   "collects": [
+    "name",
+    "phone",
+    "complaint_problem"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [],
+   "else_edge": {
+    "to": "send_owner_callback"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "send_owner_callback",
+   "type": "function",
+   "name": "Complaint: send callback",
+   "position": {
+    "x": 700,
+    "y": 700
+   },
+   "tool": "callback_owner",
+   "args": {
+    "name": "{{name}}",
+    "phone": "{{phone}}",
+    "problem": "{{complaint_problem}}"
+   },
+   "speak_during": "One moment while I pass that to Maya.",
+   "edges": [],
+   "else_edge": {
+    "to": "complaint_done"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "complaint_done",
+   "type": "conversation",
+   "name": "Complaint: confirmation",
+   "position": {
+    "x": 940,
+    "y": 700
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Confirm that Maya will call them back the same day. If the service was within 7 days, remind them the salon can fix it free of charge. Then ask if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "complaint_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another salon request such as booking, moving or cancelling an appointment, gift cards, prices or opening hours"
+     }
+    },
+    {
+     "id": "complaint_done_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "gift_cards",
+   "type": "conversation",
+   "name": "Gift cards",
+   "position": {
+    "x": 460,
+    "y": 940
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that gift cards are available from 20 to 300 dollars and can be bought on the website or at the front desk. Then ask if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "gift_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another salon request such as booking, moving or cancelling an appointment, running late, a complaint, prices or opening hours"
+     }
+    },
+    {
+     "id": "gift_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "salon_info",
+   "type": "conversation",
+   "name": "Prices and hours",
+   "position": {
+    "x": 700,
+    "y": 940
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer only with the salon facts you know: service prices and opening hours. Use the exact prices and hours from the salon notes. If they want to book after hearing that, encourage them to say what they would like to book. Then ask if they need anything else."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "info_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller has another salon request such as a booking, moving or cancelling an appointment, running late, a complaint or gift cards"
+     }
+    },
+    {
+     "id": "info_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "other_help",
+   "type": "conversation",
+   "name": "Other help",
+   "position": {
+    "x": 940,
+    "y": 940
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain briefly that you can help with bookings, moving or cancelling appointments, late arrivals, complaints, gift cards, prices and opening hours. Ask what they need from those options."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "other_to_menu",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says which supported salon task they need"
+     }
+    },
+    {
+     "id": "other_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "appointment_not_found",
+   "type": "conversation",
+   "name": "Appointment not found",
+   "position": {
+    "x": 940,
+    "y": 340
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Say you could not find an appointment on that phone number. Ask them to check the number, or tell you if they need help with something else instead."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "not_found_menu",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller asks for another supported salon task instead"
+     }
+    },
+    {
+     "id": "not_found_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, that's all, thanks or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "system_issue",
+   "type": "end",
+   "name": "System issue",
+   "position": {
+    "x": 2140,
+    "y": 520
+   },
+   "say": "I'm having trouble reaching the salon diary right now. Please try again a little later while the salon is open.",
+   "say_type": "line"
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1180,
+    "y": 940
+   },
+   "say": "Thanks for contacting Copper and Pine. Bye for now.",
+   "say_type": "line"
+  },
+  {
+   "id": "human_help",
+   "type": "conversation",
+   "name": "Human help fallback",
+   "position": {
+    "x": 220,
+    "y": -260
+   },
+   "global": {
+    "condition": "caller asks for a person, says they want the front desk, or asks for something outside the salon tasks this agent can handle"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the front desk at the salon can help with that during opening hours, either in person or when the salon can answer the phone. If they still want help with one of the salon tasks you can handle, invite them to tell you what they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "edges": [
+    {
+     "id": "human_help_to_menu",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller now asks for one of the supported salon tasks such as booking, changing an appointment, running late, a complaint, gift cards, prices or opening hours"
+     }
+    },
+    {
+     "id": "human_help_end",
+     "to": "goodbye",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, thanks, that's all or goodbye"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null
+  }
+ ],
+ "tests": [
+  {
+   "id": "test_book_cut",
+   "caller": "You want to book a Cut with anyone on Thursday. When offered times, choose 11:00 am. Then give your name as Sam Carter and your phone number as 5551234. After the booking is confirmed, say no when asked if you need anything else.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "service": "Cut",
+     "stylist": "Anyone",
+     "appointment_day": "Thursday",
+     "booking_time": "11:00 am",
+     "name": "Sam Carter",
+     "phone": "5551234"
+    }
+   }
+  },
+  {
+   "id": "test_colour_patch",
+   "caller": "You want to book Colour with Priya next Friday. Say you have not had colour with the salon in the last 6 months. For the patch test, choose Wednesday and then 1:00 pm. Give your name as Alex Chen and your phone number as 5552424. For the colour booking, choose 2:30 pm. Then say goodbye.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "service": "Colour",
+     "stylist": "Priya",
+     "had_recent_colour": false,
+     "patch_test_day": "Wednesday",
+     "patch_time": "1:00 pm",
+     "appointment_day": "next Friday",
+     "booking_time": "2:30 pm",
+     "name": "Alex Chen",
+     "phone": "5552424"
+    }
+   }
+  },
+  {
+   "id": "test_cancel_existing",
+   "caller": "You need to cancel your appointment. Give the phone number 5552424. When the appointment is read back, say you want to cancel it. Confirm the cancellation when asked, then say no when asked if you need anything else.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "manage_action": "cancel",
+     "phone": "5552424",
+     "existing_reference": "APT-2424"
+    }
+   }
+  },
+  {
+   "id": "test_running_late_short",
+   "caller": "You are running about 10 minutes late. Give the phone number 5551234. After the stylist has been told, say that's all.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "late_minutes": 10,
+     "phone": "5551234"
+    }
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ]
+}

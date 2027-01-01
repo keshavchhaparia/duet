@@ -59,9 +59,13 @@ def fill(args: dict, values: dict) -> dict:
     return {k: render(v, values) if isinstance(v, str) else v for k, v in args.items()}
 
 
+MAY_BE_LEFT = re.compile(r"\boptional\b|\bleave\b[^.;]{0,20}\b(?:blank|empty|out)\b(?!\s+until)", re.I)
+
+
 def is_optional(description) -> bool:
-    """Whether a tool's parameter may be left out: its description says "optional"."""
-    return "optional" in str(description).lower()
+    """Whether a tool's parameter may be left out: its description says "optional", or when to leave it blank. "The dog size if
+    the pet is a dog, otherwise leave blank" was asked of a cat's owner for eleven turns (2027-01-01)."""
+    return bool(MAY_BE_LEFT.search(str(description)))
 
 
 def cannot_take(args, takes, needs) -> tuple[str, list[str]]:

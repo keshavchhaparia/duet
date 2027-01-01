@@ -22,3 +22,11 @@ def embed_sites_in_memory():
     use_sites(sites)
     yield sites
     use_sites(None)
+
+
+@pytest.fixture(autouse=True)
+def nothing_to_tell_of_passed_steps(request, monkeypatch):
+    """Scripts of model replies are read in order, and what a step passed over had to tell is one more request (tell_rules).
+    Tests of that request are marked ``passed_steps``."""
+    if "passed_steps" not in request.keywords:
+        monkeypatch.setattr("duet.flows.graph.CallState.to_tell", lambda self: [])

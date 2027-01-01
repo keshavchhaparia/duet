@@ -54,12 +54,20 @@ def _as_said(given: dict) -> dict:
     return {name: said(value) for name, value in given.items()}
 
 
+def _own_line(tool: dict, given: dict) -> str | None:
+    """The tool's own question, when every argument it names is given. One left out right in front of another that is given goes
+    without a trace: "book Fig the {{size}} {{pet}}" for a cat, which has no size."""
+    line = re.sub(r"\{\{\s*(\w+)\s*\}\}\s+(?=\{\{\s*(\w+)\s*\}\})", lambda m: m[0] if m[1] in given or m[2] not in given else "",
+                  tool["question"].strip())
+    return line if line and all(name in given for name in TEMPLATE.findall(line)) else None
+
+
 def line_for(tool: dict, args: dict, rule: str, show=lambda name, value: value) -> str:
     """The question for a call with these arguments, not filled in when it is the tool's own. ``rule``: the agent's
     ``rules.ask_first``, for a tool with none. ``show``: how an argument appears in a question made from them."""
     given = _given(args)
-    if tool["question"].strip() and all(name in given for name in TEMPLATE.findall(tool["question"])):
-        return tool["question"].strip()
+    if own := _own_line(tool, given):
+        return own
     details = ", ".join(f"{name.replace('_', ' ')} {show(name, value)}" for name, value in given.items())
     request = tool["id"].replace("_", " ").capitalize() + (f": {details}" if details else "")
     return rule.replace("{request}", request)
@@ -69,7 +77,7 @@ def wording(tool: dict, args: dict, rule: str, given: dict | None = None) -> str
     """The question as it is asked. ``given``: the arguments as they appear in it, when not as they are."""
     given = given or _given(args)
     line = line_for(tool, args, rule, lambda name, value: given[name])
-    return render(line, given).strip() if line == tool["question"].strip() else line
+    return render(line, given).strip() if line == _own_line(tool, given) else line
 
 
 MORE = "{request}."      # a request with others after it in the same question

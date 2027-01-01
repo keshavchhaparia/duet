@@ -52,8 +52,8 @@ from . import page as page_context, second_look, sums
 from .asking import APP_EVENT
 from .flow_config import RUNS_ON_ENTRY, edges_of
 from .kb_search import KbSearch
-from .graph import (ADDS, DONE, GONE, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
-                    line_after, ahead_rules, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, sum_rules, system_prompt, to_judge)
+from .graph import (ADDS, DONE, GONE, NOTHING, OTHER, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
+                    line_after, ahead_rules, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, sum_rules, system_prompt, tell_rules, to_judge)
 from .model import Stream, _responses_message, close as _close, openai_stream  # noqa: F401 (imported from here elsewhere)
 from .text import letters, norm
 from .tool_runs import ToolCall, ToolRuns, plain, unknown
@@ -269,6 +269,8 @@ class Turn:
         self.run.state.just_asked = next((m["content"] for m in reversed(messages) if m["role"] == "assistant"), "")
         st, run = self.run.state, self.run
         before = self.before = st.node
+        st.note_standing()
+        st.change_by = None
         await self._late_answers()
         if st.cur()["type"] in RUNS_ON_ENTRY:
             # The opening was cut off in a step the system runs: there was nowhere to go back to, so run it now.
@@ -292,8 +294,8 @@ class Turn:
                     if split_notes(head, done or len(head) > NOTES_WINDOW_CHARS) is None:
                         continue
                     await self._looked()
-                    if await self._cannot_change(parse_notes(head)[0], messages):
-                        mode = "said"
+                    if not st.change_by and await self._cannot_change(parse_notes(head)[0], messages):
+                        mode = "again" if st.change_by else "said"
                         break
                     await self._weigh_days(parse_notes(head)[0])
                     self.leaving = await self._leaves_it_open(parse_notes(head)[0], messages)
@@ -326,6 +328,8 @@ class Turn:
             await self._run_calls(calls)
             mode = "redo"
         if mode == "redo":
+            async for piece in self._tell_passed(messages):
+                yield piece
             async for piece in self._model(messages, may_call=True):
                 yield piece
         elif mode == "ack" or mode == "land" and not (st.questions.now and st.node == before):
@@ -333,6 +337,10 @@ class Turn:
                 yield piece
         elif mode == "land" and self.also_asked and not self.said():   # only the question for a yes follows, and it knows nothing of theirs
             async for piece in self._answer_first(messages):
+                yield piece
+        if st.questions.now:    # a yes is asked for next: what they agree to comes first, also when this step left it out
+            st.passed_over.append(st.node)
+            async for piece in self._tell_passed(messages):
                 yield piece
         if self._silent():   # notes and no words
             async for piece in self._model(messages):
@@ -426,7 +434,12 @@ class Turn:
         st = self.run.state
         if not (undone := st.undoes(st.by_id(ops))):
             return False
-        verdict, words = await self._weigh_again(st.tool(undone[0]["tool"]), *undone, messages)
+        done = undone[0]["tool"]
+        verdict, words = await self._weigh_again(st.tool(done), *undone, messages)
+        if verdict.startswith(OTHER) and (ways := st.ways_to_tool(by := self._tool_named(verdict, done))):
+            st.change_by = (by, done, ways)
+            self.run.emit("change_by", tool=by, ways=ways)
+            return True
         if verdict != STAYS or not words.strip():
             return False
         self.run.notes = None
@@ -434,6 +447,11 @@ class Turn:
         for vid in list(st.maybe):      # nor is the new value pointed out later
             st.maybe.pop(vid)
         return True
+
+    def _tool_named(self, verdict: str, but: str) -> str:
+        """The other tool a verdict names, or ""."""
+        said = letters(verdict.removeprefix(OTHER))
+        return next((t["id"] for t in self.run.state.flow["tools"] if t["id"] != but and letters(t["id"]) == said), "")
 
     async def _weigh_again(self, tool: dict, earlier: dict, args: dict, messages: list[dict]) -> tuple[str, str]:
         """What a request is to the one the same tool has done before, and the words for the caller about it."""
@@ -514,6 +532,9 @@ class Turn:
         go = next((op[1] for op in ops if op[0] == "go"), None)
         if go == "back" and st.back:
             go = st.back[-1]
+        if go and go != "back" and go not in st.nodes and (turn := st.turn_towards({op[1] for op in ops if op[0] == "set"})):
+            run.emit("turn_worked_out", written=go, choice=turn[1:])
+            ops, go = [turn if op[0] == "go" else op for op in ops], None
         if st.no_step and go and go != "back" and go not in st.nodes:   # made up again, having been told
             towards = st.way_towards(node_before, {op[1] for op in ops if op[0] == "set"})
             if towards:
@@ -704,6 +725,8 @@ class Turn:
             self.run.emit("enter", path=st.visited[start:] or [st.node], why=node["type"])
         if runs and not st.not_sent:
             self._holds_calls(self._calls_anew())
+        async for piece in self._tell_passed(messages):
+            yield piece
         if st.not_sent:
             # Else the question is the whole reply (_finish), unless the conversation would open with it.
             if not st.questions.now or not self.timing["model_calls"]:
@@ -769,6 +792,31 @@ class Turn:
         for piece in self._drain():
             yield piece
 
+    async def _tell_passed(self, messages: list[dict]) -> AsyncIterator[tuple[str, str]]:
+        """What the steps the call went through without a word had to tell the caller (tell_rules)."""
+        st = self.run.state
+        if st.ended or st.to_check:     # a detail is read back first: it waits for the next reply
+            return
+        steps, st.passed_over = st.to_tell(), []
+        if not steps:
+            return
+        self.timing["model_calls"] += 1
+        heard = messages + self._said_so_far()
+        rules = tell_rules(st, steps)
+        words = "".join([delta async for delta in self.stream(rules, to_judge(heard), self.run.model())]).strip()
+        silent = not words or NOTHING in words.upper() or "?" in words
+        st.told |= dict.fromkeys(steps, None if silent else {v: x.value for v, x in st.vars.items() if x.value})
+        if silent:
+            return
+        words = await self._founded(words, [rules, *(m["content"] for m in heard)])
+        said = [m["content"] for m in heard if m["role"] == "assistant"]
+        if sums.unfounded(words) and not sums.unfounded(words, *said):
+            return      # every amount in it has been told them
+        self.run.emit("told_passed", steps=steps, said=words)
+        self._tell(words)
+        for piece in self._drain():
+            yield piece
+
     async def _one_more(self, messages: list[dict], earlier: dict) -> AsyncIterator[tuple[str, str]]:
         """Before a yes is asked for: that what was done before stays, when they may think it changed (one_more_rules)."""
         st = self.run.state
@@ -815,6 +863,10 @@ class Turn:
                 if split_notes(head, done or len(head) > NOTES_WINDOW_CHARS) is None:
                     continue
                 ops, rest, found = parse_notes(head)
+                if run.state.not_among_found({op[1]: op[2] for op in run.state.by_id(ops) if op[0] == "set"}):
+                    run.emit("not_among_found", said=rest)
+                    held = True             # words for a time there is not
+                    break
                 if self._checked(ops):      # the call went on. Its words answer what else they asked, before what comes next
                     moved, told = True, rest
                     speaking = True
@@ -893,6 +945,8 @@ class Turn:
         before, start = st.node, len(st.visited)
         dest, why = st.transition(early)
         moved = dest != before
+        if moved:
+            st.passed_over.append(before)       # and what it had to tell is not lost with its words (_tell_passed)
         self.run.moved_this_turn = self.run.moved_this_turn or moved
         self.run.emit("given_early", set=[op[1] for op in early], path=st.visited[start:] or ([dest] if moved else []), why=why)
         return moved
@@ -978,6 +1032,8 @@ class Turn:
         st = self.run.state
         # An owed read-back is always asked: a value is never left waiting, whatever add_missing_question
         # says (with it off, a reply that skipped the read-back went out with no words at all, 2026-12-12).
+        if st.stands_still() and self.said() and not (self.tag or self.owed):    # asked often enough: these words say what is left
+            return ""
         if self.asked or not (self.tag or self.owed or self.dropped_handoff or st.nets()["add_missing_question"]):
             return ""
         q = st.flow["read_back_tag"] if self.tag else question(st, st.cur())

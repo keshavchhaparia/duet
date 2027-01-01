@@ -52,6 +52,7 @@ List the tool id in the node's `tools` when the model should decide whether and 
      "default": {"booked": true, "slot": {"start": "Tuesday 10am"}}, "delay_ms": 0}
     ```
     The first case whose every argument contains its text (ignoring case) wins.
+- **A reply that repeats what was sent takes it from the request:** `{"status": "booked", "slot": "{{slot}}"}`, with the parameter's name in the braces. With a fixed slot in it, the caller picks Friday and is told tomorrow.
 - Cover the failure path too. Add a case that returns the "no" answer (fully booked, not found), and a test whose caller triggers it, so the branch after the tool is tested both ways.
 - Keep mock values plausible and obviously fake. Never use real customer data.
 - **The default reply succeeds.** Key failure cases (full, not found, error) to values only a failure test uses, such as a named day the test's caller asks for, and say which in that test. A failure on an ordinary value (every Saturday is full) sends normal callers down the failure path and makes the agent look broken.

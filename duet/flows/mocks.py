@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 
-from .tools import call_tool
+from .tools import call_tool, render
 
 MOCKS_DIR = Path(os.getenv("FF_MOCKS_DIR", Path(__file__).resolve().parents[2] / "experiments" / "flows" / "mocks"))
 
@@ -31,5 +31,15 @@ async def mock_tool(tool: dict, args: dict):
     await asyncio.sleep(spec.get("delay_ms", 0) / 1000)
     for case in spec.get("cases", []):
         if all(str(v).lower() in str(args.get(k, "")).lower() for k, v in case["when"].items()):
-            return case["reply"]
-    return spec["default"]
+            return _with(case["reply"], args)
+    return _with(spec["default"], args)
+
+
+def _with(reply, args: dict):
+    """A canned reply with each ``{{argument}}`` in it as it was sent. An engineer booked for Friday was confirmed for
+    tomorrow, the one day written in the reply (2027-01-01)."""
+    if isinstance(reply, dict):
+        return {k: _with(v, args) for k, v in reply.items()}
+    if isinstance(reply, list):
+        return [_with(v, args) for v in reply]
+    return render(reply, args) if isinstance(reply, str) else reply

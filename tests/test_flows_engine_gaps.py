@@ -15,13 +15,14 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from duet.flows.asking import Questions
+from duet.flows.asking import Questions, wording
 from duet.flows.conversation import FlowConversation
 from duet.flows.flow_config import load_flow
-from duet.flows.graph import CallState, parse_notes, system_prompt
+from duet.flows.graph import CallState, not_one_of_the_times, parse_notes, system_prompt
 from duet.flows.graph_turn import claims_handoff
 from duet.flows.mocks import mock_tool
 from duet.flows.store import SqliteAgentStore, connect
+from duet.flows.tools import is_optional
 
 
 def _yes_no(vid: str) -> dict:
@@ -747,3 +748,189 @@ def test_what_was_refused_is_nothing_to_change():
     _run(flow, ["[] Which room?", "[set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=yes] Booking.", "[] That did not work.",
                 "[set room=double; go need] Checking.", "[] It is 220 dollars."], ["A twin", "Yes", "A double then"], events, tool=mock_tool)
     assert "done_before" not in [e["type"] for e in events] and _tools(events) == ["check", "book", "check"]
+
+
+def _quoted() -> dict:
+    """The hotel, with no lookup, and a step before the booking that tells the price and asks for the guest's name."""
+    flow = _hotel()
+    flow["variables"].append({"id": "name", "description": "The caller's name", "type": "text", "question": "Your name?"})
+    flow["nodes"][2].update(collects=["name"], instruction={"type": "prompt", "text": "Tell them the price, 220 dollars. Then ask for their name."},
+                            edges=[{"to": "book_room", "condition": {"type": "equation", "match": "all", "rules": [["name", "exists"]]}}])
+    flow["nodes"][2].pop("always_edge")
+    flow["nodes"][0]["edges"][0]["to"] = "quote"
+    flow["nodes"] = [n for n in flow["nodes"] if n["id"] != "check_room"]
+    return flow
+
+
+@pytest.mark.passed_steps
+@pytest.mark.parametrize("told, heard", [("The twin is 220 dollars a night.", True), ("NOTHING", False), ("Nothing.", False),
+                                         ("Shall I tell you the price?", False), ("", False)])
+def test_what_a_passed_step_had_to_tell_is_told_before_the_yes(told, heard):
+    events = []
+    conv, said = _run(_quoted(), ["[] Which room?", "[set room=twin; set name=Ana] Let me check.", told], ["A twin, for Ana"],
+                      events, tool=mock_tool)
+    assert said[-1].endswith("Shall I book the twin room?")
+    assert (told in said[-1] if heard else said[-1].split() == "Let me check. Shall I book the twin room?".split()), said
+    assert ("told_passed" in [e["type"] for e in events]) is heard
+
+
+@pytest.mark.passed_steps
+def test_what_a_passed_step_told_is_told_again_only_when_it_changed():
+    st = CallState(load_flow(_quoted()))
+    st.vars["room"].value, st.passed_over = "twin", ["quote", "quote"]
+    assert st.to_tell() == ["quote"]
+    st.told = {"quote": {"room": "twin"}}
+    assert st.to_tell() == []
+    st.vars["room"].value = "double"
+    assert st.to_tell() == ["quote"]
+    st.told = {"quote": None}
+    assert st.to_tell() == []
+
+
+@pytest.mark.parametrize("value, description, taken", [
+    ("next week", "The day; leave it empty until they have picked one single day", False),
+    ("sometime next month", "One calendar day for the visit", False),
+    ("next week Tuesday", "One calendar day for the visit", True),
+    ("week of 2027-01-04", "One calendar day for the visit", True),
+    ("tomorrow", "One calendar day for the visit", True),
+    ("next week", "Which day or days suit them", True),
+    ("next week", "One day, or next week when they do not mind", True),
+])
+def test_a_week_is_not_one_day(value, description, taken):
+    flow = _hotel()
+    flow["variables"].append({"id": "day", "description": description, "type": "text", "question": "Which day?"})
+    flow["nodes"][0]["collects"] = ["room", "day"]
+    st = CallState(load_flow(flow))
+    st.apply_values([("set", "day", value)])
+    assert bool(st.vars["day"].value) is taken and ("day" in st.not_taken) is not taken
+
+
+@pytest.mark.parametrize("asked, answer, settled", [
+    ("There are two. Shall I book the 11:00 am for you?", "Yes", True),
+    ("There are two. Shall I book the 11:00 am for you?", "No", False),
+    ("There are two. Shall I book the 11:00 am for you?", "Yes, but make it 12", False),
+    ("I have 11:00 am. Which would you like?", "Yes", False),
+    ("Would 11:00 am or 2:00 pm suit you?", "Yes", False),
+])
+def test_a_yes_to_the_very_value_is_its_read_back(asked, answer, settled):
+    flow = _hotel()
+    flow["variables"].append({"id": "time", "description": "The time", "type": "enum", "options": ["11:00 am", "2:00 pm"], "confirm": True,
+                              "question": "What time?"})
+    flow["nodes"][0].update(collects=["room", "time"], components=[{"type": "buttons", "fills": ["time"], "options": ["11:00 am", "2:00 pm"]}])
+    st = CallState(load_flow(flow))
+    st.node, st.just_asked, st.just_said = "need", asked, answer
+    st.apply_values([("set", "time", "11:00 am")])
+    assert (st.vars["time"].status == "done") is settled
+
+
+@pytest.mark.passed_steps
+def test_a_price_they_have_heard_is_not_told_again():
+    conv, said = _run(_quoted(), ["[] Which room? They are 220 dollars.", "[set room=twin; set name=Ana] Let me check.", "The twin is 220 dollars."],
+                      ["A twin, for Ana"], tool=mock_tool)
+    assert "220" not in said[-1] and said[-1].endswith("Shall I book the twin room?")
+
+
+@pytest.mark.parametrize("description, optional", [
+    ("The dog size if the pet is a dog, otherwise leave blank.", True), ("Leave this empty unless it is a dog", True), ("Optional note", True),
+    ("The day; leave it empty until they have picked one", False), ("When they leave the house", False), ("The name", False)])
+def test_what_may_be_left_blank_is_optional(description, optional):
+    assert is_optional(description) is optional
+
+
+def test_a_canned_reply_repeats_what_was_sent():
+    tool = {"id": "book", "url": "https://example.com/x", "mock": {"default": {"slot": "{{slot}}", "more": [{"n": 1, "who": "{{name}}"}]}}}
+    assert asyncio.run(mock_tool(tool, {"slot": "Friday"})) == {"slot": "Friday", "more": [{"n": 1, "who": ""}]}
+
+
+def _two_ways() -> dict:
+    """A menu with a branch that books and one that moves a booking, and a way back to the menu after each."""
+    flow = _hotel()
+    is_ = lambda var, value, to: {"to": to, "condition": {"type": "equation", "match": "all", "rules": [[var, "==", value]]}}
+    flow["variables"].append({"id": "wants", "description": "What they want", "type": "enum", "options": ["book", "move"], "question": "Book or move?"})
+    flow["tools"].append({**flow["tools"][1], "id": "move", "description": "Moves a booking to another room", "question": "Shall I move it to the {{room}} room?"})
+    flow["nodes"] += [
+        {"id": "menu", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask what they want."}, "collects": ["wants"],
+         "edges": [is_("wants", "book", "need"), is_("wants", "move", "move_to")]},
+        {"id": "move_to", "type": "conversation", "instruction": {"type": "prompt", "text": "Ask which room instead."}, "collects": ["room"],
+         "always_edge": {"to": "move_it"}},
+        {"id": "move_it", "type": "function", "tool": "move", "args": {"room": "{{room}}"}, "else_edge": {"to": "booked"}}]
+    flow["nodes"][4]["edges"] = [{"to": "menu", "condition": {"type": "prompt", "text": "They want something else"}}]
+    flow["start_node_id"] = "menu"
+    return flow
+
+
+def test_a_change_goes_to_the_tool_that_makes_it_and_not_to_a_second_booking():
+    events = []
+    conv, said = _run(_two_ways(), ["[] Book or move?", "[set wants=book; set room=twin] Let me check.", "[] It is 220 dollars.", "[set book=yes] Booking.",
+                                "[] It is booked.", "[set room=double; go need] I'll book that.", "[MADE, OTHER, MOVE]",
+                                "[set wants=move; set room=double] Sure.", "[] Anything else?"],
+                      ["Book a twin", "Yes", "Make that a double", "Yes"], events, tool=mock_tool)
+    assert next(e for e in events if e["type"] == "change_by")["ways"] == ["set wants=move"]
+    assert said[2].endswith("Shall I move it to the double room?") and "book that" not in said[2], said
+    assert _tools(events).count("book") == 1
+
+
+def test_the_same_question_is_not_asked_for_ever():
+    seen = []
+
+    def model(system, messages, m):
+        seen.append("The call is not getting any further" in system)
+
+        async def gen():
+            yield "[stay] I can't look without it. What is your email?" if len(seen) < 4 else "[stay] I can't look without it, so that is as far as I get here."
+        return gen()
+
+    async def said(pieces):
+        return "".join([p async for p in pieces])
+
+    conv = FlowConversation(load_flow(_flow()), "voice", stream=model)
+    asyncio.run(said(conv.start()))
+    last = [asyncio.run(said(conv.send("outage"))) for _ in range(3)][-1]
+    assert seen == [False, False, False, True]
+    assert "?" not in last
+
+
+@pytest.mark.passed_steps
+def test_a_step_left_before_its_words_has_not_told_them():
+    flow = _quoted()
+    st = CallState(load_flow(flow))
+    st.passed_over = []
+    conv, said = _run(flow, ["[] Which room?", "[set room=twin; set name=Ana] Thanks.", "It costs 220 dollars."], ["A twin for Ana"], tool=mock_tool)
+    assert "220" in said[-1] and conv.state.passed_over == []
+
+
+@pytest.mark.parametrize("args, asked", [
+    ({"pet": "cat", "size": "", "on": "555"}, "Shall I book the cat on 555?"),
+    ({"pet": "dog", "size": "small", "on": "555"}, "Shall I book the small dog on 555?"),
+    ({"pet": "cat", "size": "", "on": ""}, "Book: pet cat. Shall I?")])
+def test_a_detail_left_blank_leaves_no_hole_in_the_question(args, asked):
+    assert wording({"id": "book", "question": "Shall I book the {{size}} {{pet}} on {{on}}?"}, args, "{request}. Shall I?") == asked
+
+
+def test_what_was_noted_says_which_branch_a_made_up_step_meant():
+    flow = _two_ways()
+    flow["variables"].append({"id": "why", "description": "Why they move", "type": "text", "question": "Why?"})
+    flow["nodes"][-2]["collects"] = ["room", "why"]
+    events = []
+    conv, said = _run(flow, ["[] Book or move?", "[set wants=book] Which room?", "[set why=noise; go moving_desk] I have passed that on.", "[] Which room?"],
+                      ["Book", "Move my old one instead, it is noisy"], events, tool=mock_tool)
+    assert conv.state.node == "move_to" and "passed that on" not in said[-1], said
+
+
+@pytest.mark.parametrize("value, found, none_of_them", [
+    ("4:30 pm", "10:00 am, 2:00 pm, 6:15 pm", True), ("2 pm", "10:00 am, 2:00 pm, 6:15 pm", False), ("2:00 am", "2:00 pm", True),
+    ("2 pm", "Tomorrow 1 to 3 pm", False), ("the afternoon", "10:00 am", False), ("after 4 pm", "6:15 pm", False),
+    ("4:30", "10:00 am", False), ("4:30 pm", "", False), ("4:30 pm", "Monday and Tuesday", False)])
+def test_a_time_that_is_none_of_those_found(value, found, none_of_them):
+    assert not_one_of_the_times(value, found) is none_of_them
+
+
+def test_a_time_from_an_earlier_list_is_not_booked_though_the_model_says_it_fits():
+    flow = _hotel()
+    flow["variables"].append({"id": "at_time", "description": "The time", "type": "text", "question": "Which time?"})
+    flow["tools"][0]["mock"]["default"] = {"price": "10:00 am, 2:00 pm"}
+    flow["nodes"][2].update(instruction={"type": "prompt", "text": "Offer {{price}}."}, collects=["at_time"])
+    events = []
+    conv, said = _run(flow, ["[] Which room?", "[set room=twin; set at_time=4:30 pm] Let me check.", "[set fits=yes] 4:30 works.",
+                             "[] 4:30 is not free. 10:00 am or 2:00 pm?"], ["A twin at 4:30 pm"], events, tool=mock_tool)
+    assert said[-1].endswith("10:00 am or 2:00 pm?") and "works" not in said[-1] and not conv.state.vars["at_time"].value

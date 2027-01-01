@@ -35,6 +35,7 @@ import httpx
 from fastapi import FastAPI
 from duet.flows import chat_api, store as agents
 from duet.history import connect
+from duet.flows.graph import CallState
 from duet.flows.prompt_turn import Call
 from tests.test_asking import _price
 from tests.test_flows_chat_bookings import FLOW
@@ -49,6 +50,7 @@ if fresh:
     agents.default_store().save(AGENT["id"], AGENT, "test")
 chat_api.keep_in(connect(path), 30)
 prompts = []
+CallState.to_tell = lambda self: []     # as in conftest.py: the replies are read in order
 
 def model(system, messages, name):
     prompts.append(system)
