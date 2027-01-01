@@ -12,6 +12,7 @@ It holds what applies on every node:
 - tone: warm, calm, professional, as the business wants;
 - hard rules: never quote prices it was not given, never promise what a person must confirm, never collect what it does not need;
 - what to do when it does not know: say so, and offer what the flow offers (a callback, a transfer).
+- when the agent can do more than one job, the line on doing two things in turn (`building-a-new-agent`).
 
 Keep it under roughly 400 words. Long rule lists get ignored. Group rules under short headings.
 
