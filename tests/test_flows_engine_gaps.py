@@ -1314,4 +1314,4 @@ def test_words_that_say_it_again_the_second_time_are_not_said_either():
 
 def test_words_that_claim_nothing_are_said_as_written():
     said, events = _claims("FINE")
-    assert not any(e["type"] == "claim_held" for e in events)
+    assert not any(e["type"] == "claim_held" for e in events) and "Great, that's booked for you." in said[0]
