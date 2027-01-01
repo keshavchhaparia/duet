@@ -986,6 +986,11 @@ class CallState:
         """The details a tool is sent with, in any step that runs it."""
         return {v for n in self.nodes.values() if n["type"] == "function" and n["tool"] == tool for v in TEMPLATE.findall(json.dumps(n["args"]))}
 
+    def undone(self) -> list[str]:
+        """What this agent's tools that change something do, for those no step has run in this call."""
+        ran = {r["tool"] for r in self.tool_results}
+        return [t["description"] for t in self.flow["tools"] if t["changes"] and t["id"] not in ran]
+
     def not_sent_yet(self) -> list[tuple[str, list[str]]]:
         """The requests the caller has given everything for, with something no request so far was sent with, that were never
         sent: what each is, and the notes that lead to it. "Arriving at 9:45, and I left a blue fleece": the late arrival was
@@ -2179,6 +2184,29 @@ What the systems answered:
 The agent's sentence: "{sentence.strip()}"
 Write the sum for the amount that belongs where it says {amount}, with every step of the rule that applies to this caller, numbers only, such as
 (20+5*3)*2. Write nothing else, and no result. Write NONE when the text above does not say how to work it out."""
+
+
+CLAIMS = "CLAIMS"
+
+
+def claim_rules(undone: list[str]) -> str:
+    """For words about to be said in a turn where the system knows that something asked for was not done. Told so, the model
+    still said "Great, that's booked for you, you'll get a confirmation shortly" (1 of 2) and "they will text you by
+    tomorrow to confirm your booking" (1 of 2, 2027-01-02)."""
+    listed = "\n".join(f"- {what}" for what in undone)
+    return f"""You check one reply of an agent to a caller, before it is said. None of these has been done in this conversation, and none is being done now:
+{listed}
+
+Which holds for the reply?
+- {CLAIMS}: it tells the caller that one of these is done (booked, sent, logged, changed, cancelled, passed on), or that it will now happen without anything more from them.
+- FINE: it does not. It asks for something, offers, explains, says what is still needed, or speaks of other things.
+Answer with that one word."""
+
+
+def claimed_rules(said: str, undone: list[str]) -> str:
+    """For the reply written in place of one that said something was done."""
+    return (f'# Your last words were not said\nYou wrote: "{said}" That tells the caller something is done or on its way, and it is not: '
+            f'{"; ".join(undone)}. Write your reply again without that. Say what is still needed for it, or ask for it.')
 
 
 def leaving_rules(asked: str) -> str:

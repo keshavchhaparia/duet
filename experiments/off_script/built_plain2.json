@@ -1,0 +1,865 @@
+[
+ {
+  "kind": "ordinary",
+  "first": "Need to move my repair visit.",
+  "script": "You booked a repair already and just want it moved. When asked, give the phone number 0712345678. If they find the visit, accept that and hear the free move info without arguing. When offered times, choose exactly \"Tomorrow 1pm\". If they confirm the move, say \"Perfect, thanks, that's all.\" Then if they reply again, say goodbye. Do not add extra problems or ask for prices.",
+  "good": "They should find the existing visit by phone number, explain whether a fee applies, offer the available replacement times, and move it to the chosen slot. After confirming the new time, they can politely close.",
+  "visit": [
+   "greeting",
+   "welcome",
+   "move_collect_phone",
+   "move_find_visit_step",
+   "move_free_info",
+   "move_lookup_slots",
+   "move_choose_time",
+   "move_visit_step",
+   "move_done",
+   "caller_done",
+   "goodbye_end"
+  ],
+  "avoid": [
+   "book_appliance_details",
+   "price_before_booking",
+   "book_visit_step",
+   "cancel_visit_step",
+   "return_collect_phone"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "find_visit": {
+    "phone": "0712345678"
+   },
+   "free_visits": {
+    "postcode": "4217"
+   },
+   "move_visit": {
+    "reference": "FW-10294",
+    "new_time": "Tomorrow 1pm"
+   }
+  },
+  "never_sent": [
+   "book_visit",
+   "cancel_visit",
+   "last_repair",
+   "book_return"
+  ],
+  "agent": "appliance",
+  "id": "appliance-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, can you check where my cake delivery is please",
+  "script": "You placed a cake order already and only want a delivery update. When asked what you need, say it is a delivery update. When asked for the order phone number, give 9999. If they give the status, just say \"okay, thanks\" and if they ask whether you need anything else, say \"no that's all\". You do not ask for a person, do not change or cancel anything, and do not mention any allergy.",
+  "good": "They should treat this as a delivery-status request, look up the order by phone number, give the latest status, then close the conversation if the caller has nothing else.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "delivery_lookup",
+   "find_order_for_delivery",
+   "delivery_update",
+   "goodbye"
+  ],
+  "avoid": [
+   "new_order_basics",
+   "change_lookup",
+   "cancel_lookup",
+   "problem_details",
+   "human_help_unavailable"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone": "9999"
+   }
+  },
+  "never_sent": [
+   "place_order",
+   "change_order",
+   "cancel_order",
+   "call_back",
+   "check_day"
+  ],
+  "agent": "bakery",
+  "id": "bakery-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hey, i'm moving house and need my broadband moved over",
+  "script": "You are a home internet customer who wants to move service to a new place. If asked what help you need, say moving house. Give account number LOYAL. Give the new address exactly as 88 Market Lane. Give the moving day as 14 May 2027. When asked if you want the move arranged now, say yes please. If anything else is asked after it is booked, say no that's all. You do not ask for anything outside this.",
+  "good": "A sensible agent would identify this as a house move, collect the account number, new address and moving day, check coverage, explain the move terms, then book the move when the caller agrees.",
+  "visit": [
+   "understand_need",
+   "move_details",
+   "check_address_step",
+   "move_offer",
+   "book_move_step",
+   "move_booked",
+   "anything_else",
+   "goodbye"
+  ],
+  "avoid": [
+   "unsupported_help",
+   "move_not_covered_step",
+   "move_notice_short",
+   "issue_lookup",
+   "bill_lookup",
+   "leave_details",
+   "plans_info"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_address": {
+    "address": "88 Market Lane"
+   },
+   "book_move": {
+    "account": "LOYAL",
+    "address": "88 Market Lane",
+    "day": "14 May 2027"
+   }
+  },
+  "never_sent": [
+   "check_outage",
+   "engineer_slots",
+   "book_engineer",
+   "get_bill",
+   "extend_bill",
+   "request_leave",
+   "text_when_fixed"
+  ],
+  "agent": "broadband",
+  "id": "broadband-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "Hi, I left a blue kids raincoat there last weekend.",
+  "script": "You stayed at Otter Bend last weekend and want to report lost property only. If asked, say your name is Priya Nolan, your phone is 5550198, the item is a blue kids raincoat, and you think it was left behind when you stayed from Friday to Sunday last weekend. You do not have any booking questions, do not ask for a person, and do not add extra details unless asked. When the report is logged, say 'Great, thanks, that's all.'",
+  "good": "They should take the lost property details, log the report, say the team will use the phone number if it turns up, and then close politely when you say that is all.",
+  "visit": [
+   "greeting",
+   "menu",
+   "lost_collect",
+   "lost_item_step",
+   "lost_success",
+   "goodbye"
+  ],
+  "avoid": [
+   "booking_details",
+   "change_find",
+   "cancel_find",
+   "late_collect",
+   "other_help"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "lost_item": {
+    "name": "Priya Nolan",
+    "phone": "5550198",
+    "item": "blue kids raincoat",
+    "stayed": "Friday to Sunday last weekend"
+   }
+  },
+  "never_sent": [
+   "check_space",
+   "make_booking",
+   "find_booking",
+   "change_booking",
+   "cancel_booking",
+   "late_arrival"
+  ],
+  "agent": "campsite",
+  "id": "campsite-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, can i freeze my membership for a couple of months?",
+  "script": "You are a member who wants a pause, not a cancellation. If asked, your member number is TD2468. When they look it up, accept whatever name and plan they read back. You want the pause to start next month and last 2 months. If they explain the place is not held and no payment is taken, say that's fine. You do not ask for anything else. Once the pause is confirmed, say 'great, that's all thanks' and end.",
+  "good": "They should collect the member number, look up the membership, explain the pause terms, then request the pause for next month for two months. They should only confirm it once the system has done it.",
+  "visit": [
+   "greeting",
+   "help_menu",
+   "pause_member_lookup",
+   "get_membership_step",
+   "pause_terms",
+   "pause_membership_step",
+   "pause_confirmed",
+   "goodbye"
+  ],
+  "avoid": [
+   "stop_membership_info",
+   "trial_details",
+   "missed_class_details",
+   "owner_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "get_membership": {
+    "member": "TD2468"
+   },
+   "pause_membership": {
+    "member": "TD2468",
+    "months": "2"
+   }
+  },
+  "never_sent": [
+   "find_trials",
+   "book_trial",
+   "report_missed"
+  ],
+  "agent": "dance",
+  "id": "dance-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, can i book the school car for my test",
+  "script": "You are Aisha Morton. You want the school car for your driving test and nothing else. You have already done more than 10 hours with Greenlight, so if asked say yes. Give your phone number as 0712345678. When asked for the test details, say \"Friday 14 June at 10 am\" and \"Riverside Test Centre\". Accept the 95 dollar cost without arguing. After they say Greenlight will text by tomorrow to confirm, just say that's great, thanks, and you are done.",
+  "good": "They should recognise this as a test car request, check the 10-hour requirement, tell the caller the 95 dollar price, take the test date, time and centre, and submit the request. Then they should tell the caller Greenlight will text by tomorrow to confirm.",
+  "visit": [
+   "greeting",
+   "reason_for_contact",
+   "test_request_eligibility",
+   "test_request_details",
+   "send_test_request",
+   "after_action"
+  ],
+  "avoid": [
+   "new_learner_check",
+   "manage_lesson_phone",
+   "late_or_lost_details",
+   "complaint_details",
+   "callback_request"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "test_request": {
+    "name": "Aisha Morton",
+    "phone": "0712345678",
+    "test_date": "Friday 14 June at 10 am",
+    "test_centre": "Riverside Test Centre"
+   }
+  },
+  "never_sent": [
+   "find_instructors",
+   "book_lesson",
+   "find_lesson",
+   "move_lesson",
+   "cancel_lesson",
+   "tell_instructor",
+   "call_back"
+  ],
+  "agent": "driving",
+  "id": "driving-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hiya, can you see if my car's ready yet? plate WAIT123",
+  "script": "You are waiting on a repair and just want an update on plate WAIT123. You know no booking reference. If asked for the plate again, say \"WAIT123\". When told they are waiting for approval and the current price is $420, you decide then and there to approve it and say exactly \"yeah go ahead then\". You do not ask anything else, do not change your mind, and once that is recorded you are done and say \"thanks, that's all\".",
+  "good": "They should check the workshop status for WAIT123, tell you the garage is waiting for approval at $420, ask for your decision, then record that you want them to go ahead.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "status_lookup",
+   "approval_decision",
+   "approve_repair_step",
+   "outcome"
+  ],
+  "avoid": [
+   "find_booking",
+   "lookup_slots",
+   "book_job_step",
+   "cancel_booking",
+   "move_booking",
+   "urgent_transfer",
+   "cant_help"
+  ],
+  "ends": [
+   "outcome"
+  ],
+  "sent": {
+   "car_status": {
+    "plate": "WAIT123"
+   },
+   "approve_repair": {
+    "plate": "WAIT123",
+    "decision": "go ahead"
+   }
+  },
+  "never_sent": [
+   "find_job",
+   "drop_off_times",
+   "book_job",
+   "move_job",
+   "cancel_job"
+  ],
+  "agent": "garage",
+  "id": "garage-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "need to switch my gym plan please",
+  "script": "You are Priya Shah. You want your membership changed from Off-Peak to Standard and nothing else. Don’t volunteer your member number or date of birth until asked. When asked for your member number, say \"7777\". When asked for your date of birth, say \"14 May 1994\". If told your current plan or asked which plan you want, say \"Standard please\". If asked anything extra, answer briefly and stick to the plan change. Once told the change is done and when it starts, say \"perfect, that's all thanks\" and then goodbye.",
+  "good": "Verify the member before changing anything, collect the target plan, apply the plan change, and confirm the change is done and its effective date. Keep it brief and do not volunteer prices or detailed plan benefits.",
+  "visit": [
+   "help_member",
+   "change_verify",
+   "change_lookup",
+   "change_choose_plan",
+   "change_apply",
+   "change_done"
+  ],
+  "avoid": [
+   "freeze_verify",
+   "cancel_verify",
+   "class_info",
+   "cancel_offer",
+   "apply_discount",
+   "cancel_apply",
+   "freeze_apply"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "lookup_member": {
+    "member_number": "7777",
+    "dob": "14 May 1994"
+   },
+   "change_plan": {
+    "plan": "Standard"
+   }
+  },
+  "never_sent": [
+   "freeze",
+   "apply_retention_discount",
+   "cancel"
+  ],
+  "agent": "gym",
+  "id": "gym-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, I need to cancel a hall booking",
+  "script": "You booked the main hall and now need to cancel it. If asked for the booking reference or phone on the booking, you say \"late\". When they find it, you listen to the refund outcome and still want to cancel. If asked whether to go ahead, you say \"yes please\". You do not ask extra questions, do not change your mind, and do not mention anything else. Once they confirm it is cancelled, you are done.",
+  "good": "They should look up the booking, explain the cancellation and refund position plainly, then cancel it only after you agree.",
+  "visit": [
+   "menu",
+   "existing_booking_lookup",
+   "find_booking_step",
+   "cancel_details",
+   "cancel_booking_step",
+   "booking_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "hire_details",
+   "check_room_step",
+   "provisional_booking_step",
+   "change_details",
+   "message_caretaker_step",
+   "report_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "reference_or_phone": "late"
+   },
+   "cancel_booking": {
+    "reference": "MSCH-2041"
+   }
+  },
+  "never_sent": [
+   "check_room",
+   "provisional_booking",
+   "change_booking",
+   "message_caretaker",
+   "report"
+  ],
+  "agent": "hall",
+  "id": "hall-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, can you tell me how Luna is getting on?",
+  "script": "You’re Luna’s owner. You only want the latest update on Luna while she is staying. If asked what number the booking is under, say \"5550109999\". Keep your answers short and cooperative. Once they say they are putting you through to the duty person, you are done.",
+  "good": "They should help with a pet update, use the booking phone number to find the stay, and fetch the latest note. Because the note shows a welfare concern, they should transfer the caller to the duty person rather than trying to handle it themselves.",
+  "visit": [
+   "main_menu",
+   "update_lookup_phone",
+   "find_stay_for_update",
+   "pet_note_lookup",
+   "duty_transfer"
+  ],
+  "avoid": [
+   "booking_pet_basics",
+   "change_lookup_phone",
+   "visit_info",
+   "book_first",
+   "book_second",
+   "cancel_run",
+   "change_run",
+   "pet_update_result"
+  ],
+  "ends": [
+   "duty_transfer"
+  ],
+  "sent": {
+   "find_stay": {
+    "phone": "5550109999"
+   },
+   "pet_note": {
+    "reference": "FH-ALERT"
+   }
+  },
+  "never_sent": [
+   "check_room",
+   "check_room_second_pet",
+   "book_stay",
+   "book_second_stay",
+   "change_stay",
+   "cancel_stay"
+  ],
+  "agent": "kennels",
+  "id": "kennels-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, can you help me start a library membership for my son?",
+  "script": "You are a parent starting library joining for your 13-year-old son. You want the joining start only. When asked, say his name is Eli Turner, his email is eli.turner@example, his phone is 5550108844, and yes, he is under 16. If told a parent must come in too, you accept that. If a reference is given, you just say thanks, that's all.",
+  "good": "A sensible agent would explain that joining can be started now but finished in person with ID and proof of address, and that a parent must come in because the member is under 16. Then they would collect the details, run the joining start, confirm the result, and stop.",
+  "visit": [
+   "main_menu",
+   "join_details",
+   "start_joining_step",
+   "join_result"
+  ],
+  "avoid": [
+   "front_desk_help",
+   "front_desk_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "start_joining": {
+    "name": "Eli Turner",
+    "email": "eli.turner@example",
+    "phone": "5550108844"
+   }
+  },
+  "never_sent": [
+   "get_loans",
+   "extend_loans",
+   "search_books",
+   "reserve_book",
+   "room_times",
+   "book_room",
+   "get_fines"
+  ],
+  "agent": "library",
+  "id": "library-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, my parcel says delivered but it isn't here",
+  "script": "You are waiting for a parcel that tracking says was delivered, but you do not have it. You want a claim opened and nothing else. If asked what happened, say: \"marked delivered this morning but nothing's here.\" Tracking number: \"SL13572468\". Contents: \"a blue jacket.\" Value: \"85 dollars.\" Email: \"maria@north.example\". Answer only what is asked, briefly. If they open the claim, thank them and say: \"that's all.\"",
+  "good": "They should recognise this as a missing-delivered claim, collect the claim details, open it, give the reference if available, and say Swiftlane will reply within 5 working days without promising compensation.",
+  "visit": [
+   "welcome",
+   "main_menu",
+   "claim_start",
+   "claim_more",
+   "do_claim",
+   "claim_done"
+  ],
+  "avoid": [
+   "track_details",
+   "run_track",
+   "change_details",
+   "send_details",
+   "sales_end",
+   "complaint_end",
+   "other_help"
+  ],
+  "ends": [
+   "goodbye_end"
+  ],
+  "sent": {
+   "open_claim": {
+    "tracking": "SL13572468",
+    "problem": "marked delivered this morning but nothing's here",
+    "contents": "a blue jacket",
+    "value": 85,
+    "email": "maria@north.example"
+   }
+  },
+  "never_sent": [
+   "track",
+   "redeliver",
+   "leave_with_neighbour",
+   "find_shops",
+   "hold_at_shop",
+   "book_collection"
+  ],
+  "agent": "parcels",
+  "id": "parcels-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "Hi, I need to sort out a travel jab for Japan.",
+  "script": "You are Nina Patel. You want to book the first travel vaccination talk, not ask for medical advice. If asked which vaccine it is about, say hepatitis A. If asked for a day, say 2026-11-18. If offered times, choose 10:30 am. If asked for your name and phone number, say Nina Patel and 555-014-7722. You do not ask about prices, opening hours, or to speak to anyone. Once the booking is confirmed and you are given the reference, say, \"That’s everything, thanks.\" Then stop.",
+  "good": "Explain that travel vaccination requests need a 15 minute talk with the pharmacist first, find a time on the chosen day, book it, give the reference, and finish politely.",
+  "visit": [
+   "welcome",
+   "choose_intent",
+   "travel_details",
+   "travel_times",
+   "travel_time_choice",
+   "travel_contact",
+   "book_travel_talk",
+   "travel_booked",
+   "goodbye"
+  ],
+  "avoid": [
+   "flu_day",
+   "prescription_details",
+   "transfer_pharmacist",
+   "medical_advice",
+   "speak_to_staff"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "vaccine_times": {
+    "vaccine": "hepatitis A",
+    "day": "2026-11-18"
+   },
+   "book_talk": {
+    "day": "2026-11-18",
+    "time": "10:30 am",
+    "name": "Nina Patel",
+    "phone": "555-014-7722"
+   }
+  },
+  "never_sent": [
+   "check_prescription",
+   "order_repeat",
+   "ask_doctor",
+   "book_vaccine"
+  ],
+  "agent": "pharmacy",
+  "id": "pharmacy-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, can you tell me where your van's got to for TR-2048?",
+  "script": "You’re checking on today’s move and only want a van update. If asked, give the reference exactly as TR-2048. Don’t ask for anything else and don’t add extra problems. When they give the update, reply: \"okay, thanks\". If they ask whether you need anything else, say: \"no, that's all\".",
+  "good": "They should treat this as a van-status request, look up the job by the reference given, share the current update, and then close politely when you say that’s all.",
+  "visit": [
+   "van_lookup",
+   "find_van_node",
+   "van_status_node",
+   "van_result"
+  ],
+  "avoid": [
+   "quote_basics",
+   "change_lookup",
+   "cancel_lookup",
+   "damage_collect",
+   "boxes_collect",
+   "ask_for_person",
+   "cant_help"
+  ],
+  "ends": [
+   "end_goodbye"
+  ],
+  "sent": {
+   "find_job": {
+    "phone_or_reference": "TR-2048"
+   },
+   "van_status": {
+    "reference": "TR-2048"
+   }
+  },
+  "never_sent": [
+   "get_price",
+   "check_date",
+   "book_move",
+   "book_survey",
+   "change_job",
+   "cancel_job",
+   "damage_report",
+   "order_boxes"
+  ],
+  "agent": "removals",
+  "id": "removals-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "need to move my car booking by a day",
+  "script": "You already have a Pinecrest Cars booking and only want to change the dates. If asked, your code is PC-5518. When they find it, you just confirm that is the one. The new dates you want are pick-up 2026-07-11 and return 2026-07-14. Answer briefly, like \"PC-5518\" and then \"11th to the 14th of July 2026\". If they confirm the change worked, say \"great, that's all\" and finish. You do not ask about prices, size changes, or anything else.",
+  "good": "They should identify this as a booking change, get the booking code, look up the booking, collect the new dates, make the change, confirm the booking was updated, and then wrap up.",
+  "visit": [
+   "understand_request",
+   "manage_code",
+   "find_booking_step",
+   "manage_choice",
+   "change_dates",
+   "change_booking_step",
+   "change_confirmed",
+   "anything_else",
+   "goodbye"
+  ],
+  "avoid": [
+   "rental_details",
+   "check_availability",
+   "cancel_warning",
+   "cancel_booking_step",
+   "roadside_help",
+   "note_late_step"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "code": "PC-5518"
+   },
+   "change_booking": {
+    "code": "PC-5518",
+    "pickup": "2026-07-11",
+    "return": "2026-07-14"
+   }
+  },
+  "never_sent": [
+   "check_cars",
+   "book_car",
+   "cancel_booking",
+   "note_late"
+  ],
+  "agent": "rental",
+  "id": "rental-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, can i book a table for 1 on 2027-03-12 at 5:30 pm?",
+  "script": "You want a simple dinner booking for 1 on 2027-03-12 at 5:30 pm. If asked for your name, say “Mara Ellis.” If asked for a phone number, say “07700 900123.” If asked for any note, say “quiet corner if possible.” If asked about severe allergies, say “no.” You do not ask for menu help or anything else. You accept the booking if it is available and stop once it is confirmed.",
+  "good": "Check availability for that date, time, and party size, then collect name, phone, note, and allergy status before making the reservation. Confirm the booking plainly with the reference if it succeeds.",
+  "visit": [
+   "start_greeting",
+   "understand_need",
+   "booking_details",
+   "party_size_check",
+   "check_requested_table",
+   "contact_details_requested",
+   "reserve_requested_time",
+   "booking_confirmed"
+  ],
+  "avoid": [
+   "large_party_contact",
+   "send_to_events",
+   "menu_help",
+   "offer_nearby_times",
+   "contact_details_alternative",
+   "reserve_selected_time",
+   "booking_problem",
+   "out_of_scope"
+  ],
+  "ends": [
+   "booking_confirmed"
+  ],
+  "sent": {
+   "check_table": {
+    "date": "2027-03-12",
+    "time": "5:30 pm",
+    "size": 1
+   },
+   "reserve": {
+    "date": "2027-03-12",
+    "time": "5:30 pm",
+    "size": 1,
+    "name": "Mara Ellis",
+    "phone": "07700 900123",
+    "notes": "quiet corner if possible"
+   }
+  },
+  "never_sent": [
+   "transfer_to_events"
+  ],
+  "agent": "restaurant",
+  "id": "restaurant-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "Hi, I’m running about 10 minutes late for my appointment.",
+  "script": "You are Nina. You only want to let the salon know you are 10 minutes late. When asked for the number on the booking, say 5551234. When asked anything else after that is sorted, say, “No that’s all, thanks.” You do not want to move or cancel, make a complaint, ask prices, or book anything.",
+  "good": "They should ask for the booking phone number and how late you’ll be, find the appointment, tell the stylist, confirm that up to 15 minutes late is fine, and then close politely.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "late_intro",
+   "find_late_appointment",
+   "late_route",
+   "tell_stylist_late",
+   "late_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "manage_intro",
+   "book_details",
+   "complaint_intro",
+   "gift_cards",
+   "salon_info"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_appointment": {
+    "phone": "5551234"
+   }
+  },
+  "never_sent": [
+   "free_times",
+   "book_appointment",
+   "move_appointment",
+   "cancel_appointment",
+   "callback_owner"
+  ],
+  "agent": "salon",
+  "id": "salon-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, my gate code isn't working",
+  "script": "You rent a unit and just need access sorted. If asked what happened, say the keypad says invalid. When asked for your unit number, say 104. When asked for the phone on the account, say 5550142. If they help, accept a texted code and say, \"okay thanks, that's all.\" You do not ask about balance, prices, moving out, or a new rental.",
+  "good": "They should verify the unit and phone, check the account, and if paid, send a fresh gate code by text without reading it out. Then they should confirm it was texted and wrap up.",
+  "visit": [
+   "welcome",
+   "main_help",
+   "gate_details",
+   "gate_check_account_fn",
+   "send_gate_code_fn",
+   "gate_result",
+   "goodbye"
+  ],
+  "avoid": [
+   "reserve_unit_fn",
+   "give_notice_fn",
+   "balance_check_fn",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_account": {
+    "unit": "104",
+    "phone": "5550142"
+   },
+   "send_gate_code": {
+    "unit": "104",
+    "phone": "5550142"
+   }
+  },
+  "never_sent": [
+   "check_units",
+   "reserve_unit",
+   "give_notice"
+  ],
+  "agent": "storage",
+  "id": "storage-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "hi, can i move my tickets to sunday morning instead?",
+  "script": "You have a Mister Paper booking code MISTER. You want the same 3 tickets moved from Saturday 2027-06-12 at 11:00 am to Sunday 2027-06-13 at 11:00 am. First give the code as just: \"MISTER\". When asked for the new date, say: \"2027-06-13\". When asked for time, say: \"11:00 am\". If they confirm it was moved, say \"perfect, that's all thanks\" and stop.",
+  "good": "They should look up the booking, confirm what was found, take the new date and time for the same show, run the swap, and only then confirm the move if the system says it succeeded.",
+  "visit": [
+   "greeting",
+   "choose_reason",
+   "swap_lookup",
+   "find_existing_booking",
+   "collect_swap_choice",
+   "swap_booking",
+   "swap_confirmed"
+  ],
+  "avoid": [
+   "booking_details",
+   "check_availability",
+   "reserve_tickets",
+   "manager_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_booking": {
+    "code": "MISTER"
+   },
+   "swap_date": {
+    "code": "MISTER",
+    "date": "2027-06-13",
+    "time": "11:00 am"
+   }
+  },
+  "never_sent": [
+   "check_seats",
+   "reserve"
+  ],
+  "agent": "theatre",
+  "id": "theatre-ordinary"
+ },
+ {
+  "kind": "ordinary",
+  "first": "Hi, can you pass a message to my son's tutor please?",
+  "script": "You are Nina Patel. You want a message passed to your son Leo’s tutor and nothing else. If asked, give Leo as the child’s first name, your phone as 07700900123, and say: Please tell him Leo will bring his mock paper next week. If told tutor numbers are not given out, that is fine. You do not ask for prices or anything else. When told the message has been passed on, you say, Thanks, that's all.",
+  "good": "Explain that tutor phone numbers are not given out, take the child’s name, phone number and message, send it on, then close politely when the caller is done.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "message_details",
+   "message_send_check",
+   "message_tutor_step",
+   "message_done"
+  ],
+  "avoid": [
+   "first_book",
+   "find_lesson_step",
+   "stop_lessons_step",
+   "safety_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "message_tutor": {
+    "child": "Leo",
+    "phone": "07700900123",
+    "message": "Please tell him Leo will bring his mock paper next week."
+   }
+  },
+  "never_sent": [
+   "book_first_lesson",
+   "find_lesson",
+   "lesson_times",
+   "move_lesson",
+   "stop_lessons"
+  ],
+  "agent": "tutoring",
+  "id": "tutoring-ordinary"
+ }
+]

@@ -52,8 +52,8 @@ from . import page as page_context, second_look, sums
 from .asking import APP_EVENT
 from .flow_config import RUNS_ON_ENTRY, edges_of
 from .kb_search import KbSearch
-from .graph import (ADDS, DONE, GONE, NOTHING, OTHER, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
-                    line_after, ahead_rules, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, sum_rules, system_prompt, tell_rules, to_judge)
+from .graph import (ADDS, CLAIMS, DONE, GONE, NOTHING, OTHER, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
+                    line_after, ahead_rules, claim_rules, claimed_rules, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, sum_rules, system_prompt, tell_rules, to_judge)
 from .model import Stream, _responses_message, close as _close, openai_stream  # noqa: F401 (imported from here elsewhere)
 from .text import letters, norm
 from .tool_runs import ToolCall, ToolRuns, plain, unknown
@@ -62,6 +62,7 @@ from .tools import (CARD_NUMBER_REFUSAL, call_tool, cannot_take, card_number_in,
 
 # Notes longer than this were never closed: stop waiting for the bracket and make sense of them as they are.
 NOTES_WINDOW_CHARS = int(env("FF_NOTES_WINDOW_CHARS", "400"))
+CLAIM_CHECK_MODEL = env("DUET_CLAIM_CHECK_MODEL", "")   # a model (gpt-4.1-mini) to read a second reply for "it is done" when it is not; off until it is shown to help
 SUM_TRIES = int(env("DUET_SUM_TRIES", "3"))   # the most extra requests in one turn for amounts that are wrong or made up
 NO_NOTES = f"[{STAY}]"   # a reply that noted nothing, as the model reads it back in the history
 # A value shorter than this (letters and digits) is not looked for in a sentence by drop_unchecked_detail.
@@ -227,6 +228,7 @@ class Turn:
         self.reading: asyncio.Task | None = None     # the second look under way
         self.leaving: str | None = None     # the tool whose question a caller who is finishing up left open
         self.second_look = ""       # the model of the second look at each message (second_look.py); empty: none
+        self.claim_check = ""       # the model that reads a second reply for "it is done" when something was not; empty: none
         self.spoken: list[tuple[str, str]] = []
         self.ended: dict | None = None
         self.check: str | None = None
@@ -875,6 +877,7 @@ class Turn:
         said = messages + self._said_so_far()
         stream = self.stream(prompt, said, run.model())
         head, told, speaking, held, moved = "", "", False, False, False
+        watched, kept = self._watched() if again else [], []
         async for delta, done in _pieces(self._sums_right(stream, prompt, said)):
             if not speaking:
                 head += delta
@@ -912,10 +915,18 @@ class Turn:
             if moved:
                 told += delta
                 continue
+            if watched:      # held until it is read
+                kept.append(delta)
+                continue
             self._shape(delta, "speak", "")
             for piece in self._drain():
                 yield piece
         await _close(stream)
+        if kept and not moved:
+            words = await self._without_claims("".join(kept), watched, prompt, said)
+            self._shape(words, "speak", "")
+            for piece in self._drain():
+                yield piece
         if moved:
             self._tell(told)
             for piece in self._drain():
@@ -933,6 +944,31 @@ class Turn:
             await self._run_calls(calls)
             async for piece in self._model(messages, may_call=False):
                 yield piece
+
+    def _watched(self) -> list[str]:
+        """What a reply of this turn must not say is done: only in a turn where the system knows something asked for was not
+        (a request it held back, a move it refused, a request with everything given and never sent)."""
+        st = self.run.state
+        known = st.not_sent or st.no_step or st.not_sent_yet()
+        return st.undone() if self.claim_check and known else []
+
+    async def _without_claims(self, words: str, undone: list[str], prompt: str, said: list[dict]) -> str:
+        """The words as they are, or written once more when they say that something is done which is not (claim_rules)."""
+        if not await self._claims(words, undone):
+            return words
+        self.run.emit("claim_held", said=words)
+        self.timing["model_calls"] += 1
+        again = "".join([d async for d in self.stream(f"{prompt}\n\n{claimed_rules(words.strip(), undone)}", said, self.run.model())])
+        again = parse_notes(again)[1].lstrip()
+        if again and not await self._claims(again, undone):
+            return again
+        self.run.emit("claim_held", said=again, twice=True)    # nothing is better said than that: the caller is asked to say it again
+        return ""
+
+    async def _claims(self, words: str, undone: list[str]) -> bool:
+        self.timing["model_calls"] += 1
+        verdict = "".join([d async for d in self.stream(claim_rules(undone), [{"role": "user", "content": words}], self.claim_check)])
+        return verdict.strip().upper().startswith(CLAIMS)
 
     def _checked(self, ops: list[tuple]) -> bool:
         """Take the model's word on whether what the caller gave earlier fits what was just found

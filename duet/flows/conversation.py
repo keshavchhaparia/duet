@@ -22,7 +22,7 @@ from . import page as page_context
 from .asking import APP_EVENT
 from .flow_config import CHANNELS, llm_options
 from .graph import CallState, Var
-from .graph_turn import CallRun, Stream, ToolCall, Turn
+from .graph_turn import CLAIM_CHECK_MODEL, CallRun, Stream, ToolCall, Turn
 from .history import history
 from .model import reply_stream
 from .tool_runs import ToolRuns
@@ -54,6 +54,7 @@ class FlowConversation:
             options=lambda m: llm_options(agent, m), on_event=lambda e: on_event({"node": self.state.node, **e})),
             tool, ToolRuns(self.conversation_id, tool))
         self.turn.second_look = second_look.MODEL if stream is None else ""     # a stream of one's own answers for the reply alone
+        self.turn.claim_check = CLAIM_CHECK_MODEL if stream is None else ""
 
     @property
     def state(self) -> CallState:

@@ -1274,3 +1274,44 @@ def test_a_step_further_on_named_with_a_detail_of_this_step_missing_is_asked_for
     asyncio.run(said(conv.start()))
     asyncio.run(said(conv.send("a mini, I'm Leon")))
     assert _tools(events) == ["book"] and conv.state.node == "done"
+
+
+def _claims(verdict: str, again: str = "[] I still need your name for that.") -> tuple[list[str], list]:
+    """A booking the caller has not said yes to, the model told so, and its words checked before they are said."""
+    flow, events, asked = _hotel(), [], []
+
+    def model(system, messages, m):
+        asked.append(system)
+        judged = verdict if messages and any(w in messages[-1]["content"] for w in ("booked", "processed")) else "FINE"
+        reply = (judged if system.startswith("You check one reply") else again if "# Your last words were not said" in system else
+                 "[] Which room?" if not any(x["role"] == "user" for x in messages) else
+                 "[set room=twin] Let me check." if messages[-1]["role"] == "user" else "[] Great, that's booked for you.")
+
+        async def gen():
+            yield reply
+        return gen()
+
+    async def said(pieces):
+        return "".join([p async for p in pieces])
+
+    conv = FlowConversation(load_flow(flow), "voice", stream=model, tool=mock_tool)
+    conv.turn.claim_check = "reader"
+    conv.run.on_event = events.append
+    asyncio.run(said(conv.start()))
+    return [asyncio.run(said(conv.send("A twin, and book it")))], events
+
+
+def test_words_that_say_it_is_done_when_it_is_not_are_written_again():
+    said, events = _claims("CLAIMS")
+    assert "booked for you" not in said[0] and "I still need your name" in said[0]
+    assert any(e["type"] == "claim_held" for e in events) and "book" not in _tools(events)
+
+
+def test_words_that_say_it_again_the_second_time_are_not_said_either():
+    said, events = _claims("CLAIMS", "[] It is being processed now.")
+    assert "booked" not in said[0] and "processed" not in said[0] and [e.get("twice") for e in events if e["type"] == "claim_held"] == [None, True]
+
+
+def test_words_that_claim_nothing_are_said_as_written():
+    said, events = _claims("FINE")
+    assert not any(e["type"] == "claim_held" for e in events)
