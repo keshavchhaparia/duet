@@ -1325,6 +1325,39 @@ def test_a_second_reply_that_names_the_step_that_has_just_run_is_said():
     assert "Logged for Jo." in said[-1] and not [e for e in events if e["type"] == "second_reply_held"]
 
 
+@pytest.mark.parametrize("verdict, pressed", [("GOING", False), ("HERE", True)])
+def test_the_question_of_a_step_is_not_pressed_on_a_caller_who_is_going(verdict, pressed):
+    """"Bye" after "take care" got "Goodbye. Who is it for?": the step's question, added because the agent had stopped asking.
+    It is still added for a caller who is waiting."""
+    judged = []
+
+    def model(system, messages, m):
+        reply = "[] Take care."
+        if system.startswith("You see the end of a conversation"):
+            judged.append(messages[-1]["content"])
+            reply = verdict
+        elif not any(x["role"] == "user" for x in messages):
+            reply = "[] What for?"
+        elif messages[-1]["content"] == "collecting":
+            reply = "[set want=collect] Who is it for?"
+
+        async def gen():
+            yield reply
+        return gen()
+
+    async def said(pieces):
+        return "".join([p async for p in pieces])
+
+    conv = FlowConversation(load_flow(_two_requests()), "voice", stream=model, tool=mock_tool)
+    conv.turn.second_look = ""
+    asyncio.run(said(conv.start()))
+    asyncio.run(said(conv.send("collecting")))
+    first = asyncio.run(said(conv.send("never mind")))      # put aside once: they were asked, and gave nothing
+    conv.turn.second_look = "reader"
+    last = asyncio.run(said(conv.send("bye")))
+    assert "?" not in first and len(judged) == 1 and ("?" in last) == pressed
+
+
 def test_a_lookup_of_the_way_they_left_is_not_run_again_for_a_detail_changed_on_the_other():
     """A phone number changed while booking a new tow ran the lookup of the cancellation they had finished with: "shall I
     cancel RL-4821?" was asked of a job nobody had named. On its own way it is still looked up again."""

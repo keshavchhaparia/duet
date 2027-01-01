@@ -52,7 +52,7 @@ from . import page as page_context, second_look, sums
 from .asking import APP_EVENT
 from .flow_config import RUNS_ON_ENTRY, edges_of
 from .kb_search import KbSearch
-from .graph import (ADDS, CLAIMS, DONE, GONE, NOTHING, OTHER, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
+from .graph import (GOING, parting_rules, ADDS, CLAIMS, DONE, GONE, NOTHING, OTHER, STAYS, UNDONE, FITS, MAX_HOPS, STAY, TERMINAL, CallState, are_notes, closes_at, component_item, fixed_line,
                     line_after, ahead_rules, claim_rules, claimed_rules, leaving_rules, may_be_notes, note_ops, one_more_rules, parse_notes, question, split_notes, spoken, sum_rules, system_prompt, tell_rules, to_judge)
 from .model import Stream, _responses_message, close as _close, openai_stream  # noqa: F401 (imported from here elsewhere)
 from .text import letters, norm
@@ -1096,7 +1096,8 @@ class Turn:
             for piece in self._drain():
                 yield piece
             st.questions.asked()   # only now: cut off while saying it, the caller was not asked
-        elif q := self._question_due() or (question(st, st.cur()) or st.flow["rules"]["lost_turn"] if self._silent() else ""):
+        elif (q := self._question_due() or (question(st, st.cur()) or st.flow["rules"]["lost_turn"] if self._silent() else "")) \
+                and not await self._parting(messages):
             self._say(gap + q, "step_question")
             st.pressed = q
             for piece in self._drain():
@@ -1115,6 +1116,18 @@ class Turn:
         logger.info(f"[GRAPH] timing {self.timing}")
 
     # ---- helpers ---------------------------------------------------------------------------
+
+    async def _parting(self, messages: list[dict]) -> bool:
+        """Whether the caller is going (parting_rules), so that the step's question is not put to them after the agent's own
+        last words. Read only where the question would be pressed: they gave nothing now, and the last reply asked nothing."""
+        st = self.run.state
+        pressing = self.gave_nothing and "?" not in st.just_asked and "?" not in st.just_said
+        if not (self.second_look and pressing and self.said().strip()) or self.tag or self.owed or self.dropped_handoff:
+            return False
+        self.timing["model_calls"] += 1
+        verdict = "".join([d async for d in self.stream(parting_rules(), to_judge(messages), self.second_look)])
+        self.run.emit("parting", verdict=verdict.strip())
+        return verdict.strip().upper().startswith(GOING)
 
     def _announced_only(self) -> bool:
         """Whether the reply told the caller of a transfer that is not happening, and has asked them nothing instead."""

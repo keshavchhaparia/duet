@@ -2280,6 +2280,21 @@ def leaving_rules(asked: str) -> str:
 Answer with that one word."""
 
 
+GOING = "GOING"
+
+
+def parting_rules() -> str:
+    """For a caller who gives nothing twice running, before the step's question is put to them once more. "Leave it then,
+    bye", "Take care", "Bye", and the agent's "Goodbye" went out with "About how many kilometres will it need to go?"
+    after it (2027-01-02). Put aside for good, an agent that had stopped asking was left saying "I'm setting that up now"
+    for as long as the caller said "okay"."""
+    return f"""You see the end of a conversation between an agent and a caller. Which holds for the caller's last words?
+
+- {GOING}: they are ending the conversation, or have said they want nothing more from it now.
+- HERE: anything else. They are waiting, agreeing, answering, asking, or want to go on.
+Answer with that one word."""
+
+
 def to_judge(messages: list[dict]) -> list[dict]:
     """The end of a conversation as something to read. As its own turns, the model answered the caller in place of judging, and
     left out the word it was asked for (16 of 88, 2027-01-01)."""
