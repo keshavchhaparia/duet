@@ -831,7 +831,7 @@ def test_a_price_they_have_heard_is_not_told_again():
 
 
 @pytest.mark.parametrize("description, optional", [
-    ("The dog size if the pet is a dog, otherwise leave blank.", True), ("Leave this empty unless it is a dog", True), ("Optional note", True),
+    ("The dog size if the pet is a dog, otherwise leave blank.", True), ("The delivery address, or blank for pickup.", True), ("Leave this empty unless it is a dog", True), ("Optional note", True),
     ("The day; leave it empty until they have picked one", False), ("When they leave the house", False), ("The name", False)])
 def test_what_may_be_left_blank_is_optional(description, optional):
     assert is_optional(description) is optional
@@ -934,3 +934,25 @@ def test_a_time_from_an_earlier_list_is_not_booked_though_the_model_says_it_fits
     conv, said = _run(flow, ["[] Which room?", "[set room=twin; set at_time=4:30 pm] Let me check.", "[set fits=yes] 4:30 works.",
                              "[] 4:30 is not free. 10:00 am or 2:00 pm?"], ["A twin at 4:30 pm"], events, tool=mock_tool)
     assert said[-1].endswith("10:00 am or 2:00 pm?") and "works" not in said[-1] and not conv.state.vars["at_time"].value
+
+
+def test_a_step_that_only_tells_asks_for_the_yes_that_follows_it():
+    flow = _hotel()
+    flow["nodes"][0]["edges"][0]["to"] = "quote"        # no lookup: the step that tells is reached by the caller's words alone
+    flow["nodes"] = [n for n in flow["nodes"] if n["id"] != "check_room"]
+    flow["nodes"].append({"id": "bye", "type": "end", "say": "Goodbye.", "global": {"condition": "They are done"}})
+    events = []
+    conv, said = _run(flow, ["[] Which room?", "[set room=twin] A twin has two beds.", "[set book=yes] Booking.", "[] It is booked."],
+                      ["A twin", "Yes"], events, tool=mock_tool)
+    assert said[0].endswith("A twin has two beds. Shall I book the twin room?") and _tools(events) == ["book"]
+    conv, said = _run(flow, ["[] Which room?", "[set room=twin] A twin has two beds. Is that all right?"], ["A twin"], tool=mock_tool)
+    assert said[0].endswith("Is that all right?")      # it asked something itself: the yes is asked for in the next reply
+
+
+def test_what_a_steps_buttons_list_is_what_it_shows():
+    flow = _hotel()
+    flow["variables"].append({"id": "at_time", "description": "The time", "type": "text", "question": "Which time?"})
+    flow["nodes"][2].update(instruction={"type": "prompt", "text": "Offer the times."}, collects=["at_time"],
+                            components=[{"type": "buttons", "fills": ["at_time"], "options": "{{price}}"}])
+    st = CallState(load_flow(flow))
+    assert st.shows(st.nodes["quote"]) == {"price"}

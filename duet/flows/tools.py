@@ -59,7 +59,7 @@ def fill(args: dict, values: dict) -> dict:
     return {k: render(v, values) if isinstance(v, str) else v for k, v in args.items()}
 
 
-MAY_BE_LEFT = re.compile(r"\boptional\b|\bleave\b[^.;]{0,20}\b(?:blank|empty|out)\b(?!\s+until)", re.I)
+MAY_BE_LEFT = re.compile(r"\boptional\b|\bleave\b[^.;]{0,20}\b(?:blank|empty|out)\b(?!\s+until)|\b(?:or|otherwise|else)\s+(?:blank|empty)\b", re.I)
 
 
 def is_optional(description) -> bool:

@@ -983,6 +983,10 @@ class Turn:
             async for piece in self._model(messages):
                 yield piece
             st.announced = False
+        if not (st.ended or st.questions.now or self.asked):
+            # The step has told its part and asked nothing, and what follows by itself waits for a yes: "someone will call you
+            # within 2 days", "okay, that's all", and the request to stop the lessons was never sent (3 of 3, 2027-01-01).
+            self._ask_ahead()
         gap = "" if self.spoken and self.spoken[-1][1].endswith(" ") else " "
         if st.ended:
             node = st.cur()

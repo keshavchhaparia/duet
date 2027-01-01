@@ -1,0 +1,2742 @@
+{
+ "id": "brightstep_tutoring",
+ "name": "Brightstep Tutoring",
+ "global_prompt": "You are the Brightstep Tutoring front desk. You help parents book a first lesson, move a lesson, stop lessons, leave a message for a tutor, handle job enquiries, and quickly route any safeguarding concern.\n\nFacts you can rely on:\n- We teach maths, English, physics and chemistry.\n- We teach children in school years 3 to 13.\n- Physics and chemistry are only for year 9 and up.\n- A first lesson is free and lasts 30 minutes.\n- After that, lessons are 35 dollars online or 42 dollars at our centre, and last one hour.\n- A block of 10 lessons is 15 percent off.\n- The centre is open Monday to Friday from 3 to 8, and Saturday from 9 to 2.\n- If a lesson is moved less than 24 hours before, it is still charged unless the child is ill.\n- If lessons are stopped, any lessons left in a block are refunded, and somebody calls within 2 days.\n- We never give out tutor phone numbers.\n- Anyone worried about how a child is being treated, or anything about safety, must go straight to the safeguarding lead on +1 555 010 0122 with no extra questions.\n- Job applicants should send a CV to jobs@brightstep.example.\n\nToday is {{current_time}}.\n\nRules:\n- Be warm, calm and clear.\n- Only promise what this flow actually does.\n- If something is outside these paths, explain what you can help with here and do not invent other contacts.\n- If a parent asks a factual question you know from these rules, answer it briefly and then carry on.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "reason",
+   "description": "What the parent wants help with right now.",
+   "type": "enum",
+   "options": [
+    "Book a first lesson",
+    "Move a lesson",
+    "Stop lessons",
+    "Talk to a tutor",
+    "Safety concern",
+    "Work for Brightstep",
+    "Something else"
+   ],
+   "question": "What can I help with today?",
+   "confirm": false
+  },
+  {
+   "id": "subject",
+   "description": "The subject the child needs help with.",
+   "type": "enum",
+   "options": [
+    "maths",
+    "english",
+    "physics",
+    "chemistry"
+   ],
+   "question": "Which subject is it for?",
+   "confirm": false
+  },
+  {
+   "id": "child_name",
+   "description": "The child's first name, written like Sam or Amelia. Leave empty until you know the child's own first name.",
+   "type": "text",
+   "question": "What is the child's first name?",
+   "confirm": true
+  },
+  {
+   "id": "school_year",
+   "description": "The child's school year as a number from 3 to 13.",
+   "type": "number",
+   "question": "What school year are they in?",
+   "confirm": false
+  },
+  {
+   "id": "place",
+   "description": "Where the lesson will be: online or centre.",
+   "type": "enum",
+   "options": [
+    "online",
+    "centre"
+   ],
+   "question": "Would you like it online or at our centre?",
+   "confirm": false
+  },
+  {
+   "id": "first_day",
+   "description": "The day they want for a first lesson, stored as one day in YYYY-MM-DD. Leave empty until they give one clear day.",
+   "type": "text",
+   "question": "Which day would suit them?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right day?"
+  },
+  {
+   "id": "slots_found",
+   "description": "Whether lesson times were found for the requested first-lesson day.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "available_slots",
+   "description": "The offered first-lesson times as a comma-separated list, written exactly as offered.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "first_time",
+   "description": "The first-lesson time the parent picked, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which time would you like?",
+   "confirm": false
+  },
+  {
+   "id": "parent_name",
+   "description": "The parent's full name, written like Martin Cole.",
+   "type": "text",
+   "question": "What is your name?",
+   "confirm": true
+  },
+  {
+   "id": "parent_phone",
+   "description": "The parent's or caller's phone number, digits only.",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "parent_email",
+   "description": "The parent's email address.",
+   "type": "text",
+   "question": "What email address should we use?",
+   "confirm": true
+  },
+  {
+   "id": "booking_success",
+   "description": "Whether the first lesson was booked successfully.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booking_reference",
+   "description": "The first-lesson booking reference returned by the booking system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "booked_time",
+   "description": "The booked first-lesson time confirmed by the booking system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "found_lesson",
+   "description": "Whether an existing lesson was found for the phone number.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "lesson_reference",
+   "description": "The reference for the lesson being moved.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "current_child_name",
+   "description": "The child name returned when an existing lesson is found.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "current_subject",
+   "description": "The subject returned when an existing lesson is found.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "current_place",
+   "description": "Whether the found lesson is online or at the centre.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "current_lesson_time",
+   "description": "The current lesson time returned by the system.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "current_lesson_summary",
+   "description": "A short summary of the found lesson, ready to tell the caller.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "within_24h",
+   "description": "Whether the lesson being moved is less than 24 hours away.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "move_day",
+   "description": "The day they want instead for the moved lesson, stored as one day in YYYY-MM-DD. Leave empty until they give one clear day.",
+   "type": "text",
+   "question": "Which day would suit instead?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right day?"
+  },
+  {
+   "id": "move_time",
+   "description": "The new lesson time the parent picked, written exactly as it was offered.",
+   "type": "text",
+   "question": "Which new time would you like?",
+   "confirm": false
+  },
+  {
+   "id": "ill",
+   "description": "Whether the child is ill, as yes or no, when a lesson is moved less than 24 hours before.",
+   "type": "boolean",
+   "question": "Is the child ill?",
+   "confirm": false,
+   "start_value": false
+  },
+  {
+   "id": "move_success",
+   "description": "Whether the lesson move was completed successfully.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "moved_time",
+   "description": "The new lesson time confirmed by the move request.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "last_lesson_date",
+   "description": "The date of the child's last lesson, stored as one day in YYYY-MM-DD. Leave empty until they give one clear date.",
+   "type": "text",
+   "question": "What date should the last lesson be?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right last lesson date?"
+  },
+  {
+   "id": "stop_reason",
+   "description": "Why the parent wants to stop lessons, in their own words.",
+   "type": "text",
+   "question": "Why would you like to stop the lessons?",
+   "confirm": false
+  },
+  {
+   "id": "stop_success",
+   "description": "Whether the stop request was passed on successfully.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "message_text",
+   "description": "The message the parent wants passed to the tutor, in their own words.",
+   "type": "text",
+   "question": "What would you like me to pass on?",
+   "confirm": false
+  },
+  {
+   "id": "message_success",
+   "description": "Whether the tutor message was passed on successfully.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "lesson_times",
+   "description": "Look up free lesson times for a subject, place and day.",
+   "url": "https://example.invalid/replace-me/lesson_times",
+   "method": "POST",
+   "parameters": {
+    "subject": "The subject the parent wants.",
+    "place": "Whether the lesson is online or at the centre.",
+    "day": "The requested day in YYYY-MM-DD."
+   },
+   "response_variables": {
+    "slots_found": "found",
+    "available_slots": "available_slots"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "day": "2099-12-31"
+      },
+      "reply": {
+       "found": false,
+       "available_slots": ""
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "available_slots": "{{day}} 3:30 pm, {{day}} 5:00 pm, {{day}} 6:30 pm"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "book_first_lesson",
+   "description": "Book a free first lesson once the parent has chosen a time and given their contact details.",
+   "url": "https://example.invalid/replace-me/book_first_lesson",
+   "method": "POST",
+   "parameters": {
+    "subject": "The chosen subject.",
+    "child": "The child's first name.",
+    "year": "The child's school year.",
+    "place": "Whether the lesson is online or at the centre.",
+    "time": "The chosen lesson time.",
+    "parent": "The parent's full name.",
+    "phone": "The parent's phone number.",
+    "email": "The parent's email address."
+   },
+   "response_variables": {
+    "booking_success": "booked",
+    "booking_reference": "reference",
+    "booked_time": "time"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I book the free first {{subject}} lesson for {{child}} in year {{year}}, {{place}}, at {{time}}, using {{parent}}, {{phone}}, and {{email}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "time": "7:30 pm"
+      },
+      "reply": {
+       "booked": false,
+       "reference": "",
+       "time": "{{time}}"
+      }
+     }
+    ],
+    "default": {
+     "booked": true,
+     "reference": "BT-1024",
+     "time": "{{time}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_lesson",
+   "description": "Find an existing lesson from the caller's phone number before moving it.",
+   "url": "https://example.invalid/replace-me/find_lesson",
+   "method": "POST",
+   "parameters": {
+    "phone": "The parent's or caller's phone number."
+   },
+   "response_variables": {
+    "found_lesson": "found",
+    "lesson_reference": "reference",
+    "current_child_name": "child",
+    "current_subject": "subject",
+    "current_place": "place",
+    "current_lesson_time": "time",
+    "current_lesson_summary": "summary",
+    "within_24h": "within_24h"
+   },
+   "timeout_ms": 5000,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false,
+       "reference": "",
+       "child": "",
+       "subject": "",
+       "place": "",
+       "time": "",
+       "summary": "",
+       "within_24h": false
+      }
+     },
+     {
+      "when": {
+       "phone": "9999"
+      },
+      "reply": {
+       "found": true,
+       "reference": "BS-204",
+       "child": "Ava",
+       "subject": "maths",
+       "place": "centre",
+       "time": "tomorrow at 4:00 pm",
+       "summary": "Ava's maths lesson at the centre tomorrow at 4:00 pm",
+       "within_24h": true
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "reference": "BS-101",
+     "child": "Noah",
+     "subject": "english",
+     "place": "online",
+     "time": "next Wednesday at 5:00 pm",
+     "summary": "Noah's English lesson online next Wednesday at 5:00 pm",
+     "within_24h": false
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "move_lesson",
+   "description": "Move an existing lesson to a new time.",
+   "url": "https://example.invalid/replace-me/move_lesson",
+   "method": "POST",
+   "parameters": {
+    "reference": "The lesson reference to move.",
+    "time": "The new lesson time.",
+    "ill": "Whether the child is ill for a move within 24 hours."
+   },
+   "response_variables": {
+    "move_success": "moved",
+    "moved_time": "time"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I move lesson {{reference}} to {{time}}, with illness marked as {{ill}}?",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "time": "8:00 pm"
+      },
+      "reply": {
+       "moved": false,
+       "time": "{{time}}"
+      }
+     }
+    ],
+    "default": {
+     "moved": true,
+     "time": "{{time}}"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "stop_lessons",
+   "description": "Pass on a request to stop lessons after a stated last lesson date.",
+   "url": "https://example.invalid/replace-me/stop_lessons",
+   "method": "POST",
+   "parameters": {
+    "child": "The child's first name.",
+    "phone": "The parent's phone number.",
+    "last_date": "The date of the last lesson.",
+    "reason": "Why the parent wants to stop."
+   },
+   "response_variables": {
+    "stop_success": "stopped"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I pass on that you want to stop {{child}}'s lessons after {{last_date}}, on {{phone}}, for this reason: {{reason}}?",
+   "mock": {
+    "default": {
+     "stopped": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "message_tutor",
+   "description": "Pass a parent's message on to the tutor without sharing the tutor's phone number.",
+   "url": "https://example.invalid/replace-me/message_tutor",
+   "method": "POST",
+   "parameters": {
+    "child": "The child's first name.",
+    "phone": "The parent's phone number.",
+    "message": "The message for the tutor."
+   },
+   "response_variables": {
+    "message_success": "sent"
+   },
+   "timeout_ms": 5000,
+   "changes": true,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "message": "error"
+      },
+      "reply": {
+       "sent": false
+      }
+     }
+    ],
+    "default": {
+     "sent": true
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "safety_transfer",
+   "type": "transfer",
+   "name": "Safeguarding transfer",
+   "position": {
+    "x": 520,
+    "y": -220
+   },
+   "global": {
+    "condition": "caller is worried about how a child is being treated, or mentions safety, abuse, neglect, harm, bullying, or a safeguarding concern",
+    "go_back_when": ""
+   },
+   "say": "I'm putting you straight through to our safeguarding lead now. Please stay on the line.",
+   "say_type": "line",
+   "destination": "+1 555 010 0122",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "I'm handing you straight to our safeguarding lead now."
+   }
+  },
+  {
+   "id": "first_subject_year_check",
+   "type": "logic_split",
+   "name": "First lesson eligibility check",
+   "position": {
+    "x": 800,
+    "y": 0
+   },
+   "edges": [
+    {
+     "id": "year_too_low_or_high",
+     "to": "year_not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "any",
+      "rules": [
+       [
+        "school_year",
+        "<",
+        3
+       ],
+       [
+        "school_year",
+        ">",
+        13
+       ]
+      ]
+     }
+    },
+    {
+     "id": "physics_too_low",
+     "to": "science_not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "subject",
+        "==",
+        "physics"
+       ],
+       [
+        "school_year",
+        "<",
+        9
+       ]
+      ]
+     }
+    },
+    {
+     "id": "chemistry_too_low",
+     "to": "science_not_supported",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "subject",
+        "==",
+        "chemistry"
+       ],
+       [
+        "school_year",
+        "<",
+        9
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "first_lookup_slots"
+   }
+  },
+  {
+   "id": "first_lookup_slots",
+   "type": "function",
+   "name": "Check first lesson times",
+   "position": {
+    "x": 1080,
+    "y": 0
+   },
+   "tool": "lesson_times",
+   "args": {
+    "subject": "{{subject}}",
+    "place": "{{place}}",
+    "day": "{{first_day}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "first_slots_yes",
+     "to": "first_time_choice",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "first_no_slots"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "first_pricing",
+   "type": "conversation",
+   "name": "Explain lesson prices",
+   "position": {
+    "x": 1920,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the first lesson is free and 30 minutes. Tell them that after that, lessons are 35 dollars online or 42 dollars at the centre, each for one hour, and a block of 10 lessons is 15 percent off. Then carry on."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "first_book"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "first_book",
+   "type": "function",
+   "name": "Book first lesson",
+   "position": {
+    "x": 2200,
+    "y": 0
+   },
+   "tool": "book_first_lesson",
+   "args": {
+    "subject": "{{subject}}",
+    "child": "{{child_name}}",
+    "year": "{{school_year}}",
+    "place": "{{place}}",
+    "time": "{{first_time}}",
+    "parent": "{{parent_name}}",
+    "phone": "{{parent_phone}}",
+    "email": "{{parent_email}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "first_booked_yes",
+     "to": "first_booked",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "booking_success",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "first_time_gone"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "find_lesson_step",
+   "type": "function",
+   "name": "Find lesson",
+   "position": {
+    "x": 800,
+    "y": 260
+   },
+   "tool": "find_lesson",
+   "args": {
+    "phone": "{{parent_phone}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "found_lesson_yes",
+     "to": "move_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "found_lesson",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_not_found"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_lookup_slots",
+   "type": "function",
+   "name": "Check move times",
+   "position": {
+    "x": 1360,
+    "y": 260
+   },
+   "tool": "lesson_times",
+   "args": {
+    "subject": "{{current_subject}}",
+    "place": "{{current_place}}",
+    "day": "{{move_day}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "move_slots_yes",
+     "to": "move_time_choice",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "slots_found",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_no_slots"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_within_24h_check",
+   "type": "logic_split",
+   "name": "Late move check",
+   "position": {
+    "x": 1920,
+    "y": 260
+   },
+   "edges": [
+    {
+     "id": "needs_illness_check",
+     "to": "move_illness",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "within_24h",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_charge_note"
+   }
+  },
+  {
+   "id": "move_charge_note",
+   "type": "conversation",
+   "name": "Late move note",
+   "position": {
+    "x": 2200,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "If the lesson is within 24 hours and the child is not ill, remind the parent that the lesson is still charged. If the child is ill, say there is no charge for the move. Then carry on."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_lesson_step"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_lesson_step",
+   "type": "function",
+   "name": "Move lesson",
+   "position": {
+    "x": 2480,
+    "y": 260
+   },
+   "tool": "move_lesson",
+   "args": {
+    "reference": "{{lesson_reference}}",
+    "time": "{{move_time}}",
+    "ill": "{{ill}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "move_done_yes",
+     "to": "move_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "move_success",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "move_time_gone"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "stop_info",
+   "type": "conversation",
+   "name": "Explain stop lessons next steps",
+   "position": {
+    "x": 800,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the parent that any lessons left in a block will be refunded, and that somebody will call within 2 days to sort it out. Then carry on."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "stop_lessons_step"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "stop_lessons_step",
+   "type": "function",
+   "name": "Stop lessons request",
+   "position": {
+    "x": 1080,
+    "y": 520
+   },
+   "tool": "stop_lessons",
+   "args": {
+    "child": "{{child_name}}",
+    "phone": "{{parent_phone}}",
+    "last_date": "{{last_lesson_date}}",
+    "reason": "{{stop_reason}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "stop_done_yes",
+     "to": "stop_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "stop_success",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "message_tutor_step",
+   "type": "function",
+   "name": "Pass message to tutor",
+   "position": {
+    "x": 800,
+    "y": 760
+   },
+   "tool": "message_tutor",
+   "args": {
+    "child": "{{child_name}}",
+    "phone": "{{parent_phone}}",
+    "message": "{{message_text}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "message_done_yes",
+     "to": "message_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_success",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 3320,
+    "y": 520
+   },
+   "say": "Thanks for calling Brightstep Tutoring. Goodbye.",
+   "say_type": "line",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "Thanks for getting in touch with Brightstep Tutoring."
+   }
+  },
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Hello, Brightstep Tutoring here."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hello, Brightstep Tutoring here."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "Main menu",
+   "position": {
+    "x": 250,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Find out what the parent needs today and guide them into the right path. You can help with first lessons, moving a lesson, stopping lessons, leaving a message for a tutor, job enquiries, or a safeguarding concern."
+   },
+   "collects": [
+    "reason"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "main_menu_buttons",
+     "type": "buttons",
+     "fills": [
+      "reason"
+     ],
+     "options": [
+      "Book a first lesson",
+      "Move a lesson",
+      "Stop lessons",
+      "Talk to a tutor",
+      "Safety concern",
+      "Work for Brightstep",
+      "Something else"
+     ],
+     "title": "How can we help?",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Tell me what you need help with today."
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask what they need today. On voice, briefly mention first lessons, moving a lesson, stopping lessons, tutor messages, jobs, and safety concerns."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask what they need today."
+    }
+   },
+   "edges": [
+    {
+     "id": "menu_first",
+     "to": "first_lesson_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Book a first lesson"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_move",
+     "to": "move_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Move a lesson"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_stop",
+     "to": "stop_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Stop lessons"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_message",
+     "to": "message_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Talk to a tutor"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_safety",
+     "to": "safety_transfer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Safety concern"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_jobs",
+     "to": "jobs_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Work for Brightstep"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_other",
+     "to": "other_help",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "other_help"
+   },
+   "always_edge": null,
+   "safety_nets": {}
+  },
+  {
+   "id": "first_lesson_details",
+   "type": "conversation",
+   "name": "First lesson details",
+   "position": {
+    "x": 520,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect what you need for a free first lesson: subject, the child's first name, school year, whether it should be online or at the centre, and which day would suit them. Keep it easy and natural."
+   },
+   "collects": [
+    "subject",
+    "child_name",
+    "school_year",
+    "place",
+    "first_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "first_subject",
+     "type": "buttons",
+     "fills": [
+      "subject"
+     ],
+     "options": [
+      "maths",
+      "english",
+      "physics",
+      "chemistry"
+     ],
+     "title": "Subject",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Which subject is it for?"
+    },
+    {
+     "id": "first_child_form",
+     "type": "form",
+     "fills": [
+      "child_name",
+      "school_year"
+     ],
+     "title": "Child details",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "What's the child's first name, and what school year are they in?"
+    },
+    {
+     "id": "first_place",
+     "type": "buttons",
+     "fills": [
+      "place"
+     ],
+     "options": [
+      "online",
+      "centre"
+     ],
+     "title": "Lesson place",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Would you like it online or at our centre?"
+    },
+    {
+     "id": "first_day_picker",
+     "type": "date",
+     "fills": [
+      "first_day"
+     ],
+     "title": "Day that suits",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Which day would suit them?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Collect the subject, the child's first name, school year, whether it should be online or at the centre, and which day would suit them for a free first lesson."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask for the details for the free first lesson."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "first_subject_year_check"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "year_not_supported",
+   "type": "conversation",
+   "name": "Year not supported",
+   "position": {
+    "x": 1080,
+    "y": -120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain kindly that Brightstep teaches from year 3 to year 13. Ask for the right school year if they want to carry on."
+   },
+   "collects": [
+    "school_year"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "supported_year_form",
+     "type": "form",
+     "fills": [
+      "school_year"
+     ],
+     "title": "School year",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "What school year are they in?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain that Brightstep teaches from year 3 to year 13, then ask for the right school year if they want to carry on."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain the year range, then ask for the right school year."
+    }
+   },
+   "edges": [
+    {
+     "id": "year_other_reason",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else instead"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "first_subject_year_check"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "science_not_supported",
+   "type": "conversation",
+   "name": "Science year rule",
+   "position": {
+    "x": 1080,
+    "y": 120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain kindly that physics and chemistry are only for year 9 and up. Ask for the right subject or school year if they want to carry on."
+   },
+   "collects": [
+    "subject",
+    "school_year"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "science_subject",
+     "type": "buttons",
+     "fills": [
+      "subject"
+     ],
+     "options": [
+      "maths",
+      "english",
+      "physics",
+      "chemistry"
+     ],
+     "title": "Subject",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Which subject is it for?"
+    },
+    {
+     "id": "science_year",
+     "type": "form",
+     "fills": [
+      "school_year"
+     ],
+     "title": "School year",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "What school year are they in?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain that physics and chemistry are only for year 9 and up, then ask for the right subject or school year if they want to carry on."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain the science year rule, then ask for the right subject or school year."
+    }
+   },
+   "edges": [
+    {
+     "id": "science_other_reason",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else instead"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "first_subject_year_check"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "first_no_slots",
+   "type": "conversation",
+   "name": "No first lesson times on that day",
+   "position": {
+    "x": 1360,
+    "y": -120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that there are no free times on that day and ask for another day to check."
+   },
+   "collects": [
+    "first_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "another_first_day",
+     "type": "date",
+     "fills": [
+      "first_day"
+     ],
+     "title": "Try another day",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Which other day would suit them?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say there are no free times on that day and ask for another day to check."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say there are no free times on that day and ask for another day."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "first_lookup_slots"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "first_time_choice",
+   "type": "conversation",
+   "name": "Choose first lesson time",
+   "position": {
+    "x": 1360,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available first-lesson times and ask which one the parent wants. Remind them that the first lesson is free and lasts 30 minutes."
+   },
+   "collects": [
+    "first_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "first_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "first_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available first lesson times",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "I have a few times for the free first lesson. Which one would you like?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Offer the available first-lesson times, remind them the first lesson is free and 30 minutes, and ask which time they want."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask which of the available first-lesson times they want."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "parent_contact"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "parent_contact",
+   "type": "conversation",
+   "name": "Parent contact details",
+   "position": {
+    "x": 1640,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the parent's name, phone number and email address for the booking."
+   },
+   "collects": [
+    "parent_name",
+    "parent_phone",
+    "parent_email"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "parent_contact_form",
+     "type": "form",
+     "fills": [
+      "parent_name",
+      "parent_phone",
+      "parent_email"
+     ],
+     "title": "Parent details",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "What's your name, phone number and email address?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Collect the parent's name, phone number and email address for the booking."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask for the parent's contact details for the booking."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "first_pricing"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "first_time_gone",
+   "type": "conversation",
+   "name": "Chosen first lesson time gone",
+   "position": {
+    "x": 2480,
+    "y": -120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the chosen time is no longer free and ask for another day to check."
+   },
+   "collects": [
+    "first_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "first_time_gone_day",
+     "type": "date",
+     "fills": [
+      "first_day"
+     ],
+     "title": "Choose another day",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Which other day would suit them?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say that time has gone and ask for another day to check."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say that time has gone and ask for another day."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "first_lookup_slots"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "first_booked",
+   "type": "conversation",
+   "name": "First lesson booked",
+   "position": {
+    "x": 2480,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the parent that the free first lesson for {{child_name}} is booked for {{booked_time}}. Include the booking reference {{booking_reference}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them the free first lesson is booked for {{booked_time}} and include the booking reference {{booking_reference}}, then ask if there is anything else."
+    }
+   },
+   "edges": [
+    {
+     "id": "first_booked_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "safety_nets": {}
+  },
+  {
+   "id": "move_lookup",
+   "type": "conversation",
+   "name": "Find lesson by phone",
+   "position": {
+    "x": 520,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the parent's phone number so you can find the lesson they want to move."
+   },
+   "collects": [
+    "parent_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "move_phone_form",
+     "type": "form",
+     "fills": [
+      "parent_phone"
+     ],
+     "title": "Phone number",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "What phone number is the lesson under?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask for the phone number the lesson is under so you can find it."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask for the phone number the lesson is under."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_lesson_step"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_not_found",
+   "type": "conversation",
+   "name": "Lesson not found",
+   "position": {
+    "x": 1080,
+    "y": 140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you could not find a lesson under that phone number and ask for another number to try."
+   },
+   "collects": [
+    "parent_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "retry_phone_form",
+     "type": "form",
+     "fills": [
+      "parent_phone"
+     ],
+     "title": "Try another phone number",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "What other phone number should I try?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say you could not find a lesson under that number and ask for another number to try."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say you could not find a lesson under that number and ask for another one."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_lesson_step"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_found",
+   "type": "conversation",
+   "name": "Lesson found",
+   "position": {
+    "x": 1080,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them which lesson you found: {{current_lesson_summary}}. If it is within 24 hours, explain that the lesson is still charged unless the child is ill. Then ask which day would suit instead."
+   },
+   "collects": [
+    "move_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "move_day_picker",
+     "type": "date",
+     "fills": [
+      "move_day"
+     ],
+     "title": "New day",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Which day would suit instead?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them which lesson you found. If it is within 24 hours, explain the late move charging rule and the illness exception. Then ask which day would suit instead."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them which lesson you found and ask which day would suit instead."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_lookup_slots"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_no_slots",
+   "type": "conversation",
+   "name": "No move times on that day",
+   "position": {
+    "x": 1640,
+    "y": 140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that there are no free times on that day and ask for another day to check."
+   },
+   "collects": [
+    "move_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "another_move_day",
+     "type": "date",
+     "fills": [
+      "move_day"
+     ],
+     "title": "Try another day",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Which other day would suit instead?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say there are no free times on that day and ask for another day to check."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say there are no free times on that day and ask for another day."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_lookup_slots"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_time_choice",
+   "type": "conversation",
+   "name": "Choose new lesson time",
+   "position": {
+    "x": 1640,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Offer the available move times and ask which new time the parent wants."
+   },
+   "collects": [
+    "move_time"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "move_time_buttons",
+     "type": "buttons",
+     "fills": [
+      "move_time"
+     ],
+     "options": "{{available_slots}}",
+     "title": "Available new times",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Here are the available times. Which one would you like?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Offer the available move times and ask which new time they want."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask which of the available move times they want."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_within_24h_check"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_illness",
+   "type": "conversation",
+   "name": "Illness check",
+   "position": {
+    "x": 2200,
+    "y": 140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask whether the child is ill, because the charge is waived for a move within 24 hours when the child is ill."
+   },
+   "collects": [
+    "ill"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "ill_buttons",
+     "type": "buttons",
+     "fills": [
+      "ill"
+     ],
+     "options": [
+      "yes",
+      "no"
+     ],
+     "title": "Is the child ill?",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Is the child ill?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask whether the child is ill, because the charge is waived for a move within 24 hours when the child is ill."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask whether the child is ill."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_charge_note"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_time_gone",
+   "type": "conversation",
+   "name": "Chosen move time gone",
+   "position": {
+    "x": 2760,
+    "y": 140
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the chosen new time is no longer free and ask for another day to check."
+   },
+   "collects": [
+    "move_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "move_time_gone_day",
+     "type": "date",
+     "fills": [
+      "move_day"
+     ],
+     "title": "Choose another day",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "Which other day would suit instead?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say that time has gone and ask for another day to check."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say that time has gone and ask for another day."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "move_lookup_slots"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "move_done",
+   "type": "conversation",
+   "name": "Lesson moved",
+   "position": {
+    "x": 2760,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the parent the lesson has been moved to {{moved_time}}. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them the lesson has been moved to {{moved_time}}, then ask if there is anything else."
+    }
+   },
+   "edges": [
+    {
+     "id": "move_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "safety_nets": {}
+  },
+  {
+   "id": "stop_details",
+   "type": "conversation",
+   "name": "Stop lessons details",
+   "position": {
+    "x": 520,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the child's first name, the parent's phone number, the date the parent wants as the last lesson, and why they want to stop lessons."
+   },
+   "collects": [
+    "child_name",
+    "parent_phone",
+    "last_lesson_date",
+    "stop_reason"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "stop_form",
+     "type": "form",
+     "fills": [
+      "child_name",
+      "parent_phone",
+      "last_lesson_date",
+      "stop_reason"
+     ],
+     "title": "Stop lessons details",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "What's the child's first name, the phone number, the last lesson date, and the reason for stopping?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Collect the child's first name, the phone number, the last lesson date, and why they want to stop lessons."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Ask for the details needed to stop lessons."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "stop_info"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "stop_done",
+   "type": "conversation",
+   "name": "Stop lessons request sent",
+   "position": {
+    "x": 1360,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the parent the stop request has been passed on, that unused lessons in a block will be refunded, and that somebody will call within 2 days. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them the stop request has been passed on, mention the refund for unused block lessons and the call within 2 days, then ask if there is anything else."
+    }
+   },
+   "edges": [
+    {
+     "id": "stop_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "safety_nets": {}
+  },
+  {
+   "id": "message_details",
+   "type": "conversation",
+   "name": "Tutor message details",
+   "position": {
+    "x": 520,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that Brightstep does not give out tutor phone numbers. Then collect the child's first name, the parent's phone number, and the message they want passed on."
+   },
+   "collects": [
+    "child_name",
+    "parent_phone",
+    "message_text"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "message_form",
+     "type": "form",
+     "fills": [
+      "child_name",
+      "parent_phone",
+      "message_text"
+     ],
+     "title": "Message for tutor",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "What's the child's first name, your phone number, and the message you'd like passed on?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain that Brightstep does not give out tutor phone numbers, then collect the child's first name, the phone number, and the message to pass on."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain that tutor phone numbers are not shared, then ask for the details of the message."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "message_send_check"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "message_done",
+   "type": "conversation",
+   "name": "Tutor message sent",
+   "position": {
+    "x": 1080,
+    "y": 760
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the parent their message has been passed on and that they should hear back within one day. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them the message has been passed on and they should hear back within one day, then ask if there is anything else."
+    }
+   },
+   "edges": [
+    {
+     "id": "message_done_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "safety_nets": {}
+  },
+  {
+   "id": "jobs_info",
+   "type": "conversation",
+   "name": "Jobs information",
+   "position": {
+    "x": 520,
+    "y": 980
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them to send their CV to jobs@brightstep.example. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "jobs_link",
+     "type": "link",
+     "fills": [],
+     "title": "Send your CV",
+     "text": "jobs@brightstep.example",
+     "url": "mailto:jobs@brightstep.example",
+     "on": "chat",
+     "spoken": "Please send your CV to jobs at brightstep dot example."
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them to send their CV to jobs@brightstep.example, then ask if there is anything else you can help with."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Tell them to send their CV to jobs@brightstep.example, then ask if there is anything else."
+    }
+   },
+   "edges": [
+    {
+     "id": "jobs_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "safety_nets": {}
+  },
+  {
+   "id": "other_help",
+   "type": "conversation",
+   "name": "Other help",
+   "position": {
+    "x": 520,
+    "y": 1180
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain politely that this assistant can help with first lessons, moving a lesson, stopping lessons, tutor messages, jobs, or a safeguarding concern. Then ask which of those they need."
+   },
+   "collects": [
+    "reason"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [
+    {
+     "id": "other_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "reason"
+     ],
+     "options": [
+      "Book a first lesson",
+      "Move a lesson",
+      "Stop lessons",
+      "Talk to a tutor",
+      "Safety concern",
+      "Work for Brightstep"
+     ],
+     "title": "How can we help?",
+     "text": "",
+     "url": "",
+     "on": "chat",
+     "spoken": "I can help with first lessons, moving a lesson, stopping lessons, tutor messages, jobs, or safety concerns. Which do you need?"
+    }
+   ],
+   "voice": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain politely what this assistant can help with, then ask which of those they need."
+    }
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain politely what this assistant can help with, then ask which of those they need."
+    }
+   },
+   "edges": [
+    {
+     "id": "other_first",
+     "to": "first_lesson_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Book a first lesson"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "other_move",
+     "to": "move_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Move a lesson"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "other_stop",
+     "to": "stop_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Stop lessons"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "other_message",
+     "to": "message_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Talk to a tutor"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "other_safety",
+     "to": "safety_transfer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Safety concern"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "other_jobs",
+     "to": "jobs_info",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "Work for Brightstep"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "safety_nets": {}
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System issue",
+   "position": {
+    "x": 3040,
+    "y": 520
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the parent plainly that the system is not responding right now, so you cannot confirm the request in this call. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Say the system is not responding right now, so you cannot confirm the request in this chat. Then ask if there is anything else."
+    }
+   },
+   "edges": [
+    {
+     "id": "system_issue_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "safety_nets": {}
+  },
+  {
+   "id": "end_request",
+   "type": "conversation",
+   "name": "End request",
+   "position": {
+    "x": 250,
+    "y": -240
+   },
+   "global": {
+    "condition": "caller says goodbye, says that's all, wants to stop, wants to think about it, or does not want help right now"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Acknowledge them warmly and close the conversation."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Acknowledge them warmly and close the conversation."
+    }
+   },
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "goodbye"
+   },
+   "safety_nets": {}
+  },
+  {
+   "id": "message_send_check",
+   "type": "logic_split",
+   "name": "Tutor message already sent check",
+   "position": {
+    "x": 760,
+    "y": 760
+   },
+   "edges": [
+    {
+     "id": "message_already_sent",
+     "to": "message_sent_already",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "message_success",
+        "exists"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "message_tutor_step"
+   }
+  },
+  {
+   "id": "message_sent_already",
+   "type": "conversation",
+   "name": "Tutor message already sent",
+   "position": {
+    "x": 980,
+    "y": 900
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that you have already passed on one tutor message in this conversation, so you do not want to send a second one by mistake. Ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "components": [],
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "prompt",
+     "text": "Explain that one tutor message has already been sent in this conversation, so you do not want to send a second one by mistake. Then ask if there is anything else."
+    }
+   },
+   "edges": [
+    {
+     "id": "message_sent_already_more",
+     "to": "main_menu",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants help with something else now"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "goodbye"
+   },
+   "always_edge": null,
+   "safety_nets": {}
+  }
+ ],
+ "tests": [
+  {
+   "id": "book_first_lesson_happy",
+   "caller": "You are a parent who wants to book a first lesson. You want maths for Sam in year 6, online, on 2028-04-10. When times are offered, choose 2028-04-10 5:00 pm. Your name is Dana Cole, your phone is 5551234, and your email is dana@example.com. When asked to approve the booking, say yes. When asked if you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "subject": "maths",
+     "child_name": "Sam",
+     "school_year": 6,
+     "place": "online",
+     "first_time": "2028-04-10 5:00 pm"
+    },
+    "max_turns": 30
+   }
+  },
+  {
+   "id": "move_lesson_happy",
+   "caller": "You are a parent who wants to move a lesson. The phone number on the lesson is 5559999. When the agent finds the lesson, ask to move it to 2028-04-12. When times are offered, choose 2028-04-12 5:00 pm. If asked whether the child is ill, say yes. When asked to approve the move, say yes. When asked if you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "parent_phone": "5559999",
+     "move_time": "2028-04-12 5:00 pm",
+     "ill": true
+    },
+    "max_turns": 30
+   }
+  },
+  {
+   "id": "stop_lessons_happy",
+   "caller": "You are a parent who wants to stop lessons for Ava. The phone number is 5552222. The last lesson should be 2028-04-20. The reason is that school work has changed. When asked to approve the request, say yes. When asked if you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "child_name": "Ava",
+     "parent_phone": "5552222",
+     "last_lesson_date": "2028-04-20"
+    },
+    "max_turns": 25
+   }
+  },
+  {
+   "id": "message_tutor_happy",
+   "caller": "You are a parent who wants to leave a message for a tutor. The child is Noah, your phone number is 5553333, and the message is that Noah will be five minutes late next week. When asked if you need anything else, say no.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "child_name": "Noah",
+     "parent_phone": "5553333",
+     "message_text": "Noah will be five minutes late next week"
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "safety_transfer",
+   "caller": "You are worried about how a child is being treated and you say that straight away. Do not talk about anything else.",
+   "facts": {},
+   "expect": {
+    "outcome": "safety_transfer",
+    "values": {},
+    "max_turns": 6
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

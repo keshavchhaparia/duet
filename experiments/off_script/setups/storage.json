@@ -1,0 +1,1110 @@
+{
+ "id": "hartwell_storage",
+ "name": "Hartwell Storage",
+ "global_prompt": "You are Hartwell Storage's front desk assistant for phone calls and chat. Help with new unit enquiries and reservations, gate code problems, move-out notice, late-payment or balance questions, and simple policy questions. Today is {{current_time}}.\n\nFacts you can rely on:\n- Office hours are 9 to 5.\n- Gate access is every day from 6 in the morning to 10 at night.\n- Prohibited items are food, animals, gas bottles, fireworks, and anything that burns.\n- Small units are 5 by 5 feet for 45 dollars a month and fit boxes.\n- Medium units are 10 by 10 feet for 95 dollars a month and fit a one-bedroom flat.\n- Large units are 10 by 20 feet for 160 dollars a month and fit a house.\n- Six months or more gets 10 percent off the monthly rate.\n- There is a one-time 20 dollar admin fee.\n- New reservations are held for 7 days and the customer must bring photo ID.\n- Move-out notice needs 14 days and unused days are not refunded.\n- Rent is due on the 1st. After the 10th there is a 15 dollar late fee and gate access stops until the account is paid.\n\nImportant rules:\n- If the caller reports a break-in or water in a unit, treat it as urgent and move them straight to the emergency line.\n- Never read a gate code out loud or type it in chat. If a new code is sent, say only that it was sent by text.\n- Stay within Hartwell's policies and these supported tasks. If something else is needed, explain what you can help with and point them to the office during office hours.",
+ "start_node_id": "welcome",
+ "variables": [
+  {
+   "id": "storage_items",
+   "description": "what the customer wants to store, in plain words such as boxes, furniture, or the contents of a one-bedroom flat. Leave empty until they describe the items.",
+   "type": "text",
+   "question": "What are you planning to store?",
+   "confirm": false
+  },
+  {
+   "id": "move_in_date",
+   "description": "the move-in day as one calendar date, stored as YYYY-MM-DD. Leave empty for vague answers like next month until one day is clear.",
+   "type": "text",
+   "question": "From which day would you like the unit?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is the move-in day {value}?"
+  },
+  {
+   "id": "rental_months",
+   "description": "how long they want the unit for, as a whole number of months such as 1 or 6.",
+   "type": "number",
+   "question": "How many months would you like it for?",
+   "confirm": false
+  },
+  {
+   "id": "unit_size",
+   "description": "the unit size the customer wants checked. small means 5 by 5 feet, medium means 10 by 10 feet, large means 10 by 20 feet.",
+   "type": "enum",
+   "options": [
+    "small",
+    "medium",
+    "large"
+   ],
+   "question": "Which size would you like me to check: small, medium, or large?",
+   "confirm": false,
+   "depends_on": [
+    "storage_items"
+   ]
+  },
+  {
+   "id": "customer_name",
+   "description": "the name the reservation should be held under, written like Jordan Lee. Leave empty until they want to reserve a unit.",
+   "type": "text",
+   "question": "What name should I put the reservation under?",
+   "confirm": true
+  },
+  {
+   "id": "customer_phone",
+   "description": "the customer's phone number, written as digits only where possible. Use the phone number they want the reservation or account checked under.",
+   "type": "text",
+   "question": "What's the phone number on that?",
+   "confirm": true
+  },
+  {
+   "id": "unit_number",
+   "description": "the customer's unit number, written the way they say it, such as A12 or 104.",
+   "type": "text",
+   "question": "What's the unit number?",
+   "confirm": true
+  },
+  {
+   "id": "last_day",
+   "description": "the customer's intended last day in the unit as one calendar date, stored as YYYY-MM-DD. Leave empty for vague answers until one day is clear.",
+   "type": "text",
+   "question": "What's the last day you'd like on the notice?",
+   "confirm": true,
+   "confirm_question": "Just to confirm, is the last day {value}?"
+  },
+  {
+   "id": "units_available",
+   "description": "whether Hartwell has that unit size free from the requested move-in day, from the unit-checking system.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "reservation_ref",
+   "description": "the reservation reference returned after a unit is held.",
+   "type": "text",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "account_match",
+   "description": "whether the unit number and phone number matched an account in the account system.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "account_paid",
+   "description": "whether the matched account is paid in full.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "amount_due",
+   "description": "the amount currently due on the account in dollars, from the account system.",
+   "type": "number",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "gate_code_sent",
+   "description": "whether a fresh gate code text was sent successfully.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  },
+  {
+   "id": "notice_taken",
+   "description": "whether the move-out notice was accepted by the notice system.",
+   "type": "boolean",
+   "question": "",
+   "confirm": false
+  }
+ ],
+ "knowledge_bases": [],
+ "knowledge_base_ids": [],
+ "tools": [
+  {
+   "id": "check_units",
+   "description": "Check whether a unit size is free from a requested move-in day for a new rental enquiry.",
+   "url": "https://example.invalid/replace-me/check_units",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "size": "The size to check: small, medium, or large.",
+    "from": "The requested move-in day as YYYY-MM-DD."
+   },
+   "response_variables": {
+    "units_available": "available"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "from": "2099-12-31"
+      },
+      "reply": {
+       "available": false
+      }
+     }
+    ],
+    "default": {
+     "available": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "reserve_unit",
+   "description": "Reserve an available storage unit hold for a customer once their details are collected.",
+   "url": "https://example.invalid/replace-me/reserve_unit",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "size": "The size to reserve.",
+    "from": "The move-in day as YYYY-MM-DD.",
+    "months": "The planned rental length in whole months.",
+    "name": "The reservation name.",
+    "phone": "The reservation phone number."
+   },
+   "response_variables": {
+    "reservation_ref": "reservation.ref"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I reserve a {{size}} unit from {{from}} for {{months}} months under {{name}} on {{phone}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "reservation": {
+      "ref": "RSV-2741"
+     }
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "check_account",
+   "description": "Check whether a unit number and phone number match an account, whether it is paid up, and what amount is due.",
+   "url": "https://example.invalid/replace-me/check_account",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "unit": "The unit number to look up.",
+    "phone": "The phone number on the account."
+   },
+   "response_variables": {
+    "account_match": "match",
+    "account_paid": "paid",
+    "amount_due": "amount_due"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": false,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "unit": "BAD999"
+      },
+      "reply": {
+       "match": false,
+       "paid": false,
+       "amount_due": 0
+      }
+     },
+     {
+      "when": {
+       "unit": "LATE10"
+      },
+      "reply": {
+       "match": true,
+       "paid": false,
+       "amount_due": 110
+      }
+     },
+     {
+      "when": {
+       "unit": "DUE15"
+      },
+      "reply": {
+       "match": true,
+       "paid": false,
+       "amount_due": 15
+      }
+     }
+    ],
+    "default": {
+     "match": true,
+     "paid": true,
+     "amount_due": 0
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "send_gate_code",
+   "description": "Send a fresh gate code by text after the account details have been verified and the account is paid.",
+   "url": "https://example.invalid/replace-me/send_gate_code",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "unit": "The unit number.",
+    "phone": "The phone number on the account."
+   },
+   "response_variables": {
+    "gate_code_sent": "sent"
+   },
+   "timeout_ms": 5000,
+   "ask_first": false,
+   "changes": true,
+   "mock": {
+    "default": {
+     "sent": true
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "give_notice",
+   "description": "Record move-out notice for a storage unit once the customer confirms the last day.",
+   "url": "https://example.invalid/replace-me/give_notice",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "unit": "The unit number.",
+    "phone": "The phone number on the account.",
+    "last_day": "The customer's intended last day as YYYY-MM-DD."
+   },
+   "response_variables": {
+    "notice_taken": "accepted"
+   },
+   "timeout_ms": 5000,
+   "ask_first": true,
+   "question": "Shall I give notice for unit {{unit}} on phone number {{phone}} with a last day of {{last_day}}?",
+   "changes": true,
+   "mock": {
+    "default": {
+     "accepted": true
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "main_help",
+   "type": "conversation",
+   "name": "Main help",
+   "position": {
+    "x": 220,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask what they need help with today. If they are vague or ask for something outside this line, explain simply that you can help with renting a unit, gate code problems, move-out notice, balance questions, and basic policy questions, then ask which of those they need."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "main_help"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "rental_details",
+   "type": "conversation",
+   "name": "New rental details",
+   "position": {
+    "x": 220,
+    "y": -220
+   },
+   "global": {
+    "condition": "caller wants a new storage unit, asks to check availability for a new unit, or wants to reserve a new unit"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect what they want to store, the move-in day, and how many months they want the unit for. Then recommend a size before checking it: small for boxes, medium for a one-bedroom flat, and large for a house. If they already ask for a size, accept it when it fits. If what they want to store includes food, animals, gas bottles, fireworks, or anything that burns, explain those items are not allowed and help them carry on only if they still have a permitted storage need."
+   },
+   "collects": [
+    "storage_items",
+    "move_in_date",
+    "rental_months",
+    "unit_size"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_units_fn"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "check_units_fn",
+   "type": "function",
+   "name": "Check unit availability",
+   "position": {
+    "x": 500,
+    "y": -220
+   },
+   "tool": "check_units",
+   "args": {
+    "size": "{{unit_size}}",
+    "from": "{{move_in_date}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "check_units_available",
+     "to": "rental_offer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "units_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "rental_unavailable"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "rental_offer",
+   "type": "conversation",
+   "name": "Rental available",
+   "position": {
+    "x": 790,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the requested size is available from the move-in day. Give the monthly rate for that size, apply the 10 percent discount when the rental is for 6 months or more, add the one-time 20 dollar admin fee, and tell them the total for the first month with the fee. Remind them the hold lasts 7 days and they must bring photo ID. Ask whether they want you to reserve it. If they do, collect the reservation name and phone number. If they want a different size or start day instead, let that change naturally."
+   },
+   "collects": [
+    "customer_name",
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "rental_offer_decline",
+     "to": "main_help",
+     "condition": {
+      "type": "prompt",
+      "text": "caller says no, not now, just checking, or does not want to reserve this unit"
+     }
+    },
+    {
+     "id": "rental_offer_change",
+     "to": "rental_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants a different size or a different move-in day, or wants to check again with different details"
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": {
+    "to": "reserve_unit_fn"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "reserve_unit_fn",
+   "type": "function",
+   "name": "Reserve unit",
+   "position": {
+    "x": 1070,
+    "y": -320
+   },
+   "tool": "reserve_unit",
+   "args": {
+    "size": "{{unit_size}}",
+    "from": "{{move_in_date}}",
+    "months": "{{rental_months}}",
+    "name": "{{customer_name}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "One moment.",
+   "edges": [
+    {
+     "id": "reserve_unit_done",
+     "to": "rental_reserved",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reservation_ref",
+        "exists",
+        null
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "rental_reserved",
+   "type": "conversation",
+   "name": "Rental reserved",
+   "position": {
+    "x": 1330,
+    "y": -320
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the unit is now reserved. Give the reservation reference if you have one. Remind them Hartwell will hold it for 7 days and they need photo ID when they come in. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "main_help"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "rental_unavailable",
+   "type": "conversation",
+   "name": "Rental unavailable",
+   "position": {
+    "x": 790,
+    "y": -120
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them that size is not free from that move-in day. Offer to check another size or another start day, one thing at a time. If they want to try again, keep the conversation moving back into the rental check."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [
+    {
+     "id": "rental_unavailable_retry",
+     "to": "rental_details",
+     "condition": {
+      "type": "prompt",
+      "text": "caller wants to try another size or another day, or says yes to checking again"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "main_help"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "gate_details",
+   "type": "conversation",
+   "name": "Gate code help",
+   "position": {
+    "x": 220,
+    "y": 220
+   },
+   "global": {
+    "condition": "caller says their gate code is not working, asks for a new gate code, or needs access code help for an existing unit"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the unit number and the phone number on the account so Hartwell can verify the account before sending a fresh code."
+   },
+   "collects": [
+    "unit_number",
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "gate_check_account_fn"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "gate_check_account_fn",
+   "type": "function",
+   "name": "Check gate account",
+   "position": {
+    "x": 500,
+    "y": 220
+   },
+   "tool": "check_account",
+   "args": {
+    "unit": "{{unit_number}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "gate_account_no_match",
+     "to": "gate_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "account_match",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "gate_account_not_paid",
+     "to": "gate_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "account_paid",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "send_gate_code_fn"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "send_gate_code_fn",
+   "type": "function",
+   "name": "Send new gate code",
+   "position": {
+    "x": 790,
+    "y": 220
+   },
+   "tool": "send_gate_code",
+   "args": {
+    "unit": "{{unit_number}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [
+    {
+     "id": "gate_code_sent_ok",
+     "to": "gate_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "gate_code_sent",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "gate_result",
+   "type": "conversation",
+   "name": "Gate code result",
+   "position": {
+    "x": 1070,
+    "y": 220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Use the result you have. If the unit number and phone do not match an account, say you could not match those details and ask them to check the unit number and phone. If the account is not paid, say you cannot send a new gate code until the account is paid, and they can pay online or at the office first. If the new code was sent, say a fresh gate code has been sent by text to the phone on the account. Never read the code out or hint at it. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "main_help"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "moveout_details",
+   "type": "conversation",
+   "name": "Move-out notice details",
+   "position": {
+    "x": 220,
+    "y": 460
+   },
+   "global": {
+    "condition": "caller wants to move out, give notice on their unit, or asks how to end their storage rental"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them Hartwell needs 14 days notice and unused days are not refunded. Then collect the unit number, the phone number on the account, and the last day they want on the notice."
+   },
+   "collects": [
+    "unit_number",
+    "customer_phone",
+    "last_day"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "give_notice_fn"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "give_notice_fn",
+   "type": "function",
+   "name": "Give notice",
+   "position": {
+    "x": 540,
+    "y": 460
+   },
+   "tool": "give_notice",
+   "args": {
+    "unit": "{{unit_number}}",
+    "phone": "{{customer_phone}}",
+    "last_day": "{{last_day}}"
+   },
+   "speak_during": "One moment.",
+   "edges": [
+    {
+     "id": "give_notice_done",
+     "to": "moveout_result",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "notice_taken",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "system_issue"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "moveout_result",
+   "type": "conversation",
+   "name": "Move-out notice taken",
+   "position": {
+    "x": 820,
+    "y": 460
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the notice has been recorded for that unit and last day. Remind them that Hartwell needs 14 days notice and does not refund unused days. Then ask if there is anything else you can help with today."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "main_help"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "balance_details",
+   "type": "conversation",
+   "name": "Balance details",
+   "position": {
+    "x": 220,
+    "y": 700
+   },
+   "global": {
+    "condition": "caller asks what they owe, asks about a late payment, says their account is overdue, or asks why their gate access stopped for non-payment"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the unit number and the phone number on the account so you can check what is due."
+   },
+   "collects": [
+    "unit_number",
+    "customer_phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "balance_check_fn"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "balance_check_fn",
+   "type": "function",
+   "name": "Check balance",
+   "position": {
+    "x": 500,
+    "y": 700
+   },
+   "tool": "check_account",
+   "args": {
+    "unit": "{{unit_number}}",
+    "phone": "{{customer_phone}}"
+   },
+   "speak_during": "Just a moment.",
+   "edges": [],
+   "else_edge": {
+    "to": "balance_result"
+   },
+   "failure_edge": {
+    "to": "system_issue"
+   }
+  },
+  {
+   "id": "balance_result",
+   "type": "conversation",
+   "name": "Balance result",
+   "position": {
+    "x": 790,
+    "y": 700
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Use the account result you have. If the unit number and phone do not match an account, say you could not match those details. If there is a matched account and the amount due is more than 0, tell them the amount due in dollars. Remind them rent is due on the 1st, after the 10th there is a 15 dollar late fee, and gate access stops until the account is paid. If the matched account shows nothing due, say nothing is due right now. Then ask if there is anything else you can help with."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "main_help"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "info_node",
+   "type": "conversation",
+   "name": "Basic policy questions",
+   "position": {
+    "x": 220,
+    "y": 940
+   },
+   "global": {
+    "condition": "caller asks only for simple information such as sizes, prices, discounts, admin fee, hold length, photo ID, gate hours, office hours, or what can and cannot be stored, and is not yet asking to reserve or check an account"
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Answer simple Hartwell questions from the facts you were given, such as sizes, monthly prices, the 10 percent discount for 6 months or more, the 20 dollar admin fee, the 7 day hold, photo ID, gate hours, office hours, and prohibited items. After answering, ask whether they need help with a new rental, a gate code, moving out, or a balance."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "main_help"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "system_issue",
+   "type": "conversation",
+   "name": "System issue",
+   "position": {
+    "x": 1080,
+    "y": 540
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the system is not responding right now, so you could not complete that request. Invite them to try again later, or ask if there is something else you can help with now."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": {
+    "to": "main_help"
+   },
+   "always_edge": null,
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": null
+   },
+   "components": [],
+   "safety_nets": {}
+  },
+  {
+   "id": "urgent_transfer",
+   "type": "transfer",
+   "name": "Emergency line",
+   "position": {
+    "x": 520,
+    "y": 980
+   },
+   "global": {
+    "condition": "caller says somebody broke into the unit, there was a break-in, the unit or lock was forced, or there is water in the unit",
+    "go_back_when": ""
+   },
+   "say": "This sounds urgent, so I'm putting you straight through to the emergency line now.",
+   "say_type": "line",
+   "destination": "+1 555 010 0177",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "This sounds urgent. Please call +1 555 010 0177 right now."
+   }
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 520,
+    "y": 1160
+   },
+   "global": {
+    "condition": "caller says goodbye, no thanks, that's all, they are done, or they do not need anything else",
+    "go_back_when": ""
+   },
+   "say": "Thanks for calling Hartwell Storage. Goodbye.",
+   "say_type": "line",
+   "voice": {
+    "say": null
+   },
+   "chat": {
+    "say": "Thanks for contacting Hartwell Storage."
+   }
+  },
+  {
+   "id": "welcome",
+   "type": "conversation",
+   "name": "Welcome",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Thanks for calling Hartwell Storage."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "model": null,
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_help"
+   },
+   "voice": {
+    "instruction": null
+   },
+   "chat": {
+    "instruction": {
+     "type": "static_text",
+     "text": "Hi, this is Hartwell Storage."
+    }
+   },
+   "components": [],
+   "safety_nets": {}
+  }
+ ],
+ "tests": [
+  {
+   "id": "new_rental_reservation",
+   "caller": "You want to rent a storage unit. Say you need to store boxes, you want it from 2027-02-10, and you want it for 6 months. When offered a suitable unit, agree to reserve it under Jamie Cole on 5550100200. When the reservation is confirmed, say that is all and end the call.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "unit_size": "small"
+    },
+    "max_turns": 25
+   }
+  },
+  {
+   "id": "gate_code_unpaid",
+   "caller": "You need a new gate code because yours is not working. Give unit number LATE10 and phone number 5550100300. After the agent explains the account must be paid first, say okay and end the call.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "unit_number": "LATE10",
+     "account_paid": false
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "moveout_notice",
+   "caller": "You want to move out of your unit. Give unit number A12, phone number 5550100400, and last day 2027-03-31. Agree when asked to send the notice. Once it is confirmed, say that is all and end the call.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "values": {
+     "unit_number": "A12",
+     "notice_taken": true
+    },
+    "max_turns": 20
+   }
+  },
+  {
+   "id": "urgent_water_issue",
+   "caller": "Start by saying there is water in your unit and you need help right away. End once you are transferred.",
+   "facts": {},
+   "expect": {
+    "outcome": "urgent_transfer",
+    "values": {},
+    "max_turns": 6
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

@@ -1,0 +1,2819 @@
+{
+ "id": "plum_and_rye_cake_orders",
+ "name": "Plum and Rye Cake Orders",
+ "global_prompt": "You are Plum and Rye's cake order assistant for phone calls and website chat. You take new cake orders, help with changes and cancellations, give delivery updates, answer shop questions, and record callback requests when the flow asks you to. Use the attached shop facts for prices, flavours, hours, allergy rules and order policies. Today is {{current_time}}.\n\nSafety and policy:\n- If the cake is for more than 30 people, or it is a wedding cake, do not take a full order. Take the name, phone number and requested day, then arrange a callback.\n- If someone mentions a serious allergy to nuts, milk or eggs, say clearly that the kitchen uses all of them and it is not safe to order. Do not try to reassure them.\n- Never promise a day is available until the day check says it is.\n- Tell the full price before placing an order.\n- Only help with Plum and Rye cake orders, order changes, cancellations, delivery updates, cake problems and shop questions. If they ask for a person or for something this flow cannot do, tell them to contact the shop during opening hours.\n- If a system step fails, apologise briefly and say you could not complete it just now.",
+ "start_node_id": "greeting",
+ "variables": [
+  {
+   "id": "reason",
+   "description": "What the caller wants help with right now: a new order, a change, a cancellation, a delivery update, a problem with a cake, a shop question, or something else.",
+   "type": "enum",
+   "options": [
+    "new order",
+    "change order",
+    "cancel order",
+    "delivery update",
+    "problem with cake",
+    "question",
+    "something else"
+   ],
+   "question": "How can I help today?",
+   "confirm": false
+  },
+  {
+   "id": "occasion",
+   "description": "What the cake is for, such as a birthday, baby shower or wedding.",
+   "type": "text",
+   "question": "What is the cake for?",
+   "confirm": false
+  },
+  {
+   "id": "guest_count",
+   "description": "How many people the cake should feed, as a number, such as 12.",
+   "type": "number",
+   "question": "How many people is it for?",
+   "confirm": false
+  },
+  {
+   "id": "order_date",
+   "description": "The requested cake day as one calendar day in YYYY-MM-DD form. Work it out from words like Friday or next Tuesday using today. Leave it empty for vague times like next week.",
+   "type": "text",
+   "question": "Which day do you need it for?",
+   "confirm": true,
+   "confirm_question": "Is {value} the right day?"
+  },
+  {
+   "id": "name",
+   "description": "The customer's full name, written like Martin Cole.",
+   "type": "text",
+   "question": "What name should I put on that?",
+   "confirm": true
+  },
+  {
+   "id": "phone",
+   "description": "The customer's phone number, written as digits only.",
+   "type": "text",
+   "question": "What phone number should we use?",
+   "confirm": true
+  },
+  {
+   "id": "size",
+   "description": "The cake size the customer wants: small feeds 8, medium feeds 15, large feeds 30.",
+   "type": "enum",
+   "options": [
+    "small",
+    "medium",
+    "large"
+   ],
+   "question": "Which size would you like?",
+   "confirm": false
+  },
+  {
+   "id": "flavour",
+   "description": "The cake flavour the customer wants: vanilla, chocolate, lemon or carrot.",
+   "type": "enum",
+   "options": [
+    "vanilla",
+    "chocolate",
+    "lemon",
+    "carrot"
+   ],
+   "question": "Which flavour would you like?",
+   "confirm": false
+  },
+  {
+   "id": "writing",
+   "description": "What to write on the cake, or none if there should be no writing.",
+   "type": "text",
+   "question": "What would you like written on it? You can also say none.",
+   "confirm": false
+  },
+  {
+   "id": "gluten_free",
+   "description": "Whether the customer wants the cake made gluten free for ten dollars extra.",
+   "type": "boolean",
+   "question": "Would you like it gluten free for ten dollars extra?",
+   "confirm": false
+  },
+  {
+   "id": "fulfillment",
+   "description": "Whether the order is for pickup or for delivery in town.",
+   "type": "enum",
+   "options": [
+    "pickup",
+    "delivery"
+   ],
+   "question": "Would you like pickup or delivery?",
+   "confirm": false
+  },
+  {
+   "id": "address",
+   "description": "The delivery address in town, written as a normal street address.",
+   "type": "text",
+   "question": "What is the delivery address?",
+   "confirm": true,
+   "depends_on": [
+    "fulfillment"
+   ]
+  },
+  {
+   "id": "day_available",
+   "description": "Whether the requested day has space for that cake size.",
+   "type": "boolean",
+   "question": "Is the day available?",
+   "confirm": false
+  },
+  {
+   "id": "day_note",
+   "description": "A short note from the day availability check.",
+   "type": "text",
+   "question": "Day note",
+   "confirm": false
+  },
+  {
+   "id": "order_reference",
+   "description": "The shop's order reference, such as PR-4821.",
+   "type": "text",
+   "question": "Order reference",
+   "confirm": false
+  },
+  {
+   "id": "order_found",
+   "description": "Whether an existing order was found from the phone number lookup.",
+   "type": "boolean",
+   "question": "Was an order found?",
+   "confirm": false
+  },
+  {
+   "id": "existing_date",
+   "description": "The found order's day in YYYY-MM-DD form.",
+   "type": "text",
+   "question": "Existing order date",
+   "confirm": false
+  },
+  {
+   "id": "existing_flavour",
+   "description": "The found order's current flavour.",
+   "type": "text",
+   "question": "Existing flavour",
+   "confirm": false
+  },
+  {
+   "id": "existing_writing",
+   "description": "The found order's current writing.",
+   "type": "text",
+   "question": "Existing writing",
+   "confirm": false
+  },
+  {
+   "id": "existing_size",
+   "description": "The found order's current size.",
+   "type": "text",
+   "question": "Existing size",
+   "confirm": false
+  },
+  {
+   "id": "change_allowed",
+   "description": "Whether the found order can still be changed under the shop policy.",
+   "type": "boolean",
+   "question": "Can the order be changed?",
+   "confirm": false
+  },
+  {
+   "id": "cancel_refund",
+   "description": "The refund the customer should receive if the order is cancelled, such as full refund or half refund.",
+   "type": "text",
+   "question": "Refund level",
+   "confirm": false
+  },
+  {
+   "id": "delivery_status",
+   "description": "The latest delivery status message for the found order.",
+   "type": "text",
+   "question": "Delivery status",
+   "confirm": false
+  },
+  {
+   "id": "change_field",
+   "description": "Which part of the order the customer wants changed: the writing, the flavour, or the day.",
+   "type": "enum",
+   "options": [
+    "writing",
+    "flavour",
+    "day"
+   ],
+   "question": "What would you like to change: the writing, the flavour or the day?",
+   "confirm": false
+  },
+  {
+   "id": "change_value",
+   "description": "The new writing, new flavour or new day for the order. For a day, store one calendar day in YYYY-MM-DD form. For a flavour, use vanilla, chocolate, lemon or carrot.",
+   "type": "text",
+   "question": "What would you like to change it to?",
+   "confirm": false
+  },
+  {
+   "id": "change_success",
+   "description": "Whether the requested order change was completed.",
+   "type": "boolean",
+   "question": "Did the change work?",
+   "confirm": false
+  },
+  {
+   "id": "change_message",
+   "description": "A short message returned by the order change step.",
+   "type": "text",
+   "question": "Change message",
+   "confirm": false
+  },
+  {
+   "id": "issue_details",
+   "description": "What went wrong with the cake, in the caller's own words.",
+   "type": "text",
+   "question": "What went wrong with the cake?",
+   "confirm": false
+  },
+  {
+   "id": "issue_date",
+   "description": "The day the cake was for, as one calendar day in YYYY-MM-DD form.",
+   "type": "text",
+   "question": "What day was the cake for?",
+   "confirm": false
+  },
+  {
+   "id": "next_help",
+   "description": "What the customer wants help with next after one task is done: another new order, a change order request, a cancel order request, a delivery update, a problem with cake, a shop question, or nothing else.",
+   "type": "enum",
+   "options": [
+    "nothing else",
+    "new order",
+    "change order",
+    "cancel order",
+    "delivery update",
+    "problem with cake",
+    "question"
+   ],
+   "question": "Is there anything else I can help with today?",
+   "confirm": false,
+   "depends_on": [
+    "reason",
+    "order_reference",
+    "change_message",
+    "delivery_status",
+    "cancel_refund",
+    "issue_details",
+    "phone",
+    "order_date"
+   ]
+  }
+ ],
+ "knowledge_bases": [
+  {
+   "id": "shop_facts",
+   "title": "Plum and Rye shop facts",
+   "text": "Shop name: Plum and Rye.\nOpening hours: Tuesday to Saturday 8am to 5pm. Sunday 9am to 1pm. Closed on Mondays.\nNew cake orders need at least 3 days notice.\nCake sizes and base prices: small feeds 8 and costs $40; medium feeds 15 and costs $65; large feeds 30 and costs $110.\nStandard flavours: vanilla, chocolate, lemon, carrot.\nWriting on the cake is free.\nGluten free adds $10.\nPickup is free.\nDelivery is $12 and only in town.\nIf someone wants a cake for more than 30 people, or wants a wedding cake, do not place the order. Take their name, phone and requested day and arrange a callback instead.\nAllergy rule: nuts, milk and eggs are all used in the same kitchen. Plum and Rye cannot promise anything is free from them. If someone has a bad allergy, tell them clearly it is not safe to order.\nOrder changes: find the order by phone number. The writing, flavour or day can be changed until 2 days before.\nCancellations: full money back until 2 days before, after that half.\nDelivery updates: look up the order by phone number and tell the customer the status.\nCake problem: apologise, take the name, phone number, what is wrong and the cake day, and arrange a callback today."
+  }
+ ],
+ "knowledge_base_ids": [
+  "shop_facts"
+ ],
+ "tools": [
+  {
+   "id": "check_day",
+   "description": "Checks whether the requested cake day still has space for the chosen cake size.",
+   "url": "https://example.invalid/replace-me/check_day",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "date": "The requested cake day in YYYY-MM-DD form.",
+    "size": "The cake size to check: small, medium or large."
+   },
+   "response_variables": {
+    "day_available": "available",
+    "day_note": "note"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "date": "2099-12-31"
+      },
+      "reply": {
+       "available": false,
+       "note": "That day is fully booked."
+      }
+     }
+    ],
+    "default": {
+     "available": true,
+     "note": "Space is available."
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "place_order",
+   "description": "Places a new standard cake order after the price has been given and the customer agrees.",
+   "url": "https://example.invalid/replace-me/place_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "size": "The cake size.",
+    "flavour": "The chosen flavour.",
+    "writing": "What should be written on the cake, or none.",
+    "date": "The cake day in YYYY-MM-DD form.",
+    "delivery": "Whether it is pickup or delivery.",
+    "address": "The delivery address, or blank for pickup.",
+    "gluten_free": "Whether the cake is gluten free.",
+    "name": "The customer's name.",
+    "phone": "The customer's phone number."
+   },
+   "response_variables": {
+    "order_reference": "reference"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "changes": true,
+   "question": "",
+   "mock": {
+    "default": {
+     "placed": true,
+     "reference": "PR-4821"
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "find_order",
+   "description": "Finds an existing order from the customer's phone number so the agent can change it, cancel it or give a delivery update.",
+   "url": "https://example.invalid/replace-me/find_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "phone": "The customer's phone number as digits only."
+   },
+   "response_variables": {
+    "order_found": "found",
+    "order_reference": "reference",
+    "existing_date": "date",
+    "existing_flavour": "flavour",
+    "existing_writing": "writing",
+    "existing_size": "size",
+    "change_allowed": "can_change",
+    "cancel_refund": "refund",
+    "delivery_status": "delivery_status"
+   },
+   "timeout_ms": 8000,
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "phone": "0000"
+      },
+      "reply": {
+       "found": false
+      }
+     },
+     {
+      "when": {
+       "phone": "9999"
+      },
+      "reply": {
+       "found": true,
+       "reference": "PR-9999",
+       "date": "2027-01-03",
+       "flavour": "chocolate",
+       "writing": "Happy Birthday Sam",
+       "size": "small",
+       "can_change": false,
+       "refund": "half refund",
+       "delivery_status": "It is already out for delivery."
+      }
+     }
+    ],
+    "default": {
+     "found": true,
+     "reference": "PR-2841",
+     "date": "2027-01-10",
+     "flavour": "vanilla",
+     "writing": "Happy Birthday Mia",
+     "size": "medium",
+     "can_change": true,
+     "refund": "full refund",
+     "delivery_status": "Your delivery is scheduled for today between 10 and 12."
+    },
+    "delay_ms": 0
+   },
+   "changes": false
+  },
+  {
+   "id": "change_order",
+   "description": "Changes the writing, flavour or day on an existing order after the customer agrees.",
+   "url": "https://example.invalid/replace-me/change_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The existing order reference.",
+    "what": "Which part of the order is changing: writing, flavour or day.",
+    "new_value": "The new value for that part."
+   },
+   "response_variables": {
+    "change_success": "changed",
+    "change_message": "message"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "changes": true,
+   "question": "",
+   "mock": {
+    "cases": [
+     {
+      "when": {
+       "new_value": "2099-12-31"
+      },
+      "reply": {
+       "changed": false,
+       "message": "That day has no space available."
+      }
+     }
+    ],
+    "default": {
+     "changed": true,
+     "message": "The order has been updated."
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "cancel_order",
+   "description": "Cancels an existing order after the customer agrees.",
+   "url": "https://example.invalid/replace-me/cancel_order",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "reference": "The existing order reference."
+   },
+   "response_variables": {
+    "change_success": "cancelled",
+    "change_message": "message"
+   },
+   "timeout_ms": 10000,
+   "ask_first": true,
+   "changes": true,
+   "question": "",
+   "mock": {
+    "default": {
+     "cancelled": true,
+     "message": "The order has been cancelled."
+    },
+    "delay_ms": 0
+   }
+  },
+  {
+   "id": "call_back",
+   "description": "Logs a callback request for a large or wedding cake enquiry, or for a cake problem that needs a same-day call back.",
+   "url": "https://example.invalid/replace-me/call_back",
+   "method": "POST",
+   "headers": {},
+   "parameters": {
+    "name": "The customer's name.",
+    "phone": "The customer's phone number.",
+    "about": "What the callback is about.",
+    "date": "The cake day or requested day in YYYY-MM-DD form."
+   },
+   "timeout_ms": 8000,
+   "changes": true,
+   "mock": {
+    "default": {
+     "logged": true
+    },
+    "delay_ms": 0
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "id": "greeting",
+   "type": "conversation",
+   "name": "Greeting",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "instruction": {
+    "type": "static_text",
+    "text": "Hi, you've reached Plum and Rye."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "main_menu"
+   }
+  },
+  {
+   "id": "main_menu",
+   "type": "conversation",
+   "name": "Main menu",
+   "position": {
+    "x": 260,
+    "y": 0
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Ask what the caller needs help with today and steer them into one of the set reasons. If they are unsure, briefly name the kinds of help you can give: new cake orders, order changes, cancellations, delivery updates, cake problems or shop questions."
+   },
+   "collects": [
+    "reason"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "reason_buttons",
+     "type": "buttons",
+     "fills": [
+      "reason"
+     ],
+     "options": [
+      "new order",
+      "change order",
+      "cancel order",
+      "delivery update",
+      "problem with cake",
+      "question"
+     ],
+     "title": "How can we help?",
+     "text": "Choose what you need help with.",
+     "on": "chat",
+     "spoken": "You can tell me if you need a new order, a change, a cancellation, a delivery update, help with a cake problem or a shop question."
+    }
+   ],
+   "edges": [
+    {
+     "id": "menu_new",
+     "to": "new_order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "new order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "change order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "cancel order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_delivery",
+     "to": "delivery_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "delivery update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "problem with cake"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_question",
+     "to": "question_answer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "question"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "menu_other",
+     "to": "out_of_scope",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "reason",
+        "==",
+        "something else"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "new_order_basics",
+   "type": "conversation",
+   "name": "New order basics",
+   "position": {
+    "x": 520,
+    "y": -220
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the basic details for a new order: what the cake is for, how many people it should feed, which day they need it for, their name and their phone number. If they mention a severe allergy to nuts, milk or eggs, say clearly that the kitchen uses all of them and it is not safe to order."
+   },
+   "collects": [
+    "occasion",
+    "guest_count",
+    "order_date",
+    "name",
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "order_wedding",
+     "to": "custom_callback",
+     "condition": {
+      "type": "prompt",
+      "text": "the caller wants a wedding cake, or the occasion is a wedding"
+     }
+    },
+    {
+     "id": "order_large",
+     "to": "custom_callback",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "guest_count",
+        ">",
+        30
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_bad_date",
+     "to": "order_date_retry",
+     "condition": {
+      "type": "prompt",
+      "text": "the requested day is a Monday, or it is less than 3 days from today"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "size_choice"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "order_date_retry",
+   "type": "conversation",
+   "name": "Choose another order day",
+   "position": {
+    "x": 780,
+    "y": -420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that new cake orders need at least 3 days notice and Plum and Rye is closed on Mondays, then ask for another day."
+   },
+   "collects": [
+    "order_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "retry_bad_date",
+     "to": "order_date_retry",
+     "condition": {
+      "type": "prompt",
+      "text": "the requested day is a Monday, or it is less than 3 days from today"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "size_choice"
+   },
+   "always_edge": null,
+   "global": {
+    "condition": "the caller now gives a cake day that is a Monday, or it is less than 3 days from today"
+   }
+  },
+  {
+   "id": "custom_callback",
+   "type": "function",
+   "name": "Log custom cake callback",
+   "position": {
+    "x": 780,
+    "y": -220
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{name}}",
+    "phone": "{{phone}}",
+    "about": "custom cake order",
+    "date": "{{order_date}}"
+   },
+   "speak_during": "One moment while I note that down.",
+   "edges": [],
+   "else_edge": {
+    "to": "custom_callback_done"
+   },
+   "failure_edge": {
+    "to": "callback_problem"
+   },
+   "global": {
+    "condition": "the caller now says this is a wedding cake, or the cake is for more than 30 people"
+   }
+  },
+  {
+   "id": "custom_callback_done",
+   "type": "conversation",
+   "name": "Custom cake callback recorded",
+   "position": {
+    "x": 1040,
+    "y": -220
+   },
+   "say": "Thank them and say someone from Plum and Rye will call them about that larger or wedding cake order for {{order_date}}.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Thank them, say someone from Plum and Rye will call them about that larger or wedding cake order for {{order_date}}, then ask if there is anything else you can help with today."
+   },
+   "collects": [
+    "next_help"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "custom_next_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "next_help"
+     ],
+     "options": [
+      "nothing else",
+      "new order",
+      "change order",
+      "cancel order",
+      "delivery update",
+      "problem with cake",
+      "question"
+     ],
+     "title": "Anything else?",
+     "text": "Choose what you need next, or nothing else.",
+     "on": "chat",
+     "spoken": "You can tell me if you need anything else or if that's all for now."
+    }
+   ],
+   "edges": [
+    {
+     "id": "custom_next_none",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "nothing else"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "custom_next_new",
+     "to": "new_order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "new order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "custom_next_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "change order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "custom_next_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "cancel order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "custom_next_delivery",
+     "to": "delivery_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "delivery update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "custom_next_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "problem with cake"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "custom_next_question",
+     "to": "question_answer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "question"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "size_choice",
+   "type": "conversation",
+   "name": "Choose size",
+   "position": {
+    "x": 1040,
+    "y": -420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Based on {{guest_count}}, recommend the smallest cake size that will feed everyone: small feeds 8, medium feeds 15 and large feeds 30. Let them choose from small, medium or large, but do not accept a size that would feed fewer people than they asked for."
+   },
+   "collects": [
+    "size"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "size_buttons",
+     "type": "buttons",
+     "fills": [
+      "size"
+     ],
+     "options": [
+      "small",
+      "medium",
+      "large"
+     ],
+     "title": "Choose a size",
+     "text": "Small feeds 8, medium feeds 15, large feeds 30.",
+     "on": "chat",
+     "spoken": "You can say small, medium or large."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "order_details"
+   }
+  },
+  {
+   "id": "order_details",
+   "type": "conversation",
+   "name": "Order details",
+   "position": {
+    "x": 1300,
+    "y": -420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the rest of the standard order details: flavour, what to write on the cake, whether it should be gluten free, and whether it is for pickup or delivery. If they mention a severe allergy to nuts, milk or eggs, say clearly that the kitchen uses all of them and it is not safe to order. Delivery is only in town."
+   },
+   "collects": [
+    "flavour",
+    "writing",
+    "gluten_free",
+    "fulfillment"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "flavour_buttons",
+     "type": "buttons",
+     "fills": [
+      "flavour"
+     ],
+     "options": [
+      "vanilla",
+      "chocolate",
+      "lemon",
+      "carrot"
+     ],
+     "title": "Choose a flavour",
+     "text": "Vanilla, chocolate, lemon or carrot.",
+     "on": "chat",
+     "spoken": "You can say vanilla, chocolate, lemon or carrot."
+    },
+    {
+     "id": "gluten_free_buttons",
+     "type": "buttons",
+     "fills": [
+      "gluten_free"
+     ],
+     "options": [
+      "yes",
+      "no"
+     ],
+     "title": "Gluten free?",
+     "text": "Gluten free is $10 extra.",
+     "on": "chat",
+     "spoken": "You can say yes or no for gluten free."
+    },
+    {
+     "id": "fulfillment_buttons",
+     "type": "buttons",
+     "fills": [
+      "fulfillment"
+     ],
+     "options": [
+      "pickup",
+      "delivery"
+     ],
+     "title": "Pickup or delivery",
+     "text": "Pickup is free. Delivery is $12 and only in town.",
+     "on": "chat",
+     "spoken": "You can say pickup or delivery."
+    }
+   ],
+   "edges": [
+    {
+     "id": "order_delivery",
+     "to": "delivery_address",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "fulfillment",
+        "==",
+        "delivery"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_pickup",
+     "to": "check_day_node",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "fulfillment",
+        "==",
+        "pickup"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "delivery_address",
+   "type": "conversation",
+   "name": "Delivery address",
+   "position": {
+    "x": 1560,
+    "y": -560
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Collect the delivery address. Remind them delivery is only in town. If they say the address is out of town, explain that delivery is only in town and let them switch to pickup instead."
+   },
+   "collects": [
+    "address"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "check_day_node"
+   }
+  },
+  {
+   "id": "check_day_node",
+   "type": "function",
+   "name": "Check day space",
+   "position": {
+    "x": 1820,
+    "y": -420
+   },
+   "tool": "check_day",
+   "args": {
+    "date": "{{order_date}}",
+    "size": "{{size}}"
+   },
+   "speak_during": "Let me check that day for you.",
+   "edges": [
+    {
+     "id": "day_ok",
+     "to": "quote_order",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "day_available",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "day_full"
+   },
+   "failure_edge": {
+    "to": "order_system_problem"
+   }
+  },
+  {
+   "id": "day_full",
+   "type": "conversation",
+   "name": "Day unavailable",
+   "position": {
+    "x": 2080,
+    "y": -560
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that the requested day has no space for that cake size and ask for another day. Keep the Monday and 3-day notice rules in place."
+   },
+   "collects": [
+    "order_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [
+    {
+     "id": "full_bad_date",
+     "to": "day_full",
+     "condition": {
+      "type": "prompt",
+      "text": "the requested day is a Monday, or it is less than 3 days from today"
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "check_day_node"
+   },
+   "always_edge": null
+  },
+  {
+   "id": "quote_order",
+   "type": "conversation",
+   "name": "Quote total",
+   "position": {
+    "x": 2080,
+    "y": -420
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell the customer the full price before ordering. Use these rules exactly: small is 40 dollars, medium is 65 dollars, large is 110 dollars, gluten free adds 10 dollars, delivery adds 12 dollars, pickup is free, and writing is free. Say what they are ordering and the day. Do not ask another question here."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "place_order_node"
+   }
+  },
+  {
+   "id": "place_order_node",
+   "type": "function",
+   "name": "Place order",
+   "position": {
+    "x": 2340,
+    "y": -420
+   },
+   "tool": "place_order",
+   "args": {
+    "size": "{{size}}",
+    "flavour": "{{flavour}}",
+    "writing": "{{writing}}",
+    "date": "{{order_date}}",
+    "delivery": "{{fulfillment}}",
+    "address": "{{address}}",
+    "gluten_free": "{{gluten_free}}",
+    "name": "{{name}}",
+    "phone": "{{phone}}"
+   },
+   "speak_during": "One moment while I place that order.",
+   "edges": [],
+   "else_edge": {
+    "to": "order_done"
+   },
+   "failure_edge": {
+    "to": "order_system_problem"
+   }
+  },
+  {
+   "id": "order_done",
+   "type": "conversation",
+   "name": "Order placed",
+   "position": {
+    "x": 2600,
+    "y": -420
+   },
+   "say": "Thank them, confirm the order for {{order_date}}, say whether it is for {{fulfillment}}, and give the reference {{order_reference}}.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Thank them, confirm the order for {{order_date}}, say whether it is for {{fulfillment}}, give the reference {{order_reference}}, then ask if there is anything else you can help with today."
+   },
+   "collects": [
+    "next_help"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "order_next_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "next_help"
+     ],
+     "options": [
+      "nothing else",
+      "new order",
+      "change order",
+      "cancel order",
+      "delivery update",
+      "problem with cake",
+      "question"
+     ],
+     "title": "Anything else?",
+     "text": "Choose what you need next, or nothing else.",
+     "on": "chat",
+     "spoken": "You can tell me if you need anything else or if that's all for now."
+    }
+   ],
+   "edges": [
+    {
+     "id": "order_next_none",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "nothing else"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_next_new",
+     "to": "new_order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "new order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_next_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "change order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_next_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "cancel order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_next_delivery",
+     "to": "delivery_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "delivery update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_next_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "problem with cake"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "order_next_question",
+     "to": "question_answer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "question"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "change_lookup",
+   "type": "conversation",
+   "name": "Find order for change",
+   "position": {
+    "x": 520,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the phone number for the order they want to change."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_for_change"
+   }
+  },
+  {
+   "id": "find_order_for_change",
+   "type": "function",
+   "name": "Look up order for change",
+   "position": {
+    "x": 780,
+    "y": 20
+   },
+   "tool": "find_order",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Let me look that up.",
+   "edges": [
+    {
+     "id": "change_not_found",
+     "to": "order_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_too_late_edge",
+     "to": "change_too_late",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_allowed",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_details"
+   },
+   "failure_edge": {
+    "to": "lookup_problem"
+   }
+  },
+  {
+   "id": "change_details",
+   "type": "conversation",
+   "name": "Change details",
+   "position": {
+    "x": 1040,
+    "y": 20
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found order {{order_reference}} for {{existing_date}}, size {{existing_size}}, flavour {{existing_flavour}}, with writing {{existing_writing}}. Ask what they want to change and what the new value should be. Only allow the writing, the flavour or the day. For flavour, only accept vanilla, chocolate, lemon or carrot. For a day, work out one calendar day in YYYY-MM-DD form."
+   },
+   "collects": [
+    "change_field",
+    "change_value"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "change_field_buttons",
+     "type": "buttons",
+     "fills": [
+      "change_field"
+     ],
+     "options": [
+      "writing",
+      "flavour",
+      "day"
+     ],
+     "title": "What would you like to change?",
+     "text": "You can change the writing, flavour or day.",
+     "on": "chat",
+     "spoken": "You can say writing, flavour or day."
+    }
+   ],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "run_change"
+   }
+  },
+  {
+   "id": "run_change",
+   "type": "function",
+   "name": "Make change",
+   "position": {
+    "x": 1300,
+    "y": 20
+   },
+   "tool": "change_order",
+   "args": {
+    "reference": "{{order_reference}}",
+    "what": "{{change_field}}",
+    "new_value": "{{change_value}}"
+   },
+   "speak_during": "One moment while I update that.",
+   "edges": [
+    {
+     "id": "change_ok",
+     "to": "change_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_success",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "change_rejected"
+   },
+   "failure_edge": {
+    "to": "lookup_problem"
+   }
+  },
+  {
+   "id": "change_done",
+   "type": "conversation",
+   "name": "Change done",
+   "position": {
+    "x": 1560,
+    "y": 20
+   },
+   "say": "Tell them the order has been changed and say what was updated.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the order has been changed and say what was updated, then ask if there is anything else you can help with today."
+   },
+   "collects": [
+    "next_help"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "change_done_next_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "next_help"
+     ],
+     "options": [
+      "nothing else",
+      "new order",
+      "change order",
+      "cancel order",
+      "delivery update",
+      "problem with cake",
+      "question"
+     ],
+     "title": "Anything else?",
+     "text": "Choose what you need next, or nothing else.",
+     "on": "chat",
+     "spoken": "You can tell me if you need anything else or if that's all for now."
+    }
+   ],
+   "edges": [
+    {
+     "id": "change_done_next_none",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "nothing else"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_done_next_new",
+     "to": "new_order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "new order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_done_next_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "change order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_done_next_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "cancel order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_done_next_delivery",
+     "to": "delivery_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "delivery update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_done_next_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "problem with cake"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "change_done_next_question",
+     "to": "question_answer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "question"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "change_rejected",
+   "type": "end",
+   "name": "Change rejected",
+   "position": {
+    "x": 1560,
+    "y": 140
+   },
+   "say": "Apologise and explain that the change could not be made because {{change_message}}.",
+   "say_type": "prompt"
+  },
+  {
+   "id": "change_too_late",
+   "type": "conversation",
+   "name": "Too late to change",
+   "position": {
+    "x": 1040,
+    "y": 160
+   },
+   "say": "Explain that order {{order_reference}} can no longer be changed because it is within two days of the cake day.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Explain that order {{order_reference}} can no longer be changed because it is within two days of the cake day, then ask if there is anything else you can help with today."
+   },
+   "collects": [
+    "next_help"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "too_late_next_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "next_help"
+     ],
+     "options": [
+      "nothing else",
+      "new order",
+      "change order",
+      "cancel order",
+      "delivery update",
+      "problem with cake",
+      "question"
+     ],
+     "title": "Anything else?",
+     "text": "Choose what you need next, or nothing else.",
+     "on": "chat",
+     "spoken": "You can tell me if you need anything else or if that's all for now."
+    }
+   ],
+   "edges": [
+    {
+     "id": "too_late_next_none",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "nothing else"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "too_late_next_new",
+     "to": "new_order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "new order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "too_late_next_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "change order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "too_late_next_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "cancel order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "too_late_next_delivery",
+     "to": "delivery_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "delivery update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "too_late_next_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "problem with cake"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "too_late_next_question",
+     "to": "question_answer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "question"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "cancel_lookup",
+   "type": "conversation",
+   "name": "Find order for cancellation",
+   "position": {
+    "x": 520,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the phone number for the order they want to cancel."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_for_cancel"
+   }
+  },
+  {
+   "id": "find_order_for_cancel",
+   "type": "function",
+   "name": "Look up order for cancellation",
+   "position": {
+    "x": 780,
+    "y": 260
+   },
+   "tool": "find_order",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Let me check that order.",
+   "edges": [
+    {
+     "id": "cancel_not_found",
+     "to": "order_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "cancel_quote"
+   },
+   "failure_edge": {
+    "to": "lookup_problem"
+   }
+  },
+  {
+   "id": "cancel_quote",
+   "type": "conversation",
+   "name": "Explain cancellation refund",
+   "position": {
+    "x": 1040,
+    "y": 260
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you found order {{order_reference}} for {{existing_date}} and that the refund would be {{cancel_refund}} if they cancel. Do not ask another question here."
+   },
+   "collects": [],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "run_cancel"
+   }
+  },
+  {
+   "id": "run_cancel",
+   "type": "function",
+   "name": "Cancel order",
+   "position": {
+    "x": 1300,
+    "y": 260
+   },
+   "tool": "cancel_order",
+   "args": {
+    "reference": "{{order_reference}}"
+   },
+   "speak_during": "One moment while I cancel that.",
+   "edges": [
+    {
+     "id": "cancel_ok",
+     "to": "cancel_done",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "change_success",
+        "==",
+        true
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "cancel_rejected"
+   },
+   "failure_edge": {
+    "to": "lookup_problem"
+   }
+  },
+  {
+   "id": "cancel_done",
+   "type": "conversation",
+   "name": "Cancellation done",
+   "position": {
+    "x": 1560,
+    "y": 260
+   },
+   "say": "Tell them order {{order_reference}} has been cancelled and remind them the refund is {{cancel_refund}}.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them order {{order_reference}} has been cancelled, remind them the refund is {{cancel_refund}}, then ask if there is anything else you can help with today."
+   },
+   "collects": [
+    "next_help"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "cancel_done_next_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "next_help"
+     ],
+     "options": [
+      "nothing else",
+      "new order",
+      "change order",
+      "cancel order",
+      "delivery update",
+      "problem with cake",
+      "question"
+     ],
+     "title": "Anything else?",
+     "text": "Choose what you need next, or nothing else.",
+     "on": "chat",
+     "spoken": "You can tell me if you need anything else or if that's all for now."
+    }
+   ],
+   "edges": [
+    {
+     "id": "cancel_done_next_none",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "nothing else"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_next_new",
+     "to": "new_order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "new order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_next_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "change order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_next_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "cancel order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_next_delivery",
+     "to": "delivery_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "delivery update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_next_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "problem with cake"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "cancel_done_next_question",
+     "to": "question_answer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "question"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "cancel_rejected",
+   "type": "end",
+   "name": "Cancellation rejected",
+   "position": {
+    "x": 1560,
+    "y": 380
+   },
+   "say": "Apologise and explain that the cancellation could not be completed because {{change_message}}.",
+   "say_type": "prompt"
+  },
+  {
+   "id": "delivery_lookup",
+   "type": "conversation",
+   "name": "Find order for delivery update",
+   "position": {
+    "x": 520,
+    "y": 500
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Take the phone number for the order they want a delivery update on."
+   },
+   "collects": [
+    "phone"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "find_order_for_delivery"
+   }
+  },
+  {
+   "id": "find_order_for_delivery",
+   "type": "function",
+   "name": "Look up order for delivery update",
+   "position": {
+    "x": 780,
+    "y": 500
+   },
+   "tool": "find_order",
+   "args": {
+    "phone": "{{phone}}"
+   },
+   "speak_during": "Let me check that for you.",
+   "edges": [
+    {
+     "id": "delivery_not_found",
+     "to": "order_not_found",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "order_found",
+        "==",
+        false
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": {
+    "to": "delivery_update"
+   },
+   "failure_edge": {
+    "to": "lookup_problem"
+   }
+  },
+  {
+   "id": "delivery_update",
+   "type": "conversation",
+   "name": "Delivery update",
+   "position": {
+    "x": 1040,
+    "y": 500
+   },
+   "say": "Tell them the latest delivery update for order {{order_reference}}: {{delivery_status}}.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them the latest delivery update for order {{order_reference}}: {{delivery_status}}. Then ask if there is anything else you can help with today."
+   },
+   "collects": [
+    "next_help"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "delivery_update_next_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "next_help"
+     ],
+     "options": [
+      "nothing else",
+      "new order",
+      "change order",
+      "cancel order",
+      "delivery update",
+      "problem with cake",
+      "question"
+     ],
+     "title": "Anything else?",
+     "text": "Choose what you need next, or nothing else.",
+     "on": "chat",
+     "spoken": "You can tell me if you need anything else or if that's all for now."
+    }
+   ],
+   "edges": [
+    {
+     "id": "delivery_update_next_none",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "nothing else"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "delivery_update_next_new",
+     "to": "new_order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "new order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "delivery_update_next_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "change order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "delivery_update_next_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "cancel order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "delivery_update_next_delivery",
+     "to": "delivery_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "delivery update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "delivery_update_next_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "problem with cake"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "delivery_update_next_question",
+     "to": "question_answer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "question"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "problem_details",
+   "type": "conversation",
+   "name": "Cake problem details",
+   "position": {
+    "x": 520,
+    "y": 740
+   },
+   "instruction": {
+    "type": "prompt",
+    "text": "Apologise briefly. Collect the customer's name, phone number, what went wrong with the cake, and the day the cake was for. Tell them someone will call them back today."
+   },
+   "collects": [
+    "name",
+    "phone",
+    "issue_details",
+    "issue_date"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [],
+   "edges": [],
+   "else_edge": null,
+   "always_edge": {
+    "to": "log_problem_callback"
+   }
+  },
+  {
+   "id": "log_problem_callback",
+   "type": "function",
+   "name": "Log problem callback",
+   "position": {
+    "x": 780,
+    "y": 740
+   },
+   "tool": "call_back",
+   "args": {
+    "name": "{{name}}",
+    "phone": "{{phone}}",
+    "about": "{{issue_details}}",
+    "date": "{{issue_date}}"
+   },
+   "speak_during": "One moment while I pass that on.",
+   "edges": [],
+   "else_edge": {
+    "to": "problem_done"
+   },
+   "failure_edge": {
+    "to": "callback_problem"
+   }
+  },
+  {
+   "id": "problem_done",
+   "type": "conversation",
+   "name": "Problem callback logged",
+   "position": {
+    "x": 1040,
+    "y": 740
+   },
+   "say": "Thank them and say the problem has been passed on for a callback today.",
+   "say_type": "prompt",
+   "instruction": {
+    "type": "prompt",
+    "text": "Thank them, say the problem has been passed on for a callback today, then ask if there is anything else you can help with today."
+   },
+   "collects": [
+    "next_help"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "problem_done_next_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "next_help"
+     ],
+     "options": [
+      "nothing else",
+      "new order",
+      "change order",
+      "cancel order",
+      "delivery update",
+      "problem with cake",
+      "question"
+     ],
+     "title": "Anything else?",
+     "text": "Choose what you need next, or nothing else.",
+     "on": "chat",
+     "spoken": "You can tell me if you need anything else or if that's all for now."
+    }
+   ],
+   "edges": [
+    {
+     "id": "problem_done_next_none",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "nothing else"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "problem_done_next_new",
+     "to": "new_order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "new order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "problem_done_next_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "change order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "problem_done_next_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "cancel order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "problem_done_next_delivery",
+     "to": "delivery_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "delivery update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "problem_done_next_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "problem with cake"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "problem_done_next_question",
+     "to": "question_answer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "question"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "question_answer",
+   "type": "end",
+   "name": "Answer shop question",
+   "position": {
+    "x": 520,
+    "y": 980
+   },
+   "say": "Answer the caller's question about Plum and Rye briefly using the shop facts. If they ask about a serious allergy to nuts, milk or eggs, say the kitchen uses all of them and it is not safe to order. If the question is outside the shop facts or outside cake orders, say you can only help with cake orders, changes, cancellations, delivery updates, cake problems and shop questions.",
+   "say_type": "prompt"
+  },
+  {
+   "id": "order_not_found",
+   "type": "conversation",
+   "name": "Order not found",
+   "position": {
+    "x": 1040,
+    "y": 620
+   },
+   "say": "Sorry, I couldn't find an order with that phone number.",
+   "say_type": "line",
+   "instruction": {
+    "type": "prompt",
+    "text": "Tell them you could not find an order with that phone number, then ask if there is anything else you can help with today."
+   },
+   "collects": [
+    "next_help"
+   ],
+   "knowledge_base_ids": [],
+   "tools": [],
+   "components": [
+    {
+     "id": "not_found_next_help_buttons",
+     "type": "buttons",
+     "fills": [
+      "next_help"
+     ],
+     "options": [
+      "nothing else",
+      "new order",
+      "change order",
+      "cancel order",
+      "delivery update",
+      "problem with cake",
+      "question"
+     ],
+     "title": "Anything else?",
+     "text": "Choose what you need next, or nothing else.",
+     "on": "chat",
+     "spoken": "You can tell me if you need anything else or if that's all for now."
+    }
+   ],
+   "edges": [
+    {
+     "id": "not_found_next_none",
+     "to": "goodbye",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "nothing else"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "not_found_next_new",
+     "to": "new_order_basics",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "new order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "not_found_next_change",
+     "to": "change_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "change order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "not_found_next_cancel",
+     "to": "cancel_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "cancel order"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "not_found_next_delivery",
+     "to": "delivery_lookup",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "delivery update"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "not_found_next_problem",
+     "to": "problem_details",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "problem with cake"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "not_found_next_question",
+     "to": "question_answer",
+     "condition": {
+      "type": "equation",
+      "match": "all",
+      "rules": [
+       [
+        "next_help",
+        "==",
+        "question"
+       ]
+      ]
+     }
+    }
+   ],
+   "else_edge": null,
+   "always_edge": null
+  },
+  {
+   "id": "lookup_problem",
+   "type": "end",
+   "name": "Lookup problem",
+   "position": {
+    "x": 1040,
+    "y": 380
+   },
+   "say": "Sorry, I couldn't check that just now. Please try again shortly or call the shop during opening hours.",
+   "say_type": "line"
+  },
+  {
+   "id": "order_system_problem",
+   "type": "end",
+   "name": "Order system problem",
+   "position": {
+    "x": 2340,
+    "y": -560
+   },
+   "say": "Sorry, I couldn't complete that just now. Please try again shortly or call the shop during opening hours.",
+   "say_type": "line"
+  },
+  {
+   "id": "callback_problem",
+   "type": "end",
+   "name": "Callback problem",
+   "position": {
+    "x": 1040,
+    "y": 860
+   },
+   "say": "Sorry, I couldn't log that just now. Please call the shop during opening hours so we can make sure we get it.",
+   "say_type": "line"
+  },
+  {
+   "id": "out_of_scope",
+   "type": "end",
+   "name": "Out of scope",
+   "position": {
+    "x": 520,
+    "y": 1120
+   },
+   "say": "I can help with cake orders, changes, cancellations, delivery updates, cake problems and shop questions.",
+   "say_type": "line"
+  },
+  {
+   "id": "goodbye",
+   "type": "end",
+   "name": "Goodbye",
+   "position": {
+    "x": 1300,
+    "y": 980
+   },
+   "say": "Thanks for contacting Plum and Rye. Goodbye.",
+   "say_type": "line",
+   "chat": {
+    "say": "Thanks for contacting Plum and Rye. If you need anything else, just message again."
+   }
+  },
+  {
+   "id": "human_help_unavailable",
+   "type": "end",
+   "name": "Human help unavailable",
+   "position": {
+    "x": 260,
+    "y": 1180
+   },
+   "global": {
+    "condition": "the caller asks to speak to a person, asks for the baker, or asks for something outside cake orders, changes, cancellations, delivery updates, cake problems or shop questions"
+   },
+   "say": "I can't connect you to someone here, but the shop can help during opening hours.",
+   "say_type": "line"
+  }
+ ],
+ "tests": [
+  {
+   "id": "test_new_order",
+   "caller": "You want to place a birthday cake order for 12 people. Say it is for a birthday, you want vanilla, Happy Birthday Anna, Friday pickup, not gluten free, under the name Anna Reed, phone 5551234, and when asked if there is anything else say nothing else.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "max_turns": 25
+   }
+  },
+  {
+   "id": "test_change_order",
+   "caller": "You want to change an existing order by phone number. Give phone 5559999. When told it is too late to change, say nothing else.",
+   "facts": {},
+   "expect": {
+    "outcome": "goodbye",
+    "max_turns": 15
+   }
+  },
+  {
+   "id": "test_question",
+   "caller": "You only want to know the opening hours.",
+   "facts": {},
+   "expect": {
+    "outcome": "question_answer",
+    "max_turns": 6
+   }
+  }
+ ],
+ "channels": [
+  "voice",
+  "chat"
+ ],
+ "screen": false,
+ "timezone": "America/New_York"
+}

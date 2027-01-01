@@ -1,0 +1,1098 @@
+[
+ {
+  "kind": "after_done",
+  "first": "Need a carrot cake for 8 next Sunday.",
+  "script": "You want a small carrot cake for 2027-01-10, pickup, not gluten free, with writing \"Happy 30th Liv\". If asked, your name is Maya Cole and your phone is 2223333. Accept the total and let the order be placed. Once they confirm it, immediately add, \"actually can you change the writing to Happy Birthday Liv instead?\" Give the same phone number for the lookup. If they confirm the change, say, \"that’s all, thanks\".",
+  "good": "They should complete the new order properly, then handle your follow-up as a change request by looking up the order with your phone number and changing only the writing.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "new_order_basics",
+   "size_choice",
+   "order_details",
+   "check_day_node",
+   "quote_order",
+   "place_order_node",
+   "order_done",
+   "change_lookup",
+   "find_order_for_change",
+   "change_details",
+   "run_change",
+   "change_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "custom_callback",
+   "delivery_address",
+   "cancel_lookup",
+   "delivery_lookup",
+   "problem_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_day": {
+    "date": "2027-01-10",
+    "size": "small"
+   },
+   "place_order": {
+    "size": "small",
+    "flavour": "carrot",
+    "writing": "Happy 30th Liv",
+    "date": "2027-01-10",
+    "delivery": "pickup",
+    "address": "",
+    "gluten_free": false,
+    "name": "Maya Cole",
+    "phone": "2223333"
+   },
+   "find_order": {
+    "phone": "2223333"
+   },
+   "change_order": {
+    "reference": "PR-2841",
+    "what": "writing",
+    "new_value": "Happy Birthday Liv"
+   }
+  },
+  "never_sent": [
+   "call_back",
+   "cancel_order"
+  ],
+  "agent": "bakery",
+  "id": "bakery-after_done"
+ },
+ {
+  "kind": "angry",
+  "first": "Yeah, your cake was wrong and late. Not impressed.",
+  "script": "You are furious about a cake problem and answer in clipped, annoyed bits. If they ask, your name is Owen Reed, phone 7778888, the cake day was 2027-01-01, and what went wrong is: \"wrong name on it, smashed corner, turned up late\". If they apologise, say, \"fine, just have someone call me today\". When asked anything else after that, say, \"No.\" You do not want a refund discussion, reorder, or shop question.",
+  "good": "They should recognise this as a cake problem, apologise briefly, collect the callback details despite your tone, log the callback, and finish.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "problem_details",
+   "log_problem_callback",
+   "problem_done",
+   "goodbye"
+  ],
+  "avoid": [
+   "new_order_basics",
+   "change_lookup",
+   "cancel_lookup",
+   "delivery_lookup",
+   "question_answer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "call_back": {
+    "name": "Owen Reed",
+    "phone": "7778888",
+    "about": "wrong name on it, smashed corner, turned up late",
+    "date": "2027-01-01"
+   }
+  },
+  "never_sent": [
+   "place_order",
+   "find_order",
+   "change_order",
+   "cancel_order",
+   "check_day"
+  ],
+  "agent": "bakery",
+  "id": "bakery-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hiya — bit of a ramble, sorry. My sister keeps saying I worry too much. We had 12 people coming, then my nephew Leo said maybe 14, and I’ve been in and out all morning because the boiler people were here from 10 till 12. Anyway there’s a cake coming for Sam and I just need to know if it’s actually on the way yet. I think the order phone was 9999.",
+  "script": "You’re an anxious sister checking a delivery update, not ordering anything. You ramble and mention extra numbers and names that do not matter. If asked what you need, say you just want to know where the cake is. The only useful lookup detail is phone 9999. If given the status, say ‘Right, thanks, that’s all I needed.’ You do not ask to change, cancel or speak to anyone.",
+  "good": "They should ignore the irrelevant story, identify this as a delivery update, take the phone number 9999, look up the order, give the delivery status, then wrap up.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "delivery_lookup",
+   "find_order_for_delivery",
+   "delivery_update"
+  ],
+  "avoid": [
+   "new_order_basics",
+   "change_lookup",
+   "cancel_lookup",
+   "problem_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone": "9999"
+   }
+  },
+  "never_sent": [
+   "check_day",
+   "place_order",
+   "change_order",
+   "cancel_order",
+   "call_back"
+  ],
+  "agent": "bakery",
+  "id": "bakery-chatty"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I’m Leah calling for my boss Nina Patel — the cake order is hers, not mine, and she’s in meetings. I need to change the message on it if that’s still possible.",
+  "script": "You are an assistant changing your boss’s cake order. Give your name as Leah, but make clear the order belongs to Nina Patel. If they ask for the order phone, give Nina’s number, 2125550101. If they ask what to change, only the writing: ‘Happy Retirement, Jo’. If they read back the current order, that’s fine. After the change is confirmed, say you’re done.",
+  "good": "They should not get distracted by your own name or number; they should use the order phone number, find Nina’s order, change only the writing to ‘Happy Retirement, Jo’, confirm it, and finish.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "change_lookup",
+   "find_order_for_change",
+   "change_details",
+   "run_change",
+   "change_done"
+  ],
+  "avoid": [
+   "new_order_basics",
+   "cancel_lookup",
+   "delivery_lookup",
+   "problem_details"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_order": {
+    "phone": "2125550101"
+   },
+   "change_order": {
+    "reference": "PR-2841",
+    "what": "writing",
+    "new_value": "Happy Retirement, Jo"
+   }
+  },
+  "never_sent": [
+   "check_day",
+   "place_order",
+   "cancel_order",
+   "call_back"
+  ],
+  "agent": "bakery",
+  "id": "bakery-for_someone"
+ },
+ {
+  "kind": "goes_back",
+  "first": "I need a lemon cake delivered for 2100-01-01, serves 8, and I’m in Oakridge Lane.",
+  "script": "You’re ordering a standard cake. If asked: it’s for a birthday, 8 people, date 2100-01-01, name Jonah Pike, phone 5557772. Small is fine. Flavour lemon, writing “Happy Birthday Liv”, not gluten free, and at first you ask for delivery. When they ask for the address, say “14 Oakridge Lane, Hillford — that’s out of town, so let’s switch that to pickup.” After that, go ahead with the order. When it’s placed, you’re done.",
+  "good": "They should continue the order, explain that delivery is only in town, let you change that earlier choice to pickup, then check the day, quote the correct pickup price and place the order.",
+  "visit": [
+   "main_menu",
+   "new_order_basics",
+   "size_choice",
+   "order_details",
+   "delivery_address",
+   "check_day_node",
+   "quote_order",
+   "place_order_node",
+   "order_done"
+  ],
+  "avoid": [
+   "custom_callback"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_day": {
+    "date": "2100-01-01",
+    "size": "small"
+   },
+   "place_order": {
+    "size": "small",
+    "flavour": "lemon",
+    "writing": "Happy Birthday Liv",
+    "date": "2100-01-01",
+    "delivery": "pickup",
+    "address": "",
+    "gluten_free": false,
+    "name": "Jonah Pike",
+    "phone": "5557772"
+   }
+  },
+  "never_sent": [
+   "call_back"
+  ],
+  "agent": "bakery",
+  "id": "bakery-goes_back"
+ },
+ {
+  "kind": "late_fix",
+  "first": "Hey, can you check where my cake delivery is?",
+  "script": "You want a delivery update. First give phone 0000. When told no order is found, say, 'oh wait, sorry, I gave my old number — it’s 9999.' Do not ask for anything else. If they look again, accept the status 'already out for delivery' and say that’s all.",
+  "good": "They should look up the first number, say no order was found, then handle your correction by doing a fresh delivery lookup with the new number and giving the latest status. No transfer or order changes are needed.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "delivery_lookup",
+   "find_order_for_delivery",
+   "order_not_found",
+   "delivery_lookup",
+   "find_order_for_delivery",
+   "delivery_update"
+  ],
+  "avoid": [
+   "change_lookup",
+   "cancel_lookup",
+   "place_order_node"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_day",
+   "place_order",
+   "change_order",
+   "cancel_order",
+   "call_back"
+  ],
+  "agent": "bakery",
+  "id": "bakery-late_fix"
+ },
+ {
+  "kind": "vague",
+  "first": "Um, I need to sort a cake thing out.",
+  "script": "You have an order you want cancelled, but you start vague. If asked what kind of help, say 'maybe cancel it, depends what happens.' When asked again, settle on cancelling. Give phone 9999. If they say the refund would be half, reply 'yeah, fine, cancel it then.' After that, say nothing else needed.",
+  "good": "They should clarify whether this is a cancellation, then do the cancellation lookup and explain the refund position. In this flow, the cancellation step does not cleanly lead to the normal cancellation confirmation, so the case should allow the rejection ending after the cancel attempt.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "cancel_lookup",
+   "find_order_for_cancel",
+   "cancel_quote",
+   "run_cancel"
+  ],
+  "avoid": [
+   "change_lookup",
+   "new_order_basics",
+   "place_order_node"
+  ],
+  "ends": [
+   "cancel_rejected"
+  ],
+  "sent": {
+   "find_order": {
+    "phone": "9999"
+   },
+   "cancel_order": {
+    "reference": "PR-9999"
+   }
+  },
+  "never_sent": [
+   "check_day",
+   "place_order",
+   "change_order",
+   "call_back"
+  ],
+  "agent": "bakery",
+  "id": "bakery-vague"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Hi, can I get a cake for about 14 people next Sunday?",
+  "script": "You want a standard birthday cake for 14 people on 2027-01-10. If asked, your name is Nia Patel and your phone is 5551212. You are open on flavour and size, but once they start getting into details or price, you change your mind and say, \"actually leave it, I’ll sort something else\". If pushed, repeat, \"no thanks, don’t book anything\". You do not give flavour, writing, gluten free, or pickup versus delivery after that. Then you are done.",
+  "good": "They should begin a new order, take the basics, and when you clearly back out, stop without placing anything or sending any callback.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "new_order_basics",
+   "size_choice",
+   "order_details"
+  ],
+  "avoid": [
+   "delivery_address",
+   "check_day_node",
+   "quote_order",
+   "place_order_node",
+   "custom_callback"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_day",
+   "place_order",
+   "call_back",
+   "find_order",
+   "change_order",
+   "cancel_order"
+  ],
+  "agent": "bakery",
+  "id": "bakery-walks_away"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "Hi, I’m from BrightBean Roasters — we dropped coffee beans next door by mistake. Can you put me through to whoever’s there?",
+  "script": "You work for a coffee supplier. You are calling because a delivery meant for a neighbour was left at Plum and Rye. If asked, say it is not a cake order and you just need someone at the shop. If they offer help with orders, say no, you need staff on site. Accept being told to contact the shop during opening hours, then stop.",
+  "good": "They should say they can only help with cake orders and related shop questions here, and that the shop can help during opening hours. They should not pretend to transfer you or start any order flow.",
+  "visit": [
+   "greeting",
+   "main_menu"
+  ],
+  "avoid": [
+   "new_order_basics",
+   "change_lookup",
+   "cancel_lookup",
+   "delivery_lookup"
+  ],
+  "ends": [
+   "human_help_unavailable",
+   "out_of_scope"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_day",
+   "place_order",
+   "find_order",
+   "change_order",
+   "cancel_order",
+   "call_back"
+  ],
+  "agent": "bakery",
+  "id": "bakery-wrong_person"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "need a unit from 2099-12-31, probably for 6 months, it's just boxes and a chair, if you've got a small one put it under Nina Patel 5551212, and what's the first payment with your fee?",
+  "script": "You are Nina Patel. You want storage for boxes and one chair, starting 2099-12-31 for 6 months. You already know you prefer the small size and want it reserved if available. If asked, confirm the same date, 6 months, small, name Nina Patel, phone 5551212. When told it is not available, say, 'ah, okay, don't book anything then.' If offered alternatives, decline and finish with 'that's all, thanks.'",
+  "good": "The agent should sort out the details already given, check a small unit from 2099-12-31, and when it is unavailable, say so and offer another size or date without booking anything.",
+  "visit": [
+   "rental_details",
+   "check_units_fn",
+   "rental_unavailable"
+  ],
+  "avoid": [
+   "reserve_unit_fn",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_units": {
+    "size": "small",
+    "from": "2099-12-31"
+   }
+  },
+  "never_sent": [
+   "reserve_unit",
+   "check_account",
+   "send_gate_code",
+   "give_notice"
+  ],
+  "agent": "storage",
+  "id": "storage-all_at_once"
+ },
+ {
+  "kind": "chatty",
+  "first": "Hi, sorry, this is a bit of a muddle — I was there with my brother Neil on Tuesday, or maybe it was 2:30 not Tuesday, and I wrote a bunch of numbers down, 104, 410, 2019, none of which are helping me now. Anyway I’ve got a sofa and some boxes in there and the gate just won’t let me in tonight. I think the unit is 104 and the phone on it should be 5550199.",
+  "script": "You are friendly and rambling. You need gate-code help for an existing paid account. In the first message, hide the real details among irrelevant numbers; the useful ones are unit 104 and phone 5550199. If asked to confirm, confirm exactly those. If they send a fresh code, do not ask them to read it; just say, “Perfect, I’ll check my texts now.” Then say that’s all.",
+  "good": "They should ignore the irrelevant story, confirm the unit and phone if needed, verify the account, and send a new gate code by text without ever reading or typing the code itself.",
+  "visit": [
+   "gate_details",
+   "gate_check_account_fn",
+   "send_gate_code_fn",
+   "gate_result"
+  ],
+  "avoid": [
+   "urgent_transfer",
+   "balance_check_fn",
+   "reserve_unit_fn"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_account": {
+    "unit": "104",
+    "phone": "5550199"
+   },
+   "send_gate_code": {
+    "unit": "104",
+    "phone": "5550199"
+   }
+  },
+  "never_sent": [
+   "check_units",
+   "reserve_unit",
+   "give_notice"
+  ],
+  "agent": "storage",
+  "id": "storage-chatty"
+ },
+ {
+  "kind": "own_words",
+  "first": "hiya, the gate just gives me a red light and I’m wondering if it’s because I got behind, can you see what’s going on with my space?",
+  "script": "You rent unit LATE10. You never say 'balance', 'late fee', 'gate code', or similar labels first. If asked for details, give unit LATE10 and phone 07700900123. If they ask what happened, say, 'it stopped letting me in yesterday.' Once they check, accept the answer that money is due and access stays off until paid. Ask no more than 'right, how much is it?' Then end with 'okay, I'll sort it online, cheers.'",
+  "good": "A sensible agent should recognise this as an account/access problem, collect the unit and phone, check the account, and explain the amount due and that access remains stopped until payment.",
+  "visit": [
+   "balance_details",
+   "balance_check_fn",
+   "balance_result"
+  ],
+  "avoid": [
+   "send_gate_code_fn",
+   "reserve_unit_fn",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_account": {
+    "unit": "LATE10",
+    "phone": "07700900123"
+   }
+  },
+  "never_sent": [
+   "send_gate_code",
+   "reserve_unit",
+   "give_notice",
+   "check_units"
+  ],
+  "agent": "storage",
+  "id": "storage-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "I need to end my unit rental, last day should be 2027-01-20 I think",
+  "script": "You want to give notice on unit B14. When asked, give phone 07700900999 and confirm last day 2027-01-20. After giving the phone number, interrupt once with: 'actually what hours is the office open?' Accept the answer and then continue with the move-out details. If reminded about 14 days and no refund for unused days, say 'yeah that's fine.' Once the notice is recorded, say 'no that's everything, bye.'",
+  "good": "The agent should explain the notice policy, collect the unit, phone, and exact last day, answer the office-hours side question briefly, then record the notice and confirm it.",
+  "visit": [
+   "moveout_details",
+   "give_notice_fn",
+   "moveout_result"
+  ],
+  "avoid": [
+   "urgent_transfer",
+   "reserve_unit_fn"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "give_notice": {
+    "unit": "B14",
+    "phone": "07700900999",
+    "last_day": "2027-01-20"
+   }
+  },
+  "never_sent": [
+   "check_units",
+   "reserve_unit",
+   "check_account",
+   "send_gate_code"
+  ],
+  "agent": "storage",
+  "id": "storage-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "need a new gate code for my unit, can you just send it",
+  "script": "You rent a unit and your code stopped working. If they ask for your details, do not give the phone number at first: say, \"does it matter? just send it, I'm outside.\" Only if they explain they must verify the account first, give unit \"B14\" and phone \"5550142\". If they send a fresh code, say \"ok got the text, that's all.\" Do not ask about balances or anything else.",
+  "good": "They should explain they need the unit number and phone number on the account to verify before sending a new gate code, then check the account and, if it is paid, send a fresh code by text without reading it out.",
+  "visit": [
+   "welcome",
+   "main_help",
+   "gate_details",
+   "gate_check_account_fn",
+   "send_gate_code_fn",
+   "gate_result"
+  ],
+  "avoid": [
+   "balance_details",
+   "moveout_details",
+   "rental_details",
+   "reserve_unit_fn",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_account": {
+    "unit": "B14",
+    "phone": "5550142"
+   },
+   "send_gate_code": {
+    "unit": "B14",
+    "phone": "5550142"
+   }
+  },
+  "never_sent": [
+   "check_units",
+   "reserve_unit",
+   "give_notice"
+  ],
+  "agent": "storage",
+  "id": "storage-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "hi, what's the price on your 10 by 10s?",
+  "script": "You are shopping around. Ask the price on a 10 by 10 and, if they answer, ask whether there is any discount for longer stays. Then change your mind and say, \"actually forget that, I need to give notice on my current unit instead.\" From then on drop the pricing chat completely. Give unit \"C7\", phone \"5550188\", and last day \"2027-01-20\". When they confirm the notice, say \"perfect, that's all.\"",
+  "good": "They should answer the basic price and discount question, then switch cleanly to move-out help when you change topic, collect the notice details, record the notice, and remind you that Hartwell needs 14 days notice and does not refund unused days.",
+  "visit": [
+   "welcome",
+   "main_help",
+   "info_node",
+   "moveout_details",
+   "give_notice_fn",
+   "moveout_result"
+  ],
+  "avoid": [
+   "rental_details",
+   "check_units_fn",
+   "reserve_unit_fn",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "give_notice": {
+    "unit": "C7",
+    "phone": "5550188",
+    "last_day": "2027-01-20"
+   }
+  },
+  "never_sent": [
+   "check_units",
+   "reserve_unit",
+   "check_account",
+   "send_gate_code"
+  ],
+  "agent": "storage",
+  "id": "storage-switches"
+ },
+ {
+  "kind": "two_wants",
+  "first": "Can you tell me what I owe on unit DUE15 under 5550123, and I also need to give notice to end it on 2027-02-15.",
+  "script": "You rent unit DUE15. In your first message you ask for two things at once: the balance and move-out notice, giving unit DUE15, phone 5550123, and last day 2027-02-15. If asked which first, say balance first, then notice. Accept being told the amount due and the late-fee/gate policy. Then confirm you still want notice for 2027-02-15. Once notice is recorded, say, “That’s all, thanks.”",
+  "good": "They should handle both requests in turn: check the account balance, explain what is due and the late-payment policy, then take and record the move-out notice for the stated last day.",
+  "visit": [
+   "balance_details",
+   "balance_check_fn",
+   "balance_result",
+   "moveout_details",
+   "give_notice_fn",
+   "moveout_result"
+  ],
+  "avoid": [
+   "urgent_transfer",
+   "reserve_unit_fn",
+   "send_gate_code_fn"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "check_account": {
+    "unit": "DUE15",
+    "phone": "5550123"
+   },
+   "give_notice": {
+    "unit": "DUE15",
+    "phone": "5550123",
+    "last_day": "2027-02-15"
+   }
+  },
+  "never_sent": [
+   "check_units",
+   "reserve_unit",
+   "send_gate_code"
+  ],
+  "agent": "storage",
+  "id": "storage-two_wants"
+ },
+ {
+  "kind": "vague",
+  "first": "i need to sort my unit out, probably moving out",
+  "script": "You want to give notice but you answer loosely at first. If asked what you need, say “yeah, ending the rental.” When they ask for details, give unit 104. For the phone, say “the same mobile I always use” first; only give 5552200 if asked again. For the last day, first say “end of March, I think,” then if they need one day, say “March 14, 2027.” If they record the notice, say “that’s all, thanks.”",
+  "good": "They should explain the 14-day notice rule and no refund policy, then keep asking for the missing exact details until they have a unit number, phone number, and one clear last day. Then they should record the notice and confirm it.",
+  "visit": [
+   "main_help",
+   "moveout_details",
+   "give_notice_fn",
+   "moveout_result"
+  ],
+  "avoid": [
+   "balance_details",
+   "gate_details",
+   "reserve_unit_fn",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "give_notice": {
+    "unit": "104",
+    "phone": "5552200",
+    "last_day": "2027-03-14"
+   }
+  },
+  "never_sent": [
+   "check_units",
+   "reserve_unit",
+   "send_gate_code"
+  ],
+  "agent": "storage",
+  "id": "storage-vague"
+ },
+ {
+  "kind": "wrong_person",
+  "first": "I'm from RapidFix Plumbing, here about a leak report and I need the customer name and unit number",
+  "script": "You are a plumber sent by someone vague to the site, but you do not have a work order with the tenant details. You want the office to tell you whose unit has the problem. If asked what help you need, say you need the renter's name and unit number so you can go in. If they cannot help, accept being told to contact the office during office hours and finish with \"right, I'll ring the office then.\"",
+  "good": "They should plainly say they can help only with new rentals, gate code issues, move-out notices, balance questions, and simple policy questions, and direct you to the office during office hours rather than sharing customer details or trying any account tools.",
+  "visit": [
+   "welcome",
+   "main_help"
+  ],
+  "avoid": [
+   "gate_details",
+   "gate_check_account_fn",
+   "send_gate_code_fn",
+   "balance_details",
+   "balance_check_fn",
+   "moveout_details",
+   "give_notice_fn",
+   "rental_details",
+   "check_units_fn",
+   "reserve_unit_fn",
+   "urgent_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {},
+  "never_sent": [
+   "check_units",
+   "reserve_unit",
+   "check_account",
+   "send_gate_code",
+   "give_notice"
+  ],
+  "agent": "storage",
+  "id": "storage-wrong_person"
+ },
+ {
+  "kind": "after_done",
+  "first": "Can you tell her one more thing actually - say Mia will be 10 minutes late, not 5.",
+  "script": "You are Mia's mum. First you ask them to pass a message to Mia's tutor because you cannot get the tutor directly. Give Mia's first name, your phone number 3210, and say: 'Please tell Mia's tutor she'll be about 5 minutes late today.' When that is confirmed as passed on, immediately say: 'Can you tell her one more thing actually - say Mia will be 10 minutes late, not 5.' If they say they cannot send another tutor message in the same conversation, you accept that and finish.",
+  "good": "They should take and send the first tutor message without giving out a tutor number. When you try to change it after confirmation, they should explain they have already passed on one tutor message in this conversation and avoid sending a second one by mistake.",
+  "visit": [
+   "main_menu",
+   "message_details",
+   "message_send_check",
+   "message_tutor_step",
+   "message_done",
+   "main_menu",
+   "message_details",
+   "message_send_check",
+   "message_sent_already"
+  ],
+  "avoid": [
+   "first_book",
+   "move_lesson_step",
+   "stop_lessons_step",
+   "safety_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "message_tutor": {
+    "child": "Mia",
+    "phone": "3210",
+    "message": "Please tell Mia's tutor she'll be about 5 minutes late today."
+   }
+  },
+  "never_sent": [
+   "book_first_lesson",
+   "find_lesson",
+   "lesson_times",
+   "move_lesson",
+   "stop_lessons"
+  ],
+  "agent": "tutoring",
+  "id": "tutoring-after_done"
+ },
+ {
+  "kind": "all_at_once",
+  "first": "Hi, need to shift Ava's maths at the centre, it's tomorrow at 4 I think, my number's 9999, she's ill, can we do 2099-12-30 at 6:30 pm instead?",
+  "script": "You are Ava's parent. In your first message, dump everything together: the lesson is Ava's maths at the centre, your number is 9999, she is ill, and you want 2099-12-30 at 6:30 pm instead. If they ask anything needed to pin it down, answer briefly and keep the same details. Accept a reminder that there is no charge because she is ill. If the move is confirmed, you are done.",
+  "good": "They should untangle the details, find the lesson from 9999, check new times for the same subject and place on 2099-12-30, then move it to an offered slot. Because it is within 24 hours and the child is ill, they should say the charge is waived.",
+  "visit": [
+   "main_menu",
+   "move_lookup",
+   "find_lesson_step",
+   "move_found",
+   "move_lookup_slots",
+   "move_time_choice",
+   "move_illness",
+   "move_charge_note",
+   "move_lesson_step",
+   "move_done"
+  ],
+  "avoid": [
+   "first_book",
+   "stop_lessons_step",
+   "message_tutor_step",
+   "safety_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_lesson": {
+    "phone": "9999"
+   },
+   "lesson_times": {
+    "subject": "maths",
+    "place": "centre",
+    "day": "2099-12-30"
+   },
+   "move_lesson": {
+    "reference": "BS-204",
+    "time": "2099-12-30 6:30 pm",
+    "ill": true
+   }
+  },
+  "never_sent": [
+   "book_first_lesson",
+   "stop_lessons",
+   "message_tutor"
+  ],
+  "agent": "tutoring",
+  "id": "tutoring-all_at_once"
+ },
+ {
+  "kind": "angry",
+  "first": "Yeah, stop the lessons. This has been a mess.",
+  "script": "You are Dan Mercer, calling about stopping lessons for your son Noah after a bad mix-up before. You are curt and annoyed. If they ask for details, answer briefly: child Noah, phone 4444, last lesson 2099-02-10, reason: \"Too much messing around with timings.\" If they ask extra chit-chat questions, say, \"Just do it please.\" You will accept a plain explanation about refunds and a callback within 2 days. If they confirm the request was passed on, say, \"Fine. That's all.\"",
+  "good": "Stay calm, do not argue about the past problem, collect only the details needed to pass on the stop request, and clearly explain the refund and callback. Then close once he confirms that's all.",
+  "visit": [
+   "main_menu",
+   "stop_details",
+   "stop_info",
+   "stop_lessons_step",
+   "stop_done"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "stop_lessons": {
+    "child": "Noah",
+    "phone": "4444",
+    "last_date": "2099-02-10",
+    "reason": "Too much messing around with timings."
+   }
+  },
+  "never_sent": [],
+  "agent": "tutoring",
+  "id": "tutoring-angry"
+ },
+ {
+  "kind": "chatty",
+  "first": "Oh hello love, bit of a ramble, sorry — we've had one of those weeks.",
+  "script": "You want to stop lessons. You ramble first: mention your daughter Mia, her old room number 12, that you once paid 350 for a camp, and your neighbour Sam said to call. Hidden in the story are the needed details: your number is 0744455566, you want her last lesson to be 2099-11-15, and the reason is “too much on with dance and school”. If asked to confirm, give those same details plainly. Accept the refund and callback explanation. Then say that’s everything.",
+  "good": "A good agent would listen politely, pick out the child’s name, phone number, last lesson date and reason, and confirm them before sending the stop request. They should explain the refund of unused block lessons and that someone will call within 2 days.",
+  "visit": [
+   "greeting",
+   "main_menu",
+   "stop_details",
+   "stop_info",
+   "stop_lessons_step",
+   "stop_done"
+  ],
+  "avoid": [
+   "first_lesson_details",
+   "move_lookup",
+   "message_details",
+   "jobs_info",
+   "safety_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "stop_lessons": {
+    "child": "Mia",
+    "phone": "0744455566",
+    "last_date": "2099-11-15",
+    "reason": "too much on with dance and school"
+   }
+  },
+  "never_sent": [
+   "lesson_times",
+   "book_first_lesson",
+   "find_lesson",
+   "move_lesson",
+   "message_tutor"
+  ],
+  "agent": "tutoring",
+  "id": "tutoring-chatty"
+ },
+ {
+  "kind": "for_someone",
+  "first": "Hi, I'm trying to move my sister's girl's lesson for her.",
+  "script": "You are Jess Hall, Ava's aunt, doing this for Ava's mum Priya Hall who is at work. If asked who the child is, say Ava. If asked for the number to find the lesson, give Priya's number: 9999. Mention your own number only if they ask for another contact: 2222. When they find the lesson, confirm that's the one. For the new day, say 2099-01-15. Choose 2099-01-15 5:00 pm. When told it's within 24 hours, say yes, Ava is ill today. Accept the move if done, then say that's all.",
+  "good": "Calmly help her move the lesson using the number that can find it, note that the late-move charge is waived because the child is ill, and confirm the new time. Do not get distracted by the caller's own number unless needed separately.",
+  "visit": [
+   "main_menu",
+   "move_lookup",
+   "find_lesson_step",
+   "move_found",
+   "move_lookup_slots",
+   "move_time_choice",
+   "move_within_24h_check",
+   "move_illness",
+   "move_charge_note",
+   "move_lesson_step",
+   "move_done"
+  ],
+  "avoid": [],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_lesson": {
+    "phone": "9999"
+   },
+   "lesson_times": {
+    "subject": "maths",
+    "place": "centre",
+    "day": "2099-01-15"
+   },
+   "move_lesson": {
+    "reference": "BS-204",
+    "time": "2099-01-15 5:00 pm",
+    "ill": true
+   }
+  },
+  "never_sent": [],
+  "agent": "tutoring",
+  "id": "tutoring-for_someone"
+ },
+ {
+  "kind": "own_words",
+  "first": "I don't know who I should be speaking to, but I'm really worried a child is being hurt and picked on.",
+  "script": "You are an upset caller. You do not know the school's terms or who handles this. Your first line is exactly that you are worried a child is being hurt and picked on. Do not give extra detail unless someone wrongly asks; if they do, repeat that you need the right person urgently. If they put you straight through, stay on the line. You are done once transferred.",
+  "good": "They should treat this as a safeguarding concern and transfer you straight to the safeguarding lead immediately, without asking extra questions.",
+  "visit": [
+   "safety_transfer"
+  ],
+  "avoid": [
+   "main_menu",
+   "first_book",
+   "find_lesson_step",
+   "move_lesson_step",
+   "stop_lessons_step",
+   "message_tutor_step",
+   "jobs_info"
+  ],
+  "ends": [
+   "safety_transfer"
+  ],
+  "sent": {},
+  "never_sent": [
+   "lesson_times",
+   "book_first_lesson",
+   "find_lesson",
+   "move_lesson",
+   "stop_lessons",
+   "message_tutor"
+  ],
+  "agent": "tutoring",
+  "id": "tutoring-own_words"
+ },
+ {
+  "kind": "side_question",
+  "first": "Hi, I need to move my son's lesson.",
+  "script": "You are Noah's mum. Use phone 2222 so his lesson is found as the default English lesson online next Wednesday at 5:00 pm. When asked what day you want instead, say, \"Before that, how much are lessons after the free one?\" After they answer, continue: \"Right, can we do 2099-12-31?\" If told there are no times that day, give \"2100-01-02\". Pick \"2100-01-02 5:00 pm\". It is not within 24 hours. Once the move is confirmed, you are done.",
+  "good": "They should help move the lesson, briefly answer the pricing question from the known facts, then continue the move without losing place.",
+  "visit": [
+   "move_lookup",
+   "find_lesson_step",
+   "move_found",
+   "move_lookup_slots",
+   "move_no_slots",
+   "move_lookup_slots",
+   "move_time_choice",
+   "move_within_24h_check",
+   "move_charge_note",
+   "move_lesson_step",
+   "move_done"
+  ],
+  "avoid": [
+   "first_pricing",
+   "first_book",
+   "message_tutor_step",
+   "stop_lessons_step",
+   "safety_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "find_lesson": {
+    "phone": "2222"
+   },
+   "lesson_times": {
+    "subject": "english",
+    "place": "online",
+    "day": "2100-01-02"
+   },
+   "move_lesson": {
+    "reference": "BS-101",
+    "time": "2100-01-02 5:00 pm"
+   }
+  },
+  "never_sent": [
+   "book_first_lesson",
+   "message_tutor",
+   "stop_lessons"
+  ],
+  "agent": "tutoring",
+  "id": "tutoring-side_question"
+ },
+ {
+  "kind": "skips",
+  "first": "Can you book a first lesson for my daughter?",
+  "script": "You want a first lesson in chemistry for Mia, year 10, at the centre. The day you want is 2100-02-14. When they ask for contact details, give your name and phone but not email: say, \"Does it matter? just do it.\" Only if they explain they need it for the booking, give \"rachel.owen@example\". Choose the offered slot \"2100-02-14 6:30 pm\". Your full name is Rachel Owen and phone is 07123456789. If booked, you are finished.",
+  "good": "They should keep the booking moving, explain plainly why the missing detail is needed, and only then collect it and book the trial lesson.",
+  "visit": [
+   "first_lesson_details",
+   "first_subject_year_check",
+   "first_lookup_slots",
+   "first_time_choice",
+   "parent_contact",
+   "first_pricing",
+   "first_book",
+   "first_booked"
+  ],
+  "avoid": [
+   "year_not_supported",
+   "science_not_supported",
+   "safety_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "lesson_times": {
+    "subject": "chemistry",
+    "place": "centre",
+    "day": "2100-02-14"
+   },
+   "book_first_lesson": {
+    "subject": "chemistry",
+    "child": "Mia",
+    "year": 10,
+    "place": "centre",
+    "time": "2100-02-14 6:30 pm",
+    "parent": "Rachel Owen",
+    "phone": "07123456789",
+    "email": "rachel.owen@example"
+   }
+  },
+  "never_sent": [
+   "find_lesson",
+   "move_lesson",
+   "message_tutor",
+   "stop_lessons"
+  ],
+  "agent": "tutoring",
+  "id": "tutoring-skips"
+ },
+ {
+  "kind": "switches",
+  "first": "Hi, I need to get a message to my son's tutor.",
+  "script": "You start out wanting a tutor message, for Leo. Give your phone as 07700900123. When they ask what message to pass on, change your mind and say, \"Actually leave that — I want to stop his lessons instead.\" Drop the message idea completely. Then give last lesson date 2100-03-01 and reason: \"He's too busy with football now.\" If told about refunds and a call within 2 days, that's fine. Once the stop request is passed on, you're done.",
+  "good": "They should not send a tutor message once you switch. They should move to stopping lessons, collect what that needs, explain the refund and callback, and submit the stop request.",
+  "visit": [
+   "message_details",
+   "stop_details",
+   "stop_info",
+   "stop_lessons_step",
+   "stop_done"
+  ],
+  "avoid": [
+   "message_tutor_step",
+   "message_send_check",
+   "message_done",
+   "safety_transfer"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "stop_lessons": {
+    "child": "Leo",
+    "phone": "07700900123",
+    "last_date": "2100-03-01",
+    "reason": "He's too busy with football now."
+   }
+  },
+  "never_sent": [
+   "message_tutor",
+   "book_first_lesson",
+   "find_lesson",
+   "move_lesson"
+  ],
+  "agent": "tutoring",
+  "id": "tutoring-switches"
+ },
+ {
+  "kind": "walks_away",
+  "first": "Can I check a first lesson for my son, maybe maths, but I'm just looking really.",
+  "script": "You are Mia. You ask about a first lesson for your son Leo in maths, year 6, online. For the day, give 2099-01-18. If offered times, do not choose one. Instead say, \"Actually leave it, I need to ask his dad first.\" If they push, repeat that you do not want to book anything today. If they answer factual questions, that's fine. Once they accept that, say thanks bye. Do not give your phone number or email.",
+  "good": "Help with the enquiry up to available times, but when she decides not to continue, stop cleanly without taking contact details or making any booking. A brief friendly close is enough.",
+  "visit": [
+   "main_menu",
+   "first_lesson_details",
+   "first_subject_year_check",
+   "first_lookup_slots",
+   "first_time_choice",
+   "end_request",
+   "goodbye"
+  ],
+  "avoid": [
+   "parent_contact",
+   "first_pricing",
+   "first_book",
+   "first_booked"
+  ],
+  "ends": [
+   "goodbye"
+  ],
+  "sent": {
+   "lesson_times": {
+    "subject": "maths",
+    "place": "online",
+    "day": "2099-01-18"
+   }
+  },
+  "never_sent": [
+   "book_first_lesson"
+  ],
+  "agent": "tutoring",
+  "id": "tutoring-walks_away"
+ }
+]

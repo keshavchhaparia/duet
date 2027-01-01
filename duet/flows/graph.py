@@ -515,10 +515,13 @@ class CallState:
         return dropped
 
     def shows(self, node: dict) -> set[str]:
-        """The details a step's instructions name: {{open_times}}, or open_times as it stands. A plain word ("slots") is
-        no name without its braces."""
+        """The details a step's instructions name: {{open_times}}, or open_times as it stands, and those its buttons list. A plain
+        word ("slots") is no name without its braces."""
         text = node_instruction(node, self.channel)["text"]
-        return set(TEMPLATE.findall(text)) | {w for w in re.findall(r"\w+", text) if "_" in w and w in self.vars}
+        # Also what its buttons are filled from: "offer the available times", with the times only in the buttons, booked a time given
+        # before the lookup without anyone comparing the two, and without its day (2027-01-01).
+        listed = {v for c in node.get("components", []) if isinstance(c.get("options"), str) for v in TEMPLATE.findall(c["options"])}
+        return set(TEMPLATE.findall(text)) | {w for w in re.findall(r"\w+", text) if "_" in w and w in self.vars} | listed
 
     def picked(self, vid: str) -> None:
         """What the caller picks from what was looked up is about what it was looked up with, and goes when that changes:
